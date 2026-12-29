@@ -11,14 +11,14 @@ Mở `index.html` bằng Chrome, Edge, Firefox hoặc Safari là chơi, không c
 | Uppercut | `R` | `U` |
 | Đấm bụng | `V` | `N` |
 
-`Space`: bung hết sức, dùng được khi thanh nộ đầy, kết thúc bằng một finisher rồi K.O làm bao nổ tung và có bao mới thả xuống. Bấm `Space` lần nữa để bỏ qua cảnh diễn. Đổi phím ở nút Cài đặt góc trên bên phải.
+`Space`: kết liễu, dùng được khi thanh nộ đầy, kết thúc bằng một finisher rồi K.O làm bao nổ tung và có bao mới thả xuống. Bấm `Space` lần nữa để bỏ qua cảnh diễn. Đổi phím ở nút Cài đặt góc trên bên phải.
 Bấm chuột hoặc chạm thẳng vào bao thì đấm đúng chỗ đó. Trên điện thoại có sẵn nút cảm ứng.
 
 ## Finisher
 
 Chọn trong Cài đặt, bấm **Xem thử** để xem ngay mà không cần đầy thanh nộ:
 
-- **Punch Seriously**: ánh mắt anime cắt ngang rồi nắm đấm lao vào màn hình. Đòn này có thêm tuỳ chọn chữ và câu nói 「お前はもう死んでいる」 (tắt thì nhanh hơn, hoặc đổi bằng file tiếng của bạn).
+- **Punch Seriously**: ánh mắt anime cắt ngang rồi nắm đấm lao vào màn hình. Đòn này có thêm tuỳ chọn chữ và câu nói 「お前はもう死んでいる」 (tắt thì nhanh hơn).
 - **Hyperblast**: hai tay gom năng lượng bên hông rồi chưởng thẳng vào bao, có tiếng hô khớp với chữ.
 - **Godspeed Barrage**: hàng chục nắm đấm trút xuống, có đếm số cú.
 - **Hollow Purple**: hai tay trần nâng cầu xanh 蒼 và cầu đỏ 赫, cuộn vào nhau thành cầu tím 茈, rồi búng ngón tay phóng đi. Có câu hô tiếng Nhật, giọng dựng bằng máy.
