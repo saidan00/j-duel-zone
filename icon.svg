@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" stroke-linejoin="round" stroke-linecap="round">
+  <defs>
+    <path id="bag" d="M618 236C690 196 806 184 890 204C930 214 936 236 942 272C958 366 1004 470 1000 606C997 716 968 822 944 910C934 952 900 978 830 984C744 990 652 966 628 926C614 902 622 874 630 838C646 764 652 700 646 634C642 604 636 592 616 578C596 562 596 530 616 516C632 504 634 490 630 456C622 380 606 312 602 262C602 248 606 242 618 236Z"/>
+    <path id="mitt" d="M250 452C286 404 346 372 420 366C496 359 572 372 608 418C642 462 650 520 645 578C640 636 614 684 562 710C516 732 462 735 414 729C342 720 286 696 250 654Z"/>
+    <path id="thumb" d="M262 470C264 396 300 330 372 306C438 284 512 294 540 336C562 372 540 412 500 424L300 500Z"/>
+    <path id="cuff" d="M136 452C176 440 222 436 266 440C278 508 278 596 264 664C222 670 176 666 134 654C120 590 120 516 136 452Z"/>
+    <path id="arm" d="M-90 466C-20 444 60 452 140 470V640C60 660 -20 662 -90 650Z"/>
+    <clipPath id="cBag"><use href="#bag"/></clipPath>
+    <clipPath id="cMitt"><use href="#mitt"/></clipPath>
+    <clipPath id="cThumb"><use href="#thumb"/></clipPath>
+    <clipPath id="cCuff"><use href="#cuff"/></clipPath>
+    <clipPath id="cArm"><use href="#arm"/></clipPath>
+  </defs>
+  <rect width="1024" height="1024" fill="#e6e5fa"/>
+  <!-- tia va chạm -->
+  <path fill="#ffd21f" d="M612 548L420 40L468 288L176 140L330 372L40 330L300 560L70 800L344 716L250 980L470 790L520 1010L640 760L800 700V380Z"/>
+  <!-- bao cát -->
+  <g>
+    <path d="M664 262L770 8L884 246" fill="none" stroke="#0d0a0a" stroke-width="42"/>
+    <use href="#bag" fill="#c4260f"/>
+    <g clip-path="url(#cBag)">
+      <path fill="#8f1608" d="M836 170C872 330 858 420 880 520C900 610 850 660 868 760C878 830 850 900 800 1000H1040V160Z"/>
+      <path fill="#6d0e05" d="M920 170C934 320 966 440 950 580C938 690 940 800 890 1000H1040V160Z"/>
+      <path fill="#e8604a" d="M612 268C616 340 640 420 640 492L664 500C666 420 640 340 642 262Z"/>
+      <path fill="#e8604a" d="M660 650C668 730 652 800 640 876L664 884C680 800 690 730 682 654Z"/>
+      <path fill="#7c1106" d="M590 200H960V250C850 224 720 232 596 284Z"/>
+      <path fill="#7c1106" d="M600 868C690 926 830 934 960 886V1010H600Z"/>
+      <path fill="none" stroke="#0d0a0a" stroke-width="13" d="M600 284C720 234 850 226 960 254M612 870C700 926 830 932 968 884"/>
+    </g>
+    <use href="#bag" fill="none" stroke="#0d0a0a" stroke-width="24"/>
+    <path fill="none" stroke="#0d0a0a" stroke-width="42" d="M668 246L682 318M878 224L872 296"/>
+    <path fill="#0d0a0a" d="M612 520C668 542 716 540 770 516C722 560 664 566 612 552ZM616 548C680 578 752 584 822 572C754 604 672 602 620 572ZM628 588C680 618 722 640 790 648C724 660 664 636 632 606Z"/>
+  </g>
+  <!-- tay phải, mu bàn tay hướng ra ngoài -->
+  <g transform="rotate(-9 400 550) translate(-6 6)">
+    <use href="#arm" fill="#f6c6a0"/>
+    <g clip-path="url(#cArm)"><path fill="#d99a72" d="M-90 590C0 604 80 596 150 574V670H-90Z"/></g>
+    <use href="#arm" fill="none" stroke="#0d0a0a" stroke-width="24"/>
+    <use href="#thumb" fill="#e2401a"/>
+    <g clip-path="url(#cThumb)"><path fill="#b02a0e" d="M250 480C300 400 400 366 560 372V520H250Z"/><path fill="none" stroke="#ff8a5c" stroke-width="18" d="M330 360C366 326 420 316 468 322"/></g>
+    <use href="#thumb" fill="none" stroke="#0d0a0a" stroke-width="24"/>
+    <use href="#cuff" fill="#d63614"/>
+    <g clip-path="url(#cCuff)"><path fill="#a3240b" d="M110 590C170 606 230 604 290 590V690H110Z"/><path fill="#fff4e0" d="M118 430H172C158 510 158 600 170 680H112Z"/><path fill="none" stroke="#0d0a0a" stroke-width="13" d="M172 436C158 510 158 600 170 672"/></g>
+    <use href="#cuff" fill="none" stroke="#0d0a0a" stroke-width="24"/>
+    <use href="#mitt" fill="#ee4a1f"/>
+    <g clip-path="url(#cMitt)">
+      <path fill="#bd300f" d="M240 610C330 690 470 708 556 640C606 598 606 510 574 400L690 420V770H240Z"/>
+      <path fill="none" stroke="#ff9a6e" stroke-width="24" d="M322 428C372 402 440 394 500 402"/>
+      <path fill="none" stroke="#0d0a0a" stroke-width="13" d="M566 384C590 424 602 462 602 500"/>
+    </g>
+    <use href="#mitt" fill="none" stroke="#0d0a0a" stroke-width="24"/>
+    <g fill="none" stroke-linejoin="miter" stroke-linecap="butt">
+      <path stroke="#0d0a0a" stroke-width="82" stroke-linecap="square" d="M396 474H502M468 474V588C468 628 446 648 416 648C386 648 368 630 364 600"/>
+      <path stroke="#fff4e0" stroke-width="46" stroke-linecap="square" d="M396 474H502M468 474V588C468 628 446 648 416 648C386 648 368 630 364 600"/>
+    </g>
+  </g>
+</svg>

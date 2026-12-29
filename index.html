@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#e6e5fa">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Xả Stress">
-<title>Bao Cát Xả Stress</title>
+<meta name="apple-mobile-web-app-title" content="j Punching Bag">
+<title>j Punching Bag</title>
 <style>
 :root{
   --ink:#1b1730; --ink-2:#4b4568; --paper:#f6f5ff; --ray:#cfcdf3; --red:#cf1f2b; --red-deep:#9d1420;
@@ -252,7 +252,7 @@ const binds=Object.assign(defaults(),store.get('binds',{}));
    Tên finisher không nằm ở đây: luôn là tiếng Anh, đặt ngay trong addFinisher */
 const LANG={
   vi:{
-    title:'Bao Cát Xả Stress',lang:'Đổi ngôn ngữ, đang dùng tiếng Việt',close:'Đóng',
+    title:'j Punching Bag',lang:'Đổi ngôn ngữ, đang dùng tiếng Việt',close:'Đóng',
     noGl:'Trình duyệt này chưa hỗ trợ WebGL2. Mở bằng Chrome, Edge, Firefox hoặc Safari bản mới nhé.',
     bag:'Bao cát. Bấm vào bao để đấm',punches:'cú đấm',best:'Kỷ lục ×{0}',unleash:'Bung hết',rageLow:'Đấm thêm cho đầy thanh nộ đã ({0}%)',
     pow:{straight:['BỐP!','BỤP!','CHÁT!'],hook:['BỐP!','BINH!','HỰ!'],upper:['HỰ!','BÙM!','BỐP!'],body:['BỤP!','HỰ!','BINH!']},
@@ -271,7 +271,7 @@ const LANG={
     pads:'Nút cảm ứng',padsAuto:'Tự động',padsShow:'Hiện',padsHide:'Ẩn',sound:'Âm thanh',soundOff:'Đang tắt âm thanh, bật lại ở góc trên bên phải nhé',kitRefined:'Refined style',kitFirst:'Nhẹ (bản đầu)',shake:'Rung màn hình khi đấm',words:'Chữ BỐP, BINH, HỰ'
   },
   en:{
-    title:'Stress Relief Punching Bag',lang:'Change language, currently English',close:'Close',
+    title:'j Punching Bag',lang:'Change language, currently English',close:'Close',
     noGl:'This browser does not support WebGL2. Please open the game in a recent Chrome, Edge, Firefox or Safari.',
     bag:'Punching bag. Click the bag to punch it',punches:'punches',best:'Best ×{0}',unleash:'Unleash',rageLow:'Keep punching to fill the rage bar ({0}%)',
     pow:{straight:['POW!','BAP!','SMACK!'],hook:['POW!','WHAM!','OOF!'],upper:['OOF!','BOOM!','POW!'],body:['THUD!','OOF!','BAM!']},
@@ -1871,7 +1871,7 @@ setTimeout(()=>queueKit(opts.kit),300); // dựng bộ tiếng ngay sau khi hìn
 
 /* Cài lên máy / chơi offline khi mở qua http(s) */
 if(/^https?:$/.test(location.protocol)){
-  for(const[r,h]of[['manifest','manifest.webmanifest'],['icon','icon-192.png'],['apple-touch-icon','icon-180.png']]){const l=document.createElement('link');l.rel=r;l.href=h;document.head.append(l)}
+  for(const[r,h]of[['manifest','manifest.webmanifest'],['icon','icon-192.png?v=2'],['apple-touch-icon','icon-180.png?v=2']]){const l=document.createElement('link');l.rel=r;l.href=h;document.head.append(l)}
   if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>

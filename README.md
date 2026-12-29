@@ -1,4 +1,4 @@
-# Bao Cát Xả Stress
+# j Punching Bag
 
 Mở `index.html` bằng Chrome, Edge, Firefox hoặc Safari là chơi, không cần mạng, không cần cài gì. Cả game nằm trong đúng một file này.
 
@@ -50,6 +50,7 @@ Mở https://saidan00.github.io/j-punching-bag/ là chơi. Muốn mất mạng v
 
 - `index.html`: toàn bộ game (WebGL2, âm thanh tổng hợp bằng Web Audio, không dùng thư viện)
 - `sw.js`, `manifest.webmanifest`, `icon-*.png`: chỉ dùng khi cài lên điện thoại
+- `icon.svg`: bản gốc của logo. Đổi logo thì xuất lại ba cỡ PNG và tăng số `?v=` trong `manifest.webmanifest` và `index.html`, để máy đã cài nhận icon mới
 
 ## Nguồn âm thanh
 
