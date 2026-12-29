@@ -21,8 +21,9 @@ Chọn trong Cài đặt, bấm **Xem thử** để xem ngay mà không cần đ
 - **Punch Seriously**: ánh mắt anime cắt ngang rồi nắm đấm lao vào màn hình. Đòn này có thêm tuỳ chọn chữ và câu nói 「お前はもう死んでいる」 (tắt thì nhanh hơn, hoặc đổi bằng file tiếng của bạn).
 - **Hyperblast**: hai tay gom năng lượng bên hông rồi chưởng thẳng vào bao, có tiếng hô khớp với chữ.
 - **Godspeed Barrage**: hàng chục nắm đấm trút xuống, có đếm số cú.
+- **Hollow Purple**: hai tay trần nâng cầu xanh 蒼 và cầu đỏ 赫, cuộn vào nhau thành cầu tím 茈, rồi búng ngón tay phóng đi. Có câu hô tiếng Nhật, giọng dựng bằng máy.
 - **Straight Punch**: không có cảnh diễn.
-- **Ngẫu nhiên**: mỗi lần một trong ba đòn có cảnh diễn, không lặp đòn vừa ra.
+- **Ngẫu nhiên**: mỗi lần một trong bốn đòn có cảnh diễn, không lặp đòn vừa ra.
 
 Tên finisher luôn là tiếng Anh, dù đang chọn ngôn ngữ nào.
 
