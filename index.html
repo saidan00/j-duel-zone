@@ -193,6 +193,7 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
     <p class="note" id="voiceNote"></p>
     <input type="file" id="voiceFile" accept="audio/*,video/mp4,video/quicktime" hidden>
     </div>
+    <div id="blazeOpts"><label class="opt"><span data-t="blazeVoice"></span><input type="checkbox" id="optBlaze"></label></div>
     <button class="btn" id="finTry" data-t="finTry" style="margin-top:10px;width:100%"></button>
   </section>
   <section><h3 data-t="keysTitle"></h3><div class="keys" id="keys"></div>
@@ -241,7 +242,7 @@ const KINDS={
   upper:   {out:.16,back:.27,V:4.8,ang:.10,y:.0, tone:.78},
   body:    {out:.125,back:.22,V:4.2,ang:.5,y:-.62,tone:.7}
 };
-const opts=Object.assign({sound:true,shake:!REDUCED,words:true,line:true,kit:'refined',pads:'auto',lang:'vi'},store.get('opts',{}));
+const opts=Object.assign({sound:true,shake:!REDUCED,words:true,line:true,blazeVoice:true,kit:'refined',pads:'auto',lang:'vi'},store.get('opts',{}));
 if(!opts.fin)opts.fin=opts.cut===false||(REDUCED&&opts.cut!==true)?'none':'punch';delete opts.cut; // bản cũ chỉ có công tắc bật tắt cảnh anime
 const defaults=()=>Object.fromEntries(ACTIONS.map(a=>[a.id,a.key]));
 const binds=Object.assign(defaults(),store.get('binds',{}));
@@ -266,7 +267,7 @@ const LANG={
     pasteTouch:'Trình duyệt không cho dán ở đây, bấm Chọn ảnh nhé',pasteKeys:'Bấm {0}V để dán ảnh nhé',pasteNone:'Clipboard chưa có ảnh nào',dropBad:'Kéo một file ảnh vào đây nhé',
     // cài đặt
     settings:'Cài đặt',finTitle:'Finisher khi bung hết',finRandom:'Ngẫu nhiên',finTry:'Xem thử',finBusy:'Đợi bao mới xuống đã nhé',
-    line:'Chữ và câu nói tiếng Nhật',voice:'Câu thoại anime',voicePlay:'Nghe thử',voicePick:'Chọn file',voiceOwn:'Đang dùng giọng có sẵn. File bạn chọn chỉ nằm trong máy bạn.',voiceFile:'Đang dùng file của bạn: {0}. ',voiceReset:'Về giọng có sẵn',
+    line:'Chữ và câu nói tiếng Nhật',blazeVoice:'Giọng hô Blazing Cyclone',voice:'Câu thoại anime',voicePlay:'Nghe thử',voicePick:'Chọn file',voiceOwn:'Đang dùng giọng có sẵn. File bạn chọn chỉ nằm trong máy bạn.',voiceFile:'Đang dùng file của bạn: {0}. ',voiceReset:'Về giọng có sẵn',
     voiceBig:'File nặng quá, chọn file dưới 15 MB nhé',voiceMute:'File này không có tiếng',voiceKeep:'Dùng được lần này, nhưng trình duyệt không cho lưu lại',voiceLong:'Đoạn này hơi dài, game chỉ phát khoảng 4,7 giây đầu',voiceBad:'Không đọc được file này, thử MP3 hoặc WAV nhé',
     pads:'Nút cảm ứng',padsAuto:'Tự động',padsShow:'Hiện',padsHide:'Ẩn',sound:'Âm thanh',soundOff:'Đang tắt âm thanh, bật lại ở góc trên bên phải nhé',kitRefined:'Refined style',kitFirst:'Nhẹ (bản đầu)',shake:'Rung màn hình khi đấm',words:'Chữ BỐP, BINH, HỰ'
   },
@@ -285,7 +286,7 @@ const LANG={
     pasteTouch:'This browser blocks pasting here, use Choose photo instead',pasteKeys:'Press {0}V to paste a photo',pasteNone:'There is no image on the clipboard',dropBad:'Drop an image file here',
     // settings
     settings:'Settings',finTitle:'Finisher when you unleash',finRandom:'Random',finTry:'Preview',finBusy:'Wait for the new bag to drop',
-    line:'Japanese text and voice line',voice:'Anime voice line',voicePlay:'Listen',voicePick:'Choose file',voiceOwn:'Using the built-in voice. Any file you choose stays on this device.',voiceFile:'Using your file: {0}. ',voiceReset:'Use the built-in voice',
+    line:'Japanese text and voice line',blazeVoice:'Blazing Cyclone voice',voice:'Anime voice line',voicePlay:'Listen',voicePick:'Choose file',voiceOwn:'Using the built-in voice. Any file you choose stays on this device.',voiceFile:'Using your file: {0}. ',voiceReset:'Use the built-in voice',
     voiceBig:'That file is too large, choose one under 15 MB',voiceMute:'That file has no sound',voiceKeep:'It works for now, but this browser won’t save it',voiceLong:'That clip is long, only the first 4.7 seconds or so will play',voiceBad:'Can’t read this file, try MP3 or WAV',
     pads:'Touch buttons',padsAuto:'Auto',padsShow:'Show',padsHide:'Hide',sound:'Sound',soundOff:'Sound is off. Turn it on at the top right.',kitRefined:'Refined style',kitFirst:'Light (original)',shake:'Screen shake on hit',words:'POW, BAM, OOF pop-ups'
   }
@@ -1186,7 +1187,7 @@ dlg.addEventListener('close',()=>{waiting=null});
 dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
 $('#resetKeys').onclick=()=>{waiting=null;Object.assign(binds,defaults());store.set('binds',binds);renderKeys()};
 $('#padMode').onclick=e=>{const v=e.target.dataset.v;if(v){opts.pads=v;saveOpts();applyInput()}};
-for(const[id,k]of[['#optShake','shake'],['#optWords','words'],['#optLine','line']]){$(id).checked=opts[k];$(id).onchange=e=>{opts[k]=e.target.checked;saveOpts();syncFin()}}
+for(const[id,k]of[['#optShake','shake'],['#optWords','words'],['#optLine','line'],['#optBlaze','blazeVoice']]){$(id).checked=opts[k];$(id).onchange=e=>{opts[k]=e.target.checked;saveOpts();syncFin()}}
 if(!['refined','first'].includes(opts.kit))opts.kit='refined';$('#optKit').value=opts.kit; // tên bộ tiếng cũ hoặc lạ thì về mặc định
 $('#optKit').onchange=e=>{ // đổi xong đấm thử ba cú cho nghe
   opts.kit=e.target.value;saveOpts();queueKit(opts.kit);if(!opts.sound){toast(tr('soundOff'));return}
@@ -1860,7 +1861,7 @@ function bcSlam(v){ // mỗi tiếng hô một cú dập: loé, rung, giật má
   game.flash=Math.max(game.flash,.5*v);game.kzTo=-.20-.14*v;game.kv-=1.6*v;if(opts.shake)game.quake=Math.max(game.quake,.60*v);bcCue(()=>{tone('sine',118,34,.004,.80*v,.34+.2*v);burst('lowpass',1500,120,.8,.75*v,.004,.26)});
 }
 const BC_EV=[ // [giây, việc cần làm]
-  [0,()=>bcCue(()=>{if(BC.voice){const s=ac.createBufferSource(),g=ac.createGain();s.buffer=BC.voice;g.gain.value=1.15;s.connect(g);g.connect(bus());s.start(0)}
+  [0,()=>bcCue(()=>{if(opts.blazeVoice&&BC.voice){const s=ac.createBufferSource(),g=ac.createGain();s.buffer=BC.voice;g.gain.value=1.15;s.connect(g);g.connect(bus());s.start(0)}
     burst('lowpass',180,900,.8,.55,.50,.12);tone('sawtooth',48,120,.55,.14,.06);for(let i=0;i<9;i++)burst('highpass',rnd(2400,4800),2000,1.2,rnd(.08,.20),.001,rnd(.012,.04),rnd(-.5,.5),.10+i*.055)})], // than hồng lách tách
   [.26,()=>{game.flash=Math.max(game.flash,.35);bcCue(()=>{burst('bandpass',420,2600,.9,.95,.05,.26);burst('lowpass',2200,240,.7,.80,.004,.34);tone('sine',150,52,.004,.5,.3)})}], // găng bùng cháy
   [BC.UP,()=>{game.slow=1;game.kzTo=-.24;bcCue(()=>burst('bandpass',340,3400,1.1,.9,.11,.06,.2))}],
@@ -1875,7 +1876,7 @@ function bcArm(){ // đường đi của tay phải: hạ xuống bên hông, qu
   const coil={pos:[Math.min(.36,hw*.60),-.93*hh,2.95],f:norm([-.16,.78,-.60]),u:norm([.30,.62,.72])},on={pos:sub(surface(a,y),mul(f,REACH-.12)),f,u:norm([.05+.4*a,-.5,-.86])};
   return{coil,on};
 }
-addFinisher({id:'blaze',name:'Blazing Cyclone',hud:false,
+addFinisher({id:'blaze',name:'Blazing Cyclone',hud:false,options:'blazeOpts',
   start(){Object.assign(BC,{ev:0,tap:0,n:0,hit:false,ko:false,cues:[]});game.slow=.35;game.kzTo=.10;takeHands()},
   skip(){if(fin.t<BC.TOP){for(const c of BC.cues)c.fade(.05);BC.cues=[];BC.ev=BC_EV.length;BC.hit=true;game.slow=1;fin.t=BC.GO-.12}},
   pose(h){
