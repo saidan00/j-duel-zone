@@ -54,3 +54,5 @@ Mở https://saidan00.github.io/j-punching-bag/ là chơi. Muốn mất mạng v
 ## Nguồn âm thanh
 
 Bộ "Kiểu Dragon Ball" trộn từ ba tiếng đấm trên Pixabay, dùng theo [Pixabay Content License](https://pixabay.com/service/license-summary/): [Punch](https://pixabay.com/sound-effects/punch-416719/) của soraatwod, [Hard Punch SFX](https://pixabay.com/sound-effects/film-special-effects-hard-punch-sfx-515251/) của DRAGON-STUDIO, [Power Punch](https://pixabay.com/sound-effects/film-special-effects-power-punch-192118/) của Universfield. Tiếng đấm và tiếng nổ của hai bộ kia do game tự tổng hợp.
+
+Tiếng nhúng trong `index.html` được nén ADPCM và game tự giải nén (hàm `unpack`), không nhờ bộ giải mã AAC/MP3 của trình duyệt, vì có máy chạy Edge thiếu bộ giải mã AAC.
