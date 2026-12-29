@@ -22,8 +22,9 @@ Chọn trong Cài đặt, bấm **Xem thử** để xem ngay mà không cần đ
 - **Hyperblast**: hai tay gom năng lượng bên hông rồi chưởng thẳng vào bao, có tiếng hô khớp với chữ.
 - **Godspeed Barrage**: hàng chục nắm đấm trút xuống, có đếm số cú.
 - **Hollow Purple**: hai tay trần nâng cầu xanh 蒼 và cầu đỏ 赫, cuộn vào nhau thành cầu tím 茈, rồi búng ngón tay phóng đi. Có câu hô tiếng Nhật, giọng dựng bằng máy.
+- **Blazing Cyclone**: thu người lấy đà, găng phải bốc cháy rồi móc ngược, cuốn bao bay lên giữa lốc lửa xoáy và nổ tung trên đỉnh. Có câu hô 「烈火旋風」 (Rekka senpū), giọng dựng bằng máy.
 - **Straight Punch**: không có cảnh diễn.
-- **Ngẫu nhiên**: mỗi lần một trong bốn đòn có cảnh diễn, không lặp đòn vừa ra.
+- **Ngẫu nhiên**: mỗi lần một trong năm đòn có cảnh diễn, không lặp đòn vừa ra.
 
 Tên finisher luôn là tiếng Anh, dù đang chọn ngôn ngữ nào.
 
