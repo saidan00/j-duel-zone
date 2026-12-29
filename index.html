@@ -39,6 +39,9 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .tool{height:44px;min-width:44px;padding:0 11px;border-radius:14px;background:var(--ink);color:#fff;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:15px}
 .tool svg{width:21px;height:21px;flex:none}
 .tool:hover{background:#322b56}
+#btnLang{padding:0 7px;gap:2px;font-size:13px}
+#btnLang span{padding:5px 6px;border-radius:8px;line-height:1.2;color:#c9c5e6}
+#btnLang .on{background:#fff;color:var(--ink)}
 svg{fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
 
 /* Cụm nút đấm */
@@ -79,6 +82,7 @@ body[data-input=keys] #rage.full{animation-name:pulse-soft}
   body[data-input=touch] #rage{align-self:flex-end;margin-left:auto}
 }
 @media (max-width:480px){.tool.wide span{display:none}#best{display:block;margin:0}}
+@media (max-width:400px){.tools{gap:5px}#btnLang{padding:0 4px}#btnLang span{padding:5px 4px}.score b{font-size:34px}}
 
 /* Bảng ảnh */
 .sheet{position:fixed;right:calc(14px + var(--sr));top:calc(70px + var(--st));width:300px;background:var(--paper);border-radius:20px;padding:16px;display:grid;gap:14px;box-shadow:0 18px 50px rgba(27,23,48,.28)}
@@ -148,60 +152,61 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 </style>
 </head>
 <body data-input="keys">
-<canvas id="gl" aria-label="Bao cát. Bấm vào bao để đấm"></canvas>
+<canvas id="gl" data-ta="bag"></canvas>
 <canvas id="fx" aria-hidden="true"></canvas>
 
 <div class="score">
-  <b id="hits">0</b><span>cú đấm</span><span id="best"></span>
+  <b id="hits">0</b><span data-t="punches"></span><span id="best"></span>
   <div id="combo"></div>
 </div>
 
 <div class="tools">
-  <button class="tool wide" id="btnPhoto" aria-label="Tải ảnh lên" aria-expanded="false"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M4 18l5.5-5 3.5 3 3-2.5 4.5 4"/></svg><span>Tải ảnh lên</span></button>
-  <button class="tool" id="btnSound" aria-label="Âm thanh"></button>
-  <button class="tool" id="btnSet" aria-label="Cài đặt"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.7"/><circle cx="8" cy="17" r="2.7"/></svg></button>
+  <button class="tool wide" id="btnPhoto" data-ta="photoAdd" aria-expanded="false"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M4 18l5.5-5 3.5 3 3-2.5 4.5 4"/></svg><span data-t="photoAdd"></span></button>
+  <button class="tool" id="btnLang" data-ta="lang"></button>
+  <button class="tool" id="btnSound" data-ta="sound"></button>
+  <button class="tool" id="btnSet" data-ta="settings"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.7"/><circle cx="8" cy="17" r="2.7"/></svg></button>
 </div>
 
 <div id="pads"></div>
 
-<aside class="sheet" id="sheet" hidden aria-label="Ảnh trên bao">
-  <header><h2>Ảnh trên bao</h2><button class="x" id="sheetX" aria-label="Đóng"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button></header>
-  <div class="row"><button class="btn main" id="pick">Chọn ảnh</button><button class="btn" id="paste">Dán ảnh</button></div>
+<aside class="sheet" id="sheet" hidden data-ta="photoTitle">
+  <header><h2 data-t="photoTitle"></h2><button class="x" id="sheetX" data-ta="close"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button></header>
+  <div class="row"><button class="btn main" id="pick" data-t="pick"></button><button class="btn" id="paste" data-t="paste"></button></div>
   <p class="note" id="dropNote"></p>
   <div id="photoCtl" hidden style="display:grid;gap:12px">
-    <div class="seg" id="modes" role="group" aria-label="Kiểu dán">
-      <button data-m="full">Nguyên ảnh</button><button data-m="circle">Tròn</button><button data-m="wrap">Bọc bao</button>
+    <div class="seg" id="modes" role="group" data-ta="modes">
+      <button data-m="full" data-t="modeFull"></button><button data-m="circle" data-t="modeCircle"></button><button data-m="wrap" data-t="modeWrap"></button>
     </div>
-    <label class="slide">Cỡ<input type="range" id="zoom" min="0" max="100"></label>
-    <div class="row" style="align-items:center;justify-content:space-between"><p class="note">Kéo ngay trên bao để chỉnh vị trí.</p><button class="btn quiet" id="clear">Gỡ ảnh</button></div>
+    <label class="slide"><span data-t="size"></span><input type="range" id="zoom" min="0" max="100"></label>
+    <div class="row" style="align-items:center;justify-content:space-between"><p class="note" data-t="dragHint"></p><button class="btn quiet" id="clear" data-t="clear"></button></div>
   </div>
   <input type="file" id="file" accept="image/*" hidden>
 </aside>
 
 <dialog id="settings" aria-labelledby="setT">
-  <header><h2 id="setT">Cài đặt</h2><button class="x" id="setX" aria-label="Đóng"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button></header>
-  <section id="finSec"><h3 id="finT">Finisher khi bung hết</h3>
+  <header><h2 id="setT" data-t="settings"></h2><button class="x" id="setX" data-ta="close"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button></header>
+  <section id="finSec"><h3 id="finT" data-t="finTitle"></h3>
     <div class="fins" id="fins" role="radiogroup" aria-labelledby="finT"></div>
     <div id="lineOpts">
-    <label class="opt">Chữ và câu nói tiếng Nhật<input type="checkbox" id="optLine"></label>
-    <div class="opt" id="voiceRow"><span>Câu thoại anime</span><div class="row"><button class="btn sm" id="voicePlay">Nghe thử</button><button class="btn sm" id="voicePick">Chọn file</button></div></div>
+    <label class="opt"><span data-t="line"></span><input type="checkbox" id="optLine"></label>
+    <div class="opt" id="voiceRow"><span data-t="voice"></span><div class="row"><button class="btn sm" id="voicePlay" data-t="voicePlay"></button><button class="btn sm" id="voicePick" data-t="voicePick"></button></div></div>
     <p class="note" id="voiceNote"></p>
     <input type="file" id="voiceFile" accept="audio/*,video/mp4,video/quicktime" hidden>
     </div>
-    <button class="btn" id="finTry" style="margin-top:10px;width:100%">Xem thử</button>
+    <button class="btn" id="finTry" data-t="finTry" style="margin-top:10px;width:100%"></button>
   </section>
-  <section><h3>Gán phím</h3><div class="keys" id="keys"></div>
-    <button class="btn" id="resetKeys" style="margin-top:8px;width:100%">Về phím mặc định</button></section>
+  <section><h3 data-t="keysTitle"></h3><div class="keys" id="keys"></div>
+    <button class="btn" id="resetKeys" data-t="resetKeys" style="margin-top:8px;width:100%"></button></section>
   <section>
-    <div class="opt"><span id="padL">Nút cảm ứng</span><div class="seg" id="padMode" role="group" aria-labelledby="padL"><button data-v="auto">Tự động</button><button data-v="touch">Hiện</button><button data-v="keys">Ẩn</button></div></div>
-    <label class="opt">Âm thanh<select id="optKit"><option value="dbz">Kiểu Dragon Ball</option><option value="skin">Nặng, nổ lớn</option><option value="first">Nhẹ (bản đầu)</option></select></label>
-    <label class="opt">Rung màn hình khi đấm<input type="checkbox" id="optShake"></label>
-    <label class="opt">Chữ BỐP, BINH, HỰ<input type="checkbox" id="optWords"></label>
+    <div class="opt"><span id="padL" data-t="pads"></span><div class="seg" id="padMode" role="group" aria-labelledby="padL"><button data-v="auto" data-t="padsAuto"></button><button data-v="touch" data-t="padsShow"></button><button data-v="keys" data-t="padsHide"></button></div></div>
+    <label class="opt"><span data-t="sound"></span><select id="optKit"><option value="dbz" data-t="kitDbz"></option><option value="skin" data-t="kitSkin"></option><option value="first" data-t="kitFirst"></option></select></label>
+    <label class="opt"><span data-t="shake"></span><input type="checkbox" id="optShake"></label>
+    <label class="opt"><span data-t="words"></span><input type="checkbox" id="optWords"></label>
   </section>
 </dialog>
 
 <div id="toast" role="status"></div>
-<div id="drop">Thả ảnh vào bao</div>
+<div id="drop" data-t="drop"></div>
 
 <script>
 'use strict';
@@ -219,15 +224,15 @@ const store={
 /* ───────── Kiểu đấm và phím ───────── */
 const L=0,Rt=1;
 const ACTIONS=[
-  {id:'hookL', hand:L, kind:'hook',    name:'Hook',    full:'Hook trái',        key:'KeyD'},
-  {id:'upL',   hand:L, kind:'upper',   name:'Uppercut',full:'Uppercut trái',    key:'KeyR'},
-  {id:'bodyL', hand:L, kind:'body',    name:'Body',    full:'Đấm bụng trái',    key:'KeyV'},
-  {id:'jab',   hand:L, kind:'straight',name:'Jab',     full:'Jab (thẳng trái)', key:'KeyF'},
-  {id:'upR',   hand:Rt,kind:'upper',   name:'Uppercut',full:'Uppercut phải',    key:'KeyU'},
-  {id:'hookR', hand:Rt,kind:'hook',    name:'Hook',    full:'Hook phải',        key:'KeyK'},
-  {id:'cross', hand:Rt,kind:'straight',name:'Cross',   full:'Cross (thẳng phải)',key:'KeyJ'},
-  {id:'bodyR', hand:Rt,kind:'body',    name:'Body',    full:'Đấm bụng phải',    key:'KeyN'},
-  {id:'rage',  name:'Bung hết', full:'Bung hết sức', key:'Space'}
+  {id:'hookL', hand:L, kind:'hook',    name:'Hook', key:'KeyD'},
+  {id:'upL',   hand:L, kind:'upper',   name:'Uppercut', key:'KeyR'},
+  {id:'bodyL', hand:L, kind:'body',    name:'Body', key:'KeyV'},
+  {id:'jab',   hand:L, kind:'straight',name:'Jab', key:'KeyF'},
+  {id:'upR',   hand:Rt,kind:'upper',   name:'Uppercut', key:'KeyU'},
+  {id:'hookR', hand:Rt,kind:'hook',    name:'Hook', key:'KeyK'},
+  {id:'cross', hand:Rt,kind:'straight',name:'Cross', key:'KeyJ'},
+  {id:'bodyR', hand:Rt,kind:'body',    name:'Body', key:'KeyN'},
+  {id:'rage', key:'Space'}
 ];
 // out/back: thời gian vung ra và rút về (giây); V: tốc độ nắm đấm; ang/y: điểm chạm trên bao
 const KINDS={
@@ -236,10 +241,66 @@ const KINDS={
   upper:   {out:.16,back:.27,V:4.8,ang:.10,y:.0, tone:.78},
   body:    {out:.125,back:.22,V:4.2,ang:.5,y:-.62,tone:.7}
 };
-const opts=Object.assign({sound:true,shake:!REDUCED,words:true,line:true,kit:'dbz',pads:'auto'},store.get('opts',{}));
+const opts=Object.assign({sound:true,shake:!REDUCED,words:true,line:true,kit:'dbz',pads:'auto',lang:'vi'},store.get('opts',{}));
 if(!opts.fin)opts.fin=opts.cut===false||(REDUCED&&opts.cut!==true)?'none':'punch';delete opts.cut; // bản cũ chỉ có công tắc bật tắt cảnh anime
 const defaults=()=>Object.fromEntries(ACTIONS.map(a=>[a.id,a.key]));
 const binds=Object.assign(defaults(),store.get('binds',{}));
+
+/* ───────── Ngôn ngữ ─────────
+   Mọi chữ trong game nằm ở đây. Thêm tiếng mới: chép nguyên khối en, đổi mã và dịch, nút đổi ngôn ngữ tự nhận.
+   Trong HTML: data-t="khoá" là chữ, data-ta="khoá" là nhãn cho trình đọc màn hình. Trong JS: tr('khoá', ...), {0} {1} là chỗ điền số liệu.
+   Tên finisher không nằm ở đây: luôn là tiếng Anh, đặt ngay trong addFinisher */
+const LANG={
+  vi:{
+    title:'Bao Cát Xả Stress',lang:'Đổi ngôn ngữ, đang dùng tiếng Việt',close:'Đóng',
+    noGl:'Trình duyệt này chưa hỗ trợ WebGL2. Mở bằng Chrome, Edge, Firefox hoặc Safari bản mới nhé.',
+    bag:'Bao cát. Bấm vào bao để đấm',punches:'cú đấm',best:'Kỷ lục ×{0}',unleash:'Bung hết',rageLow:'Đấm thêm cho đầy thanh nộ đã ({0}%)',
+    pow:{straight:['BỐP!','BỤP!','CHÁT!'],hook:['BỐP!','BINH!','HỰ!'],upper:['HỰ!','BÙM!','BỐP!'],body:['BỤP!','HỰ!','BINH!']},
+    // đòn đấm và phím
+    hookL:'Hook trái',upL:'Uppercut trái',bodyL:'Đấm bụng trái',jab:'Jab (thẳng trái)',upR:'Uppercut phải',hookR:'Hook phải',cross:'Cross (thẳng phải)',bodyR:'Đấm bụng phải',rage:'Bung hết sức',
+    keysTitle:'Gán phím',resetKeys:'Về phím mặc định',keyNone:'Chưa gán',keyWait:'Bấm phím…',keyChange:'Đổi phím {0}',keyBad:'Phím này không gán được, chọn phím khác nhé',keySwap:'Đã đổi chỗ với {0}',shiftL:'Shift trái',shiftR:'Shift phải',
+    // ảnh trên bao
+    photoAdd:'Tải ảnh lên',photoTitle:'Ảnh trên bao',pick:'Chọn ảnh',paste:'Dán ảnh',modes:'Kiểu dán',modeFull:'Nguyên ảnh',modeCircle:'Tròn',modeWrap:'Bọc bao',size:'Cỡ',dragHint:'Kéo ngay trên bao để chỉnh vị trí.',clear:'Gỡ ảnh',drop:'Thả ảnh vào bao',
+    noteTouch:'Ảnh chỉ nằm trong máy bạn, không gửi đi đâu.',noteKeys:'Hoặc kéo thả ảnh vào đây, hoặc bấm {0}V. Ảnh chỉ nằm trong máy bạn.',
+    notImage:'File này không phải ảnh',badImage:'Không đọc được ảnh này, thử JPG hoặc PNG nhé',photoOk:'Lên bao rồi, đấm thôi!',photoBig:'Lên bao rồi. Ảnh nặng quá nên lần sau mở lại phải chọn lại.',
+    pasteTouch:'Trình duyệt không cho dán ở đây, bấm Chọn ảnh nhé',pasteKeys:'Bấm {0}V để dán ảnh nhé',pasteNone:'Clipboard chưa có ảnh nào',dropBad:'Kéo một file ảnh vào đây nhé',
+    // cài đặt
+    settings:'Cài đặt',finTitle:'Finisher khi bung hết',finRandom:'Ngẫu nhiên',finTry:'Xem thử',finBusy:'Đợi bao mới xuống đã nhé',
+    line:'Chữ và câu nói tiếng Nhật',voice:'Câu thoại anime',voicePlay:'Nghe thử',voicePick:'Chọn file',voiceOwn:'Đang dùng giọng có sẵn. File bạn chọn chỉ nằm trong máy bạn.',voiceFile:'Đang dùng file của bạn: {0}. ',voiceReset:'Về giọng có sẵn',
+    voiceBig:'File nặng quá, chọn file dưới 15 MB nhé',voiceMute:'File này không có tiếng',voiceKeep:'Dùng được lần này, nhưng trình duyệt không cho lưu lại',voiceLong:'Đoạn này hơi dài, game chỉ phát khoảng 4,7 giây đầu',voiceBad:'Không đọc được file này, thử MP3, M4A hoặc WAV nhé',
+    pads:'Nút cảm ứng',padsAuto:'Tự động',padsShow:'Hiện',padsHide:'Ẩn',sound:'Âm thanh',soundOff:'Đang tắt âm thanh, bật lại ở góc trên bên phải nhé',kitDbz:'Kiểu Dragon Ball',kitSkin:'Nặng, nổ lớn',kitFirst:'Nhẹ (bản đầu)',shake:'Rung màn hình khi đấm',words:'Chữ BỐP, BINH, HỰ'
+  },
+  en:{
+    title:'Stress Relief Punching Bag',lang:'Change language, currently English',close:'Close',
+    noGl:'This browser does not support WebGL2. Please open the game in a recent Chrome, Edge, Firefox or Safari.',
+    bag:'Punching bag. Click the bag to punch it',punches:'punches',best:'Best ×{0}',unleash:'Unleash',rageLow:'Keep punching to fill the rage bar ({0}%)',
+    pow:{straight:['POW!','BAP!','SMACK!'],hook:['POW!','WHAM!','OOF!'],upper:['OOF!','BOOM!','POW!'],body:['THUD!','OOF!','BAM!']},
+    // punches and keys
+    hookL:'Left hook',upL:'Left uppercut',bodyL:'Left body shot',jab:'Jab (left)',upR:'Right uppercut',hookR:'Right hook',cross:'Cross (right)',bodyR:'Right body shot',rage:'Unleash',
+    keysTitle:'Key bindings',resetKeys:'Reset to default keys',keyNone:'Not set',keyWait:'Press a key…',keyChange:'Change key for {0}',keyBad:'That key can’t be used, pick another one',keySwap:'Swapped with {0}',shiftL:'Left Shift',shiftR:'Right Shift',
+    // photo on the bag
+    photoAdd:'Upload photo',photoTitle:'Photo on the bag',pick:'Choose photo',paste:'Paste photo',modes:'Photo style',modeFull:'Full photo',modeCircle:'Circle',modeWrap:'Wrap',size:'Size',dragHint:'Drag on the bag to move the photo.',clear:'Remove',drop:'Drop the photo on the bag',
+    noteTouch:'Your photo stays on this device and is never uploaded.',noteKeys:'You can also drop a photo here or press {0}V. It stays on this device.',
+    notImage:'That file is not an image',badImage:'Can’t read this image, try a JPG or PNG',photoOk:'It’s on the bag. Start punching!',photoBig:'It’s on the bag, but it’s too large to save. You’ll need to choose it again next time.',
+    pasteTouch:'This browser blocks pasting here, use Choose photo instead',pasteKeys:'Press {0}V to paste a photo',pasteNone:'There is no image on the clipboard',dropBad:'Drop an image file here',
+    // settings
+    settings:'Settings',finTitle:'Finisher when you unleash',finRandom:'Random',finTry:'Preview',finBusy:'Wait for the new bag to drop',
+    line:'Japanese text and voice line',voice:'Anime voice line',voicePlay:'Listen',voicePick:'Choose file',voiceOwn:'Using the built-in voice. Any file you choose stays on this device.',voiceFile:'Using your file: {0}. ',voiceReset:'Use the built-in voice',
+    voiceBig:'That file is too large, choose one under 15 MB',voiceMute:'That file has no sound',voiceKeep:'It works for now, but this browser won’t save it',voiceLong:'That clip is long, only the first 4.7 seconds or so will play',voiceBad:'Can’t read this file, try MP3, M4A or WAV',
+    pads:'Touch buttons',padsAuto:'Auto',padsShow:'Show',padsHide:'Hide',sound:'Sound',soundOff:'Sound is off. Turn it on at the top right.',kitDbz:'Dragon Ball style',kitSkin:'Heavy, big blast',kitFirst:'Light (original)',shake:'Screen shake on hit',words:'POW, BAM, OOF pop-ups'
+  }
+};
+if(!LANG[opts.lang])opts.lang='vi';
+const tr=(k,...a)=>{const v=LANG[opts.lang][k]??LANG.vi[k];return typeof v==='string'?v.replace(/\{(\d)\}/g,(_,i)=>a[i]):v};
+function applyLang(){ // điền chữ cố định, rồi vẽ lại những chỗ chữ thay đổi theo trạng thái
+  document.documentElement.lang=opts.lang;document.title=tr('title');
+  for(const e of document.querySelectorAll('[data-t]'))e.textContent=tr(e.dataset.t);
+  for(const e of document.querySelectorAll('[data-ta]'))e.setAttribute('aria-label',tr(e.dataset.ta));
+  for(const e of $('#btnLang').children)e.classList.toggle('on',e.dataset.l===opts.lang);
+  renderKeys();showBest();applyInput();syncVoice();
+}
+$('#btnLang').append(...Object.keys(LANG).map(l=>{const s=document.createElement('span');s.dataset.l=l;s.textContent=l.toUpperCase();return s}));
+$('#btnLang').onclick=()=>{const l=Object.keys(LANG);opts.lang=l[(l.indexOf(opts.lang)+1)%l.length];saveOpts();$('#toast').classList.remove('on');applyLang()};
 
 /* ───────── Toán ───────── */
 const V=(x,y,z)=>[x,y,z];
@@ -260,7 +321,7 @@ function tilt(ax,az){const a=Math.hypot(ax,az);return a<1e-6?[1,0,0,0,1,0,0,0,1]
 
 /* ───────── WebGL ───────── */
 const glc=$('#gl'), gl=glc.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance'});
-if(!gl){document.body.innerHTML='<p style="padding:32px;font-size:18px;line-height:1.5">Trình duyệt này chưa hỗ trợ WebGL2. Mở bằng Chrome, Edge, Firefox hoặc Safari bản mới nhé.</p>';throw new Error('WebGL2 required')}
+if(!gl){document.body.innerHTML='<p style="padding:32px;font-size:18px;line-height:1.5">'+tr('noGl')+'</p>';throw new Error('WebGL2 required')}
 const BR=.42, BH=2.5, HALF=BH/2, CHAIN=1.4, SWIVEL=.42;
 
 const LIGHT=`#version 300 es
@@ -688,7 +749,7 @@ function land(h,to){
 /* ───────── Điểm, combo, nộ ───────── */
 const game={hits:0,combo:0,best:store.get('best',0),last:-9,rage:0,keep:0,heat:0,time:0,stop:0,slow:1,shake:0,quake:0,kz:0,kv:0,kzTo:0,wave:0,flash:0,lean:0,script:[],busy:false,rot:.1,spin:0};
 const elHits=$('#hits'),elCombo=$('#combo'),elBest=$('#best');
-const showBest=()=>elBest.textContent=game.best>2?`Kỷ lục ×${game.best}`:'';
+const showBest=()=>elBest.textContent=game.best>2?tr('best',game.best):'';
 function countHit(){
   game.hits++;elHits.textContent=game.hits;
   game.combo=performance.now()-game.last<1400?game.combo+1:1;game.last=performance.now();
@@ -712,7 +773,7 @@ function setRage(v){
 }
 function unleash(){
   if(game.busy)return;
-  if(game.rage<100){toast(`Đấm thêm cho đầy thanh nộ đã (${Math.floor(game.rage)}%)`);return}
+  if(game.rage<100){toast(tr('rageLow',Math.floor(game.rage)));return}
   game.busy=true;let t=0;const f=pickFinisher(),seq=['straight','straight','hook','hook','body','body','straight','straight','upper','upper'].slice(-(f.lead||10));
   seq.forEach((k,i)=>{game.script.push({t,fn:()=>throwPunch(i%2?Rt:L,k,{speed:1.45,power:.62,force:true})});t+=.1});
   t+=.12;game.script.push({t,fn:()=>startFinisher(f)});
@@ -746,15 +807,16 @@ function punchAt(x,y){ // bấm thẳng vào bao: đấm đúng chỗ đó
 }
 
 /* ───────── Hiệu ứng 2D ───────── */
-const FX=[],stars=[];const WORDS={straight:['BỐP!','BỤP!','CHÁT!'],hook:['BỐP!','BINH!','HỰ!'],upper:['HỰ!','BÙM!','BỐP!'],body:['BỤP!','HỰ!','BINH!']};let lastWord='';
+const FX=[],stars=[];let lastWord='';
 function spawnFx(w,p,c,gp){
   const at=project(w),u=pxPerUnit(BR),ga=project(gp);
   stars.push({x:ga[0],y:ga[1],r:u*(.48+.14*p),rot:rnd(0,6),n:10+(Math.random()*4|0),t:0,life:c.final?.4:.2,seed:rnd(0,99)});
   for(let i=0,n=Math.round(4+p*4);i<n;i++){const a=rnd(0,6.28),v=u*rnd(.7,2)*Math.sqrt(p),q=u*.26;FX.push({k:'dot',x:ga[0]+Math.cos(a)*q,y:ga[1]+Math.sin(a)*q,vx:Math.cos(a)*v,vy:Math.sin(a)*v-u*.4,r:u*rnd(.014,.03),t:0,life:rnd(.25,.5)})}
   if(!c.final&&opts.words&&!game.busy&&(c.kind!=='straight'||Math.random()<.5)){
-    let s='';while(!s||s===lastWord)s=WORDS[c.kind][Math.random()*3|0];lastWord=s;
+    let s='';while(!s||s===lastWord)s=tr('pow')[c.kind][Math.random()*3|0];lastWord=s;
     const dir=(at[0]<view.W/2?-1:1)*(Math.random()<.8?1:-1);
-    FX.push({k:'word',s,x:clamp(at[0]+dir*u*rnd(.5,.8),80,view.W-80),y:Math.max(120,at[1]-u*rnd(.45,.75)),size:Math.min(u*(.20+.05*p),view.W*.13),rot:rnd(-.22,.22),t:0,life:.5,fill:['#fff','#ffe15a','#ff5a4d'][Math.random()*3|0]});
+    const size=Math.min(u*(.20+.05*p),view.W*.13),m=Math.max(80,size*.52*s.length); // m: chừa mép để chữ dài không bị cắt
+    FX.push({k:'word',s,x:clamp(at[0]+dir*u*rnd(.5,.8),m,view.W-m),y:Math.max(120,at[1]-u*rnd(.45,.75)),size,rot:rnd(-.22,.22),t:0,life:.5,fill:['#fff','#ffe15a','#ff5a4d'][Math.random()*3|0]});
   }
   if(FX.length>140)FX.splice(0,FX.length-140);
 }
@@ -996,16 +1058,16 @@ function buildDecal(){
 }
 const readImage=url=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=url});
 async function setPhoto(blob){
-  if(!blob||(blob.type&&!blob.type.startsWith('image/'))){toast('File này không phải ảnh');return}
+  if(!blob||(blob.type&&!blob.type.startsWith('image/'))){toast(tr('notImage'));return}
   const url=URL.createObjectURL(blob);let img;
-  try{img=await readImage(url)}catch{toast('Không đọc được ảnh này, thử JPG hoặc PNG nhé');return}finally{URL.revokeObjectURL(url)}
+  try{img=await readImage(url)}catch{toast(tr('badImage'));return}finally{URL.revokeObjectURL(url)}
   const iw=img.naturalWidth||512,ih=img.naturalHeight||512,k=Math.min(1,1280/Math.max(iw,ih)),cv=document.createElement('canvas');
   cv.width=Math.max(1,Math.round(iw*k));cv.height=Math.max(1,Math.round(ih*k));cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
   const t=document.createElement('canvas');t.width=t.height=48;const tg=t.getContext('2d',{willReadFrequently:true});tg.drawImage(cv,0,0,48,48);
   const px=tg.getImageData(0,0,48,48).data;let clear=0;for(let i=3;i<px.length;i+=4)if(px[i]<128)clear++;
   photo.src=cv;photo.alpha=clear>40;photo.cfg=newCfg(photo.alpha?'full':photo.cfg.mode);photo.dirty=true;syncPhoto();
   const saved=store.set('photo',{url:photo.alpha?cv.toDataURL('image/png'):cv.toDataURL('image/jpeg',.88),alpha:photo.alpha});
-  savePhotoCfg();toast(saved?'Lên bao rồi, đấm thôi!':'Lên bao rồi. Ảnh nặng quá nên lần sau mở lại phải chọn lại.');if(!saved)store.del('photo');
+  savePhotoCfg();toast(tr(saved?'photoOk':'photoBig'));if(!saved)store.del('photo');
 }
 const savePhotoCfg=()=>store.set('photoCfg',photo.cfg);
 async function restorePhoto(){
@@ -1021,15 +1083,15 @@ function syncPhoto(){
 function toggleSheet(on){
   $('#sheet').hidden=!on;document.body.classList.toggle('sheet-open',on);$('#btnPhoto').setAttribute('aria-expanded',on);syncPhoto();
 }
-const MAC=/Mac|iPhone|iPad/.test(navigator.platform||navigator.userAgent);
+const CTRL=/Mac|iPhone|iPad/.test(navigator.platform||navigator.userAgent)?'⌘':'Ctrl+';
 $('#btnPhoto').onclick=()=>toggleSheet($('#sheet').hidden);
 $('#sheetX').onclick=()=>toggleSheet(false);
 $('#pick').onclick=()=>$('#file').click();
 $('#file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)setPhoto(f)};
 $('#paste').onclick=async()=>{
-  const hint=document.body.dataset.input==='touch'?'Trình duyệt không cho dán ở đây, bấm Chọn ảnh nhé':`Bấm ${MAC?'⌘':'Ctrl+'}V để dán ảnh nhé`;
+  const hint=document.body.dataset.input==='touch'?tr('pasteTouch'):tr('pasteKeys',CTRL);
   if(!navigator.clipboard||!navigator.clipboard.read){toast(hint);return}
-  try{for(const it of await navigator.clipboard.read()){const t=it.types.find(t=>t.startsWith('image/'));if(t)return setPhoto(await it.getType(t))}toast('Clipboard chưa có ảnh nào')}catch{toast(hint)}
+  try{for(const it of await navigator.clipboard.read()){const t=it.types.find(t=>t.startsWith('image/'));if(t)return setPhoto(await it.getType(t))}toast(tr('pasteNone'))}catch{toast(hint)}
 };
 $('#clear').onclick=()=>{photo.src=null;photo.dirty=true;store.del('photo');store.del('photoCfg');syncPhoto()};
 $('#modes').onclick=e=>{const m=e.target.dataset.m;if(m){photo.cfg.mode=m;photo.dirty=true;syncPhoto();savePhotoCfg()}};
@@ -1037,21 +1099,21 @@ $('#zoom').oninput=e=>{const m=photo.cfg.mode;photo.cfg[m].z=zoomFrom(m,+e.targe
 $('#zoom').onchange=savePhotoCfg;
 addEventListener('paste',e=>{
   const it=[...(e.clipboardData?.items||[])].find(i=>i.type.startsWith('image/'));
-  if(it){e.preventDefault();setPhoto(it.getAsFile())}else toast('Clipboard chưa có ảnh nào');
+  if(it){e.preventDefault();setPhoto(it.getAsFile())}else toast(tr('pasteNone'));
 });
 let dragN=0;const hasFiles=e=>[...(e.dataTransfer?.types||[])].includes('Files');
 addEventListener('dragenter',e=>{if(hasFiles(e)){dragN++;document.body.classList.add('dropping')}});
 addEventListener('dragleave',e=>{if(hasFiles(e)&&--dragN<=0){dragN=0;document.body.classList.remove('dropping')}});
 addEventListener('dragover',e=>e.preventDefault());
-addEventListener('drop',e=>{e.preventDefault();dragN=0;document.body.classList.remove('dropping');const f=[...(e.dataTransfer?.files||[])].find(f=>f.type.startsWith('image/'));f?setPhoto(f):toast('Kéo một file ảnh vào đây nhé')});
+addEventListener('drop',e=>{e.preventDefault();dragN=0;document.body.classList.remove('dropping');const f=[...(e.dataTransfer?.files||[])].find(f=>f.type.startsWith('image/'));f?setPhoto(f):toast(tr('dropBad'))});
 
 /* ───────── Nút bấm ───────── */
 const GLYPH={straight:'M12 20V5M6 11l6-6 6 6',hook:'M5 20C3 10 9 5 19 8M14 3l5 5-6 4',upper:'M4 8v4a6 6 0 0 0 12 0V4M11 9l5-5 5 5',body:'M5 5c8 0 12 4 12 14M11 14l6 5 4-7'};
 const padEl={};
 (()=>{
   const box=$('#pads'),mk=()=>{const d=document.createElement('div');d.className='cluster';return d},cl=[mk(),mk()];
-  const rage=document.createElement('button');rage.id='rage';rage.innerHTML='<i></i><kbd></kbd><span>Bung hết</span>';padEl.rage=rage;
-  for(const a of ACTIONS)if(a.kind){const b=document.createElement('button');b.className='pad'+(a.hand===Rt?' flip':'');b.setAttribute('aria-label',a.full);
+  const rage=document.createElement('button');rage.id='rage';rage.innerHTML='<i></i><kbd></kbd><span data-t="unleash"></span>';padEl.rage=rage;
+  for(const a of ACTIONS)if(a.kind){const b=document.createElement('button');b.className='pad'+(a.hand===Rt?' flip':'');b.dataset.ta=a.id;
     b.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${GLYPH[a.kind]}"/></svg><kbd></kbd><span>${a.name}</span>`;padEl[a.id]=b;cl[a.hand].append(b)}
   box.append(cl[0],rage,cl[1]);
   for(const a of ACTIONS){const b=padEl[a.id];
@@ -1060,21 +1122,21 @@ const padEl={};
 })();
 const padT={};
 function flashPad(id){const b=padEl[id];b.classList.add('hit');clearTimeout(padT[id]);padT[id]=setTimeout(()=>b.classList.remove('hit'),90)}
-const NAMES={Space:'Space',ArrowLeft:'←',ArrowRight:'→',ArrowUp:'↑',ArrowDown:'↓',Enter:'Enter',Backspace:'⌫',Semicolon:';',Quote:"'",Comma:',',Period:'.',Slash:'/',Backslash:'\\',BracketLeft:'[',BracketRight:']',Minus:'-',Equal:'=',Backquote:'`',ShiftLeft:'Shift trái',ShiftRight:'Shift phải',NumpadEnter:'Num ↵'};
-const keyName=c=>!c?'Chưa gán':NAMES[c]||c.replace(/^Key|^Digit/,'').replace(/^Numpad/,'Num ');
+const NAMES={Space:'Space',ArrowLeft:'←',ArrowRight:'→',ArrowUp:'↑',ArrowDown:'↓',Enter:'Enter',Backspace:'⌫',Semicolon:';',Quote:"'",Comma:',',Period:'.',Slash:'/',Backslash:'\\',BracketLeft:'[',BracketRight:']',Minus:'-',Equal:'=',Backquote:'`',NumpadEnter:'Num ↵'};
+const keyName=c=>!c?tr('keyNone'):c==='ShiftLeft'?tr('shiftL'):c==='ShiftRight'?tr('shiftR'):NAMES[c]||c.replace(/^Key|^Digit/,'').replace(/^Numpad/,'Num ');
 let waiting=null;const KEY_ORDER=['jab','cross','hookL','hookR','upL','upR','bodyL','bodyR','rage'].map(id=>ACTIONS.find(a=>a.id===id));
 function renderKeys(){
   for(const a of ACTIONS)padEl[a.id].querySelector('kbd').textContent=binds[a.id]?keyName(binds[a.id]):'–';
-  $('#keys').replaceChildren(...KEY_ORDER.map(a=>{const d=document.createElement('div');d.className='bind';const s=document.createElement('span');s.textContent=a.full;
-    const b=document.createElement('button');b.textContent=waiting===a.id?'Bấm phím…':keyName(binds[a.id]);b.className=waiting===a.id?'wait':'';b.setAttribute('aria-label',`Đổi phím ${a.full}`);
+  $('#keys').replaceChildren(...KEY_ORDER.map(a=>{const d=document.createElement('div');d.className='bind';const s=document.createElement('span');s.textContent=tr(a.id);
+    const b=document.createElement('button');b.textContent=waiting===a.id?tr('keyWait'):keyName(binds[a.id]);b.className=waiting===a.id?'wait':'';b.setAttribute('aria-label',tr('keyChange',tr(a.id)));
     b.onclick=()=>{waiting=waiting===a.id?null:a.id;renderKeys();$('#keys').children[KEY_ORDER.indexOf(a)].querySelector('button').focus()};d.append(s,b);return d}));
 }
 addEventListener('keydown',e=>{
   if(waiting){
     e.preventDefault();e.stopImmediatePropagation();if(e.repeat)return;const id=waiting,i=KEY_ORDER.findIndex(a=>a.id===id);
     if(e.code!=='Escape'){
-      if(!e.code||/^(Meta|Control|Alt|Tab|CapsLock|Fn)/.test(e.code)){toast('Phím này không gán được, chọn phím khác nhé');return}
-      const other=ACTIONS.find(a=>a.id!==id&&binds[a.id]===e.code);if(other){binds[other.id]=binds[id];toast(`Đã đổi chỗ với ${other.full}`)}
+      if(!e.code||/^(Meta|Control|Alt|Tab|CapsLock|Fn)/.test(e.code)){toast(tr('keyBad'));return}
+      const other=ACTIONS.find(a=>a.id!==id&&binds[a.id]===e.code);if(other){binds[other.id]=binds[id];toast(tr('keySwap',tr(other.id)))}
       binds[id]=e.code;store.set('binds',binds);
     }
     waiting=null;renderKeys();$('#keys').children[i].querySelector('button').focus();return;
@@ -1106,7 +1168,7 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
 let touchSeen=matchMedia('(hover:none) and (pointer:coarse)').matches;
 function applyInput(){
   document.body.dataset.input=opts.pads==='auto'?(touchSeen?'touch':'keys'):opts.pads;
-  $('#dropNote').textContent=document.body.dataset.input==='touch'?'Ảnh chỉ nằm trong máy bạn, không gửi đi đâu.':`Hoặc kéo thả ảnh vào đây, hoặc bấm ${MAC?'⌘':'Ctrl+'}V. Ảnh chỉ nằm trong máy bạn.`;
+  $('#dropNote').textContent=document.body.dataset.input==='touch'?tr('noteTouch'):tr('noteKeys',CTRL);
   document.querySelectorAll('#padMode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===opts.pads));measureInset();
 }
 function noteTouch(e){if(e.pointerType==='touch'&&!touchSeen){touchSeen=true;applyInput()}}
@@ -1126,27 +1188,26 @@ $('#padMode').onclick=e=>{const v=e.target.dataset.v;if(v){opts.pads=v;saveOpts(
 for(const[id,k]of[['#optShake','shake'],['#optWords','words'],['#optLine','line']]){$(id).checked=opts[k];$(id).onchange=e=>{opts[k]=e.target.checked;saveOpts();syncFin()}}
 if(!['dbz','skin','first'].includes(opts.kit))opts.kit='dbz';$('#optKit').value=opts.kit;
 $('#optKit').onchange=async e=>{ // đổi xong đấm thử ba cú cho nghe
-  opts.kit=e.target.value;saveOpts();queueKit(opts.kit);if(!opts.sound){toast('Đang tắt âm thanh, bật lại ở góc trên bên phải nhé');return}
+  opts.kit=e.target.value;saveOpts();queueKit(opts.kit);if(!opts.sound){toast(tr('soundOff'));return}
   audioOn();if(opts.kit==='dbz')await loadPack();['straight','hook','upper'].forEach((k,i)=>setTimeout(()=>hitSound(k,.9,0),80+i*300));
 };
 function syncVoice(){
-  const n=$('#voiceNote');n.textContent=voice.custom?`Đang dùng file của bạn: ${voice.custom}. `:'Đang dùng giọng có sẵn. File bạn chọn chỉ nằm trong máy bạn.';
-  if(voice.custom){const b=document.createElement('button');b.textContent='Về giọng có sẵn';b.onclick=()=>{idb('readwrite',s=>s.delete('voice')).catch(()=>{});if(voice.own)useVoice(voice.own);else voice.buf=voice.custom=null;syncVoice()};n.append(b)}
+  const n=$('#voiceNote');n.textContent=voice.custom?tr('voiceFile',voice.custom):tr('voiceOwn');
+  if(voice.custom){const b=document.createElement('button');b.textContent=tr('voiceReset');b.onclick=()=>{idb('readwrite',s=>s.delete('voice')).catch(()=>{});if(voice.own)useVoice(voice.own);else voice.buf=voice.custom=null;syncVoice()};n.append(b)}
 }
 let previewing=null;
 const preview=()=>{if(previewing)previewing.fade(.05);previewing=playVoice()};
-$('#voicePlay').onclick=async()=>{if(!opts.sound){toast('Đang tắt âm thanh, bật lại ở góc trên bên phải nhé');return}audioOn();for(let i=0;i<40&&!(voice.buf&&live());i++)await new Promise(r=>setTimeout(r,50));preview()};
+$('#voicePlay').onclick=async()=>{if(!opts.sound){toast(tr('soundOff'));return}audioOn();for(let i=0;i<40&&!(voice.buf&&live());i++)await new Promise(r=>setTimeout(r,50));preview()};
 $('#voicePick').onclick=()=>$('#voiceFile').click();
 $('#voiceFile').onchange=async e=>{
-  const f=e.target.files[0];e.target.value='';if(!f)return;if(f.size>15e6){toast('File nặng quá, chọn file dưới 15 MB nhé');return}
+  const f=e.target.files[0];e.target.value='';if(!f)return;if(f.size>15e6){toast(tr('voiceBig'));return}
   if(!ac){const on=opts.sound;opts.sound=true;audioOn();opts.sound=on}
   try{const data=await f.arrayBuffer(),buf=await ac.decodeAudioData(data.slice(0));while(voice.loading&&!voice.own&&!voice.buf)await new Promise(r=>setTimeout(r,30));
-    if(!useVoice(buf,f.name)){toast('File này không có tiếng');return}syncVoice();if(opts.sound)preview();
-    idb('readwrite',s=>s.put({name:f.name,data},'voice')).catch(()=>toast('Dùng được lần này, nhưng trình duyệt không cho lưu lại'));
-    if(voice.dur>4.7)toast('Đoạn này hơi dài, game chỉ phát khoảng 4,7 giây đầu')}
-  catch{toast('Không đọc được file này, thử MP3, M4A hoặc WAV nhé')}
+    if(!useVoice(buf,f.name)){toast(tr('voiceMute'));return}syncVoice();if(opts.sound)preview();
+    idb('readwrite',s=>s.put({name:f.name,data},'voice')).catch(()=>toast(tr('voiceKeep')));
+    if(voice.dur>4.7)toast(tr('voiceLong'))}
+  catch{toast(tr('voiceBad'))}
 };
-syncVoice();
 // bấm chuột xong thì nhả focus, để Space vẫn là phím đấm
 document.addEventListener('pointerup',()=>setTimeout(()=>{const f=document.activeElement;if(f&&f.matches('.tool,.sheet button,.sheet input,.pad,#rage'))f.blur()},0));
 let toastT;function toast(s){const t=$('#toast');t.textContent=s;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2400)}
@@ -1222,7 +1283,7 @@ function render(){
 /* ═════════ FINISHER ═════════
    Mỗi đòn kết là một khối độc lập, đăng ký bằng addFinisher({...}). Thêm đòn mới thì chép một khối bên dưới rồi sửa;
    thẻ chọn trong Cài đặt, ngẫu nhiên, bỏ qua và nút Xem thử tự nhận, không phải sửa chỗ khác.
-     id, name     tên lưu trong máy và tên hiện trên thẻ. Ảnh minh hoạ lấy từ FIN_IMG[id]
+     id, name     tên lưu trong máy và tên hiện trên thẻ (luôn tiếng Anh, không dịch). Ảnh minh hoạ lấy từ FIN_IMG[id]
      lead         số cú đấm dồn trước khi vào đòn (mặc định 10)
      hud:false    ẩn điểm và nút trong lúc diễn          hands:false  ẩn hai tay của người chơi
      random:false không đưa vào danh sách ngẫu nhiên     options      id khối tuỳ chọn riêng trong Cài đặt
@@ -1248,10 +1309,10 @@ const takeHands=()=>{for(const h of hands){h.from=clonePose(h.pose);h.phase='fin
 const ease=(x,a=0,b=1)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
 const overlay=fn=>{gl.disable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.bindVertexArray(bgVAO);fn();gl.drawArrays(gl.TRIANGLES,0,3);gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST)}; // một lượt vẽ phủ kín màn hình
 
-/* ───── Đấm thẳng: không cảnh diễn, chỉ quay chậm lúc lấy đà ───── */
-addFinisher({id:'none',name:'Đấm thẳng',random:false,start(){finalPunch();game.slow=.34;endFinisher()}});
+/* ───── Straight Punch: không cảnh diễn, chỉ quay chậm lúc lấy đà ───── */
+addFinisher({id:'none',name:'Straight Punch',random:false,start(){finalPunch();game.slow=.34;endFinisher()}});
 
-/* ───── Punch Chí Mạng: ánh mắt anime cắt ngang, câu thoại, rồi nắm đấm lao vào ống kính ───── */
+/* ───── Punch Seriously: ánh mắt anime cắt ngang, câu thoại, rồi nắm đấm lao vào ống kính ───── */
 /* Cảnh anime cắt ngang trước cú K.O: vẽ hoàn toàn bằng shader. Cảnh 1 là đôi mắt, cảnh 2 là nắm đấm lao vào màn hình */
 const CUT_A=.64,CUT_B=.80; // giây dành cho đôi mắt khi không có câu thoại, và cho nắm đấm. Có câu thoại thì cảnh mắt dài theo câu đó (cut.a)
 const CUT_LIB=`#version 300 es
@@ -1406,7 +1467,7 @@ function flareSound(){if(!live())return;tone('sine',2350,2330,.004,.20,.42);tone
 function fistSound(){ // gầm dâng lên rồi tắt hẳn ngay trước cú đấm
   if(!live())return;const B=CUT_B;burst('lowpass',900,120,.7,1,.002,.25);tone('sawtooth',48,150,B*.82,.30,.05);burst('lowpass',160,3800,1.1,.95,B*.86,.05);burst('bandpass',700,5200,1.4,.35,B*.88,.04);
 }
-addFinisher({id:'punch',name:'Punch Chí Mạng',hud:false,options:'lineOpts',
+addFinisher({id:'punch',name:'Punch Seriously',hud:false,options:'lineOpts',
   start(){
     const line=cut.line=opts.line,v=line&&opts.sound&&voice.buf;cut.a=!line?CUT_A:v?(voice.custom?clamp(voice.dur+.12,1.5,4.8):LINE_LEN):2.3;cut.scale=cut.a/LINE_LEN;cut.shi=line?LINE[5][1]*cut.scale:Infinity;
     Object.assign(cut,{k:0,said:0,flare:false,fist:false,src:null});fin.hold=true;finalPunch();game.slow=.10;cutSound();if(v)cut.src=playVoice();
@@ -1427,7 +1488,7 @@ addFinisher({id:'punch',name:'Punch Chí Mạng',hud:false,options:'lineOpts',
   warm(){cut.a=.1;fin.t=.2}
 });
 
-/* ───── Kamehameha: tháo găng, hai bàn tay ôm cầu năng lượng bên hông rồi chụm cổ tay đẩy thẳng ra ───── */
+/* ───── Hyperblast: tháo găng, hai bàn tay ôm cầu năng lượng bên hông rồi chụm cổ tay đẩy thẳng ra ───── */
 const KI_CH=1.72,KI_FIRE=.80,KI_OUT=.36; // giây: gom, bắn, tan
 const KI_WORDS=[['KA',.22],['ME',.58],['HA',.94],['ME',1.30]]; // tiếng hô và lúc hiện
 const KI_FS=`#version 300 es
@@ -1462,7 +1523,7 @@ void main(){
     for(int i=0;i<4;i++){ float fi=float(i),a0=h1(fi*3.1+floor(uT*14.+fi*.37)*1.7)*6.2831853-3.1415927,rl=1.5+1.9*h1(fi+sd);
       float da=an-a0-(vn(vec2(u*3.2,fi*9.+sd))-.5)*.75-(vn(vec2(u*9.,fi*5.+sd))-.5)*.22; da=abs(mod(da+3.1415927,6.2831853)-3.1415927)*u;
       float g=smoothstep(.80,.95,u)*step(u,rl)*uC*uF,th=.050*(1.-u/rl)+.008,l=smoothstep(th,th*.45,da)*g; c=mix(c,vec3(.93,1.,1.),l); a=max(a,l); c+=(1.-l)*vec3(.20,.62,1.)*exp(-da*9.)*.40*g*(1.-u/rl); }
-  }else{ // nét tốc độ đỏ trắng của Mưa Đấm, toả ra từ bao
+  }else{ // nét tốc độ đỏ trắng của Godspeed Barrage, toả ra từ bao
     vec2 e=gl_FragCoord.xy-uP1; float er=length(e)/S,ak=(atan(e.y,e.x)/6.2831853+.5)*120.,k=floor(ak),f=abs(fract(ak)-.5)*2.,g=h1(k+sd*1.31),r0=.34+.42*h1(k*1.7+sd);
     float l=step(.45,g)*smoothstep(r0,r0+.03,er+.05*f)*(1.-smoothstep(.55,.75,f)); a=uC*(.55+.35*smoothstep(.2,.9,er)); c=mix(vec3(.36,.02,.06),vec3(.16,.0,.05),smoothstep(.2,.8,er))*a;
     c=mix(c,h1(k+4.)>.45?vec3(1.,.93,.90):vec3(1.,.36,.26),l*uC); a=max(a,l*uC);
@@ -1507,7 +1568,7 @@ function kiCharge(){ // tiếng gom: rít dần lên, lách tách
 }
 function kiFire(){kiShout(KI_CH-.01,1.4);tone('sine',150,34,.004,1.1,.95);tone('sawtooth',620,66,.006,.22,.88);burst('lowpass',7000,300,.7,1.3,.004,.95);burst('bandpass',2600,500,1.2,.6,.01,.80);burst('bandpass',700,1500,.6,1.1,KI_FIRE*.92,.10);burst('lowpass',150,420,.8,1.2,KI_FIRE*.8,.2);for(let i=0;i<9;i++)burst('highpass',3400,2200,1,.32,.001,.04,rnd(-.6,.6),i*.085)}
 const beamAt=()=>{const t=fin.t-KI_CH;return{c:ease(fin.t,.25,KI_CH*.94),b:t<0?0:Math.min(1,.12+t/.07),f:1-ease(t,KI_FIRE,KI_FIRE+KI_OUT*.8)}};
-addFinisher({id:'kame',name:'Kamehameha',hud:false,
+addFinisher({id:'kame',name:'Hyperblast',hud:false,
   get hands(){return fin.t<.20}, // găng tụt xuống, bàn tay trần đưa lên
   start(){Object.assign(beam,{shot:false,ko:false,tap:0,cue:null,word:0});game.slow=.35;game.kzTo=.16;takeHands();if(live())beam.cue=cueSound(kiCharge)},
   skip(){if(!beam.shot)fin.t=Math.max(fin.t,KI_CH-.10)},
@@ -1542,7 +1603,7 @@ addFinisher({id:'kame',name:'Kamehameha',hud:false,
   warm(){fin.t=KI_CH+.1}
 });
 
-/* ───── Mưa Đấm: hàng chục nắm đấm trút xuống, đếm số cú, rồi chốt bằng cú đấm thật ───── */
+/* ───── Godspeed Barrage: hàng chục nắm đấm trút xuống, đếm số cú, rồi chốt bằng cú đấm thật ───── */
 const RUSH=1.55,rush={g:[],next:0,n:0,m:0,pop:0}; // giây; g: các nắm đấm đang bay
 function rushHit(g){
   const w=surface(g.ang,g.y);rush.n++;rush.pop=1;countHit();pushBag({ang:g.ang,y:g.y,dent:.10},w,[g.f[0]*.9,.02,g.f[2]*.42],.13,g.s);
@@ -1550,7 +1611,7 @@ function rushHit(g){
   const p=project(w),u=pxPerUnit(BR);stars.push({x:p[0],y:p[1],r:u*rnd(.22,.42),rot:rnd(0,6),n:9+(Math.random()*4|0),t:0,life:.12,seed:rnd(0,99)});
   if(rush.n%3===0)tapSound(g.kind,clamp(w[0]*1.4,-.8,.8));
 }
-addFinisher({id:'rush',name:'Mưa Đấm',lead:4,hands:false,
+addFinisher({id:'rush',name:'Godspeed Barrage',lead:4,hands:false,
   start(){Object.assign(rush,{g:[],next:0,n:0,m:0,pop:0});game.slow=.9;game.kzTo=-.10;if(live())burst('bandpass',300,1600,1.2,.6,RUSH*.9,.1)},
   skip(){fin.t=Math.max(fin.t,RUSH)},
   step(raw){
@@ -1589,7 +1650,7 @@ if(opts.fin!=='random'&&!FINISHERS[opts.fin])opts.fin='punch';
 {
   const card=(id,name,pic)=>{const l=document.createElement('label'),i=document.createElement('input'),s=document.createElement('span');l.className='fin';i.type='radio';i.name='fin';i.value=id;i.checked=opts.fin===id;s.textContent=name;
     i.onchange=()=>{opts.fin=id;saveOpts();syncFin()};l.append(i,...pic,s);return l},img=id=>{const i=new Image();i.src=FIN_IMG[id]||'';i.alt='';return i};
-  const all=Object.values(FINISHERS),any=card('random','Ngẫu nhiên',all.filter(f=>f.random!==false).map(f=>img(f.id)));any.classList.add('any');
+  const all=Object.values(FINISHERS),any=card('random','',all.filter(f=>f.random!==false).map(f=>img(f.id)));any.classList.add('any');any.querySelector('span').dataset.t='finRandom';
   $('#fins').append(...all.filter(f=>f.random!==false).map(f=>card(f.id,f.name,[img(f.id)])),...all.filter(f=>f.random===false).map(f=>card(f.id,f.name,[img(f.id)])),any);
 }
 function syncFin(){ // tuỳ chọn riêng chỉ hiện khi đòn đó có thể ra
@@ -1598,7 +1659,7 @@ function syncFin(){ // tuỳ chọn riêng chỉ hiện khi đòn đó có thể
 }
 syncFin();
 $('#finTry').onclick=()=>{ // xem ngay, không cần đầy thanh nộ, xong trả lại thanh nộ như cũ
-  if(game.busy){toast('Đợi bao mới xuống đã nhé');return}dlg.close();audioOn();const keep=game.rage;setTimeout(()=>{if(game.busy)return;setRage(100);unleash();game.keep=keep},180);
+  if(game.busy){toast(tr('finBusy'));return}dlg.close();audioOn();const keep=game.rage;setTimeout(()=>{if(game.busy)return;setRage(100);unleash();game.keep=keep},180);
 };
 
 /* ───────── Vòng lặp ───────── */
@@ -1645,7 +1706,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)store.set('
 // chạy trước các shader chỉ dùng lúc K.O, để lần đầu không bị khựng
 function warmUp(){poseBag();ko.on=true;ko.M=mat([1,0,0],[0,1,0],[0,0,1],[0,0,0]);hands[1].smear={a:0,pts:[[0,0,0]]};render();ko.on=false;hands[1].smear=null;
   for(const f of Object.values(FINISHERS))if(f.warm){fin.cur=f;f.warm();render()}fin.cur=null;fin.t=0}
-renderKeys();syncSound();applyInput();showBest();resize();view.inset=view.insetTo;updateView(0);
+syncSound();applyLang();resize();view.inset=view.insetTo;updateView(0);
 for(const h of hands)h.pose=idlePose(h,0);
 warmUp();bag.w1[0]=.05;restorePhoto();requestAnimationFrame(tick);
 

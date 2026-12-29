@@ -18,13 +18,21 @@ Bấm chuột hoặc chạm thẳng vào bao thì đấm đúng chỗ đó. Trê
 
 Chọn trong Cài đặt, bấm **Xem thử** để xem ngay mà không cần đầy thanh nộ:
 
-- **Punch Chí Mạng**: ánh mắt anime cắt ngang rồi nắm đấm lao vào màn hình. Đòn này có thêm tuỳ chọn chữ và câu nói 「お前はもう死んでいる」 (tắt thì nhanh hơn, hoặc đổi bằng file tiếng của bạn).
-- **Kamehameha**: hai tay gom năng lượng bên hông rồi chưởng thẳng vào bao, có tiếng hô khớp với chữ.
-- **Mưa Đấm**: hàng chục nắm đấm trút xuống, có đếm số cú.
-- **Đấm thẳng**: không có cảnh diễn.
+- **Punch Seriously**: ánh mắt anime cắt ngang rồi nắm đấm lao vào màn hình. Đòn này có thêm tuỳ chọn chữ và câu nói 「お前はもう死んでいる」 (tắt thì nhanh hơn, hoặc đổi bằng file tiếng của bạn).
+- **Hyperblast**: hai tay gom năng lượng bên hông rồi chưởng thẳng vào bao, có tiếng hô khớp với chữ.
+- **Godspeed Barrage**: hàng chục nắm đấm trút xuống, có đếm số cú.
+- **Straight Punch**: không có cảnh diễn.
 - **Ngẫu nhiên**: mỗi lần một trong ba đòn có cảnh diễn, không lặp đòn vừa ra.
 
+Tên finisher luôn là tiếng Anh, dù đang chọn ngôn ngữ nào.
+
 Muốn thêm đòn mới: trong `index.html`, tìm mục `FINISHER`, viết thêm một khối `addFinisher({...})` theo mẫu và thêm ảnh vào `FIN_IMG`.
+
+## Ngôn ngữ
+
+Bấm nút **VI EN** ở góc trên bên phải để đổi giữa tiếng Việt (mặc định) và tiếng Anh, game nhớ lựa chọn cho lần sau.
+
+Muốn thêm tiếng khác: trong `index.html`, tìm mục `Ngôn ngữ`, chép khối `en` trong `LANG`, đổi mã và dịch lại. Nút đổi ngôn ngữ tự có thêm tiếng đó.
 
 ## Âm thanh
 Trong Cài đặt có ba bộ âm thanh: kiểu Dragon Ball (mặc định), nặng và nổ lớn, hoặc nhẹ như bản đầu.
