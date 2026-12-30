@@ -121,33 +121,28 @@ function wvWires(q){
     for(let j=j0;j<=20;j++){const u=j/20*ext,m=Math.sin(u*Math.PI)*(1-ten),z=mix3(a,b,u);l.push([z[0]+m*.045*Math.sin(u*5+i*2+t*30),z[1]+m*(.06*Math.cos(u*4+i*1.7)+.03*(i-2)),z[2]])}wvStrand(l,k,out>0?.25:1)});
 }
 const wvPan=s=>s*.4;
-const wvLoud=(refined,first,fn)=>{const g=ac.createGain(),c=cue;g.gain.value=isFirst()?first:refined;g.connect(bus());cue=g;fn();cue=c}; // tiếng trúng to ngang tiếng đấm của bộ âm thanh đang chọn
 addStance({id:'weaving',name:'Spirit Weaving',icon:'M8.7 20.5c-2.3-1.2-3.7-3.4-3.7-6v-2.2a1.5 1.5 0 0 1 3 0M8 13V4.5a1.5 1.5 0 0 1 3 0V11M11 11V3.5a1.5 1.5 0 0 1 3 0V12M14 12.5a1.5 1.5 0 0 1 3 0v2.5c0 2.3-1 4.3-2.8 5.5M19.5 3v4M17.5 5h4',
   kinds:{
     wind:{mark:'slash',often:true,a:.42,sign:['seal','seal','seal'],tip:[.03,.0,.38],out:.125,back:.20,fly:.095,V:2.7,ang:.14,y:.36,tone:1.1,puff:true,tint:[.45,1,.72],dot:'#c9ffe2',fill:['#fff','#8dffc4','#2fe08f'],
       glyph:'M3 9h11a3 3 0 1 0-3-3M3 14h14.5a3 3 0 1 1-3 3M3 19h6',
       cast:wvCast((s,hh,hw,i)=>({pos:add(i.pos,[-s*.03,.17,.10]),f:[-s*.10,.98,.14],u:[s*.25,-.10,.96]}),(s,hh)=>({pos:[s*.25,-.34*hh,2.44],f:[-s*.14,.52,-.84],u:[s*.20,.80,.50]})),
       push:s=>[-s*.18,.12,-.96],release:wvRelease,
-      go(h){if(live())burst('bandpass',800,2600,1.8,.20,.05,.05,wvPan(h.s))},off(s){burst('bandpass',5200,1300,1.4,.52,.004,.11,wvPan(s));burst('highpass',4200,7000,.8,.16,.01,.08,wvPan(s))},
-      hit(p,pan){wvLoud(2.6,1.9,()=>{burst('highpass',3600,1500,.9,.95,.001,.06,pan);burst('bandpass',2100,520,1.1,.95,.002,.11,pan);tone('sine',210,64,.002,.55,.13)})}},
+      go(h){wvSnd('wind',0,wvPan(h.s))},off(s){wvSnd('wind',1,wvPan(s))},hit(p,pan){wvSnd('wind',2,pan,p)}},
     water:{mark:'blade',twist:1.15,a:.45,sign:['blade','blade','blade'],tip:[.02,-.03,.36],out:.20,back:.28,fly:.12,V:4.7,ang:.40,y:.16,tone:.86,puff:true,rage:1.15,tint:[.40,.82,1],dot:'#bfeaff',fill:['#fff','#7fdcff','#2f9bff'],
       glyph:'M12 3.5c3.6 4.2 6.2 7.2 6.2 10.5a6.2 6.2 0 0 1-12.4 0c0-3.3 2.6-6.3 6.2-10.5zM9.3 14.5a2.8 2.8 0 0 0 2.7 2.7',
       cast:wvCast((s,hh,hw)=>({pos:[s*Math.min(.82,hw*.92),-.36*hh,2.74],f:[s*.50,.55,-.66],u:[s*.10,.75,.62]}),(s,hh)=>({pos:[-s*.02,-.44*hh,2.46],f:[-s*.80,.30,-.52],u:[0,.90,.42]})),
       push:s=>[-s*.80,.05,-.56],release:wvRelease,recoil:s=>[-s*.16,-.02,.02],
-      go(h){if(live()){burst('bandpass',420,1500,1.2,.42,.12,.07,wvPan(h.s));tone('sine',330,620,.06,.07,.08)}},off(s){burst('lowpass',900,3000,.8,.62,.05,.10,wvPan(s))},
-      hit(p,pan){wvLoud(1.8,.85,()=>{burst('lowpass',4200,320,.8,1.25,.003,.26,pan);burst('bandpass',1500,480,1.8,.85,.012,.24,pan);tone('sine',150,48,.003,.75,.20);for(let i=0;i<3;i++)burst('bandpass',rnd(900,1700),rnd(1900,2900),7,.40,.004,.05,pan,.07+i*.045)})}},
+      go(h){wvSnd('water',0,wvPan(h.s))},off(s){wvSnd('water',1,wvPan(s))},hit(p,pan){wvSnd('water',2,pan,p)}},
     fire:{mark:'burn',a:.62,sign:['claw','claw','claw'],tip:[.02,-.17,.12],out:.32,back:.32,fly:.13,V:6.8,ang:.08,y:-.04,tone:.72,puff:true,rage:1.7,tint:[1,.55,.12],dot:'#ffd27a',fill:['#fff','#ffcf3f','#ff5a1f'],
       glyph:'M12 21c-4 0-6.5-2.6-6.5-6 0-3.6 3.2-5.2 3.3-9.5 2.6 1.2 3.7 3.3 3.6 5.3 1-.5 1.6-1.5 1.7-2.8 2.5 1.7 4.4 4.1 4.4 7 0 3.4-2.5 6-6.5 6z',
       cast:wvCast((s,hh,hw)=>({pos:[s*Math.min(.36,hw*.52),-.66*hh,2.90],f:[-s*.42,.46,-.78],u:[s*.10,-.86,-.50]}),(s,hh)=>({pos:[s*.18,-.34*hh,2.30],f:[-s*.10,.93,-.34],u:[s*.05,.30,.95]})),
       push:s=>[-s*.08,.58,-.80],release:wvRelease,recoil:s=>[s*.06,.04,.24],
-      go(h){if(live()){burst('lowpass',240,1700,.9,.75,.20,.10,wvPan(h.s));tone('sawtooth',62,170,.22,.10,.08);for(let i=0;i<4;i++)burst('highpass',rnd(2400,4600),2000,1.2,.16,.001,.03,wvPan(h.s),.04+i*.055)}},off(s){burst('bandpass',500,2400,.9,.85,.02,.14,wvPan(s))},
-      hit(p,pan){wvLoud(.85,.5,()=>{tone('sine',150,30,.003,1.25,.48);burst('lowpass',5200,150,.7,1.6,.002,.46,pan);burst('bandpass',950,220,.9,1.0,.004,.34,pan);for(let i=0;i<4;i++)burst('highpass',rnd(2400,4200),1900,1,.26,.001,.04,rnd(-.5,.5),.06+i*.05)})}},
+      go(h){wvSnd('fire',0,wvPan(h.s))},off(s){wvSnd('fire',1,wvPan(s))},hit(p,pan){wvSnd('fire',2,pan,p)}},
     wire:{mark:'coil',pull:true,a:.50,sign:['strum','strum',h=>h.t<.25?['strum','grip1','grip2','grip3','fist'][Math.round(4*ease(h.t,.06,.135))]:['fist','open1','open2','relax'][Math.round(3*ease(h.t,.25,.33))]],tip:[.0,-.02,.30],out:.15,back:.38,V:6.2,ang:.10,y:-.30,tone:.8,rage:1.3,tint:[1,.80,.22],dot:'#ffe9a0',fill:['#fff','#ffe15a','#ffb01a'],
       glyph:'M4 20 11.5 3.5M4 20 18 6M4 20l16.5-7.5M9.5 7.9c3.2.7 5.9 3.4 6.6 6.6',
       cast:wvCast((s,hh,hw,i)=>({pos:add(i.pos,[s*.08,.12,.16]),f:[s*.16,.97,.10],u:[s*.20,-.10,.96]}),(s,hh)=>({pos:[s*.27,-.32*hh,2.38],f:[-s*.12,.62,-.78],u:[s*.14,.76,.62]})),
       push:s=>[s*.22,.06,.95],release:wvRelease,recoil:s=>[s*.07,-.02,.58], // nắm chặt rồi giật về phía mình
-      go(h){if(live())burst('bandpass',1200,3200,2.4,.20,.08,.05,wvPan(h.s))},off(s){for(let i=0;i<3;i++)burst('bandpass',rnd(4200,6400),rnd(2400,3400),9,.50,.002,.06,wvPan(s),i*.016);tone('triangle',1500,2900,.05,.14,.05)},
-      hit(p,pan){wvLoud(1.9,.85,()=>{tone('triangle',740,700,.002,.34,.26);tone('triangle',1112,1060,.002,.20,.20);burst('bandpass',2600,700,3,.90,.002,.10,pan);tone('sine',170,58,.003,.85,.18);burst('lowpass',1400,240,.8,.85,.003,.14,pan)})}}
+      go(h){wvSnd('wire',0,wvPan(h.s))},off(s){wvSnd('wire',1,wvPan(s))},hit(p,pan){wvSnd('wire',2,pan,p)}}
   },
   moves:{jab:['wind','Wind'],cross:['wind','Wind'],hookL:['water','Water'],hookR:['water','Water'],upL:['fire','Fire'],upR:['fire','Fire'],bodyL:['wire','Wire'],bodyR:['wire','Wire']},
   aim:(ang,y)=>Math.abs(ang)>.85?{kind:'water',ang:Math.sign(ang)*.95}:{kind:y>.62?'fire':y<-.45?'wire':'wind',ang},

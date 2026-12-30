@@ -80,6 +80,6 @@ Mỗi thế là một khối `addStance({...})`, mẫu và giải thích ở `sr
 
 ## Nguồn âm thanh
 
-Bộ "Refined style" trộn từ ba tiếng đấm trên Pixabay, dùng theo [Pixabay Content License](https://pixabay.com/service/license-summary/): [Punch](https://pixabay.com/sound-effects/punch-416719/) của soraatwod, [Hard Punch SFX](https://pixabay.com/sound-effects/film-special-effects-hard-punch-sfx-515251/) của DRAGON-STUDIO, [Power Punch](https://pixabay.com/sound-effects/film-special-effects-power-punch-192118/) của Universfield. Bộ nhẹ do game tự tổng hợp.
+Bộ "Refined style" trộn từ ba tiếng đấm trên Pixabay, dùng theo [Pixabay Content License](https://pixabay.com/service/license-summary/): [Punch](https://pixabay.com/sound-effects/punch-416719/) của soraatwod, [Hard Punch SFX](https://pixabay.com/sound-effects/film-special-effects-hard-punch-sfx-515251/) của DRAGON-STUDIO, [Power Punch](https://pixabay.com/sound-effects/film-special-effects-power-punch-192118/) của Universfield. Bộ nhẹ do game tự tổng hợp. Tiếng gió, nước, lửa, tơ của Spirit Weaving cũng do game tự dựng (`src/js/52-weaving-sound.js`), chỉ mượn chút tiếng đấm ở trên để làm độ nặng lúc trúng bao.
 
 Tiếng nhúng trong `index.html` được nén ADPCM và game tự giải nén (hàm `unpack`), không nhờ bộ giải mã AAC/MP3 của trình duyệt, vì có máy chạy Edge thiếu bộ giải mã AAC.
