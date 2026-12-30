@@ -131,5 +131,6 @@ function playVoice(){
 const VOICE='@b64 voice-punch.adpcm@';
 const windSound=()=>{if(live())burst('bandpass',220,760,1.4,.30,.2,.06,.3)},strikeSound=()=>{if(live())burst('bandpass',900,3600,1,.7,.02,.06,.2)};
 function whoosh(tone,s,p){if(live())if(isFirst())burst('bandpass',380*tone,1500*tone,1.3,.13+.05*p,.05,.08,s*.4);else burst('bandpass',650*tone,4300*tone,1.8,.30+.08*p,.05,.05,s*.4)}
+function landSound(){chainSound(1);hitSound('body',1.2,0,.6,.7)} // bao mới rơi xuống, xích căng lại
 function chainSound(v){if(!live())return;for(let i=0,n=3+Math.round(v*4);i<n;i++)burst('bandpass',rnd(3200,6800),rnd(2800,5200),16,.55*v,.001,rnd(.04,.12),rnd(-.3,.3),i*rnd(.018,.045))}
 

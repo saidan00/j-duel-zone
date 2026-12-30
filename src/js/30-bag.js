@@ -20,7 +20,7 @@ function stepLift(dt){ // kéo cổ bao rách lên, rồi thả bao mới xuốn
   if(!bag.move)return;
   if(bag.move>0){bag.lv+=24*dt;bag.lift=Math.min(LIFT,bag.lift+bag.lv*dt);return}
   bag.lv-=28*dt;bag.lift+=bag.lv*dt;
-  if(bag.lift<=0){bag.lift=bag.lv=bag.move=0;bag.vy=1.3;bag.y=.001;bag.w1[0]=.25;game.shake=Math.max(game.shake,.5);chainSound(1);hitSound('body',1.2,0,.6,.7);game.busy=false}
+  if(bag.lift<=0){bag.lift=bag.lv=bag.move=0;bag.vy=1.3;bag.y=.001;bag.w1[0]=.25;game.shake=Math.max(game.shake,.5);landSound();game.busy=false}
 }
 const LIFT=4.2;
 function poseBag(){
