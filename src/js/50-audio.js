@@ -119,7 +119,7 @@ function firstKO(){ // bụp trầm, vải rách, cát đổ
 function hitSound(kind,p,pan,tone1=KINDS[kind].tone,p1=p){if(!live())return;if(KINDS[kind].hit)KINDS[kind].hit(p,pan);else if(isFirst())firstHit(tone1,p1,pan);else playKit(kind,clamp(.36+.13*p,.36,.75),clamp(.16+.12*p,.2,.55),rnd(.95,1.06)*(p>2?.84:1),pan)}
 function tapSound(kind,pan){if(!live())return;if(isFirst())firstHit(KINDS[kind].tone,.3,pan);else playKit(kind,.30,.2,rnd(1.05,1.28),pan)} // tiếng đấm nhỏ cho loạt đấm dồn
 function cueSound(fn){const g=ac.createGain();g.connect(bus());cue=g;fn();cue=null;return{fade(t=.1){const n=ac.currentTime;g.gain.setValueAtTime(1,n);g.gain.linearRampToValueAtTime(.0001,n+t)}}}
-function koSound(){if(!live())return;if(isFirst())firstKO();else{playKit('blast',1.15,.62,1,0,.15);chainSound(1)}} // cú đấm chát trước, hình khựng một nhịp rồi bao mới nổ
+function koSound(wait=.15){if(!live())return;if(isFirst())firstKO();else{playKit('blast',1.15,.62,1,0,wait);chainSound(1)}} // cú đấm chát trước, hình khựng một nhịp (wait giây) rồi bao mới nổ
 const tone=(type,f0,f1,a,v,d)=>{const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+a+d);env(g,t,a,v,d);o.connect(g);g.connect(bus());o.start(t);o.stop(t+a+d+.05)};
 /* Câu thoại của Punch Seriously, nhúng sẵn trong file */
 const voice={buf:null};

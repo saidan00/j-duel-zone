@@ -114,9 +114,8 @@ const TS_EV=[ // [giây, việc cần làm]
   [TS.GO,()=>{game.slow=1;game.kzTo=-.40;tsCue(()=>{tsSing([0,.80,1.14],[TS.HIT-TS.GO,1.6,1.20],[TS.SURGE-TS.GO,1.3,1.10],[TS.SURGE-TS.GO+.05,1.7,1.24],[TS.PULL-TS.GO,1.3,1.14],[TS.END-TS.GO-.30,.50,.96],[TS.END-TS.GO+.10,.0001,.82]);burst('bandpass',700,5600,1,1.0,.10,.05,.2)})}],
   [TS.SURGE,()=>{game.flash=Math.max(game.flash,.75);game.stop=Math.max(game.stop,.04);if(opts.shake)game.quake=Math.max(game.quake,.70);tsCue(()=>{burst('highpass',7200,2200,.8,1.1,.001,.10);burst('lowpass',4200,130,.8,1.6,.003,.55);tone('sine',104,30,.004,1.3,.50);tsZap(9,.45,.28)})}] // sét dồn hết qua bao
 ];
-function tsBoom(){burst('highpass',7600,1800,.8,1.5,.001,.09);burst('bandpass',2800,420,.9,1.6,.002,.24);burst('lowpass',5200,150,.7,1.9,.003,.60);tone('sine',156,34,.003,1.6,.55);tone('sawtooth',420,60,.003,.18,.16);tsZap(10,.45,.40)}
+function tsBoom(){koSound(0);burst('highpass',7600,1800,.8,1.1,.001,.09);burst('bandpass',2800,420,.9,.9,.002,.20);tone('sawtooth',420,60,.003,.18,.16);tsZap(10,.45,.40)} // tiếng nổ to như khi bao nổ, nổ ngay lúc xuyên qua, thêm tiếng sét đánh
 function tsPull(){const T=TS.END-TS.PULL;burst('bandpass',380,980,1.3,.62,T*.7,T*.35);burst('highpass',4600,3200,.6,.11,.40,T+1.7);tsZap(12,.24,T)} // tay kéo sột soạt qua cát, cát chảy rì rào
-function tsPop(){burst('bandpass',2600,480,1.2,.75,.004,.15);tone('triangle',320,104,.004,.28,.13)} // ra khỏi lỗ
 addFinisher({id:'spear',name:'Thunder Spear',hud:false,
   get hands(){return fin.t<.20}, // hai tay của thế đang dùng tụt xuống, tay trần tích điện đưa lên
   start(){tsHand();Object.assign(TS,{ev:0,tap:0,hit:false,pull:false,out:false,cues:[]});game.slow=.35;game.kzTo=.12;takeHands()},
@@ -139,7 +138,7 @@ addFinisher({id:'spear',name:'Thunder Spear',hud:false,
     if(t<TS.PULL){if((TS.tap-=raw)<=0){TS.tap=.07;spark(3);pushBag({ang:0,y:TS.Y,dent:.03},E,[rnd(-.5,.5),0,rnd(-.6,.2)],.10,1);if(opts.shake)game.quake=Math.max(game.quake,.30)}} // bao giật giật theo dòng điện
     else if(!TS.pull){TS.pull=true;game.kzTo=0;hole.leak=TS.END-TS.PULL+2.6;if(live())tsPull()} // bắt đầu rút, cát chảy theo
     else if(t<TS.END){if((TS.tap-=raw)<=0){TS.tap=.11;pushBag({ang:0,y:TS.Y,dent:.02},E,[rnd(-.15,.15),0,.9],.09,1)}} // tay ghì bao theo một chút
-    else if(!TS.out){TS.out=true;if(live())tsPop();knockOut({pierce:true})}
+    else if(!TS.out){TS.out=true;knockOut({pierce:true})}
     if(t>=TS.END+TS.OUT){for(const h of hands)h.pose=clonePose({...h.pose,pos:add(idlePose(h,game.time).pos,[0,-1.2,.1])});freeHands();endFinisher()}
   },
   drawBack(){tsPass(0)},
