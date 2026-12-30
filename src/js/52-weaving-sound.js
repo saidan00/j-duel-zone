@@ -1,6 +1,6 @@
 /* ───────── Tiếng của bốn phép Spirit Weaving ─────────
    Mỗi phép ba tiếng: 0 kết ấn, 1 phóng đi, 2 trúng bao. Mô phỏng theo cách tiếng thật sinh ra: gió là luồng khí rít qua mép, nước là hàng trăm bọt khí nổi lên rồi vỡ,
-   lửa là tiếng gầm phập phồng cộng than nổ lách tách, tơ là dây đàn căng (Karplus-Strong). Dựng sẵn thành sóng âm lúc rảnh, mỗi tiếng vài bản khác nhau cho khỏi lặp */
+   lửa là tiếng gầm phập phồng cộng than nổ lách tách, tơ là tiếng dây vụt qua không khí rồi siết vào da, không có nốt ngân. Dựng sẵn thành sóng âm lúc rảnh, mỗi tiếng vài bản khác nhau cho khỏi lặp */
 const wsLen=s=>s*KIT_SR|0;
 const wsShape=(x,f)=>{for(let i=0;i<x.length;i++)x[i]*=f(i/KIT_SR);return x};
 const hump=(a,d)=>t=>t<a?Math.sin(Math.PI/2*t/a)**2:Math.exp(-(t-a)/d); // vươn lên trong a giây rồi tắt dần theo d
@@ -13,10 +13,6 @@ function bubbles(o,n,at,f0,f1,v){ // mỗi bọt là một tiếng "tỏm" rất
 }
 function crackle(o,n,at,v){ // than nổ: phần lớn rất nhỏ, thỉnh thoảng một tiếng to
   for(let i=0;i<n;i++){const s=wsLen(at()),m=Math.min(o.length-s,wsLen(rnd(.0015,.009))),w=2*Math.PI*rnd(900,4600)/KIT_SR,g=v*(.12+.88*Math.random()**4);for(let j=0;j<m;j++)o[s+j]+=((Math.random()*2-1)*.7+Math.sin(j*w)*.5)*Math.exp(-5*j/m)*g}
-}
-function pluck(s,f,tau,bright,glide){ // dây đàn: tiếng nhiễu chạy vòng trong một đoạn dài bằng một chu kỳ; glide: cao độ thay đổi theo thời gian
-  const n=wsLen(s),y=new Float32Array(n),D=KIT_SR/f,g=Math.exp(-1/(f*tau)),x=Math.ceil(D),e=noiseArr(x),dc=e.reduce((a,b)=>a+b)/x;let lp=0; // trừ trung bình, kẻo năng lượng dồn hết vào dải trầm không nghe được
-  for(let i=0;i<n;i++){const p=i-D/(glide?glide(i/KIT_SR):1),j=Math.floor(p),v=j<0?0:y[j]+(y[j+1]-y[j])*(p-j);lp+=(v-lp)*bright;y[i]=lp*g+(i<x?e[i]-dc:0)}return filt(y,'high',f*.7,.7);
 }
 const wsMix=(s,drive,...parts)=>{const o=new Float32Array(wsLen(s));for(const[x,g,at]of parts)typeof x==='function'?x(o):mixIn(o,x,g,at||0);return finish(o,drive,.95)};
 const WS_MAKE={
@@ -32,15 +28,15 @@ const WS_MAKE={
   fire1:()=>wsMix(.56,1.7,[wsAir(.56,'low',2700,280,.8,.35,hump(.018,.13),flutter(24,.5)),1.6],[wsAir(.56,'band',420,1400,.9,.2,hump(.03,.10),flutter(31,.5)),1],[wsAir(.3,'high',3500,3500,.7,0,hump(.008,.045)),.28],[o=>crackle(o,18,()=>rnd(0,.4),.7),1]), // cầu lửa bay
   fire2:()=>wsMix(1.55,2.3,[decay(noiseArr(wsLen(.1)),.004),2],[boom(wsLen(.9),180,50,.06,.17),1.9],[boom(wsLen(.9),96,58,.15,.16),.7],[wsAir(1.5,'low',9000,160,.7,.7,hump(.002,.15)),2.2], // nổ, gầm, rồi than lách tách
     [wsAir(1.55,'band',640,250,.7,1,hump(.05,.30),flutter(19,.6)),3.4],[o=>crackle(o,130,()=>.05+1.2*Math.random()**1.6,2.2),1],[pitch(PACK.b,.74),1.5],[pitch(PACK.a,.72),.9]),
-  wire0:()=>wsMix(.34,1.1,...[2093,2349,2794,3136,3729].map((f,i)=>[pluck(.3,f*rnd(.99,1.01),.10,.95),.45+.06*i,i*.026]),[wsAir(.3,'band',3000,5400,28,.2,swell(.15,.03)),2.2]), // năm ngón khảy năm sợi
-  wire1:()=>wsMix(.4,1.3,...[0,1,2,3,4].map(i=>[wsAir(.12,'band',2300*rnd(.9,1.1),7600,5,.05,hump(.012,.017)),1.5,i*.012]),[pluck(.36,2637,.11,.9),.55],[wsAir(.3,'band',1000,5200,1.4,.07,hump(.03,.028)),.8]), // năm sợi vụt ra
-  wire2:()=>{const T=.035,creak=new Float32Array(wsLen(.16));let ph=0;for(let i=0;i<creak.length;i++){const t=i/KIT_SR;ph+=(70+170*Math.min(1,t/.07))*rnd(.7,1.3)/KIT_SR;if(ph>=1){ph-=1;creak[i]=rnd(.6,1)}} // dây siết da kêu cọt kẹt
-    return wsMix(.85,1.8,[wsShape(filt(creak,'band',1100,4),hump(.03,.035)),9],...[[147,.26,1.5],[220.6,.22,1.4],[331.5,.18,1.2],[494,.14,.9]].map(([f,tau,g])=>[pluck(.8,f*rnd(.985,1.015),tau,.62,t=>1+.08*Math.exp(-t/.03)),g,T]), // giật căng: tưng
-      [pluck(.6,1661,.15,.9),.45,T],[pluck(.6,2489,.13,.9),.35,T],[wsAir(.1,'band',5400,2100,1.4,.02,hump(.0008,.011)),1.8,T],[pitch(PACK.a,.84),.85,T],[boom(wsLen(.4),140,72,.03,.07),.5,T])}
+  wire0:()=>wsMix(.30,1.1,...[0,1,2,3,4].map(i=>[wsAir(.06,'high',5200+500*i,6500,.8,.03,hump(.002,.009)),.8,i*.028]),[wsAir(.3,'band',1300,4200,1.6,.18,swell(.16,.025),flutter(70,.5)),.9]), // năm sợi tuốt ra khỏi đầu ngón: xoèn xoẹt nhẹ
+  wire1:()=>wsMix(.34,1.3,...[0,1,2,3,4].map(i=>[wsAir(.12,'band',2100*rnd(.9,1.1),6800,2.2,.05,hump(.010,.016)),1.2,i*.012]),[wsAir(.3,'band',900,4800,1.1,.08,hump(.03,.032)),1]), // năm sợi vụt ra
+  wire2:()=>{const T=.045,creak=new Float32Array(wsLen(.26));let ph=0;for(let i=0;i<creak.length;i++){const t=i/KIT_SR;ph+=(60+110*Math.min(1,t/.10))*rnd(.55,1.45)/KIT_SR;if(ph>=1){ph-=1;creak[i]=rnd(.4,1)}} // dây siết vào da: những cú giật rất ngắn, nhịp không đều nên nghe cọt kẹt chứ không thành nốt
+    return wsMix(.5,1.8,[wsShape(filt(creak,'band',950,1.6),hump(.03,.075)),7],[wsAir(.3,'band',1500,520,.9,.18,hump(.02,.07),flutter(130,.85)),1.1], // da bị siết sột soạt
+      [wsAir(.1,'band',5600,1700,1,.025,hump(.0008,.012)),2.4,T],[wsAir(.2,'high',3000,3000,.7,0,hump(.001,.025),flutter(300,.8)),.8,T],[pitch(PACK.a,.84),1.2,T],[boom(wsLen(.3),150,74,.025,.06),.7,T])} // giật mạnh: phựt, rồi bao dội
 };
 MAKERS.weave={hit:k=>WS_MAKE[k]()};
 setTimeout(()=>{KIT_JOBS.push(...Object.keys(WS_MAKE).flatMap(k=>(k.endsWith('2')?[k,k,k]:[k,k]).map(k=>'weave:'+k)));if(!kitBusy)idleKit()},1500);
-const WS_GAIN={wind:[.16,.31,.68],water:[.24,.34,.70],fire:[.32,.44,.78],wire:[.18,.30,.74]},wsLast={}; // độ to của ba tiếng
+const WS_GAIN={wind:[.16,.31,.68],water:[.24,.34,.70],fire:[.32,.44,.78],wire:[.14,.32,.52]},wsLast={}; // độ to của ba tiếng
 function wvSnd(kind,i,pan=0,p=1){ // p: độ mạnh, chỉ dùng cho tiếng trúng
   if(!live())return;const l=takes('weave:'+kind+i);let n=Math.random()*l.length|0;if(l.length>1&&n===wsLast[kind+i])n=(n+1)%l.length;wsLast[kind+i]=n;
   const first=isFirst(),s=ac.createBufferSource(),g=ac.createGain(),w=ac.createGain(),q=ac.createStereoPanner?ac.createStereoPanner():ac.createGain();s.buffer=l[n];s.playbackRate.value=rnd(.95,1.06)*(p>2?.86:1);
