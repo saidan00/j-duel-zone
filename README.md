@@ -13,7 +13,7 @@ Mở `index.html` bằng Chrome, Edge, Firefox hoặc Safari là chơi, không c
 
 `Q`: chuyển sang thế đánh kế tiếp.
 
-`Space`, `G`, `H`: ba nút kết liễu, mỗi nút một finisher. Ba nút dùng chung một thanh nộ: chưa đầy thì hình xám mờ, đầy thì lên đủ màu và bấm nút nào cũng được. Sau finisher là K.O, bao nổ tung và có bao mới thả xuống. Bấm một trong ba nút lần nữa để bỏ qua cảnh diễn. Đổi phím ở nút Cài đặt góc trên bên phải.
+`Space`, `G`, `H`: ba nút kết liễu, mỗi nút một finisher. Ba nút dùng chung một thanh nộ: chưa đầy thì hình xám mờ, đầy thì lên đủ màu và bấm nút nào cũng được. Sau finisher là K.O, bao nổ tung (riêng Thunder Spear thì bao còn nguyên, chỉ thủng một lỗ) và có bao mới thả xuống. Bấm một trong ba nút lần nữa để bỏ qua cảnh diễn. Đổi phím ở nút Cài đặt góc trên bên phải.
 Bấm chuột hoặc chạm thẳng vào bao thì ra đòn đúng chỗ đó. Trên điện thoại có sẵn nút cảm ứng.
 
 Muốn màn hình trống thì vào Cài đặt tắt **Hiện nút đánh**, **Hiện nút finisher**. Phím vẫn dùng như thường. Trên điện thoại thì chạm vào bao để đấm, và khi đầy nộ thì giữ ngón tay trên bao để ra ngẫu nhiên một trong ba finisher đã gán.
@@ -27,12 +27,13 @@ Trong Cài đặt, chọn nút 1, 2 hoặc 3 rồi chọn finisher cho nút đó
 - **Godspeed Barrage**: hàng chục nắm đấm trút xuống, có đếm số cú.
 - **Hollow Purple**: hai tay trần nâng cầu xanh 蒼 và cầu đỏ 赫, cuộn vào nhau thành cầu tím 茈, rồi búng ngón tay phóng đi. Có câu hô tiếng Nhật, giọng dựng bằng máy.
 - **Blazing Cyclone**: thu người lấy đà, găng phải bốc cháy rồi móc ngược, cuốn bao bay lên giữa lốc lửa xoáy và nổ tung trên đỉnh. Có câu hô 「火龍昇天拳」 (Karyū shōten-ken), chữ cuối ngân dài và dâng lực, giọng dựng bằng máy. Tắt được cả chữ lẫn tiếng hô trong Cài đặt.
+- **Thunder Spear**: tay trần duỗi thẳng năm ngón, sét xanh dương bọc quanh tay, rít như ngàn con chim, đâm xuyên bao ra tận sau lưng rồi rút từ từ. Bao không nổ mà thủng một lỗ nhìn xuyên qua được, cát chảy ra.
 - **Straight Punch**: không có cảnh diễn.
-- **Ngẫu nhiên**: mỗi lần một trong năm đòn có cảnh diễn, không lặp đòn vừa ra.
+- **Ngẫu nhiên**: mỗi lần một trong sáu đòn có cảnh diễn, không lặp đòn vừa ra.
 
 Tên finisher luôn là tiếng Anh, dù đang chọn ngôn ngữ nào.
 
-Muốn thêm đòn mới: thêm một file `src/js/77-fin-….js` có khối `addFinisher({...})` theo mẫu trong `src/js/70-finisher.js`, rồi thêm ảnh vào `src/data` và `FIN_IMG` (`src/js/80-settings.js`). Finisher không thuộc về thế nào, thế nào cũng dùng được.
+Muốn thêm đòn mới: thêm một file `src/js/78-fin-….js` có khối `addFinisher({...})` theo mẫu trong `src/js/70-finisher.js`, rồi thêm ảnh vào `src/data` và `FIN_IMG` (`src/js/80-settings.js`). Finisher không thuộc về thế nào, thế nào cũng dùng được.
 
 ## Ngôn ngữ
 

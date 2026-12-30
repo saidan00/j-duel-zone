@@ -21,7 +21,7 @@ function render(){
   const bm=mat(bag.M.slice(0,3),bag.M.slice(3,6),bag.M.slice(6,9),bag.pos);
   const useBag=(pr,m)=>{const u=pr.u;gl.useProgram(pr.p);gl.uniformMatrix4fv(u.uVP,false,view.VP);gl.uniformMatrix4fv(u.uM,false,m);gl.uniform3fv(u.uCam,view.cam);
     gl.uniform3fv(u.uGl,hands.flatMap(h=>add(h.pose.pos,mul(h.pose.f,.12))));
-    gl.uniform1i(u.uGrain,0);gl.uniform1i(u.uDecal,1);gl.uniform1i(u.uMode,photo.uMode);gl.uniform4fv(u.uBox,photo.box);gl.uniform1i(u.uHurt,hurt.on?1:0);gl.uniform1i(u.uDmg,3);gl.uniform4fv(u.uEmb,hurt.ember.flat());return u};
+    gl.uniform1i(u.uGrain,0);gl.uniform1i(u.uDecal,1);gl.uniform1i(u.uMode,photo.uMode);gl.uniform4fv(u.uBox,photo.box);gl.uniform1i(u.uHurt,hurt.on?1:0);gl.uniform1i(u.uDmg,3);gl.uniform4fv(u.uEmb,hurt.ember.flat());gl.uniform4fv(u.uHo,[...hole.p,hole.r,...hole.d,hole.glow]);return u};
   if(ko.on){
     const u=useBag(shardP,bm);gl.uniform1i(u.uTorn,1);gl.uniform3fv(u.uHit,ko.hit);gl.uniform1f(u.uT,0);draw(stumpMesh);
     gl.uniformMatrix4fv(u.uM,false,ko.M);gl.uniform1f(u.uT,ko.t+.02);draw(shardMesh);
@@ -29,7 +29,7 @@ function render(){
     gl.uniform1f(d.uPx,glc.height*view.k/(2*view.tan));gl.uniform1i(d.uDust,0);gl.bindVertexArray(sandMesh.vao);gl.drawArrays(gl.POINTS,0,SAND);
   }else{
     const u=useBag(bagP,bm);gl.uniform1i(u.uTorn,0);gl.uniform4fv(u.uD,dents.flatMap(d=>[...d.p,d.a]));gl.uniform3fv(u.uDd,dents.flatMap(d=>d.d));
-    const lb=m3tv(bag.M,[bag.bend[0],0,bag.bend[1]]);gl.uniform2f(u.uBend,lb[0],lb[2]);draw(bagMesh);
+    const lb=m3tv(bag.M,[bag.bend[0],0,bag.bend[1]]);gl.uniform2f(u.uBend,lb[0],lb[2]);draw(bagMesh);if(hole.r){gl.uniform1i(u.uTorn,2);draw(hole.mesh)}
   }
 
   if(stars.length){ // sao va chạm: đè lên bao nhưng nằm sau găng

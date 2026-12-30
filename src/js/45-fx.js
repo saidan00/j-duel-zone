@@ -21,7 +21,7 @@ function drawFx(dt){
   const ink='#1b1730';
   for(const f of FX){
     const p=f.t/f.life;fx.setTransform(view.dpr,0,0,view.dpr,0,0);
-    if(f.k==='dot'){f.vy+=900*dt;f.x+=f.vx*dt;f.y+=f.vy*dt;fx.globalAlpha=1-p*p;fx.beginPath();fx.arc(f.x,f.y,f.r*(1-p*.5),0,7);fx.lineWidth=f.r*.9;fx.strokeStyle=ink;fx.stroke();fx.fillStyle=f.fill||'#fff';fx.fill();continue}
+    if(f.k==='dot'){f.vy+=900*dt;f.x+=f.vx*dt;f.y+=f.vy*dt;fx.globalAlpha=1-p*p;fx.beginPath();fx.arc(f.x,f.y,f.r*(1-p*.5),0,7);if(!f.sand){fx.lineWidth=f.r*.9;fx.strokeStyle=ink;fx.stroke()}fx.fillStyle=f.fill||'#fff';fx.fill();continue}
     const ko=f.k==='ko';fx.translate(f.x,f.y-(ko?0:p*18));fx.rotate(f.rot);
     const s=ko?(f.t<.12?2.8-1.95*(f.t/.12):f.t<.22?.85+.15*((f.t-.12)/.10):p>.92?Math.max(.01,(1-p)/.08):1+.04*(f.t-.22)):p<.12?.5+.75*(p/.12):p<.22?1.25-.25*((p-.12)/.1):1;fx.scale(s,s);fx.transform(1,0,-.14,1,0,0);
     fx.globalAlpha=!ko&&p>.75?(1-p)/.25:1;fx.font=`900 ${f.size}px ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI Black","Segoe UI",Roboto,sans-serif`;

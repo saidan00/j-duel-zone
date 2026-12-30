@@ -34,14 +34,17 @@ function quake(v,px){ // rung nặng: cả cảnh lẫn chữ và nút trên mà
   if(!opts.shake)return;game.quake=Math.max(game.quake,v);
   for(const e of document.querySelectorAll('.score,.tools,#pads'))e.animate(Array.from({length:14},(_,i)=>{const k=px*Math.pow(1-i/13,1.6);return{transform:`translate(${rnd(-k,k)}px,${rnd(-k,k)}px)`}}),{duration:v*620});
 }
-function knockOut(c){ // cú kết: bao nổ tung, chữ K.O dập xuống, rồi thả bao mới
+function knockOut(c){ // cú kết: bao nổ tung, chữ K.O dập xuống, rồi thả bao mới. c.pierce: bao còn nguyên, chỉ thủng một lỗ, nên chờ lâu hơn cho thấy lỗ
+  if(c.pierce){game.slow=1;setRage(game.keep);game.keep=0;koEnd(.52,-.62);return}
   ko.on=true;ko.t=0;ko.hit=[...dents[(dentI+5)%6].p];ko.M=mat(bag.M.slice(0,3),bag.M.slice(3,6),bag.M.slice(6,9),bag.pos);
   game.slow=.5;setRage(game.keep);game.keep=0;koSound();
-  game.kz=-.62;game.kv=0;game.kzTo=0;game.wave=.001;quake(1,16);
-  game.script.push({t:.66,fn:()=>{game.slow=1}},{t:.88,fn:()=>{
-    FX.push({k:'ko',s:'K.O',x:view.W/2,y:project([0,.12,0])[1],size:Math.min(pxPerUnit(BR)*1.15,view.W*.36),rot:-.07,t:0,life:1.35});
+  game.kz=-.62;game.kv=0;game.kzTo=0;game.wave=.001;quake(1,16);koEnd();
+}
+function koEnd(d=0,y=.12){ // d: lùi lại bao nhiêu giây; y: chữ K.O nằm ngang đâu trên bao
+  game.script.push({t:.66+d,fn:()=>{game.slow=1}},{t:.88+d,fn:()=>{
+    FX.push({k:'ko',s:'K.O',x:view.W/2,y:project([0,y,0])[1],size:Math.min(pxPerUnit(BR)*1.15,view.W*.36),rot:-.07,t:0,life:1.35});
     quake(.55,8);game.flash=Math.max(game.flash,.45);hitSound('upper',2.4,0,.55,1.6)}},
-  {t:1.82,fn:()=>{bag.move=1;bag.lv=0}},{t:2.42,fn:()=>{
+  {t:1.82+d,fn:()=>{bag.move=1;bag.lv=0}},{t:2.42+d,fn:()=>{
     ko.on=false;hurtClear();for(const k of['a1','w1','a2','w2','bend','bv'])bag[k]=[0,0];bag.tw=bag.twv=bag.y=bag.vy=0;for(const d of dents)d.a=d.v=0;
     bag.lift=LIFT;bag.lv=0;bag.move=-1}});
 }

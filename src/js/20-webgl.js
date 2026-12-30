@@ -44,8 +44,18 @@ void main(){
   vec4 w=uM*vec4(p0,1); vW=w.xyz; gl_Position=uVP*w;
 }`;
 const BAG_FS=LIGHT+NOISE+`
-in vec3 vW,vN,vT,vB,vL; uniform vec3 uCam,uGl[2]; uniform sampler2D uGrain,uDecal; uniform int uMode,uTorn,uHurt; uniform vec4 uBox,uEmb[4]; uniform sampler2D uDmg;
+in vec3 vW,vN,vT,vB,vL; uniform vec3 uCam,uGl[2]; uniform sampler2D uGrain,uDecal; uniform int uMode,uTorn,uHurt; uniform vec4 uBox,uEmb[4],uHo[2]; uniform sampler2D uDmg; // uHo: lỗ thủng, xem punchHole trong 32-damage.js: điểm trên trục và bán kính (0 là không có), hướng trục và độ sáng điện còn sót
+float holeR(float a){return 1.+.10*sin(a*3.+1.)+.07*sin(a*7.+2.6)+.045*sin(a*13.+.4);} // mép lởm chởm, cùng công thức với holeR trong 32-damage.js
 void main(){
+  float hd=9.,ha=0.; // khoảng cách tới mép lỗ, góc quanh trục lỗ
+  if(uHo[0].w>0.){
+    vec3 D=uHo[1].xyz,q=vL-uHo[0].xyz,X=normalize(cross(vec3(0,1,0),D)); float z=dot(q,D); q-=D*z; ha=atan(dot(q,cross(D,X)),dot(q,X)); hd=length(q)-uHo[0].w*holeR(ha);
+    if(uTorn==2){ // thành lỗ: cát nén, vành ngoài cháy đen, càng sâu càng tối
+      vec3 k=normalize(vN),s=mix(vec3(.50,.35,.19),vec3(.86,.68,.42),vn(vec2(ha*26.,z*150.)))*mix(.20,1.,exp(-z*2.4)); s=mix(vec3(.045,.032,.028),s,smoothstep(.0,.08,z-.05*vn(vec2(cos(ha),sin(ha))*4.)));
+      o=vec4(tone(s*(diffuse(k)+ambient(k))*.85+vec3(.04,.34,1.1)*uHo[1].w*(.30+.9*exp(-z*9.))),1); return;
+    }
+    if(hd<0.)discard;
+  }
   float ang=atan(vL.x,vL.z),y=vL.y,ay=abs(y); vec2 uv=vec2(ang*${BR},y);
   vec3 g=texture(uGrain,uv*3.0315).xyz*2.-1.;
   float groove=smoothstep(.016,0.,abs(ay-1.0)), side=smoothstep(.45,.5,length(vL.xz)/${BR}*.5);
@@ -88,6 +98,13 @@ void main(){
       float heat=0.; for(int i=0;i<4;i++){ vec2 e=vec2((ang-uEmb[i].x)*${BR},y-uEmb[i].y)/uEmb[i].z; heat+=uEmb[i].w*exp(-dot(e,e)*1.4); }
       float cr=1.-smoothstep(.0,.05+.10*heat,abs(a-.5)); col+=(vec3(1.,.30,.04)*cr*1.3+vec3(1.,.62,.18)*cr*cr*heat+vec3(.8,.16,.02)*rim*(1.-in2))*heat*smoothstep(.06,.30,burn); // than còn đỏ
     }
+  }
+  if(hd<.42){ // quanh miệng lỗ: da cháy, mép sờn, hình sét hằn toả ra, còn sáng điện rồi nguội dần
+    float b=fb(uv*36.),e=uHo[1].w,z=0.; col=mix(col,tone(shade(mix(vec3(.030,.024,.024),vec3(.011,.009,.011),b),n,v,.95,.01,ao)),(1.-smoothstep(.015,.11,hd+.07*(fb(uv*13.)-.5)))*.94);
+    col=mix(col,tone(shade(mix(vec3(.22,.19,.18),vec3(.42,.38,.36),b),n,v,.9,.02,ao)),1.-smoothstep(.004,.013,hd));
+    for(int i=0;i<2;i++){ float f=float(i),N=9.+8.*f,k=(ha/6.2831853+.5)*N+(vn(vec2(cos(ha),sin(ha))*3.+hd*11.+f*7.)-.5)*1.5,ln=(.30-.15*f)*(.45+.75*h1(mod(floor(k),N)+f*20.)),w=.0045*(1.-hd/ln)+.0006;
+      z=max(z,(1.-smoothstep(w,w+.003,abs(fract(k)-.5)/N*6.2831853*(hd+uHo[0].w)))*step(hd,ln)); }
+    col=mix(col,tone(shade(vec3(.30,.29,.33),n,v,.9,.02,ao)),z*.55*(1.-min(e,1.)))+(vec3(.10,.50,1.)*z*1.6+vec3(.6,.85,1.)*z*e+vec3(.03,.22,.9)*exp(-hd*14.)*.8)*e;
   }
   o=vec4(col,1);
 }`;

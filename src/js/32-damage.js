@@ -1,6 +1,6 @@
 /* ───────── Vết hư trên bao ─────────
    Một tấm bản đồ quấn quanh thân bao, mỗi phép trúng thì in thêm một dấu: đỏ = cháy xém, lục = độ rách, lam = vết xước, alpha = ướt (tự khô dần).
-   Dấu cộng dồn: chém vài lần cùng chỗ thì xước thành rách. BAG_FS đọc tấm này để vẽ. Bao nổ thì mảnh vỡ mang theo dấu, bao mới lại lành.
+   Dấu cộng dồn: chém vài lần cùng chỗ thì xước thành rách. BAG_FS đọc tấm này để vẽ. Bao nổ thì mảnh vỡ mang theo dấu, bao mới lại lành. Lỗ thủng xuyên bao (Thunder Spear) làm riêng, xem hole bên dưới.
    MARK: slash ba nhát chéo, blade vết cắt ngang và loang nước, burn cháy xém, coil ba vòng tơ siết */
 const MARK={slash:0,blade:1,burn:2,coil:3},DMG=1024;
 const hurt={on:false,dry:0,wet:0,ember:Array.from({length:4},()=>[0,0,1,0]),n:0,spot:{}}; // ember: chỗ còn đỏ than [góc, cao, bán kính, độ nóng]; spot: mỗi vùng đã trúng bao nhiêu
@@ -45,10 +45,24 @@ function hurtBag(mark,ang,y,seed,r,power,s){ // in một dấu tại chỗ vừa
   if(k===1)hurt.wet=9;if(k===2)hurt.ember[hurt.n++%4]=[a,y,r*.75,1];
   const id=Math.round(a*2)+','+Math.round(y*3),n=hurt.spot[id]=(hurt.spot[id]||0)+power;if(n>2.2)hurtSand(surface(ang,y),Math.min(10,2+n|0)); // chỗ đã rách thì xì cát
 }
-function hurtSand(w,n){const at=project(w),u=pxPerUnit(BR);for(let i=0;i<n;i++)FX.push({k:'dot',x:at[0]+rnd(-.12,.12)*u,y:at[1]+rnd(-.10,.10)*u,vx:rnd(-.7,.7)*u,vy:rnd(-.5,.2)*u,r:u*rnd(.010,.022),t:0,life:rnd(.35,.65),fill:['#e9c587','#cf9f5c','#f6dfae'][i%3]})}
-function hurtClear(){hurt.on=false;hurt.wet=0;hurt.spot={};for(const e of hurt.ember)e[3]=0;gl.bindFramebuffer(gl.FRAMEBUFFER,hurtFb);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.bindFramebuffer(gl.FRAMEBUFFER,null)}
+function hurtSand(w,n){ // sand: hạt cát không có viền mực
+  const at=project(w),u=pxPerUnit(BR);for(let i=0;i<n;i++)FX.push({k:'dot',sand:true,x:at[0]+rnd(-.12,.12)*u,y:at[1]+rnd(-.10,.10)*u,vx:rnd(-.7,.7)*u,vy:rnd(-.5,.2)*u,r:u*rnd(.010,.022),t:0,life:rnd(.35,.65),fill:['#e9c587','#cf9f5c','#f6dfae'][i%3]})}
+/* Lỗ thủng xuyên từ trước ra sau, nhìn qua được. Shader của bao khoét bỏ phần nằm trong lỗ, hole.mesh là thành lỗ. Toạ độ theo bao nên lỗ đung đưa cùng bao */
+const hole={r:0,p:[0,0,0],d:[0,0,-1],glow:0,leak:0,tick:0,mesh:null}; // glow: điện còn sáng quanh miệng lỗ; leak: còn chảy cát bao nhiêu giây
+const holeR=a=>1+.10*Math.sin(a*3+1)+.07*Math.sin(a*7+2.6)+.045*Math.sin(a*13+.4);
+function punchHole(ang,y,r,dir){ // dir: hướng đâm trong thế giới
+  const p=m3tv(bag.M,sub(surface(ang,y),bag.pos)),d=norm(m3tv(bag.M,dir)),X=norm(cross([0,1,0],d)),Y=cross(d,X),A=d[0]*d[0]+d[2]*d[2];if(hole.mesh)gl.deleteVertexArray(hole.mesh.vao);
+  hole.mesh=grid(64,8,(u,v)=>{const a=u*2*Math.PI,n=add(mul(X,Math.cos(a)),mul(Y,Math.sin(a))),o=add(p,mul(n,r*1.015*holeR(a))),B=o[0]*d[0]+o[2]*d[2],D=Math.sqrt(Math.max(0,B*B-A*(o[0]*o[0]+o[2]*o[2]-BR*BR)));
+    return[add(o,mul(d,(-B+lerp(-D,D,v))/A)),mul(n,-1)]}); // mỗi đường dọc thành lỗ chạy từ mặt trước tới mặt sau của bao
+  Object.assign(hole,{r,p,d,glow:1.4,leak:0,tick:0});
+}
+function stepHole(dt){ // điện nguội dần, cát chảy ra từ mép dưới
+  if(!hole.r)return;hole.glow*=Math.exp(-dt/.8);if(hole.leak<=0)return;hole.leak-=dt;hole.tick-=dt;
+  while(hole.tick<0){hole.tick+=.006;const a=project(add(bag.pos,m3v(bag.M,add(hole.p,[rnd(-.5,.5)*hole.r,-hole.r*rnd(.78,.95),0])))),u=pxPerUnit(BR),k=Math.min(1,hole.leak);if(Math.random()<.35+.65*k)FX.push({k:'dot',sand:true,x:a[0],y:a[1],vx:rnd(-.10,.10)*u,vy:rnd(0,.30)*u,r:u*rnd(.009,.018),t:0,life:rnd(.45,.75),fill:['#e9c587','#cf9f5c','#f6dfae'][Math.random()*3|0]})}
+}
+function hurtClear(){hole.r=0;hurt.on=false;hurt.wet=0;hurt.spot={};for(const e of hurt.ember)e[3]=0;gl.bindFramebuffer(gl.FRAMEBUFFER,hurtFb);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.bindFramebuffer(gl.FRAMEBUFFER,null)}
 function stepHurt(dt){
-  if(!hurt.on)return;for(const e of hurt.ember)e[3]*=Math.exp(-dt/1.5);
+  stepHole(dt);if(!hurt.on)return;for(const e of hurt.ember)e[3]*=Math.exp(-dt/1.5);
   if(hurt.wet>0&&(hurt.dry+=dt)>.1){hurt.dry=0;hurt.wet-=.1;gl.blendEquation(gl.FUNC_REVERSE_SUBTRACT);hurtDraw(4,[0,0,Math.PI,HALF],[3/255,1,1,0]);gl.blendEquation(gl.FUNC_ADD)}
 }
 
