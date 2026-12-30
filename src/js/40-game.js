@@ -1,0 +1,60 @@
+/* ───────── Điểm, combo, nộ ───────── */
+const game={hits:0,combo:0,best:store.get('best',0),last:-9,rage:0,keep:0,heat:0,time:0,stop:0,slow:1,shake:0,quake:0,kz:0,kv:0,kzTo:0,wave:0,flash:0,lean:0,script:[],busy:false,rot:.1,spin:0};
+const elHits=$('#hits'),elCombo=$('#combo'),elBest=$('#best');
+const showBest=()=>elBest.textContent=game.best>2?tr('best',game.best):'';
+function countHit(){
+  game.hits++;elHits.textContent=game.hits;
+  game.combo=performance.now()-game.last<1400?game.combo+1:1;game.last=performance.now();
+  if(game.combo>game.best){game.best=game.combo;showBest()}
+  if(game.combo>2){elCombo.textContent=`Combo ×${game.combo}`;elCombo.classList.add('on');
+    if(!REDUCED)elCombo.animate([{transform:'scale(1.35)'},{transform:'scale(1)'}],{duration:160,easing:'ease-out'})}
+}
+function onHit(w,f,p,c,h){
+  countHit();
+  if(!game.busy)setRage(game.rage+3.2+Math.min(game.combo,20)*.09);
+  game.stop=c.final?.20:game.combo>6?.012+.012*p:.016+.022*p;game.shake=Math.min(1.6,game.shake+(c.final?1.5:.22*p));game.flash=Math.min(1,game.flash+(c.final?1:.24*p));
+  game.lean=clamp(game.lean+f[0]*.5*p,-1,1);
+  hitSound(c.kind,p,clamp(w[0]*1.4,-.8,.8));if(p>.8&&Math.random()<.6)chainSound(.25*p);
+  if(navigator.vibrate&&document.body.dataset.input==='touch')navigator.vibrate(c.final?[140,30,90,30,160]:Math.round(10+14*p));
+  spawnFx(w,p,c,add(h.pose.pos,mul(f,.10)));
+  if(c.final)knockOut(c);
+}
+function setRage(v){
+  game.rage=clamp(v,0,100);const b=$('#rage'),full=game.rage>=100;b.style.setProperty('--fill',game.rage/100);
+  if(b.classList.contains('full')!==full){b.classList.toggle('full',full)}
+}
+function unleash(){
+  if(game.busy)return;
+  if(game.rage<100){toast(tr('rageLow',Math.floor(game.rage)));return}
+  game.busy=true;let t=0;const f=pickFinisher(),seq=stance.lead.slice(-(f.lead||10));
+  seq.forEach((k,i)=>{game.script.push({t,fn:()=>throwPunch(i%2?Rt:L,k,{speed:1.45,power:.62,force:true})});t+=.1});
+  t+=.12;game.script.push({t,fn:()=>startFinisher(f)});
+}
+function quake(v,px){ // rung nặng: cả cảnh lẫn chữ và nút trên màn hình
+  if(!opts.shake)return;game.quake=Math.max(game.quake,v);
+  for(const e of document.querySelectorAll('.score,.tools,#pads'))e.animate(Array.from({length:14},(_,i)=>{const k=px*Math.pow(1-i/13,1.6);return{transform:`translate(${rnd(-k,k)}px,${rnd(-k,k)}px)`}}),{duration:v*620});
+}
+function knockOut(c){ // cú kết: bao nổ tung, chữ K.O dập xuống, rồi thả bao mới
+  ko.on=true;ko.t=0;ko.hit=[...dents[(dentI+5)%6].p];ko.M=mat(bag.M.slice(0,3),bag.M.slice(3,6),bag.M.slice(6,9),bag.pos);
+  game.slow=.5;setRage(game.keep);game.keep=0;koSound();
+  game.kz=-.62;game.kv=0;game.kzTo=0;game.wave=.001;quake(1,16);
+  game.script.push({t:.66,fn:()=>{game.slow=1}},{t:.88,fn:()=>{
+    FX.push({k:'ko',s:'K.O',x:view.W/2,y:project([0,.12,0])[1],size:Math.min(pxPerUnit(BR)*1.15,view.W*.36),rot:-.07,t:0,life:1.35});
+    quake(.55,8);game.flash=Math.max(game.flash,.45);hitSound('upper',2.4,0,.55,1.6)}},
+  {t:1.82,fn:()=>{bag.move=1;bag.lv=0}},{t:2.42,fn:()=>{
+    ko.on=false;for(const k of['a1','w1','a2','w2','bend','bv'])bag[k]=[0,0];bag.tw=bag.twv=bag.y=bag.vy=0;for(const d of dents)d.a=d.v=0;
+    bag.lift=LIFT;bag.lv=0;bag.move=-1}});
+}
+function act(a){
+  audioOn();flashPad(a.id);
+  if(a.id==='rage'){if(!fin.cur)unleash();else if(fin.t>.2&&fin.cur.skip)fin.cur.skip();return} // bấm lần nữa để bỏ qua cảnh diễn
+  if(!game.busy)requestPunch(a.hand,stance.moves[a.id][0]);
+}
+let lastTap=Rt;
+function punchAt(x,y){ // bấm thẳng vào bao: đấm đúng chỗ đó
+  audioOn();if(game.busy)return;
+  const c=project(bag.pos),k=pxPerUnit(BR),lx=(x-c[0])/k,ly=clamp((c[1]-y)/k,-1.05,1.05),ang=Math.asin(clamp(lx/BR,-.95,.95));
+  const i=Math.abs(lx)>.12?(lx<0?L:Rt):1-lastTap;lastTap=i;
+  const m=stance.aim(ang,ly);requestPunch(i,m.kind,{aim:{ang:m.ang,y:ly}});
+}
+

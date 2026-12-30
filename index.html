@@ -214,26 +214,20 @@ const store={
   del(k){try{localStorage.removeItem('punchbag.'+k)}catch{}}
 };
 
-/* ───────── Kiểu đấm và phím ───────── */
+/* ───────── Ô bấm và phím ───────── */
 const L=0,Rt=1;
+// Tám ô đòn và ô kết liễu. Mỗi ô ra đòn gì là do thế đang dùng quyết định (addStance), nên đổi thế không phải gán lại phím
 const ACTIONS=[
-  {id:'hookL', hand:L, kind:'hook',    name:'Hook', key:'KeyD'},
-  {id:'upL',   hand:L, kind:'upper',   name:'Uppercut', key:'KeyR'},
-  {id:'bodyL', hand:L, kind:'body',    name:'Body', key:'KeyV'},
-  {id:'jab',   hand:L, kind:'straight',name:'Jab', key:'KeyF'},
-  {id:'upR',   hand:Rt,kind:'upper',   name:'Uppercut', key:'KeyU'},
-  {id:'hookR', hand:Rt,kind:'hook',    name:'Hook', key:'KeyK'},
-  {id:'cross', hand:Rt,kind:'straight',name:'Cross', key:'KeyJ'},
-  {id:'bodyR', hand:Rt,kind:'body',    name:'Body', key:'KeyN'},
+  {id:'hookL', hand:L, key:'KeyD'},
+  {id:'upL',   hand:L, key:'KeyR'},
+  {id:'bodyL', hand:L, key:'KeyV'},
+  {id:'jab',   hand:L, key:'KeyF'},
+  {id:'upR',   hand:Rt,key:'KeyU'},
+  {id:'hookR', hand:Rt,key:'KeyK'},
+  {id:'cross', hand:Rt,key:'KeyJ'},
+  {id:'bodyR', hand:Rt,key:'KeyN'},
   {id:'rage', key:'Space'}
 ];
-// out/back: thời gian vung ra và rút về (giây); V: tốc độ nắm đấm; ang/y: điểm chạm trên bao
-const KINDS={
-  straight:{out:.10,back:.20,V:3.5,ang:.12,y:.42, tone:1},
-  hook:    {out:.145,back:.25,V:4.7,ang:1.08,y:.38,tone:.86},
-  upper:   {out:.16,back:.27,V:4.8,ang:.10,y:.0, tone:.78},
-  body:    {out:.125,back:.22,V:4.2,ang:.5,y:-.62,tone:.7}
-};
 const opts=Object.assign({sound:true,shake:!REDUCED,words:true,line:true,blazeVoice:true,kit:'refined',pads:'auto',lang:'vi'},store.get('opts',{}));
 if(!opts.fin)opts.fin=opts.cut===false||(REDUCED&&opts.cut!==true)?'none':'punch';delete opts.cut; // bản cũ chỉ có công tắc bật tắt cảnh anime
 const defaults=()=>Object.fromEntries(ACTIONS.map(a=>[a.id,a.key]));
@@ -691,17 +685,10 @@ const gloveScale=z=>lerp(1.42,1.02,clamp((z-.6)/2.1,0,1)), REACH=.315*1.42;
 const side=h=>h===L?-1:1;
 const WIND=.085; // giây trong game, lúc này đang quay chậm nên ngoài đời khoảng 0,25 giây
 const hands=[L,Rt].map(i=>({i,s:side(i),phase:'idle',t:0,pose:null,from:null,cmd:null,queue:null,squash:0,smear:null}));
-function idlePose(h,t){
-  const d=2.25,hh=view.tan*d,hw=hh*view.aR,b=Math.sin(t*2.1+h.i*.8);
-  return{pos:[h.s*Math.min(.44,hw*.66),-.70*hh+b*.012,5-d+Math.cos(t*2.1+h.i)*.012],f:norm([-h.s*.34,.60,-.74]),u:norm([h.s*.42,.70,.52])};
-}
+const idlePose=(h,t)=>stance.idle(h,t);
 function contactPose(h){ // tư thế lúc chạm bao, bám theo bao đang đung đưa
-  const c=h.cmd,p=surface(c.ang,c.y),s=h.s;let f,u;
-  if(c.kind==='hook'){f=[-s*.88,.04,-.46];u=[0,1,0]}
-  else if(c.kind==='upper'){f=[-s*.10,.80,-.60];u=[s*.05,-.6,-.8]}
-  else if(c.kind==='body'){f=[-s*.52,.06,-.85];u=[s*.45,.85,.1]}
-  else{f=[-s*.22,.44,-.87];u=[s*.18,.88,.42]}
-  f=norm(f);return{point:p,pos:sub(p,mul(f,REACH-c.dent)),f,u:norm(u)};
+  const c=h.cmd,p=surface(c.ang,c.y),{f,u}=c.K.contact(h.s),n=norm(f);
+  return{point:p,pos:sub(p,mul(n,REACH-c.dent)),f:n,u:norm(u)};
 }
 const clonePose=p=>({pos:[...p.pos],f:[...p.f],u:[...p.u]});
 function throwPunch(i,kind,o={}){
@@ -730,11 +717,7 @@ function stepHand(h,dt,time){
     h.pose.pos=mix3(h.from.pos,add(idle.pos,[s*.15,-.03,.46]),e);blendPose(h,h.from,{f:norm([-s*.12,.36,-.92]),u:idle.u},e);
     if(p>=1&&!fin.hold){h.from=clonePose(h.pose);h.phase='out';h.t=0;game.slow=1;game.kzTo=-.34;strikeSound()}
   }else if(h.phase==='out'){
-    const p=Math.min(h.t/(K.out/c.speed),1),e=Math.pow(p,c.final?2.3:1.7),to=contactPose(h),a=h.from.pos,b=to.pos;let c1,c2;
-    if(c.kind==='hook'){c1=[s*.95,-.35,2.5];c2=[b[0]+s*.75,b[1]-.05,1.0]}
-    else if(c.kind==='upper'){c1=[s*.42,-1.25,2.7];c2=[s*.16,b[1]-.85,1.0]}
-    else if(c.kind==='body'){c1=[s*.62,-.85,2.75];c2=add(b,[s*.40,-.05,.75])}
-    else{c1=add(a,[s*.05,.02,.22*c.power]);c2=add(b,[s*.08,-.12,.9])}
+    const p=Math.min(h.t/(K.out/c.speed),1),e=Math.pow(p,c.final?2.3:1.7),to=contactPose(h),a=h.from.pos,b=to.pos,[c1,c2]=K.path(s,a,b,c.power);
     h.pose.pos=bez(a,c1,c2,b,e);blendPose(h,h.from,to,Math.min(1,e*1.25));
     if(c.final)h.smear={a:1,pts:[.86,.72,.58,.44,.30].map(k=>bez(a,c1,c2,b,e*k))}; // vệt nhoè theo găng
     if(p>=1)land(h,to);
@@ -766,6 +749,50 @@ function land(h,to){
   onHit(w,f,strength,c,h);
 }
 
+/* ═════════ THẾ ĐÁNH ═════════
+   Mỗi thế là một khối độc lập, đăng ký bằng addStance({...}). Finisher không thuộc về thế nào, thế nào cũng dùng được hết.
+     id, name     tên lưu trong máy và tên hiện trên nút
+     kinds        các đòn của thế, xem bên dưới. Tên đòn không được trùng với thế khác
+     moves        ô bấm nào ra đòn nào và chữ trên nút: {jab:['straight','Jab'], ...}
+     aim(ang,y)   bấm thẳng vào bao thì ra đòn nào, trả về {kind, ang}
+     lead         chuỗi đòn dồn trước khi vào finisher
+     idle(h,t)    tư thế tay lúc nghỉ                draw(o,h,ball)   vẽ một tay
+   Mỗi đòn trong kinds:
+     glyph        nét vẽ trên nút
+     out, back    thời gian vung ra và rút về (giây)    V  tốc độ tay, quyết định lực    tone  độ cao của tiếng
+     ang, y       điểm chạm trên bao
+     contact(s)   hướng tay lúc chạm {f: hướng tới, u: mu bàn tay}, s là -1 tay trái, 1 tay phải
+     path(s,a,b,power)  hai điểm uốn của đường tay từ a tới b */
+const KINDS={},STANCES={};let stance=null;
+const addStance=s=>{STANCES[s.id]=s;Object.assign(KINDS,s.kinds);stance??=s};
+/* ───── Boxing: đeo găng, bốn kiểu đấm cho mỗi tay ───── */
+addStance({id:'boxing',name:'Boxing',
+  kinds:{
+    straight:{out:.10,back:.20,V:3.5,ang:.12,y:.42,tone:1,glyph:'M12 20V5M6 11l6-6 6 6',
+      contact:s=>({f:[-s*.22,.44,-.87],u:[s*.18,.88,.42]}),path:(s,a,b,power)=>[add(a,[s*.05,.02,.22*power]),add(b,[s*.08,-.12,.9])]},
+    hook:{out:.145,back:.25,V:4.7,ang:1.08,y:.38,tone:.86,glyph:'M5 20C3 10 9 5 19 8M14 3l5 5-6 4',
+      contact:s=>({f:[-s*.88,.04,-.46],u:[0,1,0]}),path:(s,a,b)=>[[s*.95,-.35,2.5],[b[0]+s*.75,b[1]-.05,1.0]]},
+    upper:{out:.16,back:.27,V:4.8,ang:.10,y:.0,tone:.78,glyph:'M4 8v4a6 6 0 0 0 12 0V4M11 9l5-5 5 5',
+      contact:s=>({f:[-s*.10,.80,-.60],u:[s*.05,-.6,-.8]}),path:(s,a,b)=>[[s*.42,-1.25,2.7],[s*.16,b[1]-.85,1.0]]},
+    body:{out:.125,back:.22,V:4.2,ang:.5,y:-.62,tone:.7,glyph:'M5 5c8 0 12 4 12 14M11 14l6 5 4-7',
+      contact:s=>({f:[-s*.52,.06,-.85],u:[s*.45,.85,.1]}),path:(s,a,b)=>[[s*.62,-.85,2.75],add(b,[s*.40,-.05,.75])]}
+  },
+  moves:{jab:['straight','Jab'],cross:['straight','Cross'],hookL:['hook','Hook'],hookR:['hook','Hook'],upL:['upper','Uppercut'],upR:['upper','Uppercut'],bodyL:['body','Body'],bodyR:['body','Body']},
+  aim:(ang,y)=>Math.abs(ang)>.85?{kind:'hook',ang:Math.sign(ang)*1.08}:{kind:y<-.45?'body':'straight',ang},
+  lead:['straight','straight','hook','hook','body','body','straight','straight','upper','upper'],
+  idle(h,t){
+    const d=2.25,hh=view.tan*d,hw=hh*view.aR,b=Math.sin(t*2.1+h.i*.8);
+    return{pos:[h.s*Math.min(.44,hw*.66),-.70*hh+b*.012,5-d+Math.cos(t*2.1+h.i)*.012],f:norm([-h.s*.34,.60,-.74]),u:norm([h.s*.42,.70,.52])};
+  },
+  draw(o,h,ball){ // tay áo, găng, và vệt nhoè của cú kết
+    const f=h.pose.f,g=gloveScale(h.pose.pos[2]),w=sub(h.pose.pos,mul(f,.30*g)),el=add(sub(w,mul(f,.62)),[0,-.10,0]),sh=[h.s*.62,-1.75,3.7],ar=.082*g;
+    gl.uniform1i(o.uKind,1);armTube(o,w,el,ar);ball(el,ar*1.01);armTube(o,el,sh,ar);
+    gl.uniform1i(o.uKind,0);gl.uniformMatrix4fv(o.uM,false,gloveMat(h));draw(gloveMesh);
+    if(h.smear){gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+      h.smear.pts.forEach((q,i)=>{gl.uniform1f(o.uAlpha,h.smear.a*(.42-.07*i));gl.uniformMatrix4fv(o.uM,false,gloveMat(h,q));draw(gloveMesh)});
+      gl.disable(gl.BLEND);gl.uniform1f(o.uAlpha,1)}
+  }
+});
 /* ───────── Điểm, combo, nộ ───────── */
 const game={hits:0,combo:0,best:store.get('best',0),last:-9,rage:0,keep:0,heat:0,time:0,stop:0,slow:1,shake:0,quake:0,kz:0,kv:0,kzTo:0,wave:0,flash:0,lean:0,script:[],busy:false,rot:.1,spin:0};
 const elHits=$('#hits'),elCombo=$('#combo'),elBest=$('#best');
@@ -794,7 +821,7 @@ function setRage(v){
 function unleash(){
   if(game.busy)return;
   if(game.rage<100){toast(tr('rageLow',Math.floor(game.rage)));return}
-  game.busy=true;let t=0;const f=pickFinisher(),seq=['straight','straight','hook','hook','body','body','straight','straight','upper','upper'].slice(-(f.lead||10));
+  game.busy=true;let t=0;const f=pickFinisher(),seq=stance.lead.slice(-(f.lead||10));
   seq.forEach((k,i)=>{game.script.push({t,fn:()=>throwPunch(i%2?Rt:L,k,{speed:1.45,power:.62,force:true})});t+=.1});
   t+=.12;game.script.push({t,fn:()=>startFinisher(f)});
 }
@@ -816,14 +843,14 @@ function knockOut(c){ // cú kết: bao nổ tung, chữ K.O dập xuống, rồ
 function act(a){
   audioOn();flashPad(a.id);
   if(a.id==='rage'){if(!fin.cur)unleash();else if(fin.t>.2&&fin.cur.skip)fin.cur.skip();return} // bấm lần nữa để bỏ qua cảnh diễn
-  if(!game.busy)requestPunch(a.hand,a.kind);
+  if(!game.busy)requestPunch(a.hand,stance.moves[a.id][0]);
 }
 let lastTap=Rt;
 function punchAt(x,y){ // bấm thẳng vào bao: đấm đúng chỗ đó
   audioOn();if(game.busy)return;
   const c=project(bag.pos),k=pxPerUnit(BR),lx=(x-c[0])/k,ly=clamp((c[1]-y)/k,-1.05,1.05),ang=Math.asin(clamp(lx/BR,-.95,.95));
   const i=Math.abs(lx)>.12?(lx<0?L:Rt):1-lastTap;lastTap=i;
-  requestPunch(i,Math.abs(ang)>.85?'hook':ly<-.45?'body':'straight',{aim:{ang:Math.abs(ang)>.85?Math.sign(ang)*1.08:ang,y:ly}});
+  const m=stance.aim(ang,ly);requestPunch(i,m.kind,{aim:{ang:m.ang,y:ly}});
 }
 
 /* ───────── Hiệu ứng 2D ───────── */
@@ -1085,13 +1112,12 @@ addEventListener('dragover',e=>e.preventDefault());
 addEventListener('drop',e=>{e.preventDefault();dragN=0;document.body.classList.remove('dropping');const f=[...(e.dataTransfer?.files||[])].find(f=>f.type.startsWith('image/'));f?setPhoto(f):toast(tr('dropBad'))});
 
 /* ───────── Nút bấm ───────── */
-const GLYPH={straight:'M12 20V5M6 11l6-6 6 6',hook:'M5 20C3 10 9 5 19 8M14 3l5 5-6 4',upper:'M4 8v4a6 6 0 0 0 12 0V4M11 9l5-5 5 5',body:'M5 5c8 0 12 4 12 14M11 14l6 5 4-7'};
 const padEl={};
 (()=>{
   const box=$('#pads'),mk=()=>{const d=document.createElement('div');d.className='cluster';return d},cl=[mk(),mk()];
   const rage=document.createElement('button');rage.id='rage';rage.innerHTML='<i></i><kbd></kbd><span data-t="unleash"></span>';padEl.rage=rage;
-  for(const a of ACTIONS)if(a.kind){const b=document.createElement('button');b.className='pad'+(a.hand===Rt?' flip':'');b.dataset.ta=a.id;
-    b.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${GLYPH[a.kind]}"/></svg><kbd></kbd><span>${a.name}</span>`;padEl[a.id]=b;cl[a.hand].append(b)}
+  for(const a of ACTIONS)if(stance.moves[a.id]){const[kind,name]=stance.moves[a.id],b=document.createElement('button');b.className='pad'+(a.hand===Rt?' flip':'');b.dataset.ta=a.id;
+    b.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${KINDS[kind].glyph}"/></svg><kbd></kbd><span>${name}</span>`;padEl[a.id]=b;cl[a.hand].append(b)}
   box.append(cl[0],rage,cl[1]);
   for(const a of ACTIONS){const b=padEl[a.id];
     b.addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();noteTouch(e);act(a)});
@@ -1221,18 +1247,7 @@ function render(){
   const ball=(p,r)=>{gl.uniformMatrix4fv(o.uM,false,mat([r,0,0],[0,r,0],[0,0,r],p));draw(ballMesh)};ball(sw,.034);
   if(F.drawMid){F.drawMid();gl.useProgram(objP.p)}
   if(F.draw3D)F.draw3D(o);
-  // tay và găng
-  for(const h of hands){
-    if(F.hands===false)break;
-    const f=h.pose.f,g=gloveScale(h.pose.pos[2]),w=sub(h.pose.pos,mul(f,.30*g)),el=add(sub(w,mul(f,.62)),[0,-.10,0]),sh=[h.s*.62,-1.75,3.7],ar=.082*g;
-    gl.uniform1i(o.uKind,1);
-    const tube=(a,b,r)=>armTube(o,a,b,r);
-    tube(w,el,ar);ball(el,ar*1.01);tube(el,sh,ar);
-    gl.uniform1i(o.uKind,0);gl.uniformMatrix4fv(o.uM,false,gloveMat(h));draw(gloveMesh);
-    if(h.smear){gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
-      h.smear.pts.forEach((q,i)=>{gl.uniform1f(o.uAlpha,h.smear.a*(.42-.07*i));gl.uniformMatrix4fv(o.uM,false,gloveMat(h,q));draw(gloveMesh)});
-      gl.disable(gl.BLEND);gl.uniform1f(o.uAlpha,1)}
-  }
+  if(F.hands!==false)for(const h of hands)stance.draw(o,h,ball); // tay, vẽ theo thế đang dùng
   if(ko.on){ // bụi mờ phủ lên sau cùng
     gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.useProgram(sandP.p);gl.uniform1i(sandP.u.uDust,1);
     gl.bindVertexArray(sandMesh.vao);gl.drawArrays(gl.POINTS,SAND,DUST);gl.depthMask(true);gl.disable(gl.BLEND);
