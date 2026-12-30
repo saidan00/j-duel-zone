@@ -1,20 +1,20 @@
 /* ═════════ FINISHER ═════════
-   Mỗi đòn kết là một khối độc lập, đăng ký bằng addFinisher({...}). Thêm đòn mới thì chép một khối bên dưới rồi sửa;
+   Mỗi đòn kết là một khối độc lập, dùng được ở mọi thế, đăng ký bằng addFinisher({...}). Thêm đòn mới thì chép một khối bên dưới rồi sửa;
    thẻ chọn trong Cài đặt, ngẫu nhiên, bỏ qua và nút Xem thử tự nhận, không phải sửa chỗ khác.
      id, name     tên lưu trong máy và tên hiện trên thẻ (luôn tiếng Anh, không dịch). Ảnh minh hoạ lấy từ FIN_IMG[id]
      lead         số cú đấm dồn trước khi vào đòn (mặc định 10)
      hud:false    ẩn điểm và nút trong lúc diễn          hands:false  ẩn hai tay của người chơi
      random:false không đưa vào danh sách ngẫu nhiên     options      id khối tuỳ chọn riêng trong Cài đặt
      start()      bắt đầu                                step(raw)    mỗi khung hình, fin.t là số giây đã chạy
-     skip()       người chơi bấm bung lần nữa            pose(h)      tự đặt tay khi h.phase==='fin'
+     skip()       người chơi bấm nút finisher lần nữa            pose(h)      tự đặt tay khi h.phase==='fin'
      drawBack()   vẽ sau bao    drawMid() trước bao, sau tay    draw3D(o) cùng lớp với tay    drawFront() trên cùng    draw2D() chữ
      cam()        dời máy quay của khung hình này (view.cam, view.roll)
      warm()       đặt trạng thái để vẽ nháp một lần lúc mở game, cho shader khỏi khựng
    Đòn phải tự kết thúc: gọi finalPunch() (cú đấm tay phải) hoặc finalHit() (nổ bao ngay), và endFinisher(). */
 const FINISHERS={},fin={cur:null,t:0,hold:false,last:''}; // hold: giữ cú đấm cuối ở thế lấy đà cho tới khi cảnh diễn xong
 const addFinisher=f=>{FINISHERS[f.id]=f};
-function pickFinisher(){
-  if(opts.fin!=='random')return FINISHERS[opts.fin];
+function pickFinisher(id){
+  if(id!=='random')return FINISHERS[id];
   const all=Object.values(FINISHERS).filter(f=>f.random!==false),l=all.filter(f=>f.id!==fin.last);return(l.length?l:all)[Math.random()*(l.length||all.length)|0]; // không lặp đòn vừa ra
 }
 function startFinisher(f){fin.cur=f;fin.t=0;fin.last=f.id;if(f.hud===false)document.body.classList.add('cut');f.start()}

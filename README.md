@@ -11,12 +11,14 @@ Mở `index.html` bằng Chrome, Edge, Firefox hoặc Safari là chơi, không c
 | Uppercut | `R` | `U` |
 | Đấm bụng | `V` | `N` |
 
-`Space`: kết liễu, dùng được khi thanh nộ đầy, kết thúc bằng một finisher rồi K.O làm bao nổ tung và có bao mới thả xuống. Bấm `Space` lần nữa để bỏ qua cảnh diễn. Đổi phím ở nút Cài đặt góc trên bên phải.
+`Space`, `G`, `H`: ba nút kết liễu, mỗi nút một finisher. Ba nút dùng chung một thanh nộ: chưa đầy thì hình xám mờ, đầy thì lên đủ màu và bấm nút nào cũng được. Sau finisher là K.O, bao nổ tung và có bao mới thả xuống. Bấm một trong ba nút lần nữa để bỏ qua cảnh diễn. Đổi phím ở nút Cài đặt góc trên bên phải.
 Bấm chuột hoặc chạm thẳng vào bao thì đấm đúng chỗ đó. Trên điện thoại có sẵn nút cảm ứng.
+
+Muốn màn hình trống thì vào Cài đặt tắt **Hiện nút đánh**, **Hiện nút finisher**. Phím vẫn dùng như thường. Trên điện thoại thì chạm vào bao để đấm, và khi đầy nộ thì giữ ngón tay trên bao để ra ngẫu nhiên một trong ba finisher đã gán.
 
 ## Finisher
 
-Chọn trong Cài đặt, bấm **Xem thử** để xem ngay mà không cần đầy thanh nộ:
+Trong Cài đặt, chọn nút 1, 2 hoặc 3 rồi chọn finisher cho nút đó. Bấm **Xem thử** để xem ngay finisher của nút đang chọn mà không cần đầy thanh nộ:
 
 - **Punch Seriously**: ánh mắt anime cắt ngang rồi nắm đấm lao vào màn hình. Đòn này có thêm tuỳ chọn chữ và câu nói 「お前はもう死んでいる」 (tắt thì nhanh hơn).
 - **Hyperblast**: hai tay gom năng lượng bên hông rồi chưởng thẳng vào bao, có tiếng hô khớp với chữ.
@@ -28,30 +30,36 @@ Chọn trong Cài đặt, bấm **Xem thử** để xem ngay mà không cần đ
 
 Tên finisher luôn là tiếng Anh, dù đang chọn ngôn ngữ nào.
 
-Muốn thêm đòn mới: trong `index.html`, tìm mục `FINISHER`, viết thêm một khối `addFinisher({...})` theo mẫu và thêm ảnh vào `FIN_IMG`.
+Muốn thêm đòn mới: thêm một file `src/js/77-fin-….js` có khối `addFinisher({...})` theo mẫu trong `src/js/70-finisher.js`, rồi thêm ảnh vào `src/data` và `FIN_IMG` (`src/js/80-settings.js`). Finisher không thuộc về thế nào, thế nào cũng dùng được.
 
 ## Ngôn ngữ
 
-Bấm nút **VI EN** ở góc trên bên phải để đổi giữa tiếng Việt (mặc định) và tiếng Anh, game nhớ lựa chọn cho lần sau.
+Mục đầu tiên trong Cài đặt: tiếng Việt (mặc định) hoặc tiếng Anh, game nhớ lựa chọn cho lần sau.
 
-Muốn thêm tiếng khác: trong `index.html`, tìm mục `Ngôn ngữ`, chép khối `en` trong `LANG`, đổi mã và dịch lại. Nút đổi ngôn ngữ tự có thêm tiếng đó.
+Muốn thêm tiếng khác: trong `src/js/10-lang.js`, chép khối `en` trong `LANG`, đổi mã, `name` và dịch lại. Cài đặt tự có thêm tiếng đó.
 
 ## Âm thanh
-Trong Cài đặt có hai bộ âm thanh: Refined style (mặc định), hoặc nhẹ như bản đầu.
+Bật tắt trong Cài đặt. Có hai bộ âm thanh: Refined style (mặc định), hoặc nhẹ như bản đầu.
 
-## Ảnh trên bao
+## Ảnh trên bao cát
 
-Bấm **Tải ảnh lên**, kéo thả file vào trang, hoặc copy ảnh rồi `⌘V` / `Ctrl+V`. Ảnh lưu ngay trong trình duyệt, không gửi đi đâu.
+Vào Cài đặt bấm **Tải ảnh lên**, kéo thả file vào trang, hoặc copy ảnh rồi `⌘V` / `Ctrl+V`. Ảnh lưu ngay trong trình duyệt, không gửi đi đâu.
 
 ## Chơi trên điện thoại
 
 Mở https://saidan00.github.io/j-punching-bag/ là chơi. Muốn mất mạng vẫn chơi được thì mở một lần rồi chọn "Thêm vào màn hình chính" (nhờ `sw.js`).
 
+## Thế đánh
+
+Hiện có một thế là đấm bốc. Mỗi thế là một khối `addStance({...})`, mẫu và giải thích ở `src/js/36-stance.js`, ví dụ ở `src/js/37-stance-boxing.js`. Tám ô bấm giữ nguyên phím, thế quyết định mỗi ô ra đòn gì.
+
 ## File
 
-- `index.html`: toàn bộ game (WebGL2, âm thanh tổng hợp bằng Web Audio, không dùng thư viện)
+- `index.html`: toàn bộ game (WebGL2, âm thanh tổng hợp bằng Web Audio, không dùng thư viện). File này được ghép từ `src/`, đừng sửa thẳng vào đây
+- `src/`: mã nguồn. `index.html` là khung trang, `style.css` là giao diện, `js/` ghép theo số đầu tên file, `data/` là hình và tiếng nhúng vào game
+- `build.mjs`: ghép `src/` thành `index.html`. Sửa xong thì chạy `node build.mjs` (chỉ cần Node, không cài thêm gì), rồi commit cả `src/` lẫn `index.html`
 - `sw.js`, `manifest.webmanifest`, `icon-*.png`: chỉ dùng khi cài lên điện thoại
-- `icon.svg`: bản gốc của logo. Đổi logo thì xuất lại ba cỡ PNG và tăng số `?v=` trong `manifest.webmanifest` và `index.html`, để máy đã cài nhận icon mới
+- `icon.svg`: bản gốc của logo. Đổi logo thì xuất lại ba cỡ PNG và tăng số `?v=` trong `manifest.webmanifest` và `src/js/90-loop.js`, để máy đã cài nhận icon mới
 
 ## Nguồn âm thanh
 

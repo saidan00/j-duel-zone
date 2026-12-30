@@ -1,6 +1,7 @@
 /* ───────── Ô bấm và phím ───────── */
 const L=0,Rt=1;
-// Tám ô đòn và ô kết liễu. Mỗi ô ra đòn gì là do thế đang dùng quyết định (addStance), nên đổi thế không phải gán lại phím
+// Tám ô đòn và ba nút finisher. Mỗi ô ra đòn gì là do thế đang dùng quyết định (addStance), nên đổi thế không phải gán lại phím.
+// Ba nút finisher thì thế nào cũng như nhau, nút thứ mấy ra finisher nào nằm trong opts.fins
 const ACTIONS=[
   {id:'hookL', hand:L, key:'KeyD'},
   {id:'upL',   hand:L, key:'KeyR'},
@@ -10,10 +11,16 @@ const ACTIONS=[
   {id:'hookR', hand:Rt,key:'KeyK'},
   {id:'cross', hand:Rt,key:'KeyJ'},
   {id:'bodyR', hand:Rt,key:'KeyN'},
-  {id:'rage', key:'Space'}
+  {id:'rage', fin:0,key:'Space'},
+  {id:'rage2',fin:1,key:'KeyG'},
+  {id:'rage3',fin:2,key:'KeyH'}
 ];
-const opts=Object.assign({sound:true,shake:!REDUCED,words:true,line:true,blazeVoice:true,kit:'refined',pads:'auto',lang:'vi'},store.get('opts',{}));
-if(!opts.fin)opts.fin=opts.cut===false||(REDUCED&&opts.cut!==true)?'none':'punch';delete opts.cut; // bản cũ chỉ có công tắc bật tắt cảnh anime
+const opts=Object.assign({sound:true,shake:!REDUCED,words:true,line:true,blazeVoice:true,showPads:true,showUlt:true,kit:'refined',pads:'auto',lang:'vi'},store.get('opts',{}));
+if(!Array.isArray(opts.fins)){ // bản cũ chỉ có một finisher (opts.fin), bản cũ hơn nữa chỉ có công tắc cảnh anime (opts.cut): giữ lựa chọn đó ở nút đầu
+  const first=opts.fin||(opts.cut===false||(REDUCED&&opts.cut!==true)?'none':'punch');opts.fins=[first,...['punch','kame','blaze'].filter(f=>f!==first)].slice(0,3);
+}
+delete opts.fin;delete opts.cut;
 const defaults=()=>Object.fromEntries(ACTIONS.map(a=>[a.id,a.key]));
-const binds=Object.assign(defaults(),store.get('binds',{}));
+const binds=(()=>{const old=store.get('binds',{}),b=Object.assign(defaults(),old);
+  for(const a of ACTIONS)if(!(a.id in old)&&Object.keys(old).some(k=>old[k]===a.key))b[a.id]=null;return b})(); // nút mới mà phím mặc định đã bị gán cho đòn khác thì để trống
 

@@ -10,7 +10,7 @@ function resize(){
 function measureInset(){
   const portrait=view.H>view.W;let i=0;
   if(document.body.classList.contains('sheet-open')&&innerWidth<=640&&portrait)i=$('#sheet').offsetHeight;
-  else if(document.body.dataset.input==='touch'&&portrait)i=view.H-($('.cluster').getBoundingClientRect().top)+2;
+  else if(document.body.dataset.input==='touch'&&portrait)i=view.H-($('#pads').getBoundingClientRect().top)+2;
   view.insetTo=clamp(i,0,view.H*.55);
 }
 function updateView(dt){

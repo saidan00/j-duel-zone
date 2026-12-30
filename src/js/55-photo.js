@@ -51,15 +51,15 @@ async function restorePhoto(){
     if(photo.src)return;photo.src=cv;photo.alpha=s.alpha;photo.cfg=Object.assign(newCfg('circle'),store.get('photoCfg',{}));photo.dirty=true;syncPhoto()}catch{store.del('photo')}
 }
 function syncPhoto(){
-  const has=!!photo.src,m=photo.cfg.mode;$('#photoCtl').hidden=!has;$('#dropNote').hidden=has&&innerWidth<=640;
+  const has=!!photo.src,m=photo.cfg.mode;$('#photoCtl').hidden=!has;$('#btnPhoto').textContent=tr(has?'photoEdit':'photoAdd');$('#dropNote').hidden=has&&innerWidth<=640;
   if(has){document.querySelectorAll('#modes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));$('#zoom').value=zoomTo(m,photo.cfg[m].z)}
   measureInset();
 }
 function toggleSheet(on){
-  $('#sheet').hidden=!on;document.body.classList.toggle('sheet-open',on);$('#btnPhoto').setAttribute('aria-expanded',on);syncPhoto();
+  $('#sheet').hidden=!on;document.body.classList.toggle('sheet-open',on);syncPhoto();
 }
 const CTRL=/Mac|iPhone|iPad/.test(navigator.platform||navigator.userAgent)?'⌘':'Ctrl+';
-$('#btnPhoto').onclick=()=>toggleSheet($('#sheet').hidden);
+$('#btnPhoto').onclick=()=>{dlg.close();toggleSheet(true)}; // bảng ảnh nằm ngoài Cài đặt vì còn phải kéo ảnh ngay trên bao
 $('#sheetX').onclick=()=>toggleSheet(false);
 $('#pick').onclick=()=>$('#file').click();
 $('#file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)setPhoto(f)};

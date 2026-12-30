@@ -2,10 +2,10 @@
 const padEl={};
 (()=>{
   const box=$('#pads'),mk=()=>{const d=document.createElement('div');d.className='cluster';return d},cl=[mk(),mk()];
-  const rage=document.createElement('button');rage.id='rage';rage.innerHTML='<i></i><kbd></kbd><span data-t="unleash"></span>';padEl.rage=rage;
+  for(const a of ACTIONS)if(a.fin!=null){const b=document.createElement('button');b.className='ult u'+(a.fin+1);b.innerHTML='<span></span><kbd></kbd>';padEl[a.id]=b;cl[a.fin<2?L:Rt].append(b)} // nút 1 và 2 bên trái, nút 3 bên phải, để trống giữa màn hình cho hai tay
   for(const a of ACTIONS)if(stance.moves[a.id]){const[kind,name]=stance.moves[a.id],b=document.createElement('button');b.className='pad'+(a.hand===Rt?' flip':'');b.dataset.ta=a.id;
     b.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${KINDS[kind].glyph}"/></svg><kbd></kbd><span>${name}</span>`;padEl[a.id]=b;cl[a.hand].append(b)}
-  box.append(cl[0],rage,cl[1]);
+  box.append(...cl);
   for(const a of ACTIONS){const b=padEl[a.id];
     b.addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();noteTouch(e);act(a)});
     b.addEventListener('click',e=>{if(e.detail===0)act(a)});b.addEventListener('contextmenu',e=>e.preventDefault())}
@@ -14,12 +14,16 @@ const padT={};
 function flashPad(id){const b=padEl[id];b.classList.add('hit');clearTimeout(padT[id]);padT[id]=setTimeout(()=>b.classList.remove('hit'),90)}
 const NAMES={Space:'Space',ArrowLeft:'←',ArrowRight:'→',ArrowUp:'↑',ArrowDown:'↓',Enter:'Enter',Backspace:'⌫',Semicolon:';',Quote:"'",Comma:',',Period:'.',Slash:'/',Backslash:'\\',BracketLeft:'[',BracketRight:']',Minus:'-',Equal:'=',Backquote:'`',NumpadEnter:'Num ↵'};
 const keyName=c=>!c?tr('keyNone'):c==='ShiftLeft'?tr('shiftL'):c==='ShiftRight'?tr('shiftR'):NAMES[c]||c.replace(/^Key|^Digit/,'').replace(/^Numpad/,'Num ');
-let waiting=null;const KEY_ORDER=['jab','cross','hookL','hookR','upL','upR','bodyL','bodyR','rage'].map(id=>ACTIONS.find(a=>a.id===id));
+function ultNote(){ // cách kết liễu khi đã ẩn nút finisher, theo loại máy và phím đang gán
+  const k=ACTIONS.filter(a=>a.fin!=null&&binds[a.id]).map(a=>keyName(binds[a.id])).join(', ');
+  $('#ultNote').textContent=document.body.dataset.input==='touch'?tr('ultTouch'):k?tr('ultKeys',k):tr('ultNone');
+}
+let waiting=null;const KEY_ORDER=['jab','cross','hookL','hookR','upL','upR','bodyL','bodyR','rage','rage2','rage3'].map(id=>ACTIONS.find(a=>a.id===id));
 function renderKeys(){
   for(const a of ACTIONS)padEl[a.id].querySelector('kbd').textContent=binds[a.id]?keyName(binds[a.id]):'–';
   $('#keys').replaceChildren(...KEY_ORDER.map(a=>{const d=document.createElement('div');d.className='bind';const s=document.createElement('span');s.textContent=tr(a.id);
     const b=document.createElement('button');b.textContent=waiting===a.id?tr('keyWait'):keyName(binds[a.id]);b.className=waiting===a.id?'wait':'';b.setAttribute('aria-label',tr('keyChange',tr(a.id)));
-    b.onclick=()=>{waiting=waiting===a.id?null:a.id;renderKeys();$('#keys').children[KEY_ORDER.indexOf(a)].querySelector('button').focus()};d.append(s,b);return d}));
+    b.onclick=()=>{waiting=waiting===a.id?null:a.id;renderKeys();$('#keys').children[KEY_ORDER.indexOf(a)].querySelector('button').focus()};d.append(s,b);return d}));ultNote();
 }
 addEventListener('keydown',e=>{
   if(waiting){
@@ -40,34 +44,34 @@ addEventListener('keydown',e=>{
 },true);
 
 /* Bấm/kéo trên bao */
-let drag=null;
+let drag=null,holdT; // holdT: đang giữ ngón tay trên bao
 glc.addEventListener('pointerdown',e=>{
   noteTouch(e);if(e.button)return;
   if(!$('#sheet').hidden&&photo.src){drag={id:e.pointerId,x:e.clientX,y:e.clientY};glc.setPointerCapture(e.pointerId);return}
   punchAt(e.clientX,e.clientY);
+  if(e.pointerType==='touch'&&!opts.showUlt){clearTimeout(holdT);holdT=setTimeout(()=>{if(game.rage>=100)unleash(Math.random()*3|0)},420)} // ẩn nút finisher thì giữ tay trên bao để ra một trong ba đòn đã gán
 });
 glc.addEventListener('pointermove',e=>{
   if(!drag||drag.id!==e.pointerId)return;const c=photo.cfg[photo.cfg.mode],k=pxPerUnit(BR);
   c.x+=(e.clientX-drag.x)/k;c.y-=(e.clientY-drag.y)/k;drag.x=e.clientX;drag.y=e.clientY;photo.dirty=true;
 });
-for(const t of['pointerup','pointercancel'])glc.addEventListener(t,e=>{if(drag&&drag.id===e.pointerId){drag=null;savePhotoCfg()}});
+for(const t of['pointerup','pointercancel'])glc.addEventListener(t,e=>{clearTimeout(holdT);if(drag&&drag.id===e.pointerId){drag=null;savePhotoCfg()}});
 glc.addEventListener('contextmenu',e=>e.preventDefault());
 document.addEventListener('gesturestart',e=>e.preventDefault());
 
 /* Tự nhận cảm ứng hay bàn phím */
 let touchSeen=matchMedia('(hover:none) and (pointer:coarse)').matches;
 function applyInput(){
-  document.body.dataset.input=opts.pads==='auto'?(touchSeen?'touch':'keys'):opts.pads;
+  document.body.dataset.input=opts.pads==='auto'?(touchSeen?'touch':'keys'):opts.pads;document.body.classList.toggle('no-pads',!opts.showPads);document.body.classList.toggle('no-ult',!opts.showUlt);
   $('#dropNote').textContent=document.body.dataset.input==='touch'?tr('noteTouch'):tr('noteKeys',CTRL);
-  document.querySelectorAll('#padMode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===opts.pads));measureInset();
+  document.querySelectorAll('#padMode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===opts.pads));ultNote();measureInset();
 }
 function noteTouch(e){if(e.pointerType==='touch'&&!touchSeen){touchSeen=true;applyInput()}}
 
 /* Cài đặt */
 const saveOpts=()=>store.set('opts',opts),dlg=$('#settings');
-const SND=['<svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9l5 6M21 9l-5 6"/></svg>','<svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4.2 4.2 0 0 1 0 6M18.2 6.2a8.2 8.2 0 0 1 0 11.6"/></svg>'];
-const syncSound=()=>{$('#btnSound').innerHTML=SND[+opts.sound];$('#btnSound').setAttribute('aria-pressed',opts.sound)};
-$('#btnSound').onclick=()=>{opts.sound=!opts.sound;saveOpts();syncSound();if(opts.sound){audioOn();setTimeout(()=>hitSound('straight',.8,0),60)}};
+const syncSound=()=>{$('#optSound').checked=opts.sound;$('#optKit').disabled=!opts.sound};
+$('#optSound').onchange=e=>{opts.sound=e.target.checked;saveOpts();syncSound();if(opts.sound){audioOn();setTimeout(()=>hitSound('straight',.8,0),60)}}; // bật lại thì đấm thử một cú cho nghe
 $('#btnSet').onclick=()=>{waiting=null;renderKeys();dlg.showModal()};
 $('#setX').onclick=()=>dlg.close();
 dlg.addEventListener('cancel',e=>{if(waiting)e.preventDefault()});
@@ -75,13 +79,13 @@ dlg.addEventListener('close',()=>{waiting=null});
 dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
 $('#resetKeys').onclick=()=>{waiting=null;Object.assign(binds,defaults());store.set('binds',binds);renderKeys()};
 $('#padMode').onclick=e=>{const v=e.target.dataset.v;if(v){opts.pads=v;saveOpts();applyInput()}};
-for(const[id,k]of[['#optShake','shake'],['#optWords','words'],['#optLine','line'],['#optBlaze','blazeVoice']]){$(id).checked=opts[k];$(id).onchange=e=>{opts[k]=e.target.checked;saveOpts();syncFin()}}
+for(const[id,k]of[['#optShake','shake'],['#optWords','words'],['#optLine','line'],['#optBlaze','blazeVoice'],['#optShowPads','showPads'],['#optShowUlt','showUlt']]){$(id).checked=opts[k];$(id).onchange=e=>{opts[k]=e.target.checked;saveOpts();applyInput()}}
 if(!['refined','first'].includes(opts.kit))opts.kit='refined';$('#optKit').value=opts.kit; // tên bộ tiếng cũ hoặc lạ thì về mặc định
 $('#optKit').onchange=e=>{ // đổi xong đấm thử ba cú cho nghe
-  opts.kit=e.target.value;saveOpts();queueKit(opts.kit);if(!opts.sound){toast(tr('soundOff'));return}
+  opts.kit=e.target.value;saveOpts();queueKit(opts.kit);
   audioOn();['straight','hook','upper'].forEach((k,i)=>setTimeout(()=>hitSound(k,.9,0),80+i*300));
 };
 // bấm chuột xong thì nhả focus, để Space vẫn là phím đấm
-document.addEventListener('pointerup',()=>setTimeout(()=>{const f=document.activeElement;if(f&&f.matches('.tool,.sheet button,.sheet input,.pad,#rage'))f.blur()},0));
+document.addEventListener('pointerup',()=>setTimeout(()=>{const f=document.activeElement;if(f&&f.matches('.tool,.sheet button,.sheet input,.pad,.ult'))f.blur()},0));
 let toastT;function toast(s){const t=$('#toast');t.textContent=s;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2400)}
 

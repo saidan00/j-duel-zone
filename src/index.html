@@ -22,9 +22,6 @@
 </div>
 
 <div class="tools">
-  <button class="tool wide" id="btnPhoto" data-ta="photoAdd" aria-expanded="false"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M4 18l5.5-5 3.5 3 3-2.5 4.5 4"/></svg><span data-t="photoAdd"></span></button>
-  <button class="tool" id="btnLang" data-ta="lang"></button>
-  <button class="tool" id="btnSound" data-ta="sound"></button>
   <button class="tool" id="btnSet" data-ta="settings"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.7"/><circle cx="8" cy="17" r="2.7"/></svg></button>
 </div>
 
@@ -46,7 +43,15 @@
 
 <dialog id="settings" aria-labelledby="setT">
   <header><h2 id="setT" data-t="settings"></h2><button class="x" id="setX" data-ta="close"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button></header>
+  <section>
+    <div class="opt"><span id="langL" data-t="lang"></span><div class="seg" id="langs" role="group" aria-labelledby="langL"></div></div>
+    <label class="opt"><span data-t="sound"></span><input type="checkbox" id="optSound"></label>
+    <label class="opt"><span data-t="kit"></span><select id="optKit"><option value="refined" data-t="kitRefined"></option><option value="first" data-t="kitFirst"></option></select></label>
+    <div class="opt"><span data-t="photoTitle"></span><button class="btn" id="btnPhoto"></button></div>
+  </section>
   <section id="finSec"><h3 id="finT" data-t="finTitle"></h3>
+    <p class="note" data-t="finHint"></p>
+    <div class="slots" id="slots" role="group" data-ta="finSlots"></div>
     <div class="fins" id="fins" role="radiogroup" aria-labelledby="finT"></div>
     <div id="lineOpts"><label class="opt"><span data-t="punchOpt"></span><input type="checkbox" id="optLine"></label></div>
     <div id="blazeOpts"><label class="opt"><span data-t="blazeOpt"></span><input type="checkbox" id="optBlaze"></label></div>
@@ -56,7 +61,8 @@
     <button class="btn" id="resetKeys" data-t="resetKeys" style="margin-top:8px;width:100%"></button></section>
   <section>
     <div class="opt"><span id="padL" data-t="pads"></span><div class="seg" id="padMode" role="group" aria-labelledby="padL"><button data-v="auto" data-t="padsAuto"></button><button data-v="touch" data-t="padsShow"></button><button data-v="keys" data-t="padsHide"></button></div></div>
-    <label class="opt"><span data-t="sound"></span><select id="optKit"><option value="refined" data-t="kitRefined"></option><option value="first" data-t="kitFirst"></option></select></label>
+    <label class="opt"><span data-t="showPads"></span><input type="checkbox" id="optShowPads"></label>
+    <label class="opt"><span><span data-t="showUlt"></span><small id="ultNote"></small></span><input type="checkbox" id="optShowUlt"></label>
     <label class="opt"><span data-t="shake"></span><input type="checkbox" id="optShake"></label>
     <label class="opt"><span data-t="words"></span><input type="checkbox" id="optWords"></label>
   </section>

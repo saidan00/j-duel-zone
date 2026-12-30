@@ -20,13 +20,13 @@ function onHit(w,f,p,c,h){
   if(c.final)knockOut(c);
 }
 function setRage(v){
-  game.rage=clamp(v,0,100);const b=$('#rage'),full=game.rage>=100;b.style.setProperty('--fill',game.rage/100);
+  game.rage=clamp(v,0,100);const b=$('#pads'),full=game.rage>=100;b.style.setProperty('--fill',game.rage/100);
   if(b.classList.contains('full')!==full){b.classList.toggle('full',full)}
 }
-function unleash(){
+function unleash(slot){ // slot: nút finisher thứ mấy, đếm từ 0
   if(game.busy)return;
   if(game.rage<100){toast(tr('rageLow',Math.floor(game.rage)));return}
-  game.busy=true;let t=0;const f=pickFinisher(),seq=stance.lead.slice(-(f.lead||10));
+  game.busy=true;let t=0;const f=pickFinisher(opts.fins[slot]),seq=stance.lead.slice(-(f.lead||10));
   seq.forEach((k,i)=>{game.script.push({t,fn:()=>throwPunch(i%2?Rt:L,k,{speed:1.45,power:.62,force:true})});t+=.1});
   t+=.12;game.script.push({t,fn:()=>startFinisher(f)});
 }
@@ -47,7 +47,7 @@ function knockOut(c){ // cú kết: bao nổ tung, chữ K.O dập xuống, rồ
 }
 function act(a){
   audioOn();flashPad(a.id);
-  if(a.id==='rage'){if(!fin.cur)unleash();else if(fin.t>.2&&fin.cur.skip)fin.cur.skip();return} // bấm lần nữa để bỏ qua cảnh diễn
+  if(a.fin!=null){if(!fin.cur)unleash(a.fin);else if(fin.t>.2&&fin.cur.skip)fin.cur.skip();return} // bấm lần nữa để bỏ qua cảnh diễn
   if(!game.busy)requestPunch(a.hand,stance.moves[a.id][0]);
 }
 let lastTap=Rt;
