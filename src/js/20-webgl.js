@@ -148,10 +148,11 @@ void main(){
     a=mix(a,vec3(.86,.50,.42),nail*.8); a*=1.-.38*j;
     float wr=smoothstep(-.150,-.156,z); a=mix(a,vec3(.74,.72,.70)*(1.-.45*smoothstep(.40,.48,abs(fract(z*34.+vL.x*2.2)-.5))),wr);
     c=shade(a,n,v,mix(.55,.85,wr),.028,mix(.42,1.,vA));
-  }else if(uKind>=4){ // tay trần nắn được: móng và nếp gập theo vị trí từng khớp. 5: nhìn từ mu bàn tay, nếp ở lưng ngón mờ đi
+  }else if(uKind>=4){ // tay trần nắn được: móng và nếp gập theo vị trí từng khớp. 5: da mượt, lưng ngón không kẻ nếp, khớp chỉ ửng hồng nhẹ; phía lòng ngón còn nếp mờ
     vec3 a=mix(vec3(.66,.30,.18),vec3(.74,.30,.21),smoothstep(.1,-.8,vLN.y)); float j=0.,nail=0.;
     for(int i=0;i<12;i++){ vec3 q=vL-uJp[i].xyz; j=max(j,smoothstep(.0060,.0016,abs(dot(q,uJd[i])))*step(length(q),uJp[i].w*1.32)); }
-    if(uKind==5)j*=mix(1.,.30,smoothstep(-.1,.45,vLN.y+.35*vLN.z));
+    if(uKind==5){ float k=0.; j=0.; for(int i=0;i<12;i++){ vec3 q=vL-uJp[i].xyz; float s=dot(q,uJd[i])/uJp[i].w,on=1.-smoothstep(1.15,1.6,length(q)/uJp[i].w); k=max(k,exp(-s*s*3.5)*on); j=max(j,exp(-s*s*90.)*on); }
+      float in1=1.-smoothstep(-.55,-.05,vLN.y); a=mix(a,a*vec3(1.04,.92,.90),k*.35*(1.-in1)); j*=.30*in1; }
     for(int i=0;i<5;i++){ vec3 q=vL-uNp[i]; float s=dot(q,uNd[i]),w=length(q-uNd[i]*s-uNn[i]*dot(q,uNn[i])); nail=max(nail,smoothstep(1.12,.90,length(vec2(w/.0185,(s-.002)/.025)))*smoothstep(.35,.65,dot(vLN,uNn[i]))*step(abs(dot(q,uNn[i])),.055)); }
     float pm=smoothstep(-.35,-.75,vLN.y); vec2 q=vL.xz-vec2(.105,-.055); // đường chỉ tay
     j=max(j,.75*pm*smoothstep(.0052,.0014,abs(length(q*vec2(1.,.82))-.098))*step(q.x,.0)*step(vL.z,.075));
@@ -259,7 +260,7 @@ const gloveSDF=(()=>{
     return d+.007*Math.exp(-(((z+.175)/.022)**2))+.003*Math.exp(-(((z+.315)/.020)**2));
   };
 })();
-function netMesh(sdf,mn,mx,c){
+function netMesh(sdf,mn,mx,c,e=.003){ // e: tầm lấy pháp tuyến, lớn thì chỗ gập đổ bóng mềm hơn
   const n=mn.map((a,i)=>Math.ceil((mx[i]-a)/c)+1),[nx,ny,nz]=n;
   const F=new Float32Array(nx*ny*nz),ID=new Int32Array(nx*ny*nz).fill(-1),at=(x,y,z)=>x+nx*(y+ny*z);
   const S=4,far=c*S*1.6; // chia khối 4x4x4: khối nào nằm xa bề mặt thì khỏi tính từng điểm
@@ -267,7 +268,7 @@ function netMesh(sdf,mn,mx,c){
     const h=(S-1)/2,q=sdf(mn[0]+(X+h)*c,mn[1]+(Y+h)*c,mn[2]+(Z+h)*c),skip=Math.abs(q)>far;
     for(let z=Z;z<Math.min(nz,Z+S);z++)for(let y=Y;y<Math.min(ny,Y+S);y++)for(let x=X;x<Math.min(nx,X+S);x++)F[at(x,y,z)]=skip?q:sdf(mn[0]+x*c,mn[1]+y*c,mn[2]+z*c)}
   const P=[],N=[],A=[],I=[],E=[[0,1],[2,3],[4,5],[6,7],[0,2],[1,3],[4,6],[5,7],[0,4],[1,5],[2,6],[3,7]];
-  const grad=(x,y,z)=>{const e=.003,a=sdf(x+e,y-e,z-e),b=sdf(x-e,y-e,z+e),k=sdf(x-e,y+e,z-e),d=sdf(x+e,y+e,z+e);return norm([a-b-k+d,-a-b+k+d,-a+b-k+d])};
+  const grad=(x,y,z)=>{const a=sdf(x+e,y-e,z-e),b=sdf(x-e,y-e,z+e),k=sdf(x-e,y+e,z-e),d=sdf(x+e,y+e,z+e);return norm([a-b-k+d,-a-b+k+d,-a+b-k+d])};
   for(let z=0;z<nz-1;z++)for(let y=0;y<ny-1;y++)for(let x=0;x<nx-1;x++){
     const v=[];let m=0;for(let k=0;k<8;k++){v[k]=F[at(x+(k&1),y+(k>>1&1),z+(k>>2))];if(v[k]<0)m|=1<<k}
     if(m===0||m===255)continue;

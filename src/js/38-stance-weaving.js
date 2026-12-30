@@ -14,7 +14,7 @@ const WV_SIGNS={ // [độ gập bốn ngón, ngón cái, độ xoè]
   claw: [[[16,40,30],[18,44,30],[20,44,30],[22,46,30]],[WV_TH,[.168,-.056,.008],[.216,-.120,.070]],[1.3,1.2,1.2,1.3]],
   fist: [[[80,98,62],[80,98,62],[82,98,62],[84,98,62]],[WV_TH,[.128,-.112,.040],[.034,-.162,.100]],[.12,.1,.1,.12]]
 };
-const wvHand=n=>WV.hand[n]||(WV.hand[n]=makeHand(WV_SIGNS[n][0],WV_SIGNS[n][1],0,WV_SIGNS[n][2]));
+const wvHand=n=>WV.hand[n]||(WV.hand[n]=makeHand(WV_SIGNS[n][0],WV_SIGNS[n][1],0,WV_SIGNS[n][2],true));
 {const todo=Object.keys(WV_SIGNS),next=()=>{const n=todo.shift();if(n){wvHand(n);setTimeout(next,120)}};setTimeout(next,1500)} // dựng dần lúc rảnh, để lần đầu đổi thế không khựng
 
 const WV_VS=`#version 300 es
