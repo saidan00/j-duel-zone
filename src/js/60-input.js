@@ -1,15 +1,34 @@
 /* ───────── Nút bấm ───────── */
-const padEl={};
+const padEl={stance:$('#btnStance')};
 (()=>{
   const box=$('#pads'),mk=()=>{const d=document.createElement('div');d.className='cluster';return d},cl=[mk(),mk()];
   for(const a of ACTIONS)if(a.fin!=null){const b=document.createElement('button');b.className='ult u'+(a.fin+1);b.innerHTML='<span></span><kbd></kbd>';padEl[a.id]=b;cl[a.fin<2?L:Rt].append(b)} // nút 1 và 2 bên trái, nút 3 bên phải, để trống giữa màn hình cho hai tay
-  for(const a of ACTIONS)if(stance.moves[a.id]){const[kind,name]=stance.moves[a.id],b=document.createElement('button');b.className='pad'+(a.hand===Rt?' flip':'');b.dataset.ta=a.id;
-    b.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${KINDS[kind].glyph}"/></svg><kbd></kbd><span>${name}</span>`;padEl[a.id]=b;cl[a.hand].append(b)}
+  for(const a of ACTIONS)if(a.hand!=null){const b=document.createElement('button');b.className='pad'+(a.hand===Rt?' flip':'');b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg><kbd></kbd><span></span>';padEl[a.id]=b;cl[a.hand].append(b)}
   box.append(...cl);
-  for(const a of ACTIONS){const b=padEl[a.id];
+  for(const a of ACTIONS)if(!a.sys){const b=padEl[a.id];
     b.addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();noteTouch(e);act(a)});
     b.addEventListener('click',e=>{if(e.detail===0)act(a)});b.addEventListener('contextmenu',e=>e.preventDefault())}
 })();
+stance=STANCES[opts.stance]||stance;opts.stance=stance.id; // thế đã chọn lần trước
+const actName=a=>a.hand==null?tr(a.id):stance.label?stance.label(a):tr(a.hand===L?'handL':'handR',stance.moves[a.id][1]);
+function renderPads(){ // hình và tên trên tám ô theo thế đang dùng
+  for(const a of ACTIONS)if(a.hand!=null){const b=padEl[a.id],m=stance.moves[a.id];b.hidden=!m;if(!m)continue;const K=KINDS[m[0]],s=b.querySelector('svg');
+    s.firstChild.setAttribute('d',K.glyph);s.style.color=K.tint?`rgb(${K.tint.map(v=>v*255|0)})`:'';b.querySelector('span').textContent=m[1];b.setAttribute('aria-label',actName(a))}
+  syncStance();
+}
+
+/* Nút và bảng chọn thế đánh */
+const stanceMenu=$('#stances'),stanceBtn=$('#btnStance');
+function toggleStances(on){stanceMenu.hidden=!on;stanceBtn.setAttribute('aria-expanded',on)}
+stanceMenu.append(...STANCE_LIST.map(s=>{const b=document.createElement('button');b.setAttribute('role','menuitemradio');b.dataset.s=s.id;
+  b.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${s.icon}"/></svg><span>${s.name}</span><small></small>`;b.onclick=()=>{pickStance(s.id);toggleStances(false)};return b}));
+function syncStance(){ // đang đổi dở thì hiện luôn thế sắp tới
+  const s=STANCES[swap.to]||stance;stanceBtn.querySelector('path').setAttribute('d',s.icon);stanceBtn.title=s.name;stanceBtn.setAttribute('aria-label',tr('stanceNow',s.name));
+  for(const b of stanceMenu.children){b.setAttribute('aria-checked',b.dataset.s===s.id);b.querySelector('small').textContent=tr('stanceAbout')[b.dataset.s]||''}
+}
+stanceBtn.onclick=()=>toggleStances(stanceMenu.hidden);
+document.addEventListener('pointerdown',e=>{if(!stanceMenu.hidden&&!e.target.closest('#stances,#btnStance'))toggleStances(false)},true);
+stanceMenu.addEventListener('keydown',e=>{const d={ArrowDown:1,ArrowUp:-1}[e.key],l=[...stanceMenu.children];if(d){e.preventDefault();l[(l.indexOf(document.activeElement)+d+l.length)%l.length].focus()}});
 const padT={};
 function flashPad(id){const b=padEl[id];b.classList.add('hit');clearTimeout(padT[id]);padT[id]=setTimeout(()=>b.classList.remove('hit'),90)}
 const NAMES={Space:'Space',ArrowLeft:'←',ArrowRight:'→',ArrowUp:'↑',ArrowDown:'↓',Enter:'Enter',Backspace:'⌫',Semicolon:';',Quote:"'",Comma:',',Period:'.',Slash:'/',Backslash:'\\',BracketLeft:'[',BracketRight:']',Minus:'-',Equal:'=',Backquote:'`',NumpadEnter:'Num ↵'};
@@ -18,11 +37,11 @@ function ultNote(){ // cách kết liễu khi đã ẩn nút finisher, theo lo�
   const k=ACTIONS.filter(a=>a.fin!=null&&binds[a.id]).map(a=>keyName(binds[a.id])).join(', ');
   $('#ultNote').textContent=document.body.dataset.input==='touch'?tr('ultTouch'):k?tr('ultKeys',k):tr('ultNone');
 }
-let waiting=null;const KEY_ORDER=['jab','cross','hookL','hookR','upL','upR','bodyL','bodyR','rage','rage2','rage3'].map(id=>ACTIONS.find(a=>a.id===id));
+let waiting=null;const KEY_ORDER=['jab','cross','hookL','hookR','upL','upR','bodyL','bodyR','rage','rage2','rage3','stance'].map(id=>ACTIONS.find(a=>a.id===id));
 function renderKeys(){
-  for(const a of ACTIONS)padEl[a.id].querySelector('kbd').textContent=binds[a.id]?keyName(binds[a.id]):'–';
-  $('#keys').replaceChildren(...KEY_ORDER.map(a=>{const d=document.createElement('div');d.className='bind';const s=document.createElement('span');s.textContent=tr(a.id);
-    const b=document.createElement('button');b.textContent=waiting===a.id?tr('keyWait'):keyName(binds[a.id]);b.className=waiting===a.id?'wait':'';b.setAttribute('aria-label',tr('keyChange',tr(a.id)));
+  for(const a of ACTIONS)if(padEl[a.id])padEl[a.id].querySelector('kbd').textContent=binds[a.id]?keyName(binds[a.id]):'–';
+  $('#keys').replaceChildren(...KEY_ORDER.map(a=>{const d=document.createElement('div');d.className='bind';const s=document.createElement('span');s.textContent=actName(a);
+    const b=document.createElement('button');b.textContent=waiting===a.id?tr('keyWait'):keyName(binds[a.id]);b.className=waiting===a.id?'wait':'';b.setAttribute('aria-label',tr('keyChange',actName(a)));
     b.onclick=()=>{waiting=waiting===a.id?null:a.id;renderKeys();$('#keys').children[KEY_ORDER.indexOf(a)].querySelector('button').focus()};d.append(s,b);return d}));ultNote();
 }
 addEventListener('keydown',e=>{
@@ -30,12 +49,13 @@ addEventListener('keydown',e=>{
     e.preventDefault();e.stopImmediatePropagation();if(e.repeat)return;const id=waiting,i=KEY_ORDER.findIndex(a=>a.id===id);
     if(e.code!=='Escape'){
       if(!e.code||/^(Meta|Control|Alt|Tab|CapsLock|Fn)/.test(e.code)){toast(tr('keyBad'));return}
-      const other=ACTIONS.find(a=>a.id!==id&&binds[a.id]===e.code);if(other){binds[other.id]=binds[id];toast(tr('keySwap',tr(other.id)))}
+      const other=ACTIONS.find(a=>a.id!==id&&binds[a.id]===e.code);if(other){binds[other.id]=binds[id];toast(tr('keySwap',actName(other)))}
       binds[id]=e.code;store.set('binds',binds);
     }
     waiting=null;renderKeys();$('#keys').children[i].querySelector('button').focus();return;
   }
   if(e.ctrlKey||e.metaKey||e.altKey||$('#settings').open)return;
+  if(e.code==='Escape'&&!stanceMenu.hidden){toggleStances(false);stanceBtn.focus();return}
   if(e.code==='Escape'&&!$('#sheet').hidden){toggleSheet(false);return}
   const f=document.activeElement;
   if(f&&f!==document.body&&f.matches(':focus-visible')&&(/^(Space|Enter)$/.test(e.code)&&f.matches('button')||/^Arrow/.test(e.code)&&f.matches('input')))return;
@@ -86,6 +106,6 @@ $('#optKit').onchange=e=>{ // đổi xong đấm thử ba cú cho nghe
   audioOn();['straight','hook','upper'].forEach((k,i)=>setTimeout(()=>hitSound(k,.9,0),80+i*300));
 };
 // bấm chuột xong thì nhả focus, để Space vẫn là phím đấm
-document.addEventListener('pointerup',()=>setTimeout(()=>{const f=document.activeElement;if(f&&f.matches('.tool,.sheet button,.sheet input,.pad,.ult'))f.blur()},0));
+document.addEventListener('pointerup',()=>setTimeout(()=>{const f=document.activeElement;if(f&&f.matches('.tool,.menu button,.sheet button,.sheet input,.pad,.ult'))f.blur()},0));
 let toastT;function toast(s){const t=$('#toast');t.textContent=s;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2400)}
 

@@ -1,4 +1,5 @@
 /* ───────── Vẽ ───────── */
+const STAR_GOLD=[1,.878,.349];
 const linkAt=(p,dir,roll,k=1)=>{const z=norm(dir),r=norm(cross(Math.abs(z[1])>.9?[1,0,0]:[0,1,0],z)),y=cross(z,r),c=Math.cos(roll),s=Math.sin(roll);
   return mat(mul(add(mul(r,c),mul(y,s)),k),mul(add(mul(y,c),mul(r,-s)),k),mul(z,k),p)};
 function chain(a,b,sag,out){const d=sub(b,a),n=Math.max(1,Math.round((len(d)+sag*1.5)/.068));
@@ -20,7 +21,7 @@ function render(){
   const bm=mat(bag.M.slice(0,3),bag.M.slice(3,6),bag.M.slice(6,9),bag.pos);
   const useBag=(pr,m)=>{const u=pr.u;gl.useProgram(pr.p);gl.uniformMatrix4fv(u.uVP,false,view.VP);gl.uniformMatrix4fv(u.uM,false,m);gl.uniform3fv(u.uCam,view.cam);
     gl.uniform3fv(u.uGl,hands.flatMap(h=>add(h.pose.pos,mul(h.pose.f,.12))));
-    gl.uniform1i(u.uGrain,0);gl.uniform1i(u.uDecal,1);gl.uniform1i(u.uMode,photo.uMode);gl.uniform4fv(u.uBox,photo.box);return u};
+    gl.uniform1i(u.uGrain,0);gl.uniform1i(u.uDecal,1);gl.uniform1i(u.uMode,photo.uMode);gl.uniform4fv(u.uBox,photo.box);gl.uniform1i(u.uHurt,hurt.on?1:0);gl.uniform1i(u.uDmg,3);gl.uniform4fv(u.uEmb,hurt.ember.flat());return u};
   if(ko.on){
     const u=useBag(shardP,bm);gl.uniform1i(u.uTorn,1);gl.uniform3fv(u.uHit,ko.hit);gl.uniform1f(u.uT,0);draw(stumpMesh);
     gl.uniformMatrix4fv(u.uM,false,ko.M);gl.uniform1f(u.uT,ko.t+.02);draw(shardMesh);
@@ -34,7 +35,7 @@ function render(){
   if(stars.length){ // sao va chạm: đè lên bao nhưng nằm sau găng
     gl.disable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.useProgram(starP.p);gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,burstTex);gl.activeTexture(gl.TEXTURE0);gl.uniform1i(starP.u.uTex,2);gl.bindVertexArray(bgVAO);
     for(const s of stars){const p=s.t/s.life,k=s.r*(.5+.5*Math.min(1,p*3.5));
-      gl.uniform4f(starP.u.uQ,s.x/view.W*2-1,1-s.y/view.H*2,k/view.W*2,k/view.H*2);gl.uniform4f(starP.u.uS,s.n,s.rot,s.rot>3.14?-1:1,p>.6?(1-p)/.4:1);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}
+      gl.uniform3fv(starP.u.uTint,s.tint||STAR_GOLD);gl.uniform4f(starP.u.uQ,s.x/view.W*2-1,1-s.y/view.H*2,k/view.W*2,k/view.H*2);gl.uniform4f(starP.u.uS,s.n,s.rot,s.rot>3.14?-1:1,p>.6?(1-p)/.4:1);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}
     gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST);
   }
 
@@ -47,6 +48,7 @@ function render(){
   const ball=(p,r)=>{gl.uniformMatrix4fv(o.uM,false,mat([r,0,0],[0,r,0],[0,0,r],p));draw(ballMesh)};ball(sw,.034);
   if(F.drawMid){F.drawMid();gl.useProgram(objP.p)}
   if(F.draw3D)F.draw3D(o);
+  for(const s of STANCE_LIST)if(s.drawFx&&s.busy()){s.drawFx();gl.useProgram(objP.p)} // phép đang bay: sau tay, trước bao
   if(F.hands!==false)for(const h of hands)stance.draw(o,h,ball); // tay, vẽ theo thế đang dùng
   if(ko.on){ // bụi mờ phủ lên sau cùng
     gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.useProgram(sandP.p);gl.uniform1i(sandP.u.uDust,1);

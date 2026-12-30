@@ -41,7 +41,6 @@ void main(){
   o=vec4(c,a);
 }`;
 /* Bàn tay phải xoè, tháo găng: x = phía ngón cái, y = mu bàn tay, z = hướng ngón tay */
-const PALM=[[.088,.112,.42,.225,.0325],[.030,.128,.13,.255,.0335],[-.030,.120,-.15,.235,.0315],[-.084,.096,-.46,.180,.0275]]; // [gốc x, gốc z, độ xoè, dài, bán kính] từ ngón trỏ tới ngón út
 const handSDF=(()=>{
   const F=PALM.map(([x,z,s,l,r])=>{const a=[x,.006,z],b=[x+s*l*.30,.016,z+l*.44],c=[b[0]+s*l*.20,-.006,b[2]+l*.32],d=[c[0]+s*l*.12,-.036,c[2]+l*.23];return[a,b,c,d,r]});
   return(x,y,z)=>{

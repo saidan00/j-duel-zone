@@ -16,7 +16,7 @@ function tick(now){
   game.time+=dt;stepFinisher(raw);
   for(const e of game.script)e.t-=raw;while(game.script.length&&game.script[0].t<=0)game.script.shift().fn();
   acc+=dt;while(acc>1/240){stepBag(1/240);acc-=1/240}
-  stepLift(dt);poseBag();if(ko.on)ko.t+=dt;
+  stepLift(dt);stepHurt(dt);poseBag();if(ko.on)ko.t+=dt;
   game.quake*=Math.exp(-raw*(game.stop>0?.6:3.4));if(game.quake<.004)game.quake=0;
   game.kv+=((game.kzTo-game.kz)*240-game.kv*17)*raw;game.kz+=game.kv*raw;
   if(game.wave>0&&game.stop<=0&&(game.wave+=raw/.5)>1)game.wave=0;
@@ -30,6 +30,7 @@ function tick(now){
     view.cam[0]+=n(67,113)*q*.20;view.cam[1]+=n(79,127)*q*.24;view.cam[2]+=game.kz;view.roll+=n(59,101)*q*.045}
   if(fin.cur&&fin.cur.cam)fin.cur.cam();
   updateView(raw);
+  stepSwap(raw);for(const s of STANCE_LIST)if(s.step&&s.busy())s.step(dt,raw);
   for(const h of hands)stepHand(h,dt,game.time);
   if(game.combo&&now-game.last>1400){game.combo=0;elCombo.classList.remove('on');store.set('best',game.best)}
   if(photo.dirty)buildDecal();
@@ -41,7 +42,7 @@ addEventListener('resize',resize);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)store.set('best',game.best);prev=performance.now()});
 
 // chạy trước các shader chỉ dùng lúc K.O, để lần đầu không bị khựng
-function warmUp(){poseBag();ko.on=true;ko.M=mat([1,0,0],[0,1,0],[0,0,1],[0,0,0]);hands[1].smear={a:0,pts:[[0,0,0]]};render();ko.on=false;hands[1].smear=null;
+function warmUp(){for(const s of STANCE_LIST)if(s.warm)s.warm();poseBag();ko.on=true;ko.M=mat([1,0,0],[0,1,0],[0,0,1],[0,0,0]);hands[1].smear={a:0,pts:[[0,0,0]]};render();ko.on=false;hands[1].smear=null;for(const s of STANCE_LIST)if(s.cool)s.cool();
   for(const f of Object.values(FINISHERS))if(f.warm){fin.cur=f;f.warm();render()}fin.cur=null;fin.t=0}
 syncSound();applyLang();resize();view.inset=view.insetTo;updateView(0);
 for(const h of hands)h.pose=idlePose(h,0);

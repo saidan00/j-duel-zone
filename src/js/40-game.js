@@ -11,7 +11,7 @@ function countHit(){
 }
 function onHit(w,f,p,c,h){
   countHit();
-  if(!game.busy)setRage(game.rage+3.2+Math.min(game.combo,20)*.09);
+  if(!game.busy)setRage(game.rage+(3.2+Math.min(game.combo,20)*.09)*(c.K.rage||1));
   game.stop=c.final?.20:game.combo>6?.012+.012*p:.016+.022*p;game.shake=Math.min(1.6,game.shake+(c.final?1.5:.22*p));game.flash=Math.min(1,game.flash+(c.final?1:.24*p));
   game.lean=clamp(game.lean+f[0]*.5*p,-1,1);
   hitSound(c.kind,p,clamp(w[0]*1.4,-.8,.8));if(p>.8&&Math.random()<.6)chainSound(.25*p);
@@ -24,7 +24,7 @@ function setRage(v){
   if(b.classList.contains('full')!==full){b.classList.toggle('full',full)}
 }
 function unleash(slot){ // slot: nút finisher thứ mấy, đếm từ 0
-  if(game.busy)return;
+  if(game.busy||swap.to)return;
   if(game.rage<100){toast(tr('rageLow',Math.floor(game.rage)));return}
   game.busy=true;let t=0;const f=pickFinisher(opts.fins[slot]),seq=stance.lead.slice(-(f.lead||10));
   seq.forEach((k,i)=>{game.script.push({t,fn:()=>throwPunch(i%2?Rt:L,k,{speed:1.45,power:.62,force:true})});t+=.1});
@@ -42,17 +42,17 @@ function knockOut(c){ // cú kết: bao nổ tung, chữ K.O dập xuống, rồ
     FX.push({k:'ko',s:'K.O',x:view.W/2,y:project([0,.12,0])[1],size:Math.min(pxPerUnit(BR)*1.15,view.W*.36),rot:-.07,t:0,life:1.35});
     quake(.55,8);game.flash=Math.max(game.flash,.45);hitSound('upper',2.4,0,.55,1.6)}},
   {t:1.82,fn:()=>{bag.move=1;bag.lv=0}},{t:2.42,fn:()=>{
-    ko.on=false;for(const k of['a1','w1','a2','w2','bend','bv'])bag[k]=[0,0];bag.tw=bag.twv=bag.y=bag.vy=0;for(const d of dents)d.a=d.v=0;
+    ko.on=false;hurtClear();for(const k of['a1','w1','a2','w2','bend','bv'])bag[k]=[0,0];bag.tw=bag.twv=bag.y=bag.vy=0;for(const d of dents)d.a=d.v=0;
     bag.lift=LIFT;bag.lv=0;bag.move=-1}});
 }
 function act(a){
-  audioOn();flashPad(a.id);
+  audioOn();flashPad(a.id);if(a.sys){nextStance();return}
   if(a.fin!=null){if(!fin.cur)unleash(a.fin);else if(fin.t>.2&&fin.cur.skip)fin.cur.skip();return} // bấm lần nữa để bỏ qua cảnh diễn
-  if(!game.busy)requestPunch(a.hand,stance.moves[a.id][0]);
+  if(!game.busy&&!swap.to&&stance.moves[a.id])requestPunch(a.hand,stance.moves[a.id][0]);
 }
 let lastTap=Rt;
 function punchAt(x,y){ // bấm thẳng vào bao: đấm đúng chỗ đó
-  audioOn();if(game.busy)return;
+  audioOn();if(game.busy||swap.to)return;
   const c=project(bag.pos),k=pxPerUnit(BR),lx=(x-c[0])/k,ly=clamp((c[1]-y)/k,-1.05,1.05),ang=Math.asin(clamp(lx/BR,-.95,.95));
   const i=Math.abs(lx)>.12?(lx<0?L:Rt):1-lastTap;lastTap=i;
   const m=stance.aim(ang,ly);requestPunch(i,m.kind,{aim:{ang:m.ang,y:ly}});

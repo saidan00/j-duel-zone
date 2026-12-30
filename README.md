@@ -4,15 +4,17 @@ Mở `index.html` bằng Chrome, Edge, Firefox hoặc Safari là chơi, không c
 
 ## Phím mặc định
 
-| Đòn | Tay trái | Tay phải |
-|---|---|---|
-| Đấm thẳng | `F` (Jab) | `J` (Cross) |
-| Hook | `D` | `K` |
-| Uppercut | `R` | `U` |
-| Đấm bụng | `V` | `N` |
+| Boxing | Spirit Weaving | Tay trái | Tay phải |
+|---|---|---|---|
+| Đấm thẳng | Wind | `F` (Jab) | `J` (Cross) |
+| Hook | Water | `D` | `K` |
+| Uppercut | Fire | `R` | `U` |
+| Đấm bụng | Wire | `V` | `N` |
+
+`Q`: chuyển sang thế đánh kế tiếp.
 
 `Space`, `G`, `H`: ba nút kết liễu, mỗi nút một finisher. Ba nút dùng chung một thanh nộ: chưa đầy thì hình xám mờ, đầy thì lên đủ màu và bấm nút nào cũng được. Sau finisher là K.O, bao nổ tung và có bao mới thả xuống. Bấm một trong ba nút lần nữa để bỏ qua cảnh diễn. Đổi phím ở nút Cài đặt góc trên bên phải.
-Bấm chuột hoặc chạm thẳng vào bao thì đấm đúng chỗ đó. Trên điện thoại có sẵn nút cảm ứng.
+Bấm chuột hoặc chạm thẳng vào bao thì ra đòn đúng chỗ đó. Trên điện thoại có sẵn nút cảm ứng.
 
 Muốn màn hình trống thì vào Cài đặt tắt **Hiện nút đánh**, **Hiện nút finisher**. Phím vẫn dùng như thường. Trên điện thoại thì chạm vào bao để đấm, và khi đầy nộ thì giữ ngón tay trên bao để ra ngẫu nhiên một trong ba finisher đã gán.
 
@@ -51,7 +53,21 @@ Mở https://saidan00.github.io/j-punching-bag/ là chơi. Muốn mất mạng v
 
 ## Thế đánh
 
-Hiện có một thế là đấm bốc. Mỗi thế là một khối `addStance({...})`, mẫu và giải thích ở `src/js/36-stance.js`, ví dụ ở `src/js/37-stance-boxing.js`. Tám ô bấm giữ nguyên phím, thế quyết định mỗi ô ra đòn gì.
+Nút cạnh Cài đặt mở bảng chọn thế, game nhớ lựa chọn cho lần sau. Đang diễn finisher thì chưa đổi được.
+
+- **Boxing** (mặc định): đeo găng, bốn kiểu đấm.
+- **Spirit Weaving**: tay trần kết ấn, phép bay từ tay tới bao, mỗi phép để lại một kiểu dấu.
+
+| Phép | Ra đòn | Dấu trên bao | Bấm vào bao ở đâu |
+|---|---|---|---|
+| Wind | nhanh nhất, bắn dồn được | ba nhát xước, chém nhiều thì rách | ở giữa |
+| Water | quạt ngang, làm bao xoay | vết cắt ngang, loang ướt rồi tự khô | hai bên |
+| Fire | chậm nhất, nổ to, hất bao lên, đầy nộ nhanh | cháy xém, than đỏ nguội dần, thủng lỗ | trên cao |
+| Wire | tơ quấn bao rồi giật về phía mình | ba vòng hằn siết | dưới thấp |
+
+Dấu cộng dồn tới khi bao nổ, bao mới thả xuống lại lành. Finisher nào cũng dùng được ở cả hai thế; đòn đấm bằng găng thì ở Spirit Weaving là nắm tay trần.
+
+Mỗi thế là một khối `addStance({...})`, mẫu và giải thích ở `src/js/36-stance.js`, ví dụ ở `src/js/37-stance-boxing.js` (đấm chạm bao) và `src/js/38-stance-weaving.js` (phóng từ xa). Tám ô bấm giữ nguyên phím, thế quyết định mỗi ô ra đòn gì. Dấu trên bao nằm ở `src/js/32-damage.js`.
 
 ## File
 

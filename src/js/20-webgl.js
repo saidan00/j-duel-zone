@@ -23,6 +23,10 @@ vec3 shade(vec3 alb,vec3 n,vec3 v,float rough,float spec,float ao){
 }
 vec3 tone(vec3 c){c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);return pow(clamp(c,0.,1.),vec3(1./2.2));}
 `;
+const NOISE=`float h1(float n){return fract(sin(n*127.1+.7)*43758.5453);}
+float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+1.),f.x),f.y);}
+float fb(vec2 p){return vn(p)*.55+vn(p*2.1+7.)*.29+vn(p*4.3+3.)*.16;}`; // nhiễu dùng chung cho các shader
 const BAG_VS=`#version 300 es
 precision highp float;
 in vec3 aP,aN; uniform mat4 uVP,uM; uniform vec4 uD[6]; uniform vec3 uDd[6]; uniform vec2 uBend;
@@ -39,8 +43,8 @@ void main(){
   vN=m*normalize(cross(pt,pb)); vT=m*normalize(pt); vB=m*normalize(pb); vL=aP;
   vec4 w=uM*vec4(p0,1); vW=w.xyz; gl_Position=uVP*w;
 }`;
-const BAG_FS=LIGHT+`
-in vec3 vW,vN,vT,vB,vL; uniform vec3 uCam,uGl[2]; uniform sampler2D uGrain,uDecal; uniform int uMode,uTorn; uniform vec4 uBox;
+const BAG_FS=LIGHT+NOISE+`
+in vec3 vW,vN,vT,vB,vL; uniform vec3 uCam,uGl[2]; uniform sampler2D uGrain,uDecal; uniform int uMode,uTorn,uHurt; uniform vec4 uBox,uEmb[4]; uniform sampler2D uDmg;
 void main(){
   float ang=atan(vL.x,vL.z),y=vL.y,ay=abs(y); vec2 uv=vec2(ang*${BR},y);
   vec3 g=texture(uGrain,uv*3.0315).xyz*2.-1.;
@@ -66,6 +70,24 @@ void main(){
     float li=.40+.62*diffuse(pn)+.22*ambient(pn).g; li*=mix(1.,ao,.75);
     vec3 sp=env(reflect(-v,pn),.5)*(.018+.10*pow(1.-max(dot(pn,v),0.),4.))*ao;
     col=col*(1.-p.a)+p.rgb*li+sp*p.a;
+  }
+  if(uHurt>0&&ay<1.24){ // vết hư do phép để lại, xem 32-damage.js
+    vec2 h=vec2(ang/6.2831853+.5,y/${BH.toFixed(2)}+.5); vec4 m=texture(uDmg,h);
+    if(max(max(m.r,m.g),max(m.b,m.a))>.004){
+      const float E=1.6/1024.; vec4 mx=texture(uDmg,h+vec2(E,0))-texture(uDmg,h-vec2(E,0)),my=texture(uDmg,h+vec2(0,E))-texture(uDmg,h-vec2(0,E));
+      float a=fb(uv*10.),b=fb(uv*36.),burn=clamp(m.r*1.3-.22*b,0.,1.),d=m.g*1.12-(.50+.62*smoothstep(.30,.75,a)+.14*(b-.5)); // d>0: da đã rách; chỗ a cao thì dai, không rách hết cả bao
+      vec2 g2=vec2(mx.g+.5*mx.b,my.g+.5*my.b); vec3 k=normalize(n+(vT*g2.x+vB*g2.y)*1.1);
+      float wet=m.a*(1.-burn); vec3 wn=normalize(normalize(vN)+(vT*g.x+vB*g.y)*.06-(vT*mx.a+vB*my.a)*1.4); // ướt: sẫm và bóng
+      col=mix(col,col*.70,wet)+tone(env(reflect(-v,wn),.06)*(.05+.5*pow(1.-max(dot(wn,v),0.),4.))*ao)*wet*.8;
+      col=mix(col,tone(shade(mix(vec3(.16,.15,.165),vec3(.30,.28,.30),b),k,v,.95,.02,ao)),m.b*(1.-.75*burn)*.92); // xước: lộ cốt da nhạt màu
+      vec3 ch=mix(vec3(.16,.075,.030),vec3(.016,.012,.011),smoothstep(.10,.42,burn)); ch=mix(ch,vec3(.24,.225,.215),smoothstep(.62,.80,b)*smoothstep(.35,.75,burn)*.55); // cháy: viền nâu, lõi than, lốm đốm tro
+      col=mix(col,tone(shade(ch,k,v,1.,.008,ao)),smoothstep(.03,.22,burn));
+      float rim=smoothstep(-.10,-.01,d)*step(.02,m.g); col=mix(col,tone(shade(mix(vec3(.36,.33,.34),vec3(.03,.02,.018),burn),k,v,.9,.02,ao)),rim*.9); // mép rách sờn
+      float in2=smoothstep(.0,.035,d); vec3 fill=mix(vec3(.62,.44,.24),vec3(.86,.68,.42),vn(uv*190.))*(.62+.38*smoothstep(.02,.35,d))*(1.-.6*clamp(my.g*3.,0.,1.))*mix(1.,.16,smoothstep(.15,.6,burn)); // bên trong: cát, mép trên đổ bóng
+      col=mix(col,tone(fill*(diffuse(normalize(vN))+ambient(n))*.80*ao),in2);
+      float heat=0.; for(int i=0;i<4;i++){ vec2 e=vec2((ang-uEmb[i].x)*${BR},y-uEmb[i].y)/uEmb[i].z; heat+=uEmb[i].w*exp(-dot(e,e)*1.4); }
+      float cr=1.-smoothstep(.0,.05+.10*heat,abs(a-.5)); col+=(vec3(1.,.30,.04)*cr*1.3+vec3(1.,.62,.18)*cr*cr*heat+vec3(.8,.16,.02)*rim*(1.-in2))*heat*smoothstep(.06,.30,burn); // than còn đỏ
+    }
   }
   o=vec4(col,1);
 }`;
@@ -126,9 +148,10 @@ void main(){
     a=mix(a,vec3(.86,.50,.42),nail*.8); a*=1.-.38*j;
     float wr=smoothstep(-.150,-.156,z); a=mix(a,vec3(.74,.72,.70)*(1.-.45*smoothstep(.40,.48,abs(fract(z*34.+vL.x*2.2)-.5))),wr);
     c=shade(a,n,v,mix(.55,.85,wr),.028,mix(.42,1.,vA));
-  }else if(uKind==4){ // tay trần nắn được: móng và nếp gập theo vị trí từng khớp
+  }else if(uKind>=4){ // tay trần nắn được: móng và nếp gập theo vị trí từng khớp. 5: nhìn từ mu bàn tay, nếp ở lưng ngón mờ đi
     vec3 a=mix(vec3(.66,.30,.18),vec3(.74,.30,.21),smoothstep(.1,-.8,vLN.y)); float j=0.,nail=0.;
     for(int i=0;i<12;i++){ vec3 q=vL-uJp[i].xyz; j=max(j,smoothstep(.0060,.0016,abs(dot(q,uJd[i])))*step(length(q),uJp[i].w*1.32)); }
+    if(uKind==5)j*=mix(1.,.30,smoothstep(-.1,.45,vLN.y+.35*vLN.z));
     for(int i=0;i<5;i++){ vec3 q=vL-uNp[i]; float s=dot(q,uNd[i]),w=length(q-uNd[i]*s-uNn[i]*dot(q,uNn[i])); nail=max(nail,smoothstep(1.12,.90,length(vec2(w/.0185,(s-.002)/.025)))*smoothstep(.35,.65,dot(vLN,uNn[i]))*step(abs(dot(q,uNn[i])),.055)); }
     float pm=smoothstep(-.35,-.75,vLN.y); vec2 q=vL.xz-vec2(.105,-.055); // đường chỉ tay
     j=max(j,.75*pm*smoothstep(.0052,.0014,abs(length(q*vec2(1.,.82))-.098))*step(q.x,.0)*step(vL.z,.075));
@@ -158,15 +181,11 @@ void main(){
 const STAR_VS=`#version 300 es
 uniform vec4 uQ; out vec2 vP; void main(){vP=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.;gl_Position=vec4(uQ.xy+vP*uQ.zw,0,1);}`;
 const STAR_FS=`#version 300 es
-precision highp float; in vec2 vP; out vec4 o; uniform vec4 uS; uniform sampler2D uTex; // số thứ tự mẫu, góc xoay, lật gương, độ mờ
+precision highp float; in vec2 vP; out vec4 o; const vec3 GOLD=vec3(1.,.878,.349); uniform vec4 uS; uniform vec3 uTint; uniform sampler2D uTex; // uS: số thứ tự mẫu, góc xoay, lật gương, độ mờ; uTint: màu thay cho dải vàng
 void main(){
   float c=cos(uS.y),s=sin(uS.y); vec2 p=mat2(c,s,-s,c)*vP; p.x*=uS.z; if(max(abs(p.x),abs(p.y))>.995)discard;
-  vec2 q=vec2(mod(uS.x,3.),floor(uS.x/3.)); o=texture(uTex,(q+p*.5+.5)/vec2(3.,2.))*uS.w;
+  vec2 q=vec2(mod(uS.x,3.),floor(uS.x/3.)); vec4 t=texture(uTex,(q+p*.5+.5)/vec2(3.,2.)); t.rgb+=(uTint-GOLD)*clamp((t.r-t.b)/(GOLD.r-GOLD.b),0.,1.); o=t*uS.w;
 }`;
-const NOISE=`float h1(float n){return fract(sin(n*127.1+.7)*43758.5453);}
-float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+1.),f.x),f.y);}
-float fb(vec2 p){return vn(p)*.55+vn(p*2.1+7.)*.29+vn(p*4.3+3.)*.16;}`; // nhiễu dùng chung cho các shader của finisher
 function program(vs,fs){
   const p=gl.createProgram();
   for(const[t,s]of[[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){const h=gl.createShader(t);gl.shaderSource(h,s);gl.compileShader(h);

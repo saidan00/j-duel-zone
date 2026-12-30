@@ -116,7 +116,7 @@ function firstKO(){ // bụp trầm, vải rách, cát đổ
   burst('lowpass',5200,180,.6,1.3,.002,.42);for(let i=0;i<7;i++)burst('bandpass',rnd(1400,3400),rnd(500,1100),1.6,.6,.004,rnd(.05,.12),rnd(-.6,.6),.03+i*rnd(.03,.05));
   burst('highpass',2600,5200,.4,.26,.18,1.5,0,.12);chainSound(1);
 }
-function hitSound(kind,p,pan,tone1=KINDS[kind].tone,p1=p){if(!live())return;if(isFirst())firstHit(tone1,p1,pan);else playKit(kind,clamp(.36+.13*p,.36,.75),clamp(.16+.12*p,.2,.55),rnd(.95,1.06)*(p>2?.84:1),pan)}
+function hitSound(kind,p,pan,tone1=KINDS[kind].tone,p1=p){if(!live())return;if(KINDS[kind].hit)KINDS[kind].hit(p,pan);else if(isFirst())firstHit(tone1,p1,pan);else playKit(kind,clamp(.36+.13*p,.36,.75),clamp(.16+.12*p,.2,.55),rnd(.95,1.06)*(p>2?.84:1),pan)}
 function tapSound(kind,pan){if(!live())return;if(isFirst())firstHit(KINDS[kind].tone,.3,pan);else playKit(kind,.30,.2,rnd(1.05,1.28),pan)} // tiếng đấm nhỏ cho loạt đấm dồn
 function cueSound(fn){const g=ac.createGain();g.connect(bus());cue=g;fn();cue=null;return{fade(t=.1){const n=ac.currentTime;g.gain.setValueAtTime(1,n);g.gain.linearRampToValueAtTime(.0001,n+t)}}}
 function koSound(){if(!live())return;if(isFirst())firstKO();else{playKit('blast',1.15,.62,1,0,.15);chainSound(1)}} // cú đấm chát trước, hình khựng một nhịp rồi bao mới nổ

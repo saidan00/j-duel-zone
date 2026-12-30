@@ -25,8 +25,8 @@ addFinisher({id:'rush',name:'Godspeed Barrage',lead:4,hands:false,
     for(const g of rush.g){
       const w=surface(g.ang,g.y),e=Math.pow(clamp(g.t/g.out,0,1),1.5);g.f=norm(sub(w,g.a));const b=sub(w,mul(g.f,REACH-.09)),at=k=>mix3(g.a,b,k),h={s:g.s,squash:g.hit?1-(g.t-g.out)/.055:0,pose:{pos:at(e),f:g.f,u:g.u}};
       const z=gloveScale(h.pose.pos[2]),wr=sub(h.pose.pos,mul(g.f,.30*z));gl.uniform1i(o.uKind,1);armTube(o,wr,sub(wr,mul(g.f,3.2)),.082*z);
-      gl.uniform1i(o.uKind,0);gl.uniformMatrix4fv(o.uM,false,gloveMat(h));draw(gloveMesh);
-      if(!g.hit){gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);[.16,.32,.48].forEach((q,i)=>{gl.uniform1f(o.uAlpha,.36-.10*i);gl.uniformMatrix4fv(o.uM,false,gloveMat(h,at(Math.max(0,e-q))));draw(gloveMesh)});gl.disable(gl.BLEND);gl.uniform1f(o.uAlpha,1)}
+      stance.fist(o,h);
+      if(!g.hit){gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);[.16,.32,.48].forEach((q,i)=>{gl.uniform1f(o.uAlpha,.36-.10*i);stance.fist(o,h,at(Math.max(0,e-q)))});gl.disable(gl.BLEND);gl.uniform1f(o.uAlpha,1)}
     }
   },
   draw2D(){if(rush.n)bigText('×'+rush.n,rushSpot(),1+.30*rush.pop,-.10,['#fff','#ffe15a','#ff7a3d','#ff4438'][Math.min(3,rush.n/14|0)])},
