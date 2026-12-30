@@ -15,8 +15,8 @@ function spawnFx(w,p,c,gp){
 }
 let fxDirty=false;fxc.lang='ja';
 function drawFx(dt){
-  const st=STANCE_LIST.filter(s=>s.busy&&s.busy());if(!FX.length&&!fxDirty&&!fin.cur&&!st.length)return;
-  fx.setTransform(1,0,0,1,0,0);fx.clearRect(0,0,fxc.width,fxc.height);fxDirty=FX.length>0||!!fin.cur||st.length>0;for(const s of st)if(s.draw2D)s.draw2D();
+  if(!FX.length&&!fxDirty&&!fin.cur)return;
+  fx.setTransform(1,0,0,1,0,0);fx.clearRect(0,0,fxc.width,fxc.height);fxDirty=FX.length>0||!!fin.cur;
   for(let i=FX.length-1;i>=0;i--)if((FX[i].t+=dt)>FX[i].life)FX.splice(i,1);
   const ink='#1b1730';
   for(const f of FX){
