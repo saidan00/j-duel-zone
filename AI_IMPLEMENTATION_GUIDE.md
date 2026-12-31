@@ -79,7 +79,7 @@ So inside `step()`, `surface()`, `bag.pos`, `project()` and `view.VP` still hold
 | `src/js/55-photo.js`, `src/js/60-input.js` | Photo on the bag; buttons, keys, touch, settings toggles |
 | `src/js/65-render.js` | `render()`, chain, `gloveMat`, `armTube` |
 | `src/js/70-finisher.js` | `addFinisher`, `fin`, shared finisher helpers. **Header comment documents every finisher hook** |
-| `src/js/71-fin-straight.js` … `src/js/79-fin-serpent.js` | Finishers (section 3) |
+| `src/js/71-fin-straight.js` … `src/js/79b-fin-inferno.js` | Finishers (section 3) |
 | `src/js/80-settings.js` | `FIN_IMG` thumbnails, finisher cards, preview button |
 | `src/js/82-guide.js` | In-game Guide dialog; reads `STANCE_LIST` and `stance.moves` |
 | `src/js/90-loop.js` | `tick`, `warmCore`/`warmOne`/`warmNext`, adaptive resolution, startup (`loadStep`, `enterGame`) |
@@ -176,6 +176,7 @@ Seconds on `fin.t`; "playable" counts from the button press. **[measured]**, Box
 | `palms` | `src/js/78-fin-palms.js` | 6.8 | 7.9 | 9.9 | Two-handed choreography, moving camera, hit scheduling, brush text |
 | `orbital` | `src/js/79-fin-orbital.js` plus `-dust`, `-forest`, `-sound` files | 5.5 | 8.6 | 10.2 | **Most complete modern reference**: fixed camera, bag crush, launch, environment, particles, pre-rendered stereo sound, skip per phase |
 | `serpent` | `src/js/79-fin-serpent.js` plus `-dragon`, `-hands`, `-stage`, `-sound` files | 11.2 | 14.5 | 15.0 | Hands that morph finger by finger, liquid that refracts the scene, a creature moving along a curve, splash explosions, water on the lens |
+| `inferno` | `src/js/79b-fin-inferno.js` plus `-stage`, `-sound` files | 3.8 | 7.3 | 8.8 | Fire on moving limbs, a flame projectile seen from behind the hand, ray-marched fireball turning into smoke, poses as pure functions of time, cheap (8.6 ms a frame on an integrated GPU where `orbital` takes 21) |
 
 `punch` is about .7 s longer when its voice line plays (`LINE_LEN` 3.0 instead of 2.3).
 
@@ -365,6 +366,9 @@ Leave each draw hook with: depth test on, blending off, texture unit 0 active, d
 | Refraction, radial blur | Copy the frame with `osGrab()` (unit 6), redraw distorted. `osGrab([x,y,w,h])` copies only that box: never sample outside it, the rest is an old frame | `osBendAir` + `OS_POST`, `aqPost` |
 | Liquid: jets, droplets, ropes | `aqTarget()` once per frame, then `aqFluid(()=>aqBlob(a,b,r0,r1,foam),alpha,light,z)`; blobs that touch merge | `aqStreams`, `aqSpray` |
 | Water explosion, mist | `aqBurst(at,R,seconds,seed,{…})`; `aqPuffs(()=>aqPuff(p,r,alpha,white,seed))` | `drawFront`, `aqMist` in `src/js/79-fin-serpent.js` |
+| Fire on arms, objects, debris | Each frame declare emitters: `iaSrc(a,b,r0,r1,strength,rise)` between two world points, `iaWrap(a,b,r0,r1,strength,turns,speed,to)` for flames coiling round a limb. One pass draws all of them (limits: 12 and 3), scissored to their box. Lower `rise` = taller tongues | `iaFlames`, `IA_FIRE` in `src/js/79b-fin-inferno.js` |
+| Fireball, rolling smoke | `IA_BLAST`: ridged noise makes the lobes; lobes cool to smoke first, the cracks stay red | `iaFire` |
+| Flame shaped like an arrowhead | Pass base and tip from `spPx`. The outline is drawn in screen space, in units of its half-width, so it keeps its shape when the axis points away from the camera. `iaShaft` runs in `drawMid`, so the hands cover it. `iaRope` draws the thick flame band pulled out of it, in front of the hands | `iaShaft`, `IA_ARROW`, `iaRope` |
 | Put a full-screen layer at a depth | `aqLayer(z,fn)`: nearer objects hide it | `aqFluid`, `aqBurst` |
 | Long body along a path | `adCurve(points).on(distance)`, spine table on unit 7 | `adPose`, `adDraw` |
 | Impact star, dots, sand | `stars.push`, `FX.push`, `hurtSand` | `src/js/45-fx.js`, `src/js/77-fin-spear.js` |
@@ -390,6 +394,7 @@ Particles: compute position from `fin.t` and an index hash (`osHash`) instead of
 - **Loading screen.** `loadStep` runs `JOBS`, waits for the shaders, dry-runs every `warm()`, then calls `enterGame`. After 4 s, once `core` is ready, a "Play now" button lets the player in; the rest continues in the background (`bgJobs`, `warmNext`). `boot.on` is true while the screen is up: no `tick`, no keys. The bar and the bag move with CSS `transform` only, so they keep moving while the page is busy.
 - **Shader cache.** Chrome keeps compiled shaders between visits, but often drops slow ones that were only polled with `COMPLETION_STATUS_KHR`. The slowest program (`aqHandP`) is therefore declared with `program(vs,fs,true)`: it is sent last and `validateProgram` makes the GPU wait for it, after which the whole batch is cached. **[measured]** Repeat visits, RTX 3060: 1 s with it, 3 to 5 s without. Calling it for every program serialises them and doubles the first load. Until `JOBS` is empty (or 8 s have passed) `pumpProgs` asks the GPU nothing, because any query would block the page too. If you add a program slower than `aqHandP`, move the flag to it.
 - `isReady(x)` (all `progs` ready and `ready()` true) gates `unleash`, the random pick, the preview button and stance switching. A program missing from `progs` can still be uncompiled when the finisher runs, and then draws nothing.
+- `osTarget()` leaves its new framebuffer bound on the frame where it (re)creates the target. Bind your own or `null` before any early `return`, or the next draw fails with a feedback loop. Test by changing `view.q` between two runs and reading `gl.getError()`.
 - Heavy ray-marching renders at half resolution or less: longest side capped at 760 (`spTarget`), 800 (`osTarget`) or 960 (`aqTarget`), 520, 520 and 560 on touch. Multiply every cap by `view.q`, so the target shrinks with the canvas.
 - **Do not shade pixels that cannot show anything.** `aqFluid` and `aqBurst` compute the screen box of their content and draw inside `gl.scissor`; outside it `AQF.map` is stale. Always disable `SCISSOR_TEST` afterwards. `aqBurst` also takes `cover` (0 to 1, how much the white mist hides it) and then uses a smaller part of the target and fewer steps.
 - **Antialiasing is the player's choice** (`opts.aa`, on by default; Settings reloads the page when it changes because WebGL fixes it at context creation). With 4x MSAA every full-screen pass and every `osGrab` costs much more on an integrated GPU, so keep the number of full-screen passes low and test both states.
@@ -402,7 +407,7 @@ Particles: compute position from `fin.t` and an index hash (`osHash`) instead of
 - `adapt()` (`src/js/90-loop.js`) gets the uncapped frame time; the simulation keeps the .05 s cap. It compares like with like: idle windows of 50 frames, and each whole `game.busy` run keyed by its finisher, judged when it ends, so quality never changes mid-finisher. A step that does not help is followed by one more (vsync rounds frame times up, so one step can be too small); if neither helps, the original quality is restored and measured again. If the time is unchanged the browser is throttling, and that time is remembered in `perf.lock`. The scene that forced a step can raise it again after a long smooth stretch, with the wait multiplied by eight each time that fails.
 - A step down is considered above `SLOW` (18 ms); below `SMOOTH` (17.5 ms) counts as smooth. Portrait costs more than landscape (the bag and hands cover about 30% of the pixels instead of 11%), so `turnPerf()` keeps `view.q` and its measurements per orientation and swaps them on rotation.
 - After a one-off stall (compiling, mesh building), set `perf.skip=Math.max(perf.skip,5)` so those frames are not measured.
-- `warm()` must put `fin.t` and flags where every shader runs. If one frame cannot cover all of them, pick a time where most do and give the rest dummy data (`palms`). It runs in the middle of a live game, right before the real `render()` overwrites the canvas, so it must undo its changes (`keep(obj,'a','b')` returns the undo function) and must not replace meshes that are already built (`serpent`).
+- `warm()` must put `fin.t` and flags where every shader runs. If one frame cannot cover all of them, pick a time where most do and give the rest dummy data (`palms`), or draw the missing part under a flag set only by `warm()` (`IA.dry`). It runs in the middle of a live game, right before the real `render()` overwrites the canvas, so it must undo its changes (`keep(obj,'a','b')` returns the undo function) and must not replace meshes that are already built (`serpent`).
 
 ### Accessibility
 
@@ -467,7 +472,7 @@ World units: the bag hangs at the origin, radius `BR` .42, height `BH` 2.5, fron
 
 | Finisher | Camera behaviour |
 |---|---|
-| `orbital` | Fixed; `cam()` only removes the red background tint (`game.heat`) |
+| `orbital`, `inferno` | Fixed; `cam()` only removes the red background tint (`game.heat`) |
 | `serpent` | Fixed in landscape. In portrait (`adTall()` 0 to 1) it steps back 2.6 and tilts up .18 while the big dragon is behind the bag (`aqPull`), otherwise the bag hides it; `aqHand` moves the hands along |
 | `kame`, `purple`, `rush` | No `cam()`, only `kzTo` pushes |
 | `blaze` | Vertical -.26 to +.42, sideways up to .16, roll up to about .11 |
@@ -524,8 +529,8 @@ Duplicates already in the code; use the first and do not add a third: `spPx` = `
 | Thing | Convention |
 |---|---|
 | File | `src/js/79-fin-<name>.js`; helpers `79-fin-<name>-<part>.js`. Stances `src/js/39-stance-<name>.js` |
-| Order | Finishers must sort before `80-settings.js`, stances before `60-input.js`. `-` sorts before `.`, so `79-fin-x-part.js` loads before `79-fin-x.js` |
-| Prefix | Two or three letters: `OS_*` constants, `OS` state object, `osThing` functions. Taken: `SP SPL KI HP BC TS PM OS OSL OSK OW OC WV WS KN CUT AQ AQF AD` |
+| Order | Finishers must sort before `80-settings.js`, stances before `60-input.js`. `-` sorts before `.`, so `79-fin-x-part.js` loads before `79-fin-x.js`. A finisher that uses another one's constants **at load time** must sort after it: `79b-fin-inferno*` needs `OS_N3` and `osLineP` from `79-fin-orbital*` |
+| Prefix | Two or three letters: `OS_*` constants, `OS` state object, `osThing` functions. Taken: `SP SPL KI HP BC TS PM OS OSL OSK OW OC WV WS KN CUT AQ AQF AD IA IAF IC` |
 | Language | Code comments, README and commit messages are Vietnamese; finisher and stance names are English |
 | Style | Dense lines, no trailing formatter. Match the neighbouring files |
 

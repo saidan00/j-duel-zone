@@ -9,6 +9,7 @@ const FIN_IMG={ // chụp từ chính cảnh trong game, 320x180
   palms:'data:image/jpeg;base64,@b64 fin-palms.jpg@',
   orbital:'data:image/jpeg;base64,@b64 fin-orbital.jpg@',
   serpent:'data:image/jpeg;base64,@b64 fin-serpent.jpg@',
+  inferno:'data:image/jpeg;base64,@b64 fin-inferno.jpg@',
   none:'data:image/jpeg;base64,@b64 fin-none.jpg@'
 };
 const FIN_LIST=Object.values(FINISHERS).sort((a,b)=>(a.random===false)-(b.random===false)); // đòn không có cảnh diễn đứng cuối
