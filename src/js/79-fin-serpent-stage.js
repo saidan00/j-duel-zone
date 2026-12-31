@@ -67,7 +67,7 @@ void main(){
   float fm=smoothstep(1.02,.70,foam*.0+1.-foam+.55*(r2-.5)); col=mix(col,vec3(.80,.94,.97)*(.72+.35*n.y+.12*r1),fm*foam); o=vec4(col,1.)*w*uA;
 }`);
 function aqTarget(){ // ảnh độ dày; máy nào ghi được số thực thì mặt nước mịn hơn
-  const k=Math.min(.5,(document.body.dataset.input==='touch'?560:960)/Math.max(glc.width,glc.height)),w=Math.max(2,glc.width*k|0),h=Math.max(2,glc.height*k|0);gl.activeTexture(gl.TEXTURE5);if(!AQF.map){AQF.map=gl.createTexture();AQF.fb=gl.createFramebuffer();AQF.hf=!!gl.getExtension('EXT_color_buffer_float')||!!gl.getExtension('EXT_color_buffer_half_float')}
+  const k=Math.min(.5,(document.body.dataset.input==='touch'?560:960)*view.q/Math.max(glc.width,glc.height)),w=Math.max(2,glc.width*k|0),h=Math.max(2,glc.height*k|0);gl.activeTexture(gl.TEXTURE5);if(!AQF.map){AQF.map=gl.createTexture();AQF.fb=gl.createFramebuffer();AQF.hf=!!gl.getExtension('EXT_color_buffer_float')||!!gl.getExtension('EXT_color_buffer_half_float')}
   gl.bindTexture(gl.TEXTURE_2D,AQF.map);if(w!==AQF.w||h!==AQF.h){AQF.w=w;AQF.h=h;const tx=hf=>hf?gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA16F,w,h,0,gl.RGBA,gl.HALF_FLOAT,null):gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);tx(AQF.hf);
     for(const[a,b]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,a,b);
     gl.bindFramebuffer(gl.FRAMEBUFFER,AQF.fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,AQF.map,0);if(AQF.hf&&gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE){AQF.hf=false;tx(false)}gl.bindFramebuffer(gl.FRAMEBUFFER,null)}

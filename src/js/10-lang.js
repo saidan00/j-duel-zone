@@ -12,14 +12,14 @@ const LANG={
     hookL:'Hook trái',upL:'Uppercut trái',bodyL:'Đấm bụng trái',jab:'Jab (thẳng trái)',upR:'Uppercut phải',hookR:'Hook phải',cross:'Cross (thẳng phải)',bodyR:'Đấm bụng phải',rage:'Kết liễu 1',rage2:'Kết liễu 2',rage3:'Kết liễu 3',stance:'Đổi thế đánh',handL:'{0} trái',handR:'{0} phải',
     keysTitle:'Gán phím',resetKeys:'Về phím mặc định',keyNone:'Chưa gán',keyWait:'Bấm phím…',keyChange:'Đổi phím {0}',keyBad:'Phím này không gán được, chọn phím khác nhé',keySwap:'Đã đổi chỗ với {0}',shiftL:'Shift trái',shiftR:'Shift phải',
     // thế đánh
-    stances:'Chọn thế đánh',stanceNow:'Thế đánh: {0}',stanceBusy:'Đợi finisher xong đã nhé',stanceAbout:{boxing:'Đeo găng, bốn kiểu đấm',knuckle:'Nắm đấm trần, đòn như Boxing',weaving:'Tay trần kết ấn: gió, nước, lửa, tơ'},
+    stances:'Chọn thế đánh',stanceNow:'Thế đánh: {0}',stanceBusy:'Đợi finisher xong đã nhé',stanceLoading:'Thế này đang tải, đợi chút nhé',stanceAbout:{boxing:'Đeo găng, bốn kiểu đấm',knuckle:'Nắm đấm trần, đòn như Boxing',weaving:'Tay trần kết ấn: gió, nước, lửa, tơ'},
     // ảnh trên bao
     photoAdd:'Tải ảnh lên',photoEdit:'Chỉnh ảnh',photoTitle:'Ảnh trên bao cát',pick:'Chọn ảnh',paste:'Dán ảnh',modes:'Kiểu dán',modeFull:'Nguyên ảnh',modeCircle:'Tròn',modeWrap:'Bọc bao',size:'Cỡ',dragHint:'Kéo ngay trên bao để chỉnh vị trí.',clear:'Gỡ ảnh',drop:'Thả ảnh vào bao',
     noteTouch:'Ảnh chỉ nằm trong máy bạn, không gửi đi đâu.',noteKeys:'Hoặc kéo thả ảnh vào đây, hoặc bấm {0}V. Ảnh chỉ nằm trong máy bạn.',
     notImage:'File này không phải ảnh',badImage:'Không đọc được ảnh này, thử JPG hoặc PNG nhé',photoOk:'Lên bao rồi, đấm thôi!',photoBig:'Lên bao rồi. Ảnh nặng quá nên lần sau mở lại phải chọn lại.',
     pasteTouch:'Trình duyệt không cho dán ở đây, bấm Chọn ảnh nhé',pasteKeys:'Bấm {0}V để dán ảnh nhé',pasteNone:'Clipboard chưa có ảnh nào',dropBad:'Kéo một file ảnh vào đây nhé',
     // cài đặt
-    settings:'Cài đặt',finTitle:'Finisher khi kết liễu',finHint:'Chọn nút, rồi chọn finisher cho nút đó.',finSlots:'Ba nút kết liễu',punchOpt:'Punch Seriously: chữ và tiếng',blazeOpt:'Blazing Cyclone: chữ và tiếng',finRandom:'Ngẫu nhiên',finTry:'Xem thử',finBusy:'Đợi bao mới xuống đã nhé',
+    settings:'Cài đặt',finTitle:'Finisher khi kết liễu',finHint:'Chọn nút, rồi chọn finisher cho nút đó.',finSlots:'Ba nút kết liễu',punchOpt:'Punch Seriously: chữ và tiếng',blazeOpt:'Blazing Cyclone: chữ và tiếng',finRandom:'Ngẫu nhiên',finTry:'Xem thử',finBusy:'Đợi bao mới xuống đã nhé',finLoading:'Finisher đang tải, đợi chút nhé',
     pads:'Kiểu nút',padsAuto:'Tự động',padsShow:'Cảm ứng',padsHide:'Bàn phím',showPads:'Hiện nút đánh',showUlt:'Hiện nút finisher',ultTouch:'Khi tắt: đầy nộ thì giữ ngón tay trên bao để ra ngẫu nhiên một trong ba finisher.',ultKeys:'Khi tắt: đầy nộ thì bấm phím {0}.',ultNone:'Khi tắt: cần gán phím kết liễu mới ra được finisher.',sound:'Âm thanh',kit:'Bộ âm thanh',kitRefined:'Refined style',kitFirst:'Nhẹ (bản đầu)',shake:'Rung màn hình khi đấm',words:'Chữ BỐP, BINH, HỰ',
     // hướng dẫn và giới thiệu dự án, xếp chỗ ở 82-guide.js
     guide:'Hướng dẫn',guideTabs:['Cách chơi','Điều khiển','Cài đặt','Về dự án'],
@@ -40,14 +40,14 @@ const LANG={
     hookL:'Left hook',upL:'Left uppercut',bodyL:'Left body shot',jab:'Jab (left)',upR:'Right uppercut',hookR:'Right hook',cross:'Cross (right)',bodyR:'Right body shot',rage:'Unleash 1',rage2:'Unleash 2',rage3:'Unleash 3',stance:'Switch stance',handL:'Left {0}',handR:'Right {0}',
     keysTitle:'Key bindings',resetKeys:'Reset to default keys',keyNone:'Not set',keyWait:'Press a key…',keyChange:'Change key for {0}',keyBad:'That key can’t be used, pick another one',keySwap:'Swapped with {0}',shiftL:'Left Shift',shiftR:'Right Shift',
     // stances
-    stances:'Choose a stance',stanceNow:'Stance: {0}',stanceBusy:'Wait for the finisher to end',stanceAbout:{boxing:'Gloves on, four kinds of punches',knuckle:'Bare fists, same punches as Boxing',weaving:'Bare-hand seals: wind, water, fire, wire'},
+    stances:'Choose a stance',stanceNow:'Stance: {0}',stanceBusy:'Wait for the finisher to end',stanceLoading:'This stance is still loading, try again in a moment',stanceAbout:{boxing:'Gloves on, four kinds of punches',knuckle:'Bare fists, same punches as Boxing',weaving:'Bare-hand seals: wind, water, fire, wire'},
     // photo on the bag
     photoAdd:'Upload photo',photoEdit:'Edit photo',photoTitle:'Photo on the bag',pick:'Choose photo',paste:'Paste photo',modes:'Photo style',modeFull:'Full photo',modeCircle:'Circle',modeWrap:'Wrap',size:'Size',dragHint:'Drag on the bag to move the photo.',clear:'Remove',drop:'Drop the photo on the bag',
     noteTouch:'Your photo stays on this device and is never uploaded.',noteKeys:'You can also drop a photo here or press {0}V. It stays on this device.',
     notImage:'That file is not an image',badImage:'Can’t read this image, try a JPG or PNG',photoOk:'It’s on the bag. Start punching!',photoBig:'It’s on the bag, but it’s too large to save. You’ll need to choose it again next time.',
     pasteTouch:'This browser blocks pasting here, use Choose photo instead',pasteKeys:'Press {0}V to paste a photo',pasteNone:'There is no image on the clipboard',dropBad:'Drop an image file here',
     // settings
-    settings:'Settings',finTitle:'Finisher when you unleash',finHint:'Pick a button, then choose its finisher.',finSlots:'The three unleash buttons',punchOpt:'Punch Seriously: text and voice',blazeOpt:'Blazing Cyclone: text and voice',finRandom:'Random',finTry:'Preview',finBusy:'Wait for the new bag to drop',
+    settings:'Settings',finTitle:'Finisher when you unleash',finHint:'Pick a button, then choose its finisher.',finSlots:'The three unleash buttons',punchOpt:'Punch Seriously: text and voice',blazeOpt:'Blazing Cyclone: text and voice',finRandom:'Random',finTry:'Preview',finBusy:'Wait for the new bag to drop',finLoading:'This finisher is still loading, try again in a moment',
     pads:'Button style',padsAuto:'Auto',padsShow:'Touch',padsHide:'Keyboard',showPads:'Show attack buttons',showUlt:'Show finisher buttons',ultTouch:'When off: once rage is full, hold the bag to unleash one of your three finishers at random.',ultKeys:'When off: once rage is full, press {0}.',ultNone:'When off: you need an unleash key to use a finisher.',sound:'Sound',kit:'Sound set',kitRefined:'Refined style',kitFirst:'Light (original)',shake:'Screen shake on hit',words:'POW, BAM, OOF pop-ups',
     // guide and project notice, laid out in 82-guide.js
     guide:'Guide',guideTabs:['How to play','Controls','Settings','About'],

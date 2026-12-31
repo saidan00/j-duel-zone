@@ -175,6 +175,7 @@ addFinisher({id:'punch',name:'Punch Seriously',hud:false,options:'lineOpts',
     if(fin.t>=cut.a)drawFist((fin.t-cut.a)/CUT_B);
   },
   draw2D(){if(cut.done)spDraw2D();else drawLine()},
-  warm(){cut.a=2;cut.done=false;fin.t=2.1;SP.t0=.3} // vừa đang có nắm đấm lao tới, vừa đang nổ: đủ mọi shader
+  progs:[cutP,fistP,spSkyP,spP],
+  warm(){const a=keep(cut,'a','done'),b=keep(SP,'t0');cut.a=2;cut.done=false;fin.t=2.1;SP.t0=.3;return()=>{a();b()}} // vừa đang có nắm đấm lao tới, vừa đang nổ: đủ mọi shader
 });
 

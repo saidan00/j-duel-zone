@@ -403,5 +403,6 @@ addFinisher({id:'palms',name:'Sixty-Four Strikes',lead:0,hud:false,
     else pmCall('六十四掌',clamp(c[0]-dx,size*.85,view.W),clamp(c[1]-u*.10,size*2.9,Math.max(size*2.9,view.H-size*3.1)),size*1.30,PM.HIT,'#c9ffd2',.05);
     if(n){const q=rushSpot(),z=q.size*(PM.hit?1.45:1);pmNumber(n,q.x+u*.12,q.y,z*1.02,1+.28*PM.pop)}
   },
-  warm(){pmInk();pmHan();PM.hits=pmPlan();PM.marks=[{a:0,y:0,t:0,seed:1}];PM.flash=[2,3].map(k=>({k,a:0,y:0,t:PM.FIRST,r:.4,life:9,seed:1}));PM.streak=[{t:PM.FIRST,k:0,pts:[[0,0,1],[0,.2,.6]]}];fin.t=PM.FIRST+.05}
+  progs:[pmP,pmSpotP,pmRibP],
+  warm(){const a=keep(PM,'hits','marks','flash','streak');pmInk();pmHan();PM.hits=pmPlan();PM.marks=[{a:0,y:0,t:0,seed:1}];PM.flash=[2,3].map(k=>({k,a:0,y:0,t:PM.FIRST,r:.4,life:9,seed:1}));PM.streak=[{t:PM.FIRST,k:0,pts:[[0,0,1],[0,.2,.6]]}];fin.t=PM.FIRST+.05;return a}
 });

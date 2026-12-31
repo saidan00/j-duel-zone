@@ -11,6 +11,8 @@
      fist(o,h,at) vẽ riêng nắm đấm tại điểm at, finisher nào đấm bằng tay thì dùng cái này
      arm(o,h)     vẽ cánh tay duỗi thẳng ra sau nắm đấm đó, dùng cùng fist()
      busy()       còn hiệu ứng riêng đang chạy không. Có thì step(dt,raw) và drawFx() (sau tay, trước bao) được gọi, kể cả khi đã đổi sang thế khác
+     progs        shader riêng của thế; chưa dịch xong thì chưa đổi sang được
+     warm()       bày sẵn hiệu ứng để vẽ nháp một lần lúc rảnh, trả về hàm dọn đi
    Mỗi đòn trong kinds:
      glyph, tint  nét vẽ trên nút, màu riêng của đòn (nút, sao va chạm), dot, fill: màu hạt và màu chữ
      out, back    thời gian vung ra và rút về (giây)    V  tốc độ tay, quyết định lực    tone  độ cao của tiếng
@@ -32,6 +34,7 @@ const swap={to:null,t:0},SWAP_DOWN=.14,SWAP_UP=.24;
 function pickStance(id){
   if(!STANCES[id]||id===(swap.to||stance.id))return;
   if(game.busy){toast(tr('stanceBusy'));return}
+  if(!isReady(STANCES[id])){queueProgs(STANCES[id].progs,true);toast(tr('stanceLoading'));return}
   opts.stance=id;saveOpts();audioOn();
   if(!swap.to){swap.t=0;for(const h of hands){h.from=clonePose(h.pose);h.phase='swap';h.t=0;h.queue=h.smear=null}if(live())burst('bandpass',1500,420,1.1,.30,.03,.12)}
   swap.to=id;syncStance();

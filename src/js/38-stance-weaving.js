@@ -188,8 +188,8 @@ addStance({id:'weaving',name:'Spirit Weaving',icon:'M8.7 20.5c-2.3-1.2-3.7-3.4-3
       q.k==='wind'?wvQuad(0,'wind',at(e),.20,ax,[3.5,.8,1.3],e,q.seed):q.k==='water'?wvQuad(1,'water',at(e),.27,ax,[2.2,.8,2.5],e,q.seed):wvQuad(2,'fire',at(e),.24,ax,[3.6,1.9,2.1],e,q.seed)}
     wvEnd();
   },
-  warm(){for(const k of['wind','water','fire'])WV.puffs.push({k,a:0,y:0,t:.1,seed:1,v:1});hurtBag('slash',0,0,1,.1,.1,1);if(stance===this)wvHand('relax')},
-  cool(){WV.puffs=[];hurtClear()}
+  progs:[wvP,wvRope],
+  warm(){const a=keep(WV,'puffs');WV.puffs=['wind','water','fire'].map(k=>({k,a:0,y:0,t:.1,seed:1,v:1}));if(stance===this)wvHand('relax');return a}
 });
 const WV_PUFF={wind:{k:5,r:.52,life:.20},water:{k:4,r:.62,life:.30},fire:{k:3,r:.74,life:.42}}; // chỗ trúng: hình nào, to cỡ nào, bao lâu
 

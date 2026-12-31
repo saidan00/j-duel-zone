@@ -34,7 +34,7 @@ Task shortcuts:
 - **All JS files share one scope.** There are no modules, imports or exports. Consequences:
   - Every top-level name must be unique across the whole project. That is why each feature uses a prefix (section 11).
   - Code that runs **at load** can only use `const`/`let` values from files that sort earlier. Code inside functions can use anything.
-  - One syntax error, duplicate `const`, or shader compile error (`program()` throws) stops the entire game from loading.
+  - One syntax error or duplicate `const` stops the entire game from loading. A shader error is thrown later, when the program finishes compiling (section 6): in a core program the game never draws its first frame, in a finisher or stance program that one stays "loading" for ever.
 - Finishers and stances are plain objects registered with `addFinisher({...})` and `addStance({...})`. The menus, buttons, random pick, preview and skip read the registries, so they need no edits.
 - **Any finisher works with any stance.** [measured] All 9 finishers were run in all 3 stances and ended cleanly.
 
@@ -81,7 +81,7 @@ So inside `step()`, `surface()`, `bag.pos`, `project()` and `view.VP` still hold
 | `src/js/71-fin-straight.js` … `src/js/79-fin-serpent.js` | Finishers (section 3) |
 | `src/js/80-settings.js` | `FIN_IMG` thumbnails, finisher cards, preview button |
 | `src/js/82-guide.js` | In-game Guide dialog; reads `STANCE_LIST` and `stance.moves` |
-| `src/js/90-loop.js` | `tick`, `warmUp`, adaptive resolution, startup |
+| `src/js/90-loop.js` | `tick`, `warmCore`/`warmNext`, adaptive resolution, startup |
 | `src/data/` | `fin-*.jpg` thumbnails, `*.adpcm` audio, `*.mesh` baked hands |
 | `tools/hands.mjs` | Bakes `src/data/fist.mesh` and `src/data/spear.mesh` |
 | `README.md` | Vietnamese player and developer docs; lists every finisher and stance |
@@ -95,6 +95,7 @@ finisher button/key → act(a) → unleash(slot)            40-game.js   needs r
   game.busy = true; stance.lead punches queued on game.script, one every .1 s
   → startFinisher(f)                                     70-finisher.js   (.1*n + .12 s after the press)
      fin.cur=f, fin.t=0, body.cut if hud:false, f.start()
+     (unleash() first refuses, with a toast and without spending rage, if the finisher is not isReady())
   → every frame: f.step(raw), f.cam(), draw hooks
   → impact: finalHit() | finalPunch() | knockOut()
   → knockOut(): bag shatters, rage reset, koEnd() schedules K.O and the new bag
@@ -141,7 +142,9 @@ Contract of the object passed to `addFinisher`. Only `id`, `name` and `start` ar
 | `links(out,pv,sw,gone)` | `render`, only while `bag.fly` is set | Custom chain (`orbital`) |
 | `sand:false` | `render` | Bag bursts without sand and dust (`orbital`) |
 | `struck()` | `onHit` | `finalPunch()` has landed; the finisher takes over and calls `knockOut()` itself (`punch`) |
-| `warm()` | `warmUp`, once at load | Set state so a dry `render()` compiles and runs every shader |
+| `progs` | `isReady`, startup | Array of **every** program the finisher draws with, borrowed ones included (`serpent` lists `osLineP`). Required if it uses any |
+| `ready()` | `isReady` | Optional: returns `false` while non-shader assets are still loading; calling it must start the load. Polled after the first frame until `true`, and asked again at trigger time (it may turn `false` again, e.g. after a rotation; no second warm-up) |
+| `warm()` | `warmNext`, once, while idle | Set state so a dry `render()` runs every shader. Return a function that puts back anything changed other than `fin.cur` and `fin.t` |
 
 ### Four ways to end the bag
 
@@ -239,7 +242,8 @@ A stance maps the 8 fixed punch slots to moves (`KINDS`) and draws the player's 
 | `draw(o,h,ball)` | yes | Draws one arm and hand, including `h.smear` |
 | `label(a)` | no | Slot name in the key list. Without it: "left/right" + move name |
 | `step(dt,raw)`, `drawFx()`, `busy()` | no | Own effects. `busy()` is mandatory if either of the others exists |
-| `warm()`, `cool()` | no | Dry run at load and its cleanup |
+| `progs` | if it has own shaders | Switching to the stance is refused with a toast until they are compiled |
+| `warm()` | no | Dry run while idle; returns a function that cleans up |
 
 ### Move (`kinds`) fields
 
@@ -377,12 +381,16 @@ Particles: compute position from `fin.t` and an index hash (`osHash`) instead of
 
 ### Performance conventions
 
-- Heavy ray-marching renders at half resolution or less: longest side capped at 760 (`spTarget`) or 800 (`osTarget`), 520 on touch.
-- Static scenery is drawn once into a texture (`osForest`, `pmSeal`), then only sampled.
+- **Shaders compile in the background.** `program(vs,fs)` only records the source and returns a handle `{p,u,ready}`; `p` is `null` and `u` is empty until `ready`. Never call `gl.getUniformLocation`, `getAttribLocation` or `LINK_STATUS` on a handle at load: attribute slots are fixed by name (`aP aN aA aC aR` = 0 to 4). The first frame waits only for the core programs plus the current stance's `progs` (`loadProgs` at the end of `src/js/90-loop.js`; add to that list any new shader drawn outside finishers). The rest are queued with `queueProgs`, the three assigned finishers first, using `KHR_parallel_shader_compile`, or one at a time while idle without it.
+- `isReady(x)` (all `progs` ready and `ready()` true) gates `unleash`, the random pick, the preview button and stance switching. A program missing from `progs` can still be uncompiled when the finisher runs, and then draws nothing.
+- Heavy ray-marching renders at half resolution or less: longest side capped at 760 (`spTarget`), 800 (`osTarget`) or 960 (`aqTarget`), 520, 520 and 560 on touch. Multiply every cap by `view.q`, so the target shrinks with the canvas.
+- Static scenery is drawn once into a texture (`pmSeal`), then only sampled. A static scene whose shader is expensive to compile is baked offline instead: the Orbital forest ships as two images per orientation in `src/data/forest-*` (lossy WebP colour, lossless grey PNG depth), decoded on demand by `osForestReady()` and merged on the GPU into one RGBA texture (alpha = `log2(z)/7`, units 8 and 9 used briefly). Re-bake with `tools/bake-forest.js` (paste into the browser console); the framing lives in `OW_IMG`.
 - Build meshes, textures and sounds in **staggered `setTimeout`s**, one item each. Existing jobs occupy roughly 300 to 3700 ms after load, and `serpent` sounds continue for some seconds; start new ones after that.
 - Also call the builder in `start()` as a fallback, for a player who triggers it early (`osHands`, `pmHands` in their `start()`).
-- `adapt()` lowers `view.q` on slow devices, so never cache pixel sizes; read `glc.width` each frame.
-- `warm()` must put `fin.t` and flags where every shader runs. If one frame cannot cover all of them, pick a time where most do and give the rest dummy data (`palms`).
+- `adapt()` lowers `view.q` on slow devices (1, .78, .61, .47), so never cache pixel sizes; read `glc.width` each frame.
+- `adapt()` (`src/js/90-loop.js`) gets the uncapped frame time; the simulation keeps the .05 s cap. It compares like with like: idle windows of 50 frames, and each whole `game.busy` run keyed by its finisher, judged when it ends, so quality never changes mid-finisher. A step that does not help is followed by one more (vsync rounds frame times up, so one step can be too small); if neither helps, the original quality is restored and measured again. If the time is unchanged the browser is throttling, and that time is remembered in `perf.lock`. The scene that forced a step can raise it again after a long smooth stretch, with the wait multiplied by eight each time that fails.
+- After a one-off stall (compiling, mesh building), set `perf.skip=Math.max(perf.skip,5)` so those frames are not measured.
+- `warm()` must put `fin.t` and flags where every shader runs. If one frame cannot cover all of them, pick a time where most do and give the rest dummy data (`palms`). It runs in the middle of a live game, right before the real `render()` overwrites the canvas, so it must undo its changes (`keep(obj,'a','b')` returns the undo function) and must not replace meshes that are already built (`serpent`).
 
 ### Accessibility
 
@@ -574,6 +582,7 @@ addFinisher({id:'demo',name:'Demo Finisher',hud:false,
     gl.uniform4f(o.uGlow,p.pos[0],p.pos[1]+.3,p.pos[2]-.2,.5*up);gl.uniform3f(o.uGlowC,.10,.50,1);
     bareArm(o,M,el,add(el,mul(norm(sub(el,w)),1.4)));drawHand(o,dmHand(),M);gl.uniform4f(o.uGlow,0,0,0,0);
   },
+  progs:[dmP],
   warm(){fin.t=DM.HIT-.1}
 });
 ```
@@ -619,7 +628,7 @@ A new persistent bag mark needs three edits: an id in `MARK`, a branch in the `h
 | Forgetting `freeHands()` | Hands stay frozen in phase `fin` |
 | Ending later than 2.97 + `late` s after `knockOut()` | The player can already punch while your finisher still owns the hands |
 | Ending `sand:false` finishers before 2.42 + `late` s | Sand and dust suddenly appear, because `render()` falls back to the default |
-| Not resetting state in `start()` | Values from `warm()` or the previous run leak in; `warmUp()` runs every `warm()` at load |
+| Not resetting state in `start()` | Values from the previous run leak in; `warm()` only runs once, and may run before or never for a given finisher |
 | Two top-level names alike, or a shader error | The whole game fails to load |
 | Load-time use of a `const` from a later file | `ReferenceError` at load. Move the use into a function or rename the file |
 | New kind without `LANG.*.pow.<kind>` | `TypeError` in `spawnFx` on hit **[measured]** |
@@ -668,7 +677,7 @@ There are no automated tests. Validate by building and running.
 - [ ] Guide dialog and key list open in both languages.
 - [ ] `rush`, `punch` and `blaze` look right with its hands.
 
-**Deterministic run.** Paste into the browser console of a local build. It stops the real loop and steps the game on a fake clock, so you can freeze any moment. Reload afterwards.
+**Deterministic run.** Paste into the browser console of a local build. Wait a few seconds first, until `progQ.length===0`, or `unleash` refuses finishers that are still compiling. It stops the real loop and steps the game on a fake clock, so you can freeze any moment. Reload afterwards.
 
 ```js
 for(let i=requestAnimationFrame(()=>{}),n=9;n--&&i;i--)cancelAnimationFrame(i);

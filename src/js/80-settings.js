@@ -28,6 +28,6 @@ function renderFins(){ // hình trên ba nút, thẻ của nút đang chọn, s�
   for(const f of FIN_LIST)if(f.options)$('#'+f.options).hidden=!opts.fins.some(id=>id===f.id||id==='random'&&f.random!==false);
 }
 $('#finTry').onclick=()=>{ // xem ngay finisher của nút đang chọn, không cần đầy thanh nộ, xong trả lại thanh nộ như cũ
-  if(game.busy){toast(tr('finBusy'));return}dlg.close();audioOn();const keep=game.rage;setTimeout(()=>{if(game.busy)return;setRage(100);unleash(finSlot);game.keep=keep},180);
+  if(game.busy){toast(tr('finBusy'));return}dlg.close();audioOn();const keep=game.rage;setTimeout(()=>{if(game.busy)return;setRage(100);if(unleash(finSlot))game.keep=keep;else setRage(keep)},180);
 };
 

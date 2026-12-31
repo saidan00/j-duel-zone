@@ -101,7 +101,7 @@ function spTarget(){ // ảnh trời mây dựng ở nửa độ phân giải, n
   if(!SP.tex){const n=256,v=new Uint8Array(n*n),D=new Uint8Array(n*n*4);for(let i=0;i<v.length;i++)v[i]=Math.random()*256;for(let y=0;y<n;y++)for(let x=0;x<n;x++){const i=(y*n+x)*4;D[i]=v[y*n+x];D[i+1]=v[((y-17+n)%n)*n+(x-37+n)%n];D[i+3]=255}
     SP.tex=gl.createTexture();gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,SP.tex);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,n,n,0,gl.RGBA,gl.UNSIGNED_BYTE,D);for(const k of[gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.LINEAR);
     SP.map=gl.createTexture();SP.fb=gl.createFramebuffer()}
-  const k=Math.min(.5,(document.body.dataset.input==='touch'?520:760)/Math.max(glc.width,glc.height)),w=Math.max(2,glc.width*k|0),h=Math.max(2,glc.height*k|0);gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,SP.map);
+  const k=Math.min(.5,(document.body.dataset.input==='touch'?520:760)*view.q/Math.max(glc.width,glc.height)),w=Math.max(2,glc.width*k|0),h=Math.max(2,glc.height*k|0);gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,SP.map);
   if(w!==SP.w||h!==SP.h){SP.w=w;SP.h=h;gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);for(const[a,b]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,a,b);
     gl.bindFramebuffer(gl.FRAMEBUFFER,SP.fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,SP.map,0);gl.bindFramebuffer(gl.FRAMEBUFFER,null)}
   gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,SP.tex);gl.activeTexture(gl.TEXTURE0);

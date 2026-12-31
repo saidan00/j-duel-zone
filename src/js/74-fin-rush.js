@@ -29,7 +29,8 @@ addFinisher({id:'rush',name:'Godspeed Barrage',lead:4,hands:false,
     }
   },
   draw2D(){if(rush.n)bigText('×'+rush.n,rushSpot(),1+.30*rush.pop,-.10,['#fff','#ffe15a','#ff7a3d','#ff4438'][Math.min(3,rush.n/14|0)])},
-  warm(){fin.t=.2;rush.g=[]}
+  progs:[kiP], // quầng sáng mượn của Hyperblast
+  warm(){const a=keep(rush,'g');fin.t=.2;rush.g=[];return a}
 });
 function rushSpot(){const u=pxPerUnit(BR),c=project(bag.pos),wide=view.W>view.H*.9;return{x:wide?c[0]+u*1.12:view.W*.76,y:wide?c[1]-u*.62:Math.max(150,c[1]-u*1.02),size:Math.min(u*.40,view.W*.19)}}
 

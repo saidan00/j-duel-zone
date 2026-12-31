@@ -15,15 +15,18 @@
      links(out,pv,sw,gone)  tự xếp mắt xích khi bao đã rời chỗ treo (bag.fly): pv chỗ treo, sw khớp nối trên đầu bao, gone bao đã nổ
      sand:false   bao nổ mà không tung cát và bụi
      struck()     cú đấm của finalPunch() vừa chạm bao: đòn tự lo phần sau (rồi tự gọi knockOut()), không có thì bao nổ tại chỗ
-     warm()       đặt trạng thái để vẽ nháp một lần lúc mở game, cho shader khỏi khựng
+     progs        mọi shader mà đòn này dùng (mảng program). Chưa dịch xong thì đòn chưa ra được, người chơi thấy lời nhắn đang tải
+     ready()      (không bắt buộc) ảnh hay dữ liệu riêng đã tải xong chưa; false thì đòn chưa ra được và chưa vẽ nháp
+     warm()       đặt trạng thái để vẽ nháp một lần lúc rảnh, cho khỏi khựng; trả về hàm đặt lại như cũ nếu đã sửa gì ngoài fin.cur, fin.t
    Đòn phải tự kết thúc: gọi finalPunch() (cú đấm tay phải) hoặc finalHit() (nổ bao ngay) hoặc knockOut() nếu tự làm cú trúng, và endFinisher(). */
 const FINISHERS={},fin={cur:null,t:0,hold:false,last:''}; // hold: giữ cú đấm cuối ở thế lấy đà cho tới khi cảnh diễn xong
 const addFinisher=f=>{FINISHERS[f.id]=f};
 function pickFinisher(id){
   if(id!=='random')return FINISHERS[id];
-  const all=Object.values(FINISHERS).filter(f=>f.random!==false),l=all.filter(f=>f.id!==fin.last);return(l.length?l:all)[Math.random()*(l.length||all.length)|0]; // không lặp đòn vừa ra
+  const all=Object.values(FINISHERS).filter(f=>f.random!==false&&isReady(f)),l=all.filter(f=>f.id!==fin.last);return(l.length?l:all)[Math.random()*(l.length||all.length)|0]; // chỉ trong các đòn đã tải xong, không lặp đòn vừa ra
 }
-function startFinisher(f){fin.cur=f;fin.t=0;fin.last=f.id;if(f.hud===false)document.body.classList.add('cut');f.start()}
+function startFinisher(f){fin.cur=f;fin.t=0;fin.last=f.id;f.warmed=true;if(f.hud===false)document.body.classList.add('cut');f.start()}
+const keep=(o,...k)=>{const v=k.map(i=>o[i]);return()=>k.forEach((i,n)=>o[i]=v[n])}; // nhớ vài ô của o, gọi hàm trả về thì đặt lại (dùng cho warm)
 function stepFinisher(raw){if(fin.cur){fin.t+=raw;if(fin.cur.step)fin.cur.step(raw)}}
 function endFinisher(){fin.cur=null;fin.hold=false;document.body.classList.remove('cut')}
 function finalPunch(){throwPunch(Rt,'straight',{power:3.1,speed:1.75,force:true,final:true,aim:{ang:0,y:.30}})}

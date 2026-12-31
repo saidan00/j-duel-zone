@@ -148,6 +148,7 @@ addFinisher({id:'spear',name:'Thunder Spear',hud:false,
     bareArm(o,M,el,add(el,mul(norm(sub(el,w)),3)),TS_SKIN,[.08,.40,1],WRIST,CUFF,FIST_WRIST_R);gl.uniform3fv(o.uGlowC,TS_SKIN);drawHand(o,H,M);gl.uniform4f(o.uGlow,0,0,0,0);
   },
   drawFront(){tsPass(2)},
+  progs:[tsP],
   warm(){fin.t=TS.TIP+.2}
 });
 

@@ -98,6 +98,7 @@ addFinisher({id:'kame',name:'Hyperblast',hud:false,
     if(t<.02)KI_WORDS.forEach(([s,at],i)=>{const e=fin.t-at;if(e>0)bigText(s,{x:c[0]+(i<2?-dx:dx)+j(71+i*9),y:c[1]+(i%2?.10:-.52)*u+j(83+i*7),size},1+1.3*Math.exp(-e*16),i<2?-.12:.10,'#fff')});
     else if(t<KI_FIRE+.05)bigText('HAAA!',{x:c[0]+j(97)*2,y:Math.max(size*1.1,c[1]-u*1.02)+j(113)*2,size:Math.min(u*.62,view.W*.23)},(1+1.6*Math.exp(-t*15))*(1+.12*t),-.06,'#7fe3ff');
   },
+  progs:[kiP],
   warm(){fin.t=KI_CH+.1}
 });
 

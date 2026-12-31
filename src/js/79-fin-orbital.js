@@ -204,7 +204,7 @@ function osBlast(){ // lúc trúng và lúc bao bật đi: khí nén quật bụ
       if(ty<.34)osSeg(p[0],p[1],.006,.014+.020*h(7),OC.dust,k*.50,-1,1);else if(ty<.44)osSeg(p[0],p[1],.004,.011,[.05,.05,.09],k,-1,0);else osSeg(p[0],p[1],.0006,.005+.004*h(7),ty<.75?OC.cya:OC.ice,k,1,.15)}}
   const g=osG(t);if(g>0&&osF(t)<0)for(let i=0;i<70;i++){const T=.12+.16*osHash(i),x=(t+osHash(i*3+1))/T,k=Math.floor(x),e=x-k,h=j=>osHash(i*7.1+k*1.9+j*13),a=h(1)*6.283,r=.26,v=6+9*h(2),c=add(o,mul(OS.D,osPush(g)+.05)),p=[c[0]+Math.cos(a)*r,c[1]+Math.sin(a)*r,c[2]+.10],l=osThrow(p,.02,e*T,[Math.cos(a)*v*.55-Math.sin(a)*v,Math.sin(a)*v*.55+Math.cos(a)*v,2+3*h(3)],5,1);if(l)osSeg(l[0],l[1],.0008,.0055,h(4)<.5?OC.ice:OC.cya,(1-e*e),1,.1)} // quả cầu nghiến vào bao, tia lửa bắn tiếp tuyến
 }
-const osHid=p=>{const d=5-p[2],x=(p[0]-view.cam[0])/d,K=clamp(OW.rg[3]/.62,.62,1.05);return OW_TR.some(([u,z,r],i)=>d>z&&Math.abs(x-u*OW.rg[3]*(i===1||i===2?1+1.1*(1.05-K):1))<r*K/z)}; // hạt bay ra sau thân cây gần thì khuất
+const osHid=p=>{const d=5-p[2],x=(p[0]-view.cam[0])/d,K=clamp(OW.tw/.62,.62,1.05);return OW_TR.some(([u,z,r],i)=>d>z&&Math.abs(x-u*OW.tw*(i===1||i===2?1+1.1*(1.05-K):1))<r*K/z)}; // hạt bay ra sau thân cây gần thì khuất
 function osDirt(){ // đất vụn, sỏi, cành lá bị cày tung lên dọc hai bên đường đánh, văng sang hai phía rồi rơi xuống
   const t=fin.t,A=osAt(0);
   for(const[T0,n,c0,v0,s0]of[[OS.HIT,260,230,.75,300],...OS.GRIND.map((p,i)=>[OS.HIT+p,46,230,.42+.07*i,4000+i*300]),[OS.OFF,620,300,1,2100]])for(let i=0;i<n;i++){const h=j=>osHash(i*4.7+s0+OS.seed+j*27),L=.4+24*h(1)**1.7,q=t-T0-L/c0-.05*h(9);if(q<=0||q>2.4)continue;const sg=h(2)<.5?-1:1,big=h(3)**5,v=(3.2+13*h(4)**1.5)*v0,up=(1.6+8.5*h(5)**1.6)*v0,o=[A[0]+OS.D[0]*L+sg*(.25+1.5*h(6)),-OW.G+.04,-L];
@@ -273,6 +273,7 @@ const OS_EV=[ // [giây, việc cần làm]
 ];
 addFinisher({id:'orbital',name:'Orbital Energy Sphere',hud:false,
   get hands(){return fin.t<.20}, // hai tay của thế đang dùng tụt xuống, tay trần đưa lên
+  ready(){return osForestReady()}, // ảnh rừng của khung hình hiện tại đã nằm trên GPU chưa; chưa có thì bắt đầu giải mã
   start(){OS_TH.forEach((_,i)=>osHands(i));osBagMesh();Object.assign(OS,{fresh:true,wood:0,ev:0,seed:rnd(1,9),from:null,rope:null,bits:[],snd:[],k:1});game.slow=.35;game.kzTo=0;takeHands()},
   skip(){const t=fin.t,to=t<OS.GO-.12?OS.GO-.06:t>OS.HIT+.20&&t<OS.OFF-.15?OS.OFF-.05:t>OS.OFF+.10&&t<OS.BOOM-.12?OS.BOOM-.10:0;if(!to)return;osHush(.06);while(OS.ev<OS_EV.length&&OS_EV[OS.ev][0]<Math.min(to,OS.GO-.05))OS.ev++;fin.t=to;if(to<OS.GO)osCue('charge',to)}, // đang tụ lực thì tua tới cú đẩy, đang ghì thì tua tới lúc bao bật đi, bao đang bay thì tua tới lúc nổ
   pose(h){const e=ease(fin.t,0,.20);h.pose.pos=add(h.from.pos,[0,-1.3*e,.1*e])},
@@ -297,5 +298,6 @@ addFinisher({id:'orbital',name:'Orbital Energy Sphere',hud:false,
     bareArm(o,h.M,el,sh,[-.34,.16,.95],[.05,.36,1],H.w0,CUFF_MID);gl.uniform3f(o.uGlowC,-.34,.16,.95);drawHand(o,H,h.M);gl.uniform4f(o.uGlow,0,0,0,0);
   },
   drawFront(){const t=fin.t;osBendAir();if(t<OS.GO+.05){osBall();osLines(()=>osGather(true))}osPass(2)},
-  warm(){OS.from={p:[0,0,0],R:[1,0,0,0,1,0,0,0,1],hit:[0,OS.Y,BR]};OS.C=[0,OS.Y,BR];OS.F=[0,0,-1];OS.seed=1;OS.k=1;OS.wood=1;fin.t=OS.OFF+.05}
+  progs:[owMergeP,osOrbP,osLineP,osFxP,osPostP,osDustP,osBoomP,osLandP],
+  warm(){const a=keep(OS,'from','C','F','seed','k','wood','fresh');OS.from={p:[0,0,0],R:[1,0,0,0,1,0,0,0,1],hit:[0,OS.Y,BR]};OS.C=[0,OS.Y,BR];OS.F=[0,0,-1];OS.seed=1;OS.k=1;OS.wood=1;fin.t=OS.OFF+.05;return a}
 });

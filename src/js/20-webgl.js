@@ -221,15 +221,39 @@ void main(){
   float c=cos(uS.y),s=sin(uS.y); vec2 p=mat2(c,s,-s,c)*vP; p.x*=uS.z; if(max(abs(p.x),abs(p.y))>.995)discard;
   vec2 q=vec2(mod(uS.x,3.),floor(uS.x/3.)); vec4 t=texture(uTex,(q+p*.5+.5)/vec2(3.,2.)); t.rgb+=(uTint-GOLD)*clamp((t.r-t.b)/(GOLD.r-GOLD.b),0.,1.); o=t*uS.w;
 }`;
-function program(vs,fs){
-  const p=gl.createProgram();
-  for(const[t,s]of[[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){const h=gl.createShader(t);gl.shaderSource(h,s);gl.compileShader(h);
-    if(!gl.getShaderParameter(h,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(h));gl.attachShader(p,h)}
-  gl.bindAttribLocation(p,0,'aP');gl.bindAttribLocation(p,1,'aN');gl.bindAttribLocation(p,2,'aA');gl.bindAttribLocation(p,3,'aC');gl.linkProgram(p);
-  if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));
-  const u={};for(let i=0,n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i<n;i++){const k=gl.getActiveUniform(p,i).name.replace('[0]','');u[k]=gl.getUniformLocation(p,k)}
-  return{p,u};
+/* Shader dịch ở nền. program() chỉ ghi lại mã; queueProgs() mới đưa cho trình duyệt dịch, khi nào xong (P.ready) thì P.p và P.u mới có, trước đó p là null và u rỗng.
+   Có KHR_parallel_shader_compile thì gửi đi hết một lượt rồi hỏi thăm, không chặn khung hình; không có thì mỗi lần dịch một cái, lúc rảnh.
+   Chỉ số attribute gán sẵn bằng tên (aP 0, aN 1, aA 2, aC 3, aR 4) nên dựng lưới được cả khi shader chưa dịch xong */
+const PSC=gl.getExtension('KHR_parallel_shader_compile'),progQ=[],PROGS=[]; // PROGS: mọi program đã khai, để không cái nào bị bỏ quên không dịch
+function program(vs,fs){const P={vs,fs,h:null,sh:null,p:null,u:{},ready:false,failed:false,urgent:false};PROGS.push(P);return P}
+function compileProg(P){ // chỉ gửi đi, không hỏi trạng thái nên không phải đợi
+  if(P.h)return;const p=P.h=gl.createProgram();
+  P.sh=[[gl.VERTEX_SHADER,P.vs],[gl.FRAGMENT_SHADER,P.fs]].map(([t,s])=>{const h=gl.createShader(t);gl.shaderSource(h,s);gl.compileShader(h);gl.attachShader(p,h);return h});
+  ['aP','aN','aA','aC','aR'].forEach((a,i)=>gl.bindAttribLocation(p,i,a));gl.linkProgram(p);
 }
+function finishProg(P){ // đọc kết quả. Chưa xong mà gọi thì trình duyệt đứng đợi
+  if(P.ready||P.failed||gl.isContextLost())return;const p=P.h;
+  if(!gl.getProgramParameter(p,gl.LINK_STATUS)){P.failed=true;throw new Error('shader: '+[...P.sh.map(s=>gl.getShaderInfoLog(s)),gl.getProgramInfoLog(p)].filter(Boolean).join('\n'))}
+  const u={};for(let i=0,n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i<n;i++){const k=gl.getActiveUniform(p,i).name.replace('[0]','');u[k]=gl.getUniformLocation(p,k)}
+  Object.assign(P,{p,u,ready:true,vs:null,fs:null,sh:null});
+}
+let progT=0;
+function queueProgs(list,front){ // xếp vào hàng dịch; front: chen lên đầu (đòn hay thế người chơi vừa bấm)
+  const add=list.filter(P=>!P.ready&&!P.failed);
+  if(front)for(const P of add.slice().reverse()){const i=progQ.indexOf(P);if(i>=0)progQ.splice(i,1);progQ.unshift(P)}
+  else for(const P of add)if(!progQ.includes(P))progQ.push(P);
+  if(PSC)add.forEach(compileProg);
+  clearTimeout(progT);progT=setTimeout(pumpProgs,0);
+}
+function pumpProgs(){
+  if(!progQ.length)return;progT=setTimeout(pumpProgs,PSC?30:progQ[0].urgent?0:120); // hẹn trước, lỗi dịch ném ra không làm đứng cả hàng
+  if(PSC){perf.skip=Math.max(perf.skip,5); // còn đang dịch thì khung hình chậm chưa nói lên máy yếu
+    for(const P of progQ.slice())if(gl.getProgramParameter(P.h,PSC.COMPLETION_STATUS_KHR)){progQ.splice(progQ.indexOf(P),1);finishProg(P)}return}
+  if(!progQ[0].urgent&&(game.busy||performance.now()-game.last<600))return; // không có extension: đang đánh thì đợi
+  const P=progQ.shift();perf.skip=Math.max(perf.skip,5);compileProg(P);finishProg(P);
+}
+const loadProgs=list=>new Promise(done=>{for(const P of list)P.urgent=true;queueProgs(list,true);const wait=()=>list.every(P=>P.ready)?done():setTimeout(wait,8);wait()}); // cần cho khung đầu: urgent, không có extension cũng dịch luôn, không đợi lúc rảnh
+const isReady=o=>(o.progs||[]).every(P=>P.ready)&&(!o.ready||o.ready()); // thế hoặc finisher đã dùng được chưa: progs là shader riêng, ready() là thứ khác phải tải (ảnh)
 function mesh(P,N,I,A){
   const vao=gl.createVertexArray();gl.bindVertexArray(vao);
   const attr=(i,d,n)=>{gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(d),gl.STATIC_DRAW);gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,0,0)};

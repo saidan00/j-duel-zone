@@ -71,7 +71,7 @@ void main(){ // khối plasma dò theo tia: bung ra dữ dội, vỡ thành từ
 const osDustP=program(BG_VS,OS_DUST),osBoomP=program(BG_VS,OS_BOOM),OSK={map:null,fb:null,w:0,h:0,fr:0};
 function osTarget(){ // ảnh bụi và vụ nổ dựng ở nửa độ phân giải, có kênh trong suốt
   spTarget();if(!OSK.map){OSK.map=gl.createTexture();OSK.fb=gl.createFramebuffer()}
-  const k=Math.min(.5,(document.body.dataset.input==='touch'?520:800)/Math.max(glc.width,glc.height)),w=Math.max(2,glc.width*k|0),h=Math.max(2,glc.height*k|0);gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,OSK.map);
+  const k=Math.min(.5,(document.body.dataset.input==='touch'?520:800)*view.q/Math.max(glc.width,glc.height)),w=Math.max(2,glc.width*k|0),h=Math.max(2,glc.height*k|0);gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,OSK.map);
   if(w!==OSK.w||h!==OSK.h){OSK.w=w;OSK.h=h;gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);for(const[a,b]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,a,b);
     gl.bindFramebuffer(gl.FRAMEBUFFER,OSK.fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,OSK.map,0)}
   gl.activeTexture(gl.TEXTURE0);

@@ -1,17 +1,33 @@
 /* ───────── Vòng lặp ───────── */
 let prev=performance.now(),acc=0;
-// Máy yếu thì hạ độ phân giải; nếu hạ mà không nhanh hơn (trình duyệt tự khoá 30fps) thì trả lại như cũ
-const perf={skip:40,n:0,sum:0,was:0,q:1,done:false};
-function adapt(raw){
-  if(perf.done||perf.skip-->0)return;
-  perf.sum+=raw;if(++perf.n<50)return;const avg=perf.sum/perf.n;perf.n=perf.sum=0;perf.skip=5;
-  if(perf.was&&avg>perf.was*.9){view.q=perf.q;perf.done=true;resize()}
-  else if(avg>.022&&view.q>.5){perf.was=avg;perf.q=view.q;view.q*=.78;resize()}
+// Máy yếu thì hạ độ phân giải. Đo thời gian khung thật và so cùng loại cảnh với nhau (key: null là lúc rảnh, còn lại là đòn kết liễu); không bao giờ đổi cỡ giữa lúc diễn đòn.
+// Hạ mà không nhanh hơn thì hạ thêm một nấc (vsync làm tròn nhịp nên một nấc có khi chưa đủ); vẫn không thì trả lại rồi đo lần nữa: vẫn chậm y vậy là trình duyệt tự khoá nhịp (nhớ vào lock), chậm hơn hẳn là do cảnh vừa nặng lên nên hạ tiếp.
+// Loại cảnh đã khiến phải hạ mà chạy mượt đủ lâu thì nâng lại một nấc; nâng xong lại phải hạ thì lần sau chờ lâu gấp tám.
+const perf={skip:40,n:0,sum:0,top:0,top2:0,key:null,busy:false,trial:null,lock:new Map,why:null,calm:0,wait:1,up:false};
+function setQ(q){view.q=q;perf.skip=Math.max(perf.skip,5);perf.calm=0;resize()}
+function judge(key,avg){ // avg: thời gian khung trung bình của một cửa sổ đo
+  const T=perf.trial,q=view.q;
+  if(T&&T.key===key){perf.trial=null;
+    if(T.back){if(avg>T.b*1.1)setQ(T.q*.78);else perf.lock.set(key,avg);return}
+    if(avg>=T.a*.9){const more=!T.deep&&q>.5;perf.trial=more?{...T,deep:true}:{...T,back:true,b:avg};setQ(more?q*.78:T.q);return}}
+  if(key&&perf.trial&&!perf.trial.key)return; // phép thử lúc rảnh dở dang thì xong nó đã (lúc rảnh sớm muộn cũng quay lại)
+  if(avg>.022&&q>.5&&avg>1.2*Math.max(perf.lock.get(null)||0,perf.lock.get(key)||0)){
+    if(perf.up){perf.wait*=8;perf.up=false}perf.why=key;perf.trial={key,q:perf.trial?perf.trial.q:q,a:avg};setQ(q*.78)} // phép thử dở dang của cảnh khác thì giữ mức gốc của nó
+  else if(key===perf.why){if(q===1||avg>=.0185)perf.calm=0;else if(++perf.calm>=perf.wait*(key?3:18)){perf.up=true;perf.trial=null;setQ(Math.min(1,q/.78))}}
+}
+function adapt(dt){ // cửa sổ lúc rảnh dài 50 khung; cả lượt diễn đòn là một cửa sổ, xét khi diễn xong
+  if(game.busy!==perf.busy||!game.busy&&perf.n>=50){
+    const{key,n}=perf,avg=(perf.sum-perf.top-perf.top2)/(n-2),done=!game.busy&&(perf.busy?key&&n>=40:n>=50); // bỏ hai khung lâu nhất: khựng một hai lần không tính
+    perf.busy=game.busy;perf.n=perf.sum=perf.top=perf.top2=0;perf.key=null;if(done)judge(key,avg)}
+  if(fin.cur)perf.key=fin.cur;
+  if(perf.skip>0){perf.skip--;return}
+  if(!(dt>0&&dt<1))return; // chuyển tab, máy ngủ
+  perf.n++;perf.sum+=dt;if(dt>perf.top){perf.top2=perf.top;perf.top=dt}else if(dt>perf.top2)perf.top2=dt;
 }
 function tick(now){
   requestAnimationFrame(tick);
-  const raw=Math.min((now-prev)/1000,.05);prev=now;
-  adapt(raw);
+  const real=(now-prev)/1000,raw=Math.min(real,.05);prev=now; // mô phỏng chỉ đi tối đa .05 giây một khung; adapt() đo thời gian thật
+  adapt(real);
   let dt=raw*game.slow;if(game.stop>0){game.stop-=raw;dt=raw*.05}
   game.time+=dt;stepFinisher(raw);
   for(const e of game.script)e.t-=raw;while(game.script.length&&game.script[0].t<=0)game.script.shift().fn();
@@ -35,18 +51,32 @@ function tick(now){
   if(game.combo&&now-game.last>1400){game.combo=0;elCombo.classList.remove('on');store.set('best',game.best)}
   if(photo.dirty)buildDecal();
   for(let i=stars.length-1;i>=0;i--)if((stars[i].t+=raw)>stars[i].life)stars.splice(i,1);
-  render();drawFx(raw);
+  warmNext(now);render();drawFx(raw);
 }
 glc.addEventListener('webglcontextlost',e=>{e.preventDefault();location.reload()});
 addEventListener('resize',resize);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)store.set('best',game.best);prev=performance.now()});
 
-// chạy trước các shader chỉ dùng lúc K.O, để lần đầu không bị khựng
-function warmUp(){for(const s of STANCE_LIST)if(s.warm)s.warm();poseBag();ko.on=true;ko.M=mat([1,0,0],[0,1,0],[0,0,1],[0,0,0]);hands[1].smear={a:0,pts:[[0,0,0]]};render();ko.on=false;hands[1].smear=null;for(const s of STANCE_LIST)if(s.cool)s.cool();
-  for(const f of Object.values(FINISHERS))if(f.warm){fin.cur=f;f.warm();render()}fin.cur=null;fin.t=0}
+// vẽ nháp trước khung đầu: thế đang dùng, bao vỡ và dấu hư chỉ hiện lúc đấm hay K.O, để lần đầu không bị khựng
+function warmCore(){const undo=stance.warm&&stance.warm();hurtBag('slash',0,0,1,.1,.1,1);poseBag();ko.on=true;ko.M=mat([1,0,0],[0,1,0],[0,0,1],[0,0,0]);hands[1].smear={a:0,pts:[[0,0,0]]};render();ko.on=false;hands[1].smear=null;hurtClear();if(undo)undo();stance.warmed=true}
+/* Vẽ nháp thế và finisher còn lại: mỗi lần một cái, lúc rảnh, ngay trước render() nên bị khung thật đè lên, không thấy */
+let warmList=[],warmAt=4500; // đợi qua các việc dựng lưới hẹn giờ lúc mở game
+function warmNext(now){
+  if(!warmList.length||now<warmAt||game.busy||fin.cur||swap.to||performance.now()-game.last<600)return;
+  const i=warmList.findIndex(x=>!x.warmed&&isReady(x));if(i<0){warmList=warmList.filter(x=>!x.warmed);return}
+  const x=warmList.splice(i,1)[0],isFin=FINISHERS[x.id]===x,t=fin.t;if(isFin)fin.cur=x;
+  const undo=x.warm();render();fin.cur=null;fin.t=t;if(undo)undo();x.warmed=true;warmAt=now+150;perf.skip=Math.max(perf.skip,5);
+}
+// ready() của finisher vừa hỏi vừa khởi động việc tải (ảnh): hỏi ngay sau khung đầu, chưa xong thì hỏi lại. Chưa true thì warmNext chưa vẽ nháp đòn đó
+const pollReady=list=>{const left=list.filter(x=>x.ready&&!x.ready());if(left.length)setTimeout(pollReady,100,left)};
 syncSound();applyLang();resize();view.inset=view.insetTo;updateView(0);
 for(const h of hands)h.pose=idlePose(h,0);
-warmUp();bag.w1[0]=.05;restorePhoto();requestAnimationFrame(tick);
+// Khung đầu chỉ đợi shader dùng ngoài finisher và của thế đang dùng. Phần còn lại dịch tiếp ở nền, đòn gán ở ba nút đi trước
+loadProgs([bagP,objP,bgP,starP,shardP,sandP,hurtP,...stance.progs||[]]).then(()=>{
+  updateView(0);warmCore();bag.w1[0]=.05;restorePhoto();prev=performance.now();requestAnimationFrame(tick);
+  const order=[...new Set([...opts.fins.map(id=>FINISHERS[id]).filter(Boolean),...STANCE_LIST,...Object.values(FINISHERS)])];
+  warmList=order.filter(x=>x.warm);queueProgs([...order.flatMap(x=>x.progs||[]),...PROGS]);pollReady(order);
+});
 
 setTimeout(()=>queueKit(opts.kit),300); // dựng bộ tiếng ngay sau khi hình đã hiện
 

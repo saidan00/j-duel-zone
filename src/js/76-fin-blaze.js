@@ -114,6 +114,7 @@ addFinisher({id:'blaze',name:'Blazing Cyclone',hud:false,options:'blazeOpts',
     hpKanji('火龍',x,y-size*1.06,size,.13,'#ffd23f','#d5103a');hpKanji('昇',x,y+size*.54,size,BC.SHO,'#fff','#ff5a1f');hpKanji('天',x,y+size*1.60,size,BC.TEN,'#fff','#ff5a1f');
     const big=Math.min(u*1.10,view.W*.30)*(1+.30*k),w=big*.62;hpKanji('拳',clamp(c[0]+dx+big*.12,w,view.W-w),y-size*.3,big,BC.KEN,'#e8142b','#fff',.03+(t<BC.FL?.09*k:0));
   },
+  progs:[bcP],
   warm(){fin.t=BC.HIT+.4}
 });
 

@@ -131,6 +131,7 @@ addFinisher({id:'purple',name:'Hollow Purple',hud:false,
     if(t<HP.JOIN){hpKanji('蒼',c[0]-dx,y,size,HP.A,'#46b4ff','#fff');hpKanji('赫',c[0]+dx,y,size,HP.B,'#ff3b30','#fff')}
     else{hpKanji('虚式',c[0]-dx,y+size*.3,size*.92,HP.JOIN,'#fff','#8b3dff');const big=Math.min(size*1.7,view.W*.25);hpKanji('茈',Math.min(c[0]+dx,view.W-big*.64),y+size*.2,big,HP.PU+.06,'#b14dff','#fff')}
   },
+  progs:[hpP],
   warm(){fin.t=HP.GO+.2}
 });
 
