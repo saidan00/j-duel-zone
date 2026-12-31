@@ -2,7 +2,7 @@
 
 Một bao cát ảo để xả stress vài phút: đấm thoả thích, đổi thế đánh, dán ảnh lên bao rồi tung đòn kết liễu. Có nhiều thế đánh và nhiều finisher có cảnh diễn, chơi bằng phím, chuột hoặc cảm ứng.
 
-Dự án mã nguồn mở, phi thương mại, do [saidan00](https://github.com/saidan00) và Claude làm ra ([xem thêm](#về-dự-án)).
+Dự án phi thương mại, do [saidan00](https://github.com/saidan00) và Claude làm ra ([xem thêm](#về-dự-án)).
 
 Chơi ngay: https://saidan00.github.io/j-punching-bag/
 
@@ -109,7 +109,7 @@ Tiếng nhúng trong `index.html` được nén ADPCM và game tự giải nén 
 
 ## Về dự án
 
-j Punching Bag là dự án mã nguồn mở, phi thương mại, làm ra để học hỏi, thử nghiệm và giải trí.
+j Punching Bag là dự án phi thương mại, làm ra để học hỏi, thử nghiệm và giải trí.
 
 Người làm: [saidan00](https://github.com/saidan00) và Claude (trợ lý AI của Anthropic).
 
