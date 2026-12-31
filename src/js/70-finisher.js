@@ -10,6 +10,7 @@
      drawBack()   vẽ sau bao    drawMid() trước bao, sau tay    draw3D(o) cùng lớp với tay    drawFront() trên cùng    draw2D() chữ
      cam()        dời máy quay của khung hình này (view.cam, view.roll, view.pitch)
      lit()        ánh sáng màu hắt từ dưới lên bao, trả về [đỏ, lục, lam, độ mạnh]
+     struck()     cú đấm của finalPunch() vừa chạm bao: đòn tự lo phần sau (rồi tự gọi knockOut()), không có thì bao nổ tại chỗ
      warm()       đặt trạng thái để vẽ nháp một lần lúc mở game, cho shader khỏi khựng
    Đòn phải tự kết thúc: gọi finalPunch() (cú đấm tay phải) hoặc finalHit() (nổ bao ngay) hoặc knockOut() nếu tự làm cú trúng, và endFinisher(). */
 const FINISHERS={},fin={cur:null,t:0,hold:false,last:''}; // hold: giữ cú đấm cuối ở thế lấy đà cho tới khi cảnh diễn xong

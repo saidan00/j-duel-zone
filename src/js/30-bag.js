@@ -1,6 +1,6 @@
 /* ───────── Vật lý bao: con lắc kép (xích + bao), xoắn, nảy, võng ───────── */
 const G=22,INERTIA=(3*BR*BR+BH*BH)/12;
-const bag={a1:[0,0],w1:[0,0],a2:[0,0],w2:[0,0],tw:0,twv:0,y:0,vy:0,bend:[0,0],bv:[0,0],top:[0,0,0],T:[],M:[],pos:[0,0,0],lift:0,lv:0,move:0,fly:null}; // fly: bao đã đứt khỏi xích, {p: vị trí, R: hướng xoay, k: phóng to mảnh vỡ}, finisher tự đặt mỗi khung hình
+const bag={a1:[0,0],w1:[0,0],a2:[0,0],w2:[0,0],tw:0,twv:0,y:0,vy:0,bend:[0,0],bv:[0,0],top:[0,0,0],T:[],M:[],pos:[0,0,0],lift:0,lv:0,move:0,fly:null}; // fly: bao đã đứt khỏi xích, {p: vị trí, R: hướng xoay, k: phóng to mảnh vỡ, far: đã thu nhỏ bao nhiêu vì ở xa, có thì thôi vẽ dây xích}, finisher tự đặt mỗi khung hình
 const ko={on:false,t:0,M:null,hit:[0,0,0]}; // bao đang vỡ
 const dents=Array.from({length:6},()=>({p:[0,0,0],d:[0,0,0],a:0,v:0,hold:0}));let dentI=0;
 function stepBag(dt){

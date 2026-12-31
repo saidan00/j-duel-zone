@@ -22,7 +22,7 @@ Muốn màn hình trống thì vào Cài đặt tắt **Hiện nút đánh**, **
 
 Trong Cài đặt, chọn nút 1, 2 hoặc 3 rồi chọn finisher cho nút đó. Bấm **Xem thử** để xem ngay finisher của nút đang chọn mà không cần đầy thanh nộ:
 
-- **Punch Seriously**: ánh mắt anime cắt ngang rồi nắm đấm lao vào màn hình. Đòn này có thêm tuỳ chọn chữ và câu nói 「お前はもう死んでいる」 (tắt thì nhanh hơn).
+- **Punch Seriously**: ánh mắt anime cắt ngang, nắm đấm lao vào màn hình, rồi cú đấm hất bao bay tít tới chân trời: sóng xung kích xẻ đôi biển mây, để lại một đường trời trống phía sau, và bao nổ tung ở cuối đường. Đòn này có thêm tuỳ chọn chữ và câu nói 「お前はもう死んでいる」 (tắt thì nhanh hơn).
 - **Hyperblast**: hai tay gom năng lượng bên hông rồi chưởng thẳng vào bao, có tiếng hô khớp với chữ.
 - **Godspeed Barrage**: hàng chục nắm đấm trút xuống, có đếm số cú.
 - **Hollow Purple**: hai tay trần nâng cầu xanh 蒼 và cầu đỏ 赫, cuộn vào nhau thành cầu tím 茈, rồi búng ngón tay phóng đi. Có câu hô tiếng Nhật, giọng dựng bằng máy.

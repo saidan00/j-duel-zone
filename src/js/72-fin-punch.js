@@ -119,7 +119,7 @@ const fistSDF=(()=>{
 })();
 const fistMesh=netMesh(fistSDF,[-.50,-.52,-1.10],[.60,.42,.42],.024);
 const LINE=[['お',.13],['前',.30],['は',.62],['も',1.12],['う',1.30],['死',1.76],['ん',1.98],['で',2.22],['い',2.40],['る',2.58]],LINE_LEN=3.0; // chữ và lúc hiện, khớp với giọng có sẵn
-const cut={line:true,a:LINE_LEN,k:0,scale:1,shi:0,said:0,flare:false,fist:false,src:null};
+const cut={done:false,line:true,a:LINE_LEN,k:0,scale:1,shi:0,said:0,flare:false,fist:false,src:null};
 const JP='900 $px "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Serif CJK JP","MS PMincho",serif';
 function drawLine(){ // màn hình ngang: hai cột dọc hai bên mắt (đọc từ phải sang); màn hình dọc: hai hàng dưới khung
   if(!cut.line||fin.t>=cut.a)return;const W=view.W,H=view.H,bh=2*Math.min(H*.37,W*.44),cy=H*.48,asp=W/bh,wide=asp>1.65,step=Math.floor(fin.t*15);
@@ -156,21 +156,25 @@ function fistSound(){ // gầm dâng lên rồi tắt hẳn ngay trước cú đ
 addFinisher({id:'punch',name:'Punch Seriously',hud:false,options:'lineOpts',
   start(){
     const line=cut.line=opts.line,v=line&&opts.sound&&voice.buf;cut.a=!line?CUT_A:v?LINE_LEN:2.3;cut.scale=cut.a/LINE_LEN;cut.shi=line?LINE[5][1]*cut.scale:Infinity;
-    Object.assign(cut,{k:0,said:0,flare:false,fist:false,src:null});fin.hold=true;finalPunch();game.slow=.10;cutSound();if(v)cut.src=playVoice();
+    Object.assign(cut,{k:0,said:0,flare:false,fist:false,src:null,done:false});SP.t0=-1;fin.hold=true;finalPunch();game.slow=.10;cutSound();if(v)cut.src=playVoice();
   },
-  skip(){if(fin.t<cut.a+CUT_B-.26){cut.a=fin.t-CUT_B+.26;cut.flare=cut.fist=true}if(cut.src)cut.src.fade()},
+  skip(){const g=spT();if(g>=SP.OFF+.06&&g<SP.BOOM-.10){fin.t+=SP.BOOM-.10-g;return} // bao đang bay: tua tới lúc nổ
+    if(g<0&&fin.t<cut.a+CUT_B-.26){cut.a=fin.t-CUT_B+.26;cut.flare=cut.fist=true}if(cut.src)cut.src.fade()},
   step(){
     const t=fin.t;cut.k=t>=cut.shi&&t<cut.a?Math.exp(-(t-cut.shi)*5.5):0;
     if(!cut.said&&t>=cut.shi){cut.said=1;if(navigator.vibrate&&document.body.dataset.input==='touch')navigator.vibrate(70)}
     if(!cut.flare&&t>=cut.a-.28){cut.flare=true;flareSound()}
     if(!cut.fist&&t>=cut.a){cut.fist=true;fistSound();if(cut.src)cut.src.fade(.5)}
-    if(t>=cut.a+CUT_B){game.flash=1;endFinisher()}
+    if(!cut.done&&t>=cut.a+CUT_B){cut.done=true;game.flash=1;fin.hold=false}
+    spStep();
   },
+  struck:spStruck,pose:spPose,cam:spCam,drawBack:spSky,drawMid(){spPass(1)},
   drawFront(){
+    if(spT()>=0)spPass(2);if(cut.done)return;
     overlay(()=>{const u=cutP.u;gl.useProgram(cutP.p);gl.uniform2f(u.uRes,glc.width,glc.height);gl.uniform2f(u.uBand,glc.height*.52,Math.min(glc.height*.37,glc.width*.44));gl.uniform1f(u.uT,fin.t);gl.uniform1f(u.uA,cut.a);gl.uniform1f(u.uK,cut.k)});
     if(fin.t>=cut.a)drawFist((fin.t-cut.a)/CUT_B);
   },
-  draw2D(){drawLine()},
-  warm(){cut.a=.1;fin.t=.2}
+  draw2D(){if(cut.done)spDraw2D();else drawLine()},
+  warm(){cut.a=2;cut.done=false;fin.t=2.1;SP.t0=.3} // vừa đang có nắm đấm lao tới, vừa đang nổ: đủ mọi shader
 });
 
