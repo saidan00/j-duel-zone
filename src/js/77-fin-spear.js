@@ -67,8 +67,8 @@ void main(){
 }`;
 const tsP=program(BG_VS,TS_FS),TS_SKIN=[-.42,.10,.95];
 const tsHand=()=>TS.hand||(TS.hand=bakedHand('@b64 spear.mesh@')); // bàn tay mũi giáo: năm ngón ép sát, tạc trong tools/hands.mjs
-function tsLine(){ // đường đâm: f là hướng tay, D là trục của lỗ (nằm giữa hướng tay và hướng nhìn, để tay lọt qua mà rút ra rồi vẫn nhìn xuyên được), M là giữa lòng bao. Tay đi chếch từ dưới lên, nghiêng chừng 60 độ so với mặt bao, dùng chung cho màn hình ngang và dọc: nằm ngang hơn thì lộ cả cánh tay, thẳng hơn thì bàn tay ló sau lưng bao bị bao che mất
-  const E=surface(0,TS.Y),f=norm([-.22,.46,-.86]),D=norm(add(norm(sub(E,[0,0,5])),mul(f,.75)));return{E,f,D,M:add(E,mul(D,BR))};
+function tsLine(){ // đường đâm: E là miệng lỗ, f là hướng tay, M là giữa lòng bao, ngay trên trục lỗ nên tay lọt qua mà không cạ thành lỗ. Tay ngóc lên chừng 17 độ, dùng chung cho màn hình ngang và dọc. Tỉ lệ x:y của f quyết định cẳng tay nằm chéo ra sao trên màn hình, z quyết định đâm sâu hay ngóc lên: ngóc nhiều thì bàn tay ló ra sau lưng bao, nằm ngang hơn nữa thì cẳng tay to dần, che mất bao
+  const E=surface(0,TS.Y);return{E,f:norm([-.13,.27,-.86]),M:sub(E,[0,0,BR])};
 }
 function tsPose(){ // tay phải: đưa lên tích điện, thu về lấy đà, đâm xuyên bao ra tận sau lưng, rồi rút từ từ
   const t=fin.t,d=2.2,hh=view.tan*d,hw=hh*view.aR,{E,f,M}=tsLine(),q=.003+.010*ease(t,.3,TS.GO)*(1-ease(t,TS.END-.2,TS.END)),n=k=>Math.sin(t*k)*q;
@@ -130,7 +130,8 @@ addFinisher({id:'spear',name:'Thunder Spear',hud:false,
     if(t<TS.HIT){if(opts.shake)game.quake=Math.max(game.quake,.16*ease(t,.25,TS.COCK));return}
     const E=surface(0,TS.Y),spark=n=>{const p=project(E),u=pxPerUnit(BR);for(let i=0;i<n;i++){const a=rnd(0,6.28),v=u*rnd(.9,2.6);FX.push({k:'dot',x:p[0],y:p[1],vx:Math.cos(a)*v,vy:Math.sin(a)*v-u*.5,r:u*rnd(.008,.018),t:0,life:rnd(.18,.42),fill:['#fff','#a9dcff','#4fa8ff'][i%3]})}};
     if(!TS.hit){ // xuyên qua: bao gần như không kịp văng đi
-      TS.hit=true;const l=tsLine(),x=project(add(l.M,mul(l.f,BR*1.1))),v=pxPerUnit(BR);punchHole(0,TS.Y,TS.R,l.D);for(let i=0;i<34;i++)FX.push({k:'dot',sand:true,x:x[0],y:x[1],vx:-v*rnd(.8,4.2),vy:v*rnd(-1.9,.5),r:v*rnd(.008,.020),t:0,life:rnd(.35,.75),fill:['#e9c587','#cf9f5c','#f6dfae'][i%3]}); // cát phụt ra sau lưng bao
+      TS.hit=true;const l=tsLine(),x=project(add(l.M,mul(l.f,BR*1.1))),v=pxPerUnit(BR);punchHole(0,TS.Y,TS.R,[0,0,-1]); // lỗ xuyên thẳng ra sau chứ không chếch theo tay: mắt ngang với bao, lỗ chếch lên thì thấy đáy lỗ như đang nhìn từ trên xuống
+      for(let i=0;i<34;i++)FX.push({k:'dot',sand:true,x:x[0],y:x[1],vx:-v*rnd(.8,4.2),vy:v*rnd(-1.9,.5),r:v*rnd(.008,.020),t:0,life:rnd(.35,.75),fill:['#e9c587','#cf9f5c','#f6dfae'][i%3]}); // cát phụt ra sau lưng bao
       pushBag({ang:0,y:TS.Y,dent:.11},E,[0,.03,-1],.42,1);countHit();const p=project(E);stars.push({x:p[0],y:p[1],r:pxPerUnit(BR)*1.05,rot:rnd(0,6.28),n:burstNo(),t:0,life:.24,tint:[.36,.78,1]});spark(16);
       game.flash=1;game.stop=.12;quake(.95,12);hitSound('straight',2.4,0);if(live())tsBoom();if(navigator.vibrate&&document.body.dataset.input==='touch')navigator.vibrate([110,30,620]);
     }
