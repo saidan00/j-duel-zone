@@ -84,7 +84,7 @@ function osForest(){ // vẽ rừng nếu chưa có hoặc khung hình đã đ�
 
 /* Mỗi khung hình: đọc tấm rừng, lệch theo độ sâu khi máy rung, chiếu ánh quả cầu và vụ nổ lên cây, cào mặt đất dọc theo cú đánh, lá rung khi sóng quét qua */
 const OS_LAND=`#version 300 es
-precision highp float; out vec4 o; uniform vec2 uRes; uniform vec4 uV,uRg,uB,uL,uE,uK; uniform vec3 uO,uP,uD; uniform mat3 uAx; uniform sampler2D uN,uW; // uB: giây từ lúc trúng, từ lúc bao bay đi; uK: tối cỡ nào, hiện ra tới đâu, giờ, hạt; còn lại như OS_DUST
+precision highp float; out vec4 o; uniform vec2 uRes; uniform vec4 uV,uRg,uB,uL,uE,uK,uF; uniform vec3 uO,uP,uD; uniform mat3 uAx; uniform sampler2D uN,uW; // uF: quả cầu (pixel), rừng đã hiện mấy phần, cỡ khung; uB: giây từ lúc trúng, từ lúc bao bay đi; uK: tối cỡ nào, hiện ra tới đâu, giờ, hạt; còn lại như OS_DUST
 ${OS_N3}
 const float G=${OW.G.toFixed(2)};
 vec4 at(vec2 a){return texture(uW,vec2(a.x/uRg.x*.5+.5,(a.y-uRg.y)/(uRg.z-uRg.y)));}
@@ -96,7 +96,11 @@ void main(){
     c=mix(c,mix(vec3(.215,.165,.112),vec3(.420,.335,.225),smoothstep(.28,.72,n))*(.55+1.1*dot(c,vec3(.4))),m*.80); }
   c*=mix(vec3(1.),vec3(.42,.53,.66),uK.x); vec3 r=uL.xyz-p; float q=dot(r,r); c+=uL.w*(c*1.5+.030)*vec3(.12,.50,.98)*(2.4/(1.+q*.16)); // quả cầu soi lên thân cây và nền đất gần
   if(uE.w>0.){ float b=exp(-length(a-uD.xy/-uD.z)*2.0); c+=uE.w*(c*(.35+1.1*b)+.10*b*smoothstep(3.,40.,z))*vec3(.16,.62,.98); }
-  o=vec4(c,1.)*uK.y;
+  float al=1.; if(uF.z<.999){ // năng lượng tụ tới đâu, rừng hiện ra tới đó: loang từ quả cầu ra ngoài, mới đầu chỉ là sương, rồi bóng cây xa, rồi mới rõ cây gần và màu lá
+    vec2 v=(gl_FragCoord.xy-uF.xy)/uF.w; float l=length(v),n=n3(vec3(v*2.6,uK.z*.35+uK.w))*.6+n3(vec3(v*6.5+9.,uK.z*.5))*.4,q=clamp(.56*l+.08*smoothstep(26.,5.,z)+.56*(n-.42),0.,1.),k=clamp((uF.z*1.85-q)/.85,0.,1.); k=k*k*(3.-2.*k);
+    vec3 fog=mix(vec3(.30,.47,.47),vec3(.50,.70,.68),smoothstep(-.35,.25,a.y)*exp(-abs(a.x-.04)*1.6))*mix(vec3(1.),vec3(.42,.53,.66),uK.x); c=mix(fog,c,smoothstep(.10,.95,k)); c+=vec3(.07,.34,.66)*k*(1.-k)*.55*uF.z; // mép loang ánh lên màu năng lượng
+    al=smoothstep(0.,.60,k); float dk=.62*smoothstep(0.,.55,uF.z); c=c*al+(1.-al)*dk*vec3(.055,.085,.145); al+=(1.-al)*dk; } // chỗ rừng chưa tới thì nền cũ cũng tối dần
+  o=vec4(c,al)*uK.y;
 }`;
 const osLandP=program(BG_VS,OS_LAND);
 const osEye=u=>{gl.uniform4f(u.uV,view.tan*view.aR,view.tan/view.k,1-view.k,OSK.fr);gl.uniformMatrix3fv(u.uAx,false,view.axes.flat());gl.uniform3fv(u.uO,view.cam);gl.uniform4f(u.uRg,...OW.rg);gl.uniform1i(u.uN,4);gl.uniform1i(u.uW,7)}; // máy quay và hai tấm ảnh, dùng chung cho rừng và bụi

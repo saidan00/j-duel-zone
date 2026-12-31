@@ -8,6 +8,7 @@ const osPulse=t=>{let v=0;for(const p of OS.PULSE)if(t>=p)v+=Math.exp(-(t-p)*10)
 const osBeat=g=>{let v=0,s=g;for(const p of OS.GRIND)if(g>=p){v+=Math.exp(-(g-p)*11);s=g-p}return[Math.min(1.2,v),s]}; // lúc ghì: nhịp nghiến đang mạnh cỡ nào, đã bao lâu từ nhịp gần nhất
 const osHash=n=>{const v=Math.sin(n*127.1+311.7)*43758.5453;return v-Math.floor(v)};
 const osPower=t=>.08*ease(t,OS.IGN,OS.IGN+.2)+.52*ease(t,OS.IGN+.1,OS.FULL)+.40*ease(t,OS.FULL,OS.GO-.1); // 0 tới 1
+const osWood=t=>.5*osPower(t)**1.2+.5*clamp((t-OS.IGN-.10)/(OS.GO-.30-OS.IGN),0,1); // khu rừng đã hiện mấy phần: lên theo năng lượng, trải đều suốt lúc tụ lực
 const osWild=t=>ease(t,OS.FULL-.1,OS.GO-.15);
 const osR=t=>(.022*ease(t,OS.IGN,OS.IGN+.10)+.150*ease(t,OS.IGN+.05,OS.FULL)+.040*ease(t,OS.FULL,OS.GO-.1))*(1+.045*osPulse(t)*(t<OS.GO?1:0)+.075*osBeat(t-OS.HIT)[0])*(1+.52*ease(t,OS.GO,OS.HIT))*(t<OS.OFF?1:1+4.5*ease(t,OS.OFF,OS.OFF+.10)); // tay vươn ra xa thì phóng quả cầu to thêm, để vẫn thấy rõ quanh bàn tay
 
@@ -232,13 +233,13 @@ function osScene(){ // khu rừng, bụi đất, rồi vụ nổ
   const u=osDustP.u;gl.useProgram(osDustP.p);gl.uniform2f(u.uRes,OSK.w,OSK.h);put(u,glow);gl.uniform4f(u.uS,g<0?ease(t,.30,OS.FULL)*.7+.5*w:0,REDUCED?0:2.2*ease(t,OS.IGN,OS.FULL)+5.2*Math.pow(clamp((t-OS.FULL)/(OS.GO-OS.FULL),0,1),1.7)+.5*t,.10+.65*w,OS.seed);gl.drawArrays(gl.TRIANGLES,0,3);gl.disable(gl.BLEND);
   if(b>=0&&b<2.6){const q=osBoomP.u,e=spPx(far),k=OSK.w/glc.width,S=osFrameSize();gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.useProgram(osBoomP.p);gl.uniform1i(q.uN,4);gl.uniform2f(q.uRes,OSK.w,OSK.h);gl.uniform2f(q.uAt,e[0]/glc.width,e[1]/glc.height);gl.uniform4f(q.uK,S*k*.72,b,OS.seed,1-ease(b,1.8,2.6));gl.drawArrays(gl.TRIANGLES,0,3);gl.disable(gl.BLEND)}
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,glc.width,glc.height);
-  overlay(()=>{const u=osLandP.u;gl.useProgram(osLandP.p);gl.uniform2f(u.uRes,glc.width,glc.height);put(u,glow*(t<OS.IGN?0:1));gl.uniform4f(u.uK,nt,ease(t,0,.32)*osFade(t),t,OS.seed)});osPass(0);
+  overlay(()=>{const u=osLandP.u;gl.useProgram(osLandP.p);gl.uniform2f(u.uRes,glc.width,glc.height);put(u,glow*(t<OS.IGN?0:1));gl.uniform4f(u.uK,nt,osFade(t),t,OS.seed);const c=spPx(O.p);gl.uniform4f(u.uF,c[0],c[1],OS.wood,osFrameSize())});osPass(0);
 }
 const osFrameSize=()=>Math.min(glc.height,glc.width*1.5);
 function osPass(pass){
   const t=fin.t;overlay(()=>{const u=osFxP.u,hit=spPx(osSpot()),far=spPx(add(view.cam,mul(OS.D,1e3))),f=osF(t),O=osOrb(Math.min(t,OS.OFF)),o=spPx(O.p),p=OS.from&&f>0?spPx(osAt(osRun(f)+osPush(osHeld))):hit;gl.useProgram(osFxP.p);gl.uniform1i(u.uPass,pass);gl.uniform1i(u.uSky,5);gl.uniform2f(u.uRes,glc.width,glc.height);gl.uniform1f(u.uSd,t);
     gl.uniform4f(u.uA,...hit,t<OS.HIT?-1:osG(t));gl.uniform4f(u.uB,p[0],p[1],p[2]*BR,f>0&&t<OS.BOOM?ease(f,0,.05)*(1-ease(f,.50,OS.GLINT-OS.OFF)):0);gl.uniform4f(u.uH,far[0],far[1],osFrameSize(),t<OS.BOOM?-1:t-OS.BOOM);
-    gl.uniform4f(u.uG,clamp(osG(t)/osHeld,0,1),0,t<OS.GLINT||t>OS.BOOM?0:Math.sin(Math.PI*clamp((t-OS.GLINT)/(OS.BOOM-OS.GLINT),0,1))**.7,osFade(t)*(pass?1:ease(t,0,.32)));gl.uniform4f(u.uO,o[0],o[1],O.r*o[2],osPower(t)*(1+.6*osPulse(t))*(t<OS.OFF?1:0));gl.uniform4f(u.uQ,f<0?-1:f,osTurn(t)*6.2831853,REDUCED?0:1,osG(t)>=OS.GRIND[0]?osBeat(osG(t))[1]:-1);
+    gl.uniform4f(u.uG,clamp(osG(t)/osHeld,0,1),0,t<OS.GLINT||t>OS.BOOM?0:Math.sin(Math.PI*clamp((t-OS.GLINT)/(OS.BOOM-OS.GLINT),0,1))**.7,osFade(t)*(pass?1:ease(OS.wood,.25,.85)));gl.uniform4f(u.uO,o[0],o[1],O.r*o[2],osPower(t)*(1+.6*osPulse(t))*(t<OS.OFF?1:0));gl.uniform4f(u.uQ,f<0?-1:f,osTurn(t)*6.2831853,REDUCED?0:1,osG(t)>=OS.GRIND[0]?osBeat(osG(t))[1]:-1);
     gl.uniform4fv(u.uRg,OS.RINGS.flatMap((q,i)=>{const e=f-osWhen(q),c=spPx(OS.from?osAt(q):hit);return[c[0],c[1],Math.max(1,c[2]*(.9+.45*i+(1.7+1.9*i)*(1-Math.exp(-e*5)))),e<0||t>OS.BOOM+.2?0:e/(.55+.06*i)]}))});
 }
 function osBall(){ // quả cầu
@@ -269,12 +270,12 @@ const OS_EV=[ // [giây, việc cần làm]
 ];
 addFinisher({id:'orbital',name:'Orbital Energy Sphere',hud:false,
   get hands(){return fin.t<.20}, // hai tay của thế đang dùng tụt xuống, tay trần đưa lên
-  start(){OS_TH.forEach((_,i)=>osHands(i));osBagMesh();Object.assign(OS,{fresh:true,ev:0,seed:rnd(1,9),from:null,rope:null,bits:[],snd:[],k:1});game.slow=.35;game.kzTo=0;takeHands()},
+  start(){OS_TH.forEach((_,i)=>osHands(i));osBagMesh();Object.assign(OS,{fresh:true,wood:0,ev:0,seed:rnd(1,9),from:null,rope:null,bits:[],snd:[],k:1});game.slow=.35;game.kzTo=0;takeHands()},
   skip(){const t=fin.t,to=t<OS.GO-.12?OS.GO-.06:t>OS.HIT+.20&&t<OS.OFF-.15?OS.OFF-.05:t>OS.OFF+.10&&t<OS.BOOM-.12?OS.BOOM-.10:0;if(!to)return;osHush(.06);while(OS.ev<OS_EV.length&&OS_EV[OS.ev][0]<Math.min(to,OS.GO-.05))OS.ev++;fin.t=to;if(to<OS.GO)osCue('charge',to)}, // đang tụ lực thì tua tới cú đẩy, đang ghì thì tua tới lúc bao bật đi, bao đang bay thì tua tới lúc nổ
   pose(h){const e=ease(fin.t,0,.20);h.pose.pos=add(h.from.pos,[0,-1.3*e,.1*e])},
   cam(){game.heat*=1-ease(fin.t,0,.5)}, // nền trở về màu thường, không ngả đỏ như các đòn khác
   step(raw){
-    const t=fin.t;while(OS.ev<OS_EV.length&&t>=OS_EV[OS.ev][0])OS_EV[OS.ev++][1]();
+    const t=fin.t;OS.wood=Math.min(osWood(t),OS.wood+raw*5);while(OS.ev<OS_EV.length&&t>=OS_EV[OS.ev][0])OS_EV[OS.ev++][1]();
     if(t<OS.GO-.2&&OS.snd[0]&&Math.abs(OS.snd[0].lag(t))>.07){osHush(.03);osCue('charge',t)} // máy khựng làm hình chậm hơn tiếng thì chỉnh lại cho khớp
     if(t<OS.HIT){const k=Math.exp(-raw*5);for(let i=0;i<2;i++){bag.w1[i]*=k;bag.w2[i]*=k;bag.a1[i]*=k;bag.a2[i]*=k}bag.twv*=k;bag.tw*=k; // bao đứng yên chờ, chỉ lay nhẹ theo gió hút
       const w=osWild(t);if(w>0&&!REDUCED){bag.w2[0]+=Math.sin(t*23)*.35*w*raw*8;bag.w1[1]+=.5*w*raw}if(opts.shake)game.quake=Math.max(game.quake,(.05+.17*w)*osPower(t)+.14*osPulse(t)*osPower(t));return}
@@ -293,5 +294,5 @@ addFinisher({id:'orbital',name:'Orbital Energy Sphere',hud:false,
     bareArm(o,h.M,el,sh,[-.34,.16,.95],[.05,.36,1],H.w0,CUFF_MID);gl.uniform3f(o.uGlowC,-.34,.16,.95);drawHand(o,H,h.M);gl.uniform4f(o.uGlow,0,0,0,0);
   },
   drawFront(){const t=fin.t;osBendAir();if(t<OS.GO+.05){osBall();osLines(()=>osGather(true))}osPass(2)},
-  warm(){OS.from={p:[0,0,0],R:[1,0,0,0,1,0,0,0,1],hit:[0,OS.Y,BR]};OS.C=[0,OS.Y,BR];OS.F=[0,0,-1];OS.seed=1;OS.k=1;fin.t=OS.OFF+.05}
+  warm(){OS.from={p:[0,0,0],R:[1,0,0,0,1,0,0,0,1],hit:[0,OS.Y,BR]};OS.C=[0,OS.Y,BR];OS.F=[0,0,-1];OS.seed=1;OS.k=1;OS.wood=1;fin.t=OS.OFF+.05}
 });
