@@ -100,7 +100,7 @@ dlg.addEventListener('close',()=>{waiting=null;if(opts.aa!==AA&&saveOpts()){stor
 dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
 $('#resetKeys').onclick=()=>{waiting=null;Object.assign(binds,defaults());store.set('binds',binds);renderKeys()};
 $('#padMode').onclick=e=>{const v=e.target.dataset.v;if(v){opts.pads=v;saveOpts();applyInput()}};
-for(const[id,k]of[['#optShake','shake'],['#optWords','words'],['#optLine','line'],['#optBlaze','blazeVoice'],['#optShowPads','showPads'],['#optShowUlt','showUlt'],['#optAa','aa']]){$(id).checked=opts[k];$(id).onchange=e=>{opts[k]=e.target.checked;saveOpts();applyInput()}}
+for(const[id,k]of[['#optShake','shake'],['#optWords','words'],['#optLine','line'],['#optShowPads','showPads'],['#optShowUlt','showUlt'],['#optAa','aa']]){$(id).checked=opts[k];$(id).onchange=e=>{opts[k]=e.target.checked;saveOpts();applyInput()}}
 if(!['refined','first'].includes(opts.kit))opts.kit='refined';$('#optKit').value=opts.kit; // tên bộ tiếng cũ hoặc lạ thì về mặc định
 $('#optKit').onchange=e=>{ // đổi xong đấm thử ba cú cho nghe
   opts.kit=e.target.value;saveOpts();queueKit(opts.kit);

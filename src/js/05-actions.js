@@ -16,7 +16,7 @@ const ACTIONS=[
   {id:'rage3',fin:2,key:'KeyH'},
   {id:'stance',sys:true,key:'KeyQ'} // chuyển sang thế kế tiếp
 ];
-const opts=Object.assign({sound:true,shake:!REDUCED,words:true,line:true,blazeVoice:true,showPads:true,showUlt:true,kit:'refined',pads:'auto',lang:'vi',stance:'boxing',aa:true},store.get('opts',{}));
+const opts=Object.assign({sound:true,shake:!REDUCED,words:true,line:true,showPads:true,showUlt:true,kit:'refined',pads:'auto',lang:'vi',stance:'boxing',aa:true},store.get('opts',{}));
 if(!Array.isArray(opts.fins)){ // bản cũ chỉ có một finisher (opts.fin), bản cũ hơn nữa chỉ có công tắc cảnh anime (opts.cut): giữ lựa chọn đó ở nút đầu
   const first=opts.fin||(opts.cut===false||(REDUCED&&opts.cut!==true)?'none':'punch');opts.fins=[first,...['punch','kame','blaze'].filter(f=>f!==first)].slice(0,3);
 }

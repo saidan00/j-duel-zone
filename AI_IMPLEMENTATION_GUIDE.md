@@ -532,7 +532,7 @@ Duplicates already in the code; use the first and do not add a third: `spPx` = `
 |---|---|
 | Timeline marks, contact height, speeds | Constants in the finisher's state object (`OS`, `TS`, `PM`) |
 | Player-facing text | `LANG` in `src/js/10-lang.js`, both `vi` and `en` |
-| On/off choices such as voice lines | `opts` default in `src/js/05-actions.js`, checkbox in `src/index.html`, entry in the toggle list of `src/js/60-input.js`, `options` on the finisher, `LANG` text (see `blazeVoice`) |
+| On/off choices such as voice lines | `opts` default in `src/js/05-actions.js`, checkbox in `src/index.html`, entry in the toggle list of `src/js/60-input.js`, `options` on the finisher, `LANG` text (see `line`, the voice and text of `punch`) |
 | Hand proportions | `PALM`, `WRIST_R`, `armShape` in `src/js/34-barehand.js`. **Global**: changes every `makeHand` hand and every bare forearm |
 
 Hard-coded on purpose: visual tuning inside shaders, and the K.O. schedule in `koEnd()`.

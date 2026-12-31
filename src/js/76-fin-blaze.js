@@ -1,5 +1,5 @@
 /* ───── Blazing Cyclone: thu người lấy đà, găng bốc cháy, móc ngược cuốn bao bay lên giữa lốc lửa xoáy, tới đỉnh thì nổ tung ───── */
-const BC={UP:.39,HIT:.47,SHO:.64,TEN:.88,KEN:1.04,TOP:1.71,FL:1.75,GO:1.95,OUT:.45,ev:0,tap:0,n:0,hit:false,ko:false,cues:[],voice:null}; // giây: vung lên, trúng bao, ba tiếng hô SHŌ, TEN, KEN, tới đỉnh, tia loé, nổ, tan
+const BC={UP:.39,HIT:.47,D1:.64,D2:.88,D3:1.04,TOP:1.71,FL:1.75,GO:1.95,OUT:.45,ev:0,tap:0,n:0,hit:false,ko:false,cues:[]}; // giây: vung lên, trúng bao, ba cú dập mạnh dần, tới đỉnh, tia loé, nổ, tan
 const BC_FS=`#version 300 es
 precision highp float; out vec4 o; uniform vec2 uRes; uniform vec4 uB,uG,uS; uniform float uT,uX,uIm,uFl; uniform highp int uPass;
 // uB: tâm bao, bán kính bao (pixel), độ xoay của cảnh; uG: găng, cỡ găng (pixel), lửa trên găng; uS: nền tối, độ dày lốc, lửa leo tới đâu, còn lại; uX: nổ bung; uIm: khung hình mực; uFl: tia loé trên găng
@@ -54,21 +54,17 @@ function bcPass(pass){
     gl.uniform4f(u.uG,q[0]*k,(view.H-q[1])*k,z*.215*k,ease(t,.16,.34)*(1-ease(g,.05,BC.OUT*.7)));gl.uniform4f(u.uS,ease(t,0,.18)*.97,ease(t,BC.HIT-.08,BC.HIT+.30),ease(t,.07,BC.HIT-.03)*.34+ease(t,BC.HIT-.03,BC.HIT+.50)*.66,1-ease(g,BC.OUT*.35,BC.OUT));
     gl.uniform1f(u.uT,t);gl.uniform1f(u.uX,g>0?1-Math.pow(1-x,2.2):0);const a=t-BC.HIT;gl.uniform1f(u.uIm,REDUCED?0:a>=0&&a<.10?(a<.05?1:2):0);const l=t-BC.FL;gl.uniform1f(u.uFl,l>0&&g<.06?ease(l,0,.05)*Math.exp(-Math.max(0,l-.05)*6):0);gl.uniform1i(u.uPass,pass)});
 }
-/* Câu hô "Karyū .. shōtenKEEEN" (火龍昇天拳, rồng lửa bay lên trời): giọng tự dựng, chữ KEN ngân dài và dâng lực tới cuối, thời gian trong file trùng với fin.t */
-const BC_VOICE='@b64 voice-blaze.adpcm@';
-later('blaze',()=>{BC.voice=toBuf(up2x(unpack(BC_VOICE)))});
 const bcCue=fn=>{if(live())BC.cues.push(cueSound(fn))};
-function bcSlam(v){ // mỗi tiếng hô một cú dập: loé, rung, giật máy quay, tiếng trầm
+function bcSlam(v){ // một cú dập: loé, rung, giật máy quay, tiếng trầm
   game.flash=Math.max(game.flash,.5*v);game.kzTo=-.20-.14*v;game.kv-=1.6*v;if(opts.shake)game.quake=Math.max(game.quake,.60*v);bcCue(()=>{tone('sine',118,34,.004,.80*v,.34+.2*v);burst('lowpass',1500,120,.8,.75*v,.004,.26)});
 }
 const BC_EV=[ // [giây, việc cần làm]
-  [0,()=>bcCue(()=>{if(opts.blazeVoice&&BC.voice){const s=ac.createBufferSource(),g=ac.createGain();s.buffer=BC.voice;g.gain.value=1.15;s.connect(g);g.connect(bus());s.start(0)}
-    burst('lowpass',180,900,.8,.55,.33,.10);tone('sawtooth',48,120,.36,.14,.06);for(let i=0;i<9;i++)burst('highpass',rnd(2400,4800),2000,1.2,rnd(.08,.20),.001,rnd(.012,.04),rnd(-.5,.5),.07+i*.037)})], // than hồng lách tách
+  [0,()=>bcCue(()=>{burst('lowpass',180,900,.8,.55,.33,.10);tone('sawtooth',48,120,.36,.14,.06);for(let i=0;i<9;i++)burst('highpass',rnd(2400,4800),2000,1.2,rnd(.08,.20),.001,rnd(.012,.04),rnd(-.5,.5),.07+i*.037)})], // than hồng lách tách
   [.17,()=>{game.flash=Math.max(game.flash,.35);bcCue(()=>{burst('bandpass',420,2600,.9,.95,.05,.26);burst('lowpass',2200,240,.7,.80,.004,.34);tone('sine',150,52,.004,.5,.3)})}], // găng bùng cháy
   [BC.UP,()=>{game.slow=1;game.kzTo=-.24;bcCue(()=>burst('bandpass',340,3400,1.1,.9,.11,.06,.2))}],
   [BC.HIT+.02,()=>bcCue(()=>{const T=BC.TOP-BC.HIT;for(let i=0;i<6;i++)burst('bandpass',rnd(520,760),rnd(1700,2600),1.3,.52+.05*i,.10,.14,i%2?.65:-.65,i*T/6); // mỗi vòng lốc một tiếng rít qua tai
     burst('lowpass',260,1500,.8,1.0,T*.9,.12);tone('sawtooth',58,176,T,.15,.07);tone('triangle',116,700,T,.10,.06)})],
-  [BC.SHO,()=>bcSlam(.35)],[BC.TEN,()=>bcSlam(.55)],[BC.KEN,()=>bcSlam(1)], // 昇, 天, 拳 dập xuống theo từng tiếng hô
+  [BC.D1,()=>bcSlam(.35)],[BC.D2,()=>bcSlam(.55)],[BC.D3,()=>bcSlam(1)], // ba cú dập trong lúc bao bay lên
   [BC.FL,()=>{for(const c of BC.cues)c.fade(.10);BC.cues=[];game.slow=.3;game.kzTo=-.44;flareSound()}] // lặng đi một nhịp, tia loé "chíu" như Punch Seriously, rồi mới nổ
 ];
 function bcBoom(){tone('sine',130,26,.004,1.2,1.1);tone('sawtooth',260,40,.006,.22,.7);burst('lowpass',6800,200,.7,1.3,.004,1.0);burst('bandpass',900,240,.8,.75,.02,.9);for(let i=0;i<9;i++)burst('highpass',rnd(2600,4600),2000,1,.26,.001,.04,rnd(-.7,.7),.08+i*.07)}
@@ -77,7 +73,7 @@ function bcArm(){ // đường đi của tay phải: hạ xuống bên hông, qu
   const coil={pos:[Math.min(.36,hw*.60),-.93*hh,2.95],f:norm([-.16,.78,-.60]),u:norm([.30,.62,.72])},on={pos:sub(surface(a,y),mul(f,REACH-.12)),f,u:norm([.05+.4*a,-.5,-.86])};
   return{coil,on};
 }
-addFinisher({id:'blaze',name:'Blazing Cyclone',hud:false,options:'blazeOpts',
+addFinisher({id:'blaze',name:'Blazing Cyclone',hud:false,
   start(){Object.assign(BC,{ev:0,tap:0,n:0,hit:false,ko:false,cues:[]});game.slow=.35;game.kzTo=.10;takeHands()},
   skip(){if(fin.t<BC.TOP){for(const c of BC.cues)c.fade(.05);BC.cues=[];BC.ev=BC_EV.length;BC.hit=true;game.slow=1;fin.t=BC.GO-.12}},
   pose(h){
@@ -95,12 +91,12 @@ addFinisher({id:'blaze',name:'Blazing Cyclone',hud:false,options:'blazeOpts',
   step(raw){
     const t=fin.t;while(BC.ev<BC_EV.length&&t>=BC_EV[BC.ev][0])BC_EV[BC.ev++][1]();
     if(t<BC.HIT){if(opts.shake)game.quake=Math.max(game.quake,.12*ease(t,.13,BC.UP));return}
-    if(t>BC.KEN&&t<BC.FL&&opts.shake)game.quake=Math.max(game.quake,.20+.42*ease(t,BC.KEN,BC.FL)); // rung dâng theo tiếng ngân rồi khựng lại
+    if(t>BC.D3&&t<BC.FL&&opts.shake)game.quake=Math.max(game.quake,.20+.42*ease(t,BC.D3,BC.FL)); // rung dâng dần rồi khựng lại
     const star=(r,life)=>{const h=hands[Rt].pose,p=project(add(h.pos,mul(h.f,.12)));stars.push({x:p[0],y:p[1],r:pxPerUnit(BR)*r,rot:rnd(0,6.28),n:burstNo(),t:0,life})};
     if(!BC.hit){BC.hit=true;const w=surface(0,-.66);pushBag({ang:0,y:-.66,dent:.19,kind:'upper'},w,[.02,.92,-.38],1.5,1);countHit();star(1.05,.26);game.flash=1;game.stop=.11;quake(.8,10);hitSound('upper',2.3,.1);if(navigator.vibrate&&document.body.dataset.input==='touch')navigator.vibrate([90,30,420])}
     if(!BC.ko){
       const e=ease(t,BC.HIT,BC.TOP);bag.vy=(.10+.62*e-bag.y)*15;bag.y=Math.max(bag.y,.002);bag.twv=lerp(bag.twv,15,.2);for(let i=0;i<2;i++){bag.w1[i]*=.90;bag.w2[i]*=.90} // lốc cuốn bao lên và xoay tít
-      if((BC.tap-=raw)<=0&&t>BC.SHO+.14&&t<BC.TOP){BC.tap=.11;const a=rnd(-.4,.4),y=rnd(-.5,.5);pushBag({ang:a,y,dent:.10},surface(a,y),[rnd(-.5,.5),.1,-.7],.12,1);countHit();star(rnd(.40,.56),.13);if(opts.shake)game.quake=Math.max(game.quake,.26);tapSound(BC.n++%2?'hook':'upper',rnd(-.5,.5))}
+      if((BC.tap-=raw)<=0&&t>BC.D1+.14&&t<BC.TOP){BC.tap=.11;const a=rnd(-.4,.4),y=rnd(-.5,.5);pushBag({ang:a,y,dent:.10},surface(a,y),[rnd(-.5,.5),.1,-.7],.12,1);countHit();star(rnd(.40,.56),.13);if(opts.shake)game.quake=Math.max(game.quake,.26);tapSound(BC.n++%2?'hook':'upper',rnd(-.5,.5))}
       if(t>=BC.GO){BC.ko=true;for(const c of BC.cues)c.fade(.12);if(live())bcBoom();game.kzTo=.10;finalHit(0,.20)}
     }
     if(t>=BC.GO+BC.OUT){for(const h of hands)h.pose=clonePose({...h.pose,pos:add(idlePose(h,game.time).pos,[0,-1.2,.1])});freeHands();endFinisher()}
@@ -109,11 +105,6 @@ addFinisher({id:'blaze',name:'Blazing Cyclone',hud:false,options:'blazeOpts',
   drawMid(){bcPass(1)},
   draw3D(o){const p=hands[Rt].pose.pos,k=ease(fin.t,.16,.34)*(1-ease(fin.t,BC.GO,BC.GO+BC.OUT*.7));gl.uniform4f(o.uGlow,p[0]-.10,p[1]-.30,p[2]+.32,k*(.55+.12*Math.sin(fin.t*41)));gl.uniform3f(o.uGlowC,1,.34,.07)}, // lửa hắt sáng lên găng và tay áo
   drawFront(){bcPass(2)},
-  draw2D(){ // cột bên trái: 火龍, rồi 昇 và 天 rơi xuống từng chữ; chữ 拳 thật to dập xuống bên phải để chốt. Tắt tiếng trong Cài đặt thì chữ cũng tắt
-    const t=fin.t;if(t>=BC.GO||!opts.blazeVoice)return;const u=pxPerUnit(BR),c=project([0,.1,0]),dx=Math.min(u*1.34,view.W*.35),size=Math.min(u*.50,view.W*.17),m=size*.68,x=clamp(c[0]-dx,m,view.W-m),y=clamp(c[1]-u*.10,size*2.4,view.H-size*2.4),k=ease(t,BC.KEN,BC.FL);
-    hpKanji('火龍',x,y-size*1.06,size,.13,'#ffd23f','#d5103a');hpKanji('昇',x,y+size*.54,size,BC.SHO,'#fff','#ff5a1f');hpKanji('天',x,y+size*1.60,size,BC.TEN,'#fff','#ff5a1f');
-    const big=Math.min(u*1.10,view.W*.30)*(1+.30*k),w=big*.62;hpKanji('拳',clamp(c[0]+dx+big*.12,w,view.W-w),y-size*.3,big,BC.KEN,'#e8142b','#fff',.03+(t<BC.FL?.09*k:0));
-  },
   progs:[bcP],
   warm(){fin.t=BC.HIT+.4}
 });
