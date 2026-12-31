@@ -1,14 +1,15 @@
-/* ───── Orbital Energy Sphere: tay phải kéo về bên hông, tụ một quả cầu năng lượng xoáy trên lòng bàn tay, đẩy thẳng vào bao. Bao lõm sâu, nhăn, gập quanh quả cầu, căng đứt xích rồi văng tít lên trời, mây hai bên bị xé toạc theo hướng đánh, cuối cùng nổ xanh trắng ở rất xa ─────
+/* ───── Orbital Energy Sphere: tay phải kéo về bên hông, tụ một quả cầu năng lượng xoáy trên lòng bàn tay, đẩy thẳng vào bao. Bao lõm sâu, nhăn, gập quanh quả cầu, căng đứt xích rồi văng tít lên trời, đất cát trong rừng bị hất thành hai vách bụi dạt sang hai bên theo hướng đánh, cuối cùng nổ xanh trắng ở rất xa ─────
    Máy quay đứng yên từ đầu tới cuối, chỉ rung. Mọi mốc giờ là giây theo fin.t */
-const OS={IGN:.34,FULL:1.62,GO:2.84,HIT:2.95,OFF:3.41,GLINT:4.50,BOOM:4.80,OUT:3.05,LATE:.60,Y:.12,V:105,ACC:.30,D:norm([.040,.108,-1]), // quả cầu nhen lên, đầy, đẩy tay, chạm bao, xích đứt bao văng đi, loé cuối trời, nổ, tan hết, chữ K.O dập xuống muộn hơn thường lệ; Y: chỗ trúng; V: tốc độ bao lúc xa, ACC: mất bao lâu mới đạt tốc độ đó; D: hướng đánh
-  PULSE:[.95,1.35,1.69,1.98,2.21,2.39,2.53,2.64,2.73],RINGS:[1.6,5.5,14,30,58],ev:0,seed:1,k:1,th:0,from:null,C:null,F:null,hands:[],mesh:null,snd:[],rope:null,bits:[],tex:null,w:0,h:0}; // PULSE: các nhịp dội của quả cầu, tiếng siêu trầm cũng đập đúng các nhịp này; RINGS: chỗ để lại vòng khí trên đường bay
+const OS={IGN:.34,FULL:1.62,GO:2.84,HIT:2.95,OFF:4.10,GLINT:5.19,BOOM:5.49,OUT:3.05,LATE:.60,Y:.12,V:105,ACC:.30,D:norm([.040,.108,-1]), // quả cầu nhen lên, đầy, đẩy tay, chạm bao, xích đứt bao văng đi, loé cuối trời, nổ, tan hết, chữ K.O dập xuống muộn hơn thường lệ; Y: chỗ trúng; V: tốc độ bao lúc xa, ACC: mất bao lâu mới đạt tốc độ đó; D: hướng đánh
+  PULSE:[.95,1.35,1.69,1.98,2.21,2.39,2.53,2.64,2.73],GRIND:[.30,.56,.78,.95,1.07],RINGS:[1.6,5.5,14,30,58],ev:0,seed:1,k:1,th:0,from:null,C:null,F:null,hands:[],mesh:null,snd:[],rope:null,bits:[],tex:null,w:0,h:0}; // PULSE: các nhịp dội của quả cầu, tiếng siêu trầm cũng đập đúng các nhịp này; GRIND: lúc ghì, quả cầu dồn sức nghiến vào bao từng nhịp, càng lúc càng dồn dập (giây từ lúc trúng); RINGS: chỗ để lại vòng khí trên đường bay
 const OS_TURN=(()=>{const a=[0];for(let i=0;i<1700;i++){const t=i/240,w=1.1+2.3*ease(t,OS.IGN,OS.FULL)+2.8*ease(t,OS.FULL,OS.GO)+1.6*ease(t,OS.HIT,OS.HIT+.1);a.push(a[i]+w/240)}return a})(); // quả cầu đã quay bao nhiêu vòng, càng lúc càng nhanh. Tiếng gió xoáy cũng đọc bảng này nên hình và tiếng quay cùng nhịp
 const osTurn=t=>{const x=clamp(t*240,0,OS_TURN.length-1.01),i=x|0;return lerp(OS_TURN[i],OS_TURN[i+1],x-i)};
 const osPulse=t=>{let v=0;for(const p of OS.PULSE)if(t>=p)v+=Math.exp(-(t-p)*10);return Math.min(1.3,v)};
+const osBeat=g=>{let v=0,s=g;for(const p of OS.GRIND)if(g>=p){v+=Math.exp(-(g-p)*11);s=g-p}return[Math.min(1.2,v),s]}; // lúc ghì: nhịp nghiến đang mạnh cỡ nào, đã bao lâu từ nhịp gần nhất
 const osHash=n=>{const v=Math.sin(n*127.1+311.7)*43758.5453;return v-Math.floor(v)};
 const osPower=t=>.08*ease(t,OS.IGN,OS.IGN+.2)+.52*ease(t,OS.IGN+.1,OS.FULL)+.40*ease(t,OS.FULL,OS.GO-.1); // 0 tới 1
 const osWild=t=>ease(t,OS.FULL-.1,OS.GO-.15);
-const osR=t=>(.022*ease(t,OS.IGN,OS.IGN+.10)+.150*ease(t,OS.IGN+.05,OS.FULL)+.040*ease(t,OS.FULL,OS.GO-.1))*(1+.045*osPulse(t)*(t<OS.GO?1:0))*(1+.52*ease(t,OS.GO,OS.HIT))*(t<OS.OFF?1:1+4.5*ease(t,OS.OFF,OS.OFF+.10)); // tay vươn ra xa thì phóng quả cầu to thêm, để vẫn thấy rõ quanh bàn tay
+const osR=t=>(.022*ease(t,OS.IGN,OS.IGN+.10)+.150*ease(t,OS.IGN+.05,OS.FULL)+.040*ease(t,OS.FULL,OS.GO-.1))*(1+.045*osPulse(t)*(t<OS.GO?1:0)+.075*osBeat(t-OS.HIT)[0])*(1+.52*ease(t,OS.GO,OS.HIT))*(t<OS.OFF?1:1+4.5*ease(t,OS.OFF,OS.OFF+.10)); // tay vươn ra xa thì phóng quả cầu to thêm, để vẫn thấy rõ quanh bàn tay
 
 /* ── Hình quả cầu ── */
 const OS_ORB=`#version 300 es
@@ -49,13 +50,13 @@ function osLines(fn){
   OSL.n=0;fn();if(!OSL.n)return;gl.disable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.useProgram(osLineP.p);gl.uniform2f(osLineP.u.uRes,glc.width,glc.height);gl.bindVertexArray(OSL.vao);gl.bindBuffer(gl.ARRAY_BUFFER,OSL.buf);
   gl.bufferSubData(gl.ARRAY_BUFFER,0,OSL.d.subarray(0,OSL.n*12));gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,OSL.n);gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST);
 }
-const OC={blu:[.05,.40,1],cya:[.22,.80,1],ice:[.78,.95,1],air:[.74,.84,1],dust:[.60,.63,.80],smoke:[.30,.36,.62]};
+const OC={blu:[.05,.40,1],cya:[.22,.80,1],ice:[.78,.95,1],air:[.74,.84,1],dust:[.66,.55,.39],smoke:[.30,.36,.62]};
 
 /* ── Nền, sóng xung kích, loé ── */
 const OS_FX=`#version 300 es
 precision highp float; out vec4 o; uniform vec2 uRes; uniform highp int uPass; uniform vec4 uA,uB,uH,uG,uO,uQ,uRg[5]; uniform float uSd; uniform sampler2D uSky;
 // uA: chỗ trúng (pixel), một đơn vị ở đó dài bao nhiêu pixel, giây từ lúc trúng (âm là chưa); uB: bao đang ở đâu, bán kính, còn vệt bao nhiêu; uH: cuối đường bay, cỡ khung, giây từ lúc nổ
-// uG: trời tối, trời đã mở, loé cuối trời, còn lại; uO: quả cầu, bán kính, độ sáng; uQ: giây từ lúc bao bay đi, góc quả cầu, có khung mực chớp không; uRg: vòng khí (tâm, bán kính, tuổi 0..1)
+// uG: đã ghì được mấy phần, bỏ trống, loé cuối đường bay, còn lại; uO: quả cầu, bán kính, độ sáng; uQ: giây từ lúc bao bay đi, góc quả cầu, có khung mực chớp không; uRg: vòng khí (tâm, bán kính, tuổi 0..1)
 ${NOISE}
 const vec3 BLU=vec3(.03,.33,.97),CYA=vec3(.22,.80,.98),ICE=vec3(.82,.96,.99); // không để kênh lam đúng bằng 1: trình dịch Metal gộp hằng số sai, mix() bỏ mất kênh đó và hình ngả vàng
 void put(inout vec4 a,vec3 c,float m){ a=vec4(mix(a.rgb,c,m),max(a.a,m)); }
@@ -65,10 +66,8 @@ void ring(inout vec4 r,vec2 q,float R,float w,float sd,float a){ // vành khí b
 }
 void main(){
   vec2 P=gl_FragCoord.xy; vec4 r=vec4(0); float S=uH.z,g=uA.w,b=uH.w,f=uQ.x,sd=floor(uSd*24.);
-  if(uPass==0){ // trời: tối dần về phía xanh chàm lúc tụ lực, mở toang lúc đánh; rồi phủ mây lên
-    vec2 v=(P-uH.xy)/S; float l=length(v),q=length(P-uO.xy)/S; vec3 n=mix(vec3(.035,.045,.17),vec3(.012,.016,.085),smoothstep(.1,1.,q))+BLU*(.62*exp(-q*3.2)+.10)*uO.w; r=vec4(n,1.)*uG.x;
-    if(uG.y>0.){ float a=uG.y*(1.-uG.x*.85)*(.14+.60*smoothstep(.02,.95,l)); r=vec4(mix(vec3(.55,.80,1.),vec3(.10,.36,.95),smoothstep(.0,.9,l)),1.)*a+r*(1.-a); r.rgb+=vec3(.80,.93,.99)*uG.y*(exp(-l*7.)*.30+exp(-l*26.)*.45)*(1.-uG.x*.4); float k=streak(v/.30,150.,.20,1.5,.42*smoothstep(0.,.04,f)*(1.-smoothstep(.25,1.1,f)),sd); r+=vec4(ICE,1.)*k*.5*(1.-r.a*.3); }
-    vec2 U=P/uRes,z=.75/vec2(textureSize(uSky,0)); vec4 c=(texture(uSky,U+z*vec2(1,.5))+texture(uSky,U+z*vec2(-.5,1))+texture(uSky,U+z*vec2(-1,-.5))+texture(uSky,U+z*vec2(.5,-1)))*.25; r=c+r*(1.-c.a);
+  if(uPass==0){ // phủ bụi đất và vụ nổ lên khu rừng
+    vec2 U=P/uRes,z=.75/vec2(textureSize(uSky,0)); vec4 c=(texture(uSky,U+z*vec2(1,.5))+texture(uSky,U+z*vec2(-.5,1))+texture(uSky,U+z*vec2(-1,-.5))+texture(uSky,U+z*vec2(.5,-1)))*.25; r=c; float l=length(P-uH.xy)/S;
     if(b>=0.)r.rgb+=vec3(.05,.32,.98)*exp(-b*1.15)*(.08+1.0*exp(-l*2.9))*(1.-c.a*.55); o=r*uG.w; return;
   }
   if(uPass==1){
@@ -76,15 +75,15 @@ void main(){
       vec2 A=uA.xy,d=uB.xy-A; float L=max(length(d),1.),u=dot(P-A,d)/(L*L),h=dot(P-A,vec2(-d.y,d.x))/L,k=clamp(u,0.,1.),z=1./mix(1./max(uA.z*.34,1.),1./max(uB.z*.75,1.),k),q=abs(h)/z,n=vn(vec2(h/z*3.,log(z)*6.+uSd*34.)),m=(1.-smoothstep(.50,1.15,q+.65*(n-.5)))*smoothstep(0.,.05,u)*smoothstep(1.02,.96,u)*uB.w*(.18+.82*k); r=vec4(mix(BLU*.6+CYA*.4,vec3(1),1.-smoothstep(.12,.62,q)),1.)*m; float e=length(P-uB.xy)/max(uB.z,S*.004); r+=vec4(ICE,0.)*exp(-e*e*.30)*uB.w*.55*smoothstep(.10,.40,f); }
     for(int i=0;i<5;i++){ vec4 y=uRg[i]; if(y.w<=0.||y.w>=1.)continue; vec2 q=(P-y.xy)/y.z; if(dot(q,q)>2.)continue; ring(r,q,1.,.42*(.35+y.w),float(i)*7.,(1.-y.w)*(1.-y.w)*.95); }
     if(uG.z>0.){ vec2 q=abs(P-uH.xy)/S; float k=.0017/(q.y+.0017)*exp(-q.x*8./uG.z)+.0017/(q.x+.0017)*exp(-q.y*12./uG.z)+exp(-dot(q,q)*8000.)*2.; r.rgb+=ICE*min(k,1.7)*uG.z; r.a=max(r.a,min(k*uG.z,1.)); }
-    if(b>=0.){ // vụ nổ ở xa: tia toả, vành sóng, chớp. Khối plasma và khói nằm sẵn trong ảnh mây
+    if(b>=0.){ // vụ nổ ở xa: tia toả, vành sóng, chớp. Khối plasma và khói nằm sẵn trong ảnh bụi
       vec2 q=(P-uH.xy)/S; float l=length(q),y=streak(q/.30,130.,.30,1.9*(1.-exp(-b*7.)),.46,3.)*(1.-smoothstep(.12,.50,b)); r.rgb+=mix(CYA,vec3(1),.5)*y*.8; r.a=max(r.a,y*.55);
       ring(r,q,2.6*(1.-exp(-b*2.4)),.24*exp(-b*1.2)+.02,2.,smoothstep(.02,.16,b)*(1.-smoothstep(.40,1.05,b))*.9); if(b>.07)ring(r,q,1.9*(1.-exp(-(b-.07)*2.2)),.12*exp(-b*1.2)+.012,9.,(1.-smoothstep(.35,.9,b))*.6);
       vec2 e=vec2(q.x*.97+q.y*.22,(q.y*.97-q.x*.22)*5.2); float x=(length(e)-(.10+1.75*(1.-exp(-b*3.6))))/(.34*exp(-b*1.2)),m=smoothstep(.06,-.04,x)*exp(min(x,0.)*2.6)*(.5+.5*vn(e*9.))*(1.-smoothstep(.35,.95,b)); r.rgb+=mix(BLU,ICE,smoothstep(-.35,0.,x))*m*.95; r.a=max(r.a,m*.4); // đĩa sóng nằm nghiêng
       float w=1.-smoothstep(.03,.15,b); r.rgb+=ICE*w*exp(-l*2.0)*1.8+vec3(.45,.82,.98)*exp(-abs(q.y)*70.)*exp(-abs(q.x)*1.3)*(1.-smoothstep(.05,.80,b))*.9; r.a=clamp(max(r.a,w*exp(-l*1.6)),0.,1.); }
-    if(g>=0.&&g<1.1){ vec2 q=(P-uA.xy)/S; float l=length(q),an=atan(q.y,q.x),c=1.-smoothstep(.0,.10,f); // chỗ chạm: quả cầu nghiến vào bao, khí nén phụt ra
+    if(g>=0.&&f<.70){ vec2 q=(P-uA.xy)/S; float l=length(q),an=atan(q.y,q.x),c=1.-smoothstep(.0,.10,f); // chỗ chạm: quả cầu nghiến vào bao, khí nén phụt ra
       float w=sin(an*4.+log(l+.02)*7.5-uQ.y*1.6)*.5+.5,m=pow(w,5.)*smoothstep(.10,.17,l)*smoothstep(.62,.20,l)*c*smoothstep(0.,.03,g); put(r,mix(CYA,vec3(1),pow(w,14.)),m*.75);
-      float z=streak(q/.26,96.,.42,1.3*(1.-exp(-g*12.)),.50,sd)*(c*.55+.45*exp(-g*9.))*exp(-g*1.5); r.rgb+=mix(CYA,vec3(1),.5)*z; r.a=max(r.a,z*.6); r.rgb+=BLU*exp(-l*4.5)*(.26*c+exp(-g*9.));
-      ring(r,q,.08+2.3*(1.-exp(-g*3.1)),.26*exp(-g*1.8)+.015,1.,1.-smoothstep(.45,.95,g)); if(g>.10)ring(r,q,.06+1.6*(1.-exp(-(g-.10)*3.)),.13*exp(-g*2.),6.,(1.-smoothstep(.40,.85,g))*.7);
+      float z=streak(q/.26,96.,.42,1.3*(1.-exp(-g*12.)),.50,sd)*((c*.55+.45*exp(-g*9.))*exp(-g*2.4)+c*.36*smoothstep(.55,1.,uG.x)); r.rgb+=mix(CYA,vec3(1),.5)*z; r.a=max(r.a,z*.6); r.rgb+=BLU*exp(-l*4.5)*(.26*c+exp(-g*9.));
+      ring(r,q,.08+2.3*(1.-exp(-g*3.1)),.26*exp(-g*1.8)+.015,1.,1.-smoothstep(.45,.95,g)); if(uQ.w>=0.)ring(r,q,.10+1.15*(1.-exp(-uQ.w*4.5)),.12*exp(-uQ.w*3.)+.010,uQ.w<0.?0.:8.,(1.-smoothstep(.06,.36,uQ.w))*(.35+.35*uG.x)*c); if(g>.10)ring(r,q,.06+1.6*(1.-exp(-(g-.10)*3.)),.13*exp(-g*2.),6.,(1.-smoothstep(.40,.85,g))*.7);
       if(f>=0.)ring(r,q,.10+3.0*(1.-exp(-f*3.6)),.30*exp(-f*2.)+.015,4.,1.-smoothstep(.35,.70,f)); }
     o=r*uG.w; return;
   }
@@ -119,14 +118,14 @@ const osAt=s=>add(OS.from?OS.from.p:[0,0,0],mul(OS.D,s));
 const osSpot=()=>OS.from?OS.from.hit:surface(0,OS.Y); // chỗ trúng
 function osPlace(t){ // đặt bao: ghì, rồi lao đi vừa xoay vừa kéo dài theo hướng bay. Máy quay chỉ vẽ tới 30 đơn vị nên xa hơn thì kéo lại gần và thu nhỏ đúng tỉ lệ, nhìn vẫn y như ở xa
   const g=osG(t),f=osF(t),s=osPush(Math.min(g,osHeld))+osRun(f),w=osAt(s),r=sub(w,view.cam),k=Math.min(1,22/len(r)),A=OS.from;let R;
-  if(f<=0){const q=clamp(g/osHeld,0,1),j=.010*Math.sin(t*131)*(1-.5*q);R=m3m(rotAxis([1,0,0],-.05*q+j),m3m(rotAxis([0,1,0],.10*q*q+j),A.R))}
+  if(f<=0){const q=clamp(g/osHeld,0,1),j=(.004+.006*Math.exp(-g/.2)+.005*q)*Math.sin(t*131);R=m3m(rotAxis([1,0,0],-.05*q+j),m3m(rotAxis([0,1,0],.10*q*q+j),A.R))}
   else{const a=-15*(f-.10*(1-Math.exp(-f/.10))),st=1+.75*Math.exp(-f/.13)*(1-Math.exp(-f/.02)),lt=1/Math.sqrt(st),D=OS.D;R=m3m(rotAxis(norm([1,.20,.34]),a-.05),m3m(rotAxis([0,1,0],.10+5*f),A.R));
     for(let c=0;c<3;c++){const v=R.slice(c*3,c*3+3),d=dot(v,D),n=add(mul(v,lt),mul(D,d*(st-lt)));for(let i=0;i<3;i++)R[c*3+i]=n[i]}}
   OS.k=k;bag.tw=bag.twv=0;bag.bend=[0,0];bag.fly={p:add(view.cam,mul(r,k)),R:R.map(v=>v*k),k:1,far:k};
 }
 function osCrush(){ // 16 số cho BAG_VS
-  const t=fin.t,g=osG(t)+.012,f=Math.max(0,osF(t)),on=f<=0,q=clamp(g/osHeld,0,1),in1=1-Math.exp(-g/.016),ring=Math.exp(-g/.055)*Math.cos(g*62)*.20,rel=on?1:Math.exp(-f/.15)*Math.cos(f*21)+.22*Math.exp(-f/.8)*(1-Math.exp(-f/.1));
-  const d=(.36*in1*(1+ring)+.06*q+.010*Math.sin(t*150))*rel,th=(OS.th=(.50*(1-Math.exp(-g/.075))+.10*q)*(on?1:Math.exp(-f/.22)*Math.cos(f*15))),w=on?1-Math.exp(-g/.045):Math.exp(-f/.45),fr=on?g*3.3:f*5.5,am=on?.100*Math.exp(-g/.30)*in1:.115*Math.exp(-f/.16);
+  const t=fin.t,g=osG(t)+.012,f=Math.max(0,osF(t)),on=f<=0,q=clamp(g/osHeld,0,1),[bv,bs]=osBeat(g),in1=1-Math.exp(-g/.016),ring=Math.exp(-g/.055)*Math.cos(g*62)*.20,rel=on?1:Math.exp(-f/.15)*Math.cos(f*21)+.22*Math.exp(-f/.8)*(1-Math.exp(-f/.1));
+  const d=(.36*in1*(1+ring)+.07*q+.035*bv+(.006+.008*q)*Math.sin(t*150))*rel,th=(OS.th=(.50*(1-Math.exp(-g/.075))+.12*q+.035*bv)*(on?1:Math.exp(-f/.22)*Math.cos(f*15))),w=on?1-Math.exp(-g/.045):Math.exp(-f/.45),fr=on?bs*3.3:f*5.5,am=on?(bs<g?.050+.040*q:.100)*Math.exp(-bs/(bs<g?.20:.30))*in1:.115*Math.exp(-f/.16);
   const tw=on?.42*q*q:.42*Math.exp(-f/.12)+1.5*Math.sin(f*12)*Math.exp(-f/.45),whip=on?-.10*(1-Math.exp(-g/.07))+.26*q*q:.16*Math.exp(-f/.1)-.42*Math.sin(f*14)*Math.exp(-f/.38);
   return[...OS.C,d,...OS.F,.36,th,fr,am,w,tw,whip,0,OS.seed];
 }
@@ -164,16 +163,16 @@ OS_TH.forEach((_,i)=>setTimeout(()=>osHands(i),2500+i*120));setTimeout(osBagMesh
 const osMix=(A,B,e)=>({pos:mix3(A.pos,B.pos,e),a:norm(mix3(A.a,B.a,e)),g:norm(mix3(A.g,B.g,e)),th:lerp(A.th,B.th,e)});
 function osFrame(p){const i=p.th<.48?0:p.th<.84?1:2,b=OS_TH[i],e=norm(sub(p.g,mul(p.a,dot(p.g,p.a))));return{i,f:add(mul(p.a,-Math.cos(b)),mul(e,Math.sin(b))),u:add(mul(p.a,Math.sin(b)),mul(e,Math.cos(b)))}}
 const osGrip=z=>lerp(1.18,1.0,clamp((z-.5)/2.2,0,1));
-function osArm(t){ // tay phải: đưa ra trước, kéo về bên hông, run lên vì sức ép, đẩy thẳng tới, ghì vào bao, rồi hạ xuống nhìn bao bay đi. a: cổ tay về khuỷu, g: phía mu cẳng tay
+function osArm(t){ // tay phải: đưa ra trước, kéo về bên hông, run lên vì sức ép, đẩy thẳng tới, ghì vào bao, bao bật đi thì đẩy lút theo phương ngang rồi hạ xuống, ra khỏi khung hình. a: cổ tay về khuỷu, g: phía mu cẳng tay
   const at=(x,m,y,d,a,g,th)=>{const hh=view.tan*d,hw=hh*view.aR;return{pos:[Math.min(m,hw*x,Math.max(.12,hw-.27)),y*hh,5-d],a:norm(a),g:norm(g),th}},UP=[.10,-1,-.12];
   const A=at(.34,.40,-.56,2.45,[.36,-.66,.66],UP,.30),B=at(.52,.66,-.72,2.02,[.42,-.60,.68],UP,.30),w=osWild(t);let p=osMix(A,B,ease(t,.34,1.30));
   p.pos=add(p.pos,[0,-.03*w,.10*w+.07*ease(t,OS.GO-.24,OS.GO-.03)]);p.pos[1]-=1.5*view.tan*2.2*(1-ease(t,.04,.36));
   const q=(.0015+.0075*w)*(t<OS.GO?1:0);p.pos=add(p.pos,[Math.sin(t*83)*q,Math.sin(t*97)*q,Math.sin(t*71)*q]);if(t<OS.GO)return p;
   const g=osG(t),f=osF(t),K={a:norm([.36,-.50,.80]),g:norm([.04,.86,.50]),th:1.02},{u}=osFrame(K),R=osR(Math.min(t,OS.OFF)),sink=g<0?0:osPush(Math.min(g,osHeld))+.40*(1-Math.exp(-g/.016))*(1+.12*g/osHeld),c=add(osSpot(),mul(OS.D,sink-R*.62)); // tâm quả cầu lún vào bao
-  K.pos=add(c,mul(u,R+.075));if(g>0&&f<0){const j=.007;K.pos=add(K.pos,[Math.sin(t*140)*j,Math.sin(t*157)*j,0])}
+  K.pos=add(c,mul(u,R+.075));if(g>0&&f<0){const j=.004+.006*g/osHeld+.006*osBeat(g)[0];K.pos=add(K.pos,[Math.sin(t*140)*j,Math.sin(t*157)*j,0])}
   if(f<=0){const e=Math.pow(clamp((t-OS.GO)/(OS.HIT-OS.GO),0,1),1.7),m=osMix(p,K,e);m.pos=add(m.pos,[0,.10*Math.sin(Math.PI*e),0]);return m}
-  const E=at(.50,.58,-.86,2.45,[.34,-.62,.70],[.04,.80,.60],1.02),j=Math.exp(-f*7)*.02,m=osMix(K,E,ease(f,.0,.24));m.pos=add(m.pos,[Math.sin(t*88)*j,Math.sin(t*101)*j+.012*Math.sin(t*2.2),0]);const wv=t-OS.BOOM-.30;if(wv>0)m.pos=add(m.pos,[.03*Math.exp(-wv*6),-.05*Math.exp(-wv*6),.10*Math.exp(-wv*6)]);
-  m.pos[1]-=1.6*view.tan*2.2*ease(t,OS.BOOM+1.15,OS.BOOM+1.75);return m;
+  const go=.78*(1-Math.exp(-f/.11)),dn=Math.pow(ease(f,.14,.82),1.25),lo=(2-view.k)*view.tan/view.k,F={pos:K.pos,a:norm([.20,-.24,.95]),g:norm([.03,.93,.36]),th:1.02},E={...at(.62,.74,0,2.9,[.24,-.30,.92],[.03,.90,.42],1.02)};E.pos[1]=-lo*2.9-.85; // go: còn đà nên lao thêm tới trước, giữ nguyên độ cao; dn: rồi mới chúi xuống. lo: mép dưới khung hình
+  const m=osMix(osMix(K,F,ease(f,0,.16)),E,dn);m.pos=add(m.pos,[0,Math.sin(t*101)*Math.exp(-f*7)*.012,-go*(1-dn)]);return m;
 }
 function osHand(t){const p=osArm(t),F=osFrame(p),z=osGrip(p.pos[2]),x=cross(F.u,F.f);return{...p,...F,z,M:mat(mul(x,z),mul(F.u,z),mul(F.f,z),p.pos)}}
 function osOrb(t){const h=osHand(t),R=osR(t);return{p:add(h.pos,add(mul(h.u,-(.062*h.z+R+.012)),mul(h.f,.055*h.z))),r:R,h}} // quả cầu nổi trên lòng bàn tay
@@ -204,8 +203,15 @@ function osBlast(){ // lúc trúng và lúc bao bật đi: khí nén quật bụ
       if(ty<.34)osSeg(p[0],p[1],.006,.014+.020*h(7),OC.dust,k*.50,-1,1);else if(ty<.44)osSeg(p[0],p[1],.004,.011,[.05,.05,.09],k,-1,0);else osSeg(p[0],p[1],.0006,.005+.004*h(7),ty<.75?OC.cya:OC.ice,k,1,.15)}}
   const g=osG(t);if(g>0&&osF(t)<0)for(let i=0;i<70;i++){const T=.12+.16*osHash(i),x=(t+osHash(i*3+1))/T,k=Math.floor(x),e=x-k,h=j=>osHash(i*7.1+k*1.9+j*13),a=h(1)*6.283,r=.26,v=6+9*h(2),c=add(o,mul(OS.D,osPush(g)+.05)),p=[c[0]+Math.cos(a)*r,c[1]+Math.sin(a)*r,c[2]+.10],l=osThrow(p,.02,e*T,[Math.cos(a)*v*.55-Math.sin(a)*v,Math.sin(a)*v*.55+Math.cos(a)*v,2+3*h(3)],5,1);if(l)osSeg(l[0],l[1],.0008,.0055,h(4)<.5?OC.ice:OC.cya,(1-e*e),1,.1)} // quả cầu nghiến vào bao, tia lửa bắn tiếp tuyến
 }
+const osHid=p=>{const d=5-p[2],x=(p[0]-view.cam[0])/d,K=clamp(OW.rg[3]/.62,.62,1.05);return OW_TR.some(([u,z,r],i)=>d>z&&Math.abs(x-u*OW.rg[3]*(i===1||i===2?1+1.1*(1.05-K):1))<r*K/z)}; // hạt bay ra sau thân cây gần thì khuất
+function osDirt(){ // đất vụn, sỏi, cành lá bị cày tung lên dọc hai bên đường đánh, văng sang hai phía rồi rơi xuống
+  const t=fin.t,A=osAt(0);
+  for(const[T0,n,c0,v0,s0]of[[OS.HIT,260,230,.75,300],...OS.GRIND.map((p,i)=>[OS.HIT+p,46,230,.42+.07*i,4000+i*300]),[OS.OFF,620,300,1,2100]])for(let i=0;i<n;i++){const h=j=>osHash(i*4.7+s0+OS.seed+j*27),L=.4+24*h(1)**1.7,q=t-T0-L/c0-.05*h(9);if(q<=0||q>2.4)continue;const sg=h(2)<.5?-1:1,big=h(3)**5,v=(3.2+13*h(4)**1.5)*v0,up=(1.6+8.5*h(5)**1.6)*v0,o=[A[0]+OS.D[0]*L+sg*(.25+1.5*h(6)),-OW.G+.04,-L];
+    const at=x=>{const u=(1-Math.exp(-1.25*x))/1.25;return[o[0]+sg*v*u,o[1]+up*u-4.6*x*x,o[2]-(1.5+7*h(7))*u]},b=at(q);if(b[1]<-OW.G||b[2]>view.cam[2]-1||osHid(b))continue;const a=at(Math.max(0,q-.008-.012*h(8))),k=Math.min(1,q*20),z=.007+.022*h(8)*h(8)+.055*big,c=h(10);
+    osSeg(spPx(a),spPx(b),z*.7,z*(.8+.3*h(11)),c<.45?[.17,.12,.08]:c<.70?[.36,.27,.17]:c<.86?[.62,.51,.35]:c<.93?[.40,.38,.34]:[.20,.30,.11],k*.95,-1,big>.1?0:.25)}
+}
 function osTrail(){ // sau lưng bao: bốn dải năng lượng xoắn quanh đường bay
-  const f=osF(fin.t);if(f<=.01||fin.t>=OS.BOOM)return;const s=Math.max(0,osRun(f)+osPush(osHeld)-.9),al=.8*ease(f,.01,.07)*(1-ease(f,.62,1.05)),n=26;if(al<=0)return;
+  const f=osF(fin.t);if(f<=.01||fin.t>=OS.BOOM)return;const s=Math.max(0,osRun(f)+osPush(osHeld)-.9),al=.8*ease(f,.01,.07)*(1-ease(f,.62,1.05)),n=96;if(al<=0)return;
   for(let i=0;i<4;i++){let q=null;for(let j=0;j<=n;j++){const e=j/n,x=s*Math.pow(e,1.7),a=e*15-f*34+i*1.571,r=lerp(.70,.54,e)*(1+.25*Math.sin(e*9+i)),w=add(osAt(x),[Math.cos(a)*r,Math.sin(a)*r,0]);if(w[2]>view.cam[2]-1){q=null;continue}const b=spPx(w);if(q)osSeg(q,b,.05*e,.05*(e+.04),i%2?OC.cya:OC.blu,al*(.15+.85*e),.75,.55);q=b}}
 }
 function osEmbers(){ // sau vụ nổ: hạt năng lượng văng ra, nhiều hạt vỡ tiếp thành hạt nhỏ hơn, chập chờn rồi tắt dần; tia điện sót lại
@@ -217,27 +223,27 @@ function osEmbers(){ // sau vụ nổ: hạt năng lượng văng ra, nhiều h�
 }
 
 /* ── Vẽ ── */
-const osFade=t=>1-ease(t,OS.BOOM+OS.OUT-.75,OS.BOOM+OS.OUT-.08),osOpen=t=>ease(t,OS.HIT+.03,OS.HIT+.20)*.45+ease(t,OS.OFF,OS.OFF+.22)*.55;
-const osNight=t=>t<OS.OFF?ease(t,.10,1.25)*(1-.22*ease(t,OS.HIT+.02,OS.HIT+.14)):t<OS.BOOM?.78*(1-ease(t,OS.OFF,OS.OFF+.20)):.90*ease(t,OS.BOOM+.02,OS.BOOM+.12)*(1-ease(t,OS.BOOM+1.35,OS.BOOM+2.5)); // 1 là tối nhất: tối lúc tụ lực, bừng sáng lúc bao văng đi, tối lại lúc nổ cho năng lượng nổi bật
-function osSky(){
-  const t=fin.t,u=osSkyP.u,g=osG(t),f=osF(t),b=t-OS.BOOM,O=osOrb(Math.min(t,OS.OFF)),w=osWild(t),pw=osPower(t),hit=osSpot(),far=OS.from?osAt(OS_FAR):add(hit,mul(OS.D,OS_FAR));osTarget();
-  gl.bindFramebuffer(gl.FRAMEBUFFER,OSK.fb);gl.viewport(0,0,OSK.w,OSK.h);gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.bindVertexArray(bgVAO);const mixK=b>=0&&b<2.6||g>=0&&f<.35?1:g<0?lerp(.6,1,w):.5;if(mixK<1){gl.enable(gl.BLEND);gl.blendColor(0,0,0,mixK);gl.blendFunc(gl.CONSTANT_ALPHA,gl.ONE_MINUS_CONSTANT_ALPHA)} // mây đang trôi êm thì trộn với khung trước cho mịn
-  gl.useProgram(osSkyP.p);gl.uniform1i(u.uN,4);gl.uniform2f(u.uRes,OSK.w,OSK.h);gl.uniform4f(u.uV,view.tan*view.aR,view.tan/view.k,1-view.k,OSK.fr=(OSK.fr+1)%64);gl.uniformMatrix3fv(u.uAx,false,view.axes.flat());gl.uniform3fv(u.uO,view.cam);gl.uniform3fv(u.uP,hit);gl.uniform3fv(u.uD,OS.D);
-  gl.uniform4f(u.uS,g<0?lerp(-1.25,.06,ease(t,.05,OS.FULL))+.10*w:.14,REDUCED?0:2.2*ease(t,OS.IGN,OS.FULL)+5.2*Math.pow(clamp((t-OS.FULL)/(OS.GO-OS.FULL),0,1),1.7)+.5*t,.10+.65*w,OS.seed);
-  gl.uniform4f(u.uB,g<0?-1:g,f<0?-1:f,.24,1-.70*osNight(t));gl.uniform4f(u.uL,...O.p,g<0?(.75*pw+.55*osPulse(t)*pw+.3*w)*1.55:f<0?1.1:1.6*Math.exp(-f*9));gl.uniform4f(u.uE,...far,b<0?0:2.0*Math.exp(-b*1.25)*Math.min(1,b/.02));gl.drawArrays(gl.TRIANGLES,0,3);gl.disable(gl.BLEND);
+const osFade=t=>1-ease(t,OS.BOOM+OS.OUT-.75,OS.BOOM+OS.OUT-.08);
+const osNight=t=>t<OS.OFF?.80*ease(t,.10,1.25)*(1-.30*ease(t,OS.HIT+.02,OS.HIT+.14)):t<OS.BOOM?.56*(1-ease(t,OS.OFF,OS.OFF+.20)):.80*ease(t,OS.BOOM+.02,OS.BOOM+.12)*(1-ease(t,OS.BOOM+1.35,OS.BOOM+2.5)); // 1 là tối nhất: rừng sẫm lại lúc tụ lực, bừng sáng lúc bao văng đi, sẫm lại lúc nổ cho năng lượng nổi bật
+function osScene(){ // khu rừng, bụi đất, rồi vụ nổ
+  const t=fin.t,g=osG(t),f=osF(t),b=t-OS.BOOM,O=osOrb(Math.min(t,OS.OFF)),w=osWild(t),pw=osPower(t),hit=osSpot(),far=OS.from?osAt(OS_FAR):add(hit,mul(OS.D,OS_FAR)),nt=osNight(t);osTarget();osForest();gl.activeTexture(gl.TEXTURE7);gl.bindTexture(gl.TEXTURE_2D,OW.tex);gl.activeTexture(gl.TEXTURE0);OSK.fr=(OSK.fr+1)%64;
+  const put=(u,orb)=>{osEye(u);gl.uniform3fv(u.uP,hit);gl.uniform3fv(u.uD,OS.D);gl.uniform4f(u.uB,g<0?-1:g,f<0?-1:f,0,1-.42*nt);gl.uniform4f(u.uL,...O.p,orb);gl.uniform4f(u.uE,...far,b<0?0:2.0*Math.exp(-b*1.25)*Math.min(1,b/.02))},glow=g<0?.75*pw+.55*osPulse(t)*pw+.3*w:f<0?1.1:1.6*Math.exp(-f*9);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,OSK.fb);gl.viewport(0,0,OSK.w,OSK.h);gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.bindVertexArray(bgVAO);const mixK=b>=0&&b<2.6||g>=0&&g<.05?1:g>.25&&f<0?.55:g>=0&&f<.35?.82:OS.fresh?1:g<0?lerp(.6,1,w):.72;OS.fresh=false;if(mixK<1){gl.enable(gl.BLEND);gl.blendColor(0,0,0,mixK);gl.blendFunc(gl.CONSTANT_ALPHA,gl.ONE_MINUS_CONSTANT_ALPHA)} // bụi đang trôi êm thì trộn với khung trước cho mịn
+  const u=osDustP.u;gl.useProgram(osDustP.p);gl.uniform2f(u.uRes,OSK.w,OSK.h);put(u,glow);gl.uniform4f(u.uS,g<0?ease(t,.30,OS.FULL)*.7+.5*w:0,REDUCED?0:2.2*ease(t,OS.IGN,OS.FULL)+5.2*Math.pow(clamp((t-OS.FULL)/(OS.GO-OS.FULL),0,1),1.7)+.5*t,.10+.65*w,OS.seed);gl.drawArrays(gl.TRIANGLES,0,3);gl.disable(gl.BLEND);
   if(b>=0&&b<2.6){const q=osBoomP.u,e=spPx(far),k=OSK.w/glc.width,S=osFrameSize();gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.useProgram(osBoomP.p);gl.uniform1i(q.uN,4);gl.uniform2f(q.uRes,OSK.w,OSK.h);gl.uniform2f(q.uAt,e[0]/glc.width,e[1]/glc.height);gl.uniform4f(q.uK,S*k*.72,b,OS.seed,1-ease(b,1.8,2.6));gl.drawArrays(gl.TRIANGLES,0,3);gl.disable(gl.BLEND)}
-  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,glc.width,glc.height);osPass(0);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,glc.width,glc.height);
+  overlay(()=>{const u=osLandP.u;gl.useProgram(osLandP.p);gl.uniform2f(u.uRes,glc.width,glc.height);put(u,glow*(t<OS.IGN?0:1));gl.uniform4f(u.uK,nt,ease(t,0,.32)*osFade(t),t,OS.seed)});osPass(0);
 }
 const osFrameSize=()=>Math.min(glc.height,glc.width*1.5);
 function osPass(pass){
   const t=fin.t;overlay(()=>{const u=osFxP.u,hit=spPx(osSpot()),far=spPx(add(view.cam,mul(OS.D,1e3))),f=osF(t),O=osOrb(Math.min(t,OS.OFF)),o=spPx(O.p),p=OS.from&&f>0?spPx(osAt(osRun(f)+osPush(osHeld))):hit;gl.useProgram(osFxP.p);gl.uniform1i(u.uPass,pass);gl.uniform1i(u.uSky,5);gl.uniform2f(u.uRes,glc.width,glc.height);gl.uniform1f(u.uSd,t);
     gl.uniform4f(u.uA,...hit,t<OS.HIT?-1:osG(t));gl.uniform4f(u.uB,p[0],p[1],p[2]*BR,f>0&&t<OS.BOOM?ease(f,0,.05)*(1-ease(f,.50,OS.GLINT-OS.OFF)):0);gl.uniform4f(u.uH,far[0],far[1],osFrameSize(),t<OS.BOOM?-1:t-OS.BOOM);
-    gl.uniform4f(u.uG,.92*osNight(t),osOpen(t),t<OS.GLINT||t>OS.BOOM?0:Math.sin(Math.PI*clamp((t-OS.GLINT)/(OS.BOOM-OS.GLINT),0,1))**.7,osFade(t));gl.uniform4f(u.uO,o[0],o[1],O.r*o[2],osPower(t)*(1+.6*osPulse(t))*(t<OS.OFF?1:0));gl.uniform4f(u.uQ,f<0?-1:f,osTurn(t)*6.2831853,REDUCED?0:1,0);
+    gl.uniform4f(u.uG,clamp(osG(t)/osHeld,0,1),0,t<OS.GLINT||t>OS.BOOM?0:Math.sin(Math.PI*clamp((t-OS.GLINT)/(OS.BOOM-OS.GLINT),0,1))**.7,osFade(t)*(pass?1:ease(t,0,.32)));gl.uniform4f(u.uO,o[0],o[1],O.r*o[2],osPower(t)*(1+.6*osPulse(t))*(t<OS.OFF?1:0));gl.uniform4f(u.uQ,f<0?-1:f,osTurn(t)*6.2831853,REDUCED?0:1,osG(t)>=OS.GRIND[0]?osBeat(osG(t))[1]:-1);
     gl.uniform4fv(u.uRg,OS.RINGS.flatMap((q,i)=>{const e=f-osWhen(q),c=spPx(OS.from?osAt(q):hit);return[c[0],c[1],Math.max(1,c[2]*(.9+.45*i+(1.7+1.9*i)*(1-Math.exp(-e*5)))),e<0||t>OS.BOOM+.2?0:e/(.55+.06*i)]}))});
 }
 function osBall(){ // quả cầu
   const t=fin.t;if(t<OS.IGN||t>OS.OFF+.12)return;const O=osOrb(t),c=spPx(O.p),r=O.r*c[2],k=3.4*r,u=osOrbP.u;if(r<.5)return;gl.disable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.useProgram(osOrbP.p);gl.bindVertexArray(bgVAO);gl.uniform1i(u.uN,4);
-  gl.uniform4f(u.uQ,c[0]/glc.width*2-1,c[1]/glc.height*2-1,k/glc.width*2,k/glc.height*2);gl.uniform4f(u.uC,c[0],c[1],r,osPower(t));gl.uniform4f(u.uK,osTurn(t)*6.2831853,osWild(t),t<OS.HIT?osPulse(t):.6+.4*Math.sin(t*90),(1-ease(t,OS.OFF,OS.OFF+.10))**2);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST);
+  gl.uniform4f(u.uQ,c[0]/glc.width*2-1,c[1]/glc.height*2-1,k/glc.width*2,k/glc.height*2);gl.uniform4f(u.uC,c[0],c[1],r,osPower(t));gl.uniform4f(u.uK,osTurn(t)*6.2831853,osWild(t),t<OS.HIT?osPulse(t):.45+.3*Math.sin(t*90)+.5*osBeat(osG(t))[0],(1-ease(t,OS.OFF,OS.OFF+.10))**2);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST);
 }
 function osBendAir(){ // chép khung hình vừa vẽ, vẽ lại có khúc xạ và nhoè
   const t=fin.t,g=osG(t),f=osF(t),b=t-OS.BOOM,S=osFrameSize(),w=glc.width,h=glc.height,orb=t>OS.IGN&&t<OS.OFF,A=t>=OS.OFF&&f<.9?[.10+3.0*(1-Math.exp(-f*3.6)),.075*(1-ease(f,.3,.8))]:g>0&&g<1?[.08+2.3*(1-Math.exp(-g*3.1)),.060*(1-ease(g,.3,.9))]:[0,0],B=b>0&&b<1.1?[2.6*(1-Math.exp(-b*2.4)),.045*(1-ease(b,.3,1))]:[0,0];
@@ -256,15 +262,15 @@ const OS_EV=[ // [giây, việc cần làm]
   [OS.FULL,()=>{game.flash=Math.max(game.flash,.40);if(opts.shake)game.quake=Math.max(game.quake,.30)}],
   [OS.GO,()=>{game.slow=1}],
   [OS.HIT,()=>{ // chạm: tiếng và nét lõm đầu tiên nằm trong cùng một khung hình
-    const h=surface(0,OS.Y);OS.from={p:[...bag.pos],R:[...bag.M],hit:h};OS.C=m3tv(bag.M,sub(h,bag.pos));OS.F=norm(m3tv(bag.M,OS.D));for(const d of dents)d.a=d.v=0;osHush(.03);osCue('hit');countHit();quake(1.5,20);if(navigator.vibrate&&document.body.dataset.input==='touch')navigator.vibrate([150,30,260])}],
+    const h=surface(0,OS.Y);OS.from={p:[...bag.pos],R:[...bag.M],hit:h};OS.C=m3tv(bag.M,sub(h,bag.pos));OS.F=norm(m3tv(bag.M,OS.D));for(const d of dents)d.a=d.v=0;osHush(.03);osCue('hit');countHit();quake(1.5,20);if(navigator.vibrate&&document.body.dataset.input==='touch')navigator.vibrate([150,30,960])}],
   [OS.OFF,()=>{osPlace(OS.OFF);osCrush();osSnap();osCue('fly');quake(1.6,22)}], // xích đứt, bao vọt đi
   [OS.BOOM,()=>{osPlace(OS.BOOM);bag.fly.k=1.35/OS.k;osHush(.12);osCue('boom');knockOut({late:OS.LATE,mute:true});game.slow=1;game.kz=game.kv=0;game.flash=0;game.stop=0;quake(.9,12);if(navigator.vibrate&&document.body.dataset.input==='touch')navigator.vibrate([70,180,560])}],
   [OS.BOOM+.30,()=>quake(1.5,18)] // sóng nổ dội về tới chỗ mình
 ];
 addFinisher({id:'orbital',name:'Orbital Energy Sphere',hud:false,
   get hands(){return fin.t<.20}, // hai tay của thế đang dùng tụt xuống, tay trần đưa lên
-  start(){OS_TH.forEach((_,i)=>osHands(i));osBagMesh();Object.assign(OS,{ev:0,seed:rnd(1,9),from:null,rope:null,bits:[],snd:[],k:1});game.slow=.35;game.kzTo=0;takeHands()},
-  skip(){const t=fin.t,to=t<OS.GO-.12?OS.GO-.06:t>OS.OFF+.10&&t<OS.BOOM-.12?OS.BOOM-.10:0;if(!to)return;osHush(.06);while(OS.ev<OS_EV.length&&OS_EV[OS.ev][0]<Math.min(to,OS.GO-.05))OS.ev++;fin.t=to;if(to<OS.GO)osCue('charge',to)}, // đang tụ lực thì tua tới cú đẩy, bao đang bay thì tua tới lúc nổ
+  start(){OS_TH.forEach((_,i)=>osHands(i));osBagMesh();Object.assign(OS,{fresh:true,ev:0,seed:rnd(1,9),from:null,rope:null,bits:[],snd:[],k:1});game.slow=.35;game.kzTo=0;takeHands()},
+  skip(){const t=fin.t,to=t<OS.GO-.12?OS.GO-.06:t>OS.HIT+.20&&t<OS.OFF-.15?OS.OFF-.05:t>OS.OFF+.10&&t<OS.BOOM-.12?OS.BOOM-.10:0;if(!to)return;osHush(.06);while(OS.ev<OS_EV.length&&OS_EV[OS.ev][0]<Math.min(to,OS.GO-.05))OS.ev++;fin.t=to;if(to<OS.GO)osCue('charge',to)}, // đang tụ lực thì tua tới cú đẩy, đang ghì thì tua tới lúc bao bật đi, bao đang bay thì tua tới lúc nổ
   pose(h){const e=ease(fin.t,0,.20);h.pose.pos=add(h.from.pos,[0,-1.3*e,.1*e])},
   cam(){game.heat*=1-ease(fin.t,0,.5)}, // nền trở về màu thường, không ngả đỏ như các đòn khác
   step(raw){
@@ -272,17 +278,17 @@ addFinisher({id:'orbital',name:'Orbital Energy Sphere',hud:false,
     if(t<OS.GO-.2&&OS.snd[0]&&Math.abs(OS.snd[0].lag(t))>.07){osHush(.03);osCue('charge',t)} // máy khựng làm hình chậm hơn tiếng thì chỉnh lại cho khớp
     if(t<OS.HIT){const k=Math.exp(-raw*5);for(let i=0;i<2;i++){bag.w1[i]*=k;bag.w2[i]*=k;bag.a1[i]*=k;bag.a2[i]*=k}bag.twv*=k;bag.tw*=k; // bao đứng yên chờ, chỉ lay nhẹ theo gió hút
       const w=osWild(t);if(w>0&&!REDUCED){bag.w2[0]+=Math.sin(t*23)*.35*w*raw*8;bag.w1[1]+=.5*w*raw}if(opts.shake)game.quake=Math.max(game.quake,(.05+.17*w)*osPower(t)+.14*osPulse(t)*osPower(t));return}
-    if(t<OS.BOOM){osPlace(t);if(opts.shake)game.quake=Math.max(game.quake,t<OS.OFF?.55:.50*Math.exp(-osF(t)*3))}
+    if(t<OS.BOOM){osPlace(t);if(opts.shake)game.quake=Math.max(game.quake,t<OS.OFF?.20+.35*Math.exp(-osG(t)/.16)+.20*(osG(t)/osHeld)**2+.22*osBeat(osG(t))[0]:.50*Math.exp(-osF(t)*3))}
     if(t>=OS.OFF)osRope(raw);
     if(t>=OS.BOOM+OS.OUT){for(const h of hands)h.pose=clonePose({...h.pose,pos:add(idlePose(h,game.time).pos,[0,-1.2,.1])});freeHands();endFinisher()}
   },
   lamp(){const t=fin.t,f=osF(t);if(t>=OS.BOOM)return{at:[...osAt(0),1.2*Math.exp(-(t-OS.BOOM)*.8)],c:[.10,.48,1]};if(t<OS.IGN||f>.5)return null;const O=osOrb(Math.min(t,OS.OFF)),p=OS.k<1?bag.pos:f>0?sub(bag.pos,mul(OS.D,.7)):O.p;return{at:[...p,(.55*osPower(t)*(1+.8*osPulse(t))+1.1*ease(t,OS.GO,OS.HIT))*(f>0?Math.exp(-f*7):1)],c:[.10,.48,1]}},
   crush(){return OS.from&&fin.t<OS.BOOM?{v:osCrush(),mesh:osBagMesh()}:null},
   links:osLinks,sand:false, // nổ thành năng lượng, không tung cát
-  drawBack:osSky,
-  drawMid(){const t=fin.t;osPass(1);osLines(()=>{osTrail();if(t<OS.GO+.05)osGather(false);if(OS.from)osBlast();osEmbers()});if(t>=OS.GO+.05)osBall()},
+  drawBack:osScene,
+  drawMid(){const t=fin.t;osPass(1);osLines(()=>{osTrail();if(t<OS.GO+.05)osGather(false);if(OS.from){osDirt();osBlast()}osEmbers()});if(t>=OS.GO+.05)osBall()},
   draw3D(o){
-    const t=fin.t;if(t<.04||t>OS.BOOM+1.72)return;const O=osOrb(t),h=O.h,H=osHands(h.i),w0=handAt(h.M,H.w0),el=add(w0,mul(h.a,1.02*h.z)),sh=[.66,-1.75,5.5],I=t<OS.OFF?osPower(t)*(.27+.13*osPulse(t)+.20*ease(t,OS.GO,OS.HIT)):.9*Math.exp(-osF(t)*4),b=t-OS.BOOM;
+    const t=fin.t;if(t<.04||t>OS.OFF+.86)return;const O=osOrb(t),h=O.h,H=osHands(h.i),w0=handAt(h.M,H.w0),el=add(w0,mul(h.a,1.02*h.z)),sh=[.66,-1.75,5.5],I=t<OS.OFF?osPower(t)*(.27+.13*osPulse(t)+.20*ease(t,OS.GO,OS.HIT)):.9*Math.exp(-osF(t)*4),b=t-OS.BOOM;
     if(b>0)gl.uniform4f(o.uGlow,h.pos[0]-.3,h.pos[1]+.7,h.pos[2]-.7,1.1*Math.exp(-b*3));else gl.uniform4f(o.uGlow,...O.p,I);
     bareArm(o,h.M,el,sh,[-.34,.16,.95],[.05,.36,1],H.w0,CUFF_MID);gl.uniform3f(o.uGlowC,-.34,.16,.95);drawHand(o,H,h.M);gl.uniform4f(o.uGlow,0,0,0,0);
   },

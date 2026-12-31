@@ -1,7 +1,7 @@
 /* ───── Tiếng của Orbital Energy Sphere ─────
    Bốn đoạn dựng sẵn lúc rảnh, mỗi đoạn hai kênh trái phải: charge (tụ lực, chạy song song với hình từ giây 0), hit (chạm bao), fly (bao văng đi), boom (nổ ở xa). Tiếng chính của hit, fly, boom nằm ngay mẫu đầu tiên và được gọi trong đúng khung hình có việc đó, nên không lệch hình.
    Gió xoáy quay theo osTurn(), nhịp siêu trầm đập theo OS.PULSE, tiếng huýt nhỏ dần theo quãng đường osRun() của bao */
-const OS_SND={LEN:{charge:2.96,hit:1.5,fly:1.46,boom:4.6},GAIN:{charge:.70,hit:.92,fly:1.0,boom:1.36},HALL:{charge:.05,hit:.12,fly:.24,boom:.26},LOUD:{charge:.20,hit:.42,fly:.26,boom:.50},same:{}};
+const OS_SND={LEN:{charge:2.96,hit:2.2,fly:1.46,boom:4.6},GAIN:{charge:.70,hit:.92,fly:1.0,boom:1.36},HALL:{charge:.05,hit:.12,fly:.24,boom:.26},LOUD:{charge:.20,hit:.42,fly:.26,boom:.50},same:{}};
 const osSame=(k,f)=>OS_SND.same[k]||(OS_SND.same[k]=f()); // phần trầm và cú nổ phải giống hệt ở hai tai thì mới chắc
 const osWave=(n,s)=>{const y=new Float32Array(n),N=s*KIT_SR|0;for(let i=0;i<N;i++)y[i]=1-2*i/N;return y}; // sóng áp suất hình chữ N: bật lên, tụt xuống, bật lại
 const osPing=(n,f,list,at,v)=>{const y=new Float32Array(n),s=at*KIT_SR|0;for(const[r,g,tau]of list){const w=2*Math.PI*f*r/KIT_SR,p=r*5;for(let i=s;i<n&&i-s<tau*KIT_SR*7;i++)y[i]+=Math.sin((i-s)*w+p)*g*v*Math.exp(-(i-s)/KIT_SR/tau)*Math.min(1,(i-s)/20)}return y},OS_STEEL=[[1,.8,.05],[1.41,.9,.045],[1.97,1,.036],[2.58,.8,.028],[3.33,.6,.02],[4.27,.45,.014]];
@@ -25,10 +25,13 @@ const OS_MAKE={
     mixIn(o,osSame('hit',()=>{const m=new Float32Array(n),w=noiseArr(n);mixIn(m,filt(osWave(n,.026),'low',2600,.6),1.5);mixIn(m,filt(decay(w,.0045),'high',1300,.7),2.3);mixIn(m,filt(decay(w,.012),'band',2300,.7),1.5);
       mixIn(m,boom(n,185,46,.045,.20),1.7);mixIn(m,boom(n,92,36,.14,.36),.75);mixIn(m,boom(n,330,92,.035,.11),1.5);mixIn(m,pitch(PACK.b,.60),1.6);mixIn(m,pitch(PACK.a,.62),1.5);for(let i=0;i<n;i++)m[i]=Math.tanh(m[i]*.75)*1.35;return m}),1);
     mixIn(o,wsShape(filt(noiseArr(n),'low',8200,.8,150,.40),t=>Math.exp(-t/.15)*Math.min(1,t/.002)),3.9);mixIn(o,wsShape(filt(noiseArr(n),'band',520,.8,130,.7),hump(.05,.28)),2.2); // khối khí bị hất tung ra
-    const creak=new Float32Array(n);let ph=0;for(let i=wsLen(.02);i<wsLen(H);i++){const t=i/KIT_SR;ph+=(150-190*t)*rnd(.4,1.6)/KIT_SR;if(ph>=1){ph-=1;creak[i]=rnd(.5,1)}} // da bao bị vò nát: cọt kẹt dày, chậm dần vì càng nén càng cứng
-    mixIn(o,wsShape(filt(creak,'band',620,1.5),hump(.03,.24)),13);mixIn(o,wsShape(filt(noiseArr(n),'band',1150,1.0,480,.35),(e=>t=>e(t)*hump(.03,.13)(t))(flutter(150,.95))),3.4); // cát bên trong bị nghiến
+    const creak=new Float32Array(n);let ph=0;for(let i=wsLen(.02);i<wsLen(H);i++){const t=i/KIT_SR;ph+=(150-95*t/H)*rnd(.4,1.6)/KIT_SR;if(ph>=1){ph-=1;creak[i]=rnd(.5,1)}}const hold=(a,b)=>t=>t>H?0:Math.min(1,t/.12)*(a+(b-a)*(t/H)**1.7)*(1+.9*osBeat(t)[0])*Math.min(1,(H-t)/.012); // tiếng gằn suốt lúc ghì, dồn lên theo từng nhịp nghiến rồi nín ngay khi bao bật đi
+     // da bao bị vò nát: cọt kẹt dày, chậm dần vì càng nén càng cứng
+    mixIn(o,wsShape(filt(creak,'band',620,1.5),(e=>t=>e(t)+hump(.03,.24)(t))(hold(.16,.42))),13);mixIn(o,wsShape(filt(noiseArr(n),'band',1150,1.0,480,.35),((e,k)=>t=>e(t)*(hump(.03,.13)(t)+k(t)))(flutter(150,.95),hold(.10,.30))),3.4); // cát bên trong bị nghiến
     mixIn(o,wsShape(filtBy(noiseArr(n),'band',t=>900+2300*(t/H)**2,1.8),t=>t>H?Math.exp(-(t-H)/.02)*.8:(.12+.68*(t/H)**1.6)*(.5+.5*Math.cos(osTurn(OS.HIT+t)*4*Math.PI+c*Math.PI))),1.15); // quả cầu vẫn quay, nghiến vào bao
-    for(const[at,v]of[[.035,.5],[.12,.3],[.22,.35],[.31,.4],[.39,.5]])mixIn(o,osPing(wsLen(.4),rnd(2300,2900),OS_STEEL,0,v*.30),1,at+c*.004); // xích căng ra
+    const th=new Float32Array(n);OS.GRIND.forEach((p,i)=>mixIn(th,osSame('grind',()=>boom(wsLen(.6),112,40,.05,.12)),.50+.14*i,p));mixIn(o,th,1); // mỗi nhịp nghiến một tiếng thụi trầm
+    const st=new Float32Array(n);let sa=0;for(let i=0;i<wsLen(H);i++){const t=i/KIT_SR,q=t/H;sa+=2*Math.PI*(150+330*q**1.6)*(1+.012*Math.sin(t*61))/KIT_SR;st[i]=(Math.sin(sa)+.5*Math.sin(2.01*sa+c)+.25*Math.sin(3.02*sa))*.24*q**1.8*Math.min(1,(H-t)/.012)}mixIn(o,st,1);mixIn(o,wsShape(filtBy(noiseArr(n),'band',t=>420+2500*clamp(t/H,0,1)**2,1.1),t=>t>H?0:.9*(t/H)**2.2*Math.min(1,(H-t)/.012)),1.5); // sức ép dâng lên tới lúc xích đứt
+    for(const[at,v]of[[.035,.5],[.14,.3],...OS.GRIND.map((p,i)=>[p+.015,.30+.07*i])])mixIn(o,osPing(wsLen(.4),rnd(2300,2900),OS_STEEL,0,v*.30),1,at+c*.004); // xích căng ra
     return o;
   },
   fly(c,n){
