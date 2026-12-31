@@ -125,7 +125,7 @@ void main(){
   }
   o=r;
 }`;
-const pmSpotP=program(WV_VS,PM_SPOT_FS);
+const PM_SKIN=[-.46,.04,-.10],pmSpotP=program(WV_VS,PM_SPOT_FS);
 const pmRibP=program(`#version 300 es
 in vec4 aC; uniform vec2 uRes; out vec2 vS; void main(){vS=aC.zw;gl_Position=vec4(aC.xy/uRes*2.-1.,0,1);}`,`#version 300 es
 precision highp float; in vec2 vS; out vec4 o; uniform float uA; // vS: lệch ngang -1..1, dọc theo dải 0 (đuôi) .. 1 (đầu)
@@ -134,7 +134,7 @@ const pmRibVao=gl.createVertexArray(),pmRibBuf=gl.createBuffer();
 gl.bindVertexArray(pmRibVao);gl.bindBuffer(gl.ARRAY_BUFFER,pmRibBuf);gl.enableVertexAttribArray(3);gl.vertexAttribPointer(3,4,gl.FLOAT,false,0,0);gl.bindVertexArray(null);
 
 /* Hai dáng tay: chưởng là bàn tay mở, cổ tay ngửa ra sau; điểm chỉ thì cổ tay gần như thẳng. Cẳng tay liền với bàn tay nên cổ tay gập đúng khớp */
-const PM_ARM=.44,PM_OPEN=[[[1,2,1],[1,2,1],[1,2,1],[2,2,1]],[[.072,-.022,-.062],[.117,-.042,.014],[.105,-.057,.106]],[-.10,0,-.17,-.14]], // chưởng: bốn ngón duỗi thẳng khép kín, đầu ngón hơi chụm cho khỏi hở, ngón cái dựng dọc mép lòng bàn tay, đầu ngón ngả vào gốc ngón trỏ
+const PM_ARM=.13,PM_OPEN=[[[1,2,1],[1,2,1],[1,2,1],[2,2,1]],[[.072,-.022,-.062],[.117,-.042,.014],[.105,-.057,.106]],[-.10,0,-.17,-.14]], // chưởng: bốn ngón duỗi thẳng khép kín, đầu ngón hơi chụm cho khỏi hở, ngón cái dựng dọc mép lòng bàn tay, đầu ngón ngả vào gốc ngón trỏ
   PM_TIPS=[[[1,3,2],[1,3,2],[68,92,52],[74,94,54]],[[.082,-.016,-.055],[.104,-.098,.012],[.018,-.128,.066]],[.06,-.10,.6,.5]]; // điểm chỉ: trỏ và giữa khép sát duỗi thẳng, áp út và út cuộn hờ, ngón cái gác lên hai ngón cuộn
 const PM_SET=[[0,.42],[0,.88],[0,1.40],[.36,.62],[.70,.48],[1,.50],[1,.14]],pmMixN=(a,b,k)=>Array.isArray(a)?a.map((x,i)=>pmMixN(x,b[i],k)):lerp(a,b,k); // [0 bàn tay mở .. 1 điểm chỉ, cổ tay ngửa]: ba mức chưởng, hai dáng giữa chừng khi đổi kỹ thuật, hai mức điểm chỉ
 function pmHands(k){
@@ -161,7 +161,7 @@ function pmTouch(C,s,ang,y,tau,sink=0){ // lòng bàn tay áp vào bao, cẳng t
   const P=surface(ang,y),N=m3v(bag.T,[Math.sin(ang),0,Math.cos(ang)]),S=add(C.p,pmTurn(C,[s*.52,-1.30,-.35])),p={pos:P,a:norm(add(norm(sub(S,P)),mul(N,Math.min(.6,Math.abs(ang))))),g:[s*Math.sin(tau),Math.cos(tau),.05],th:1.40,m:0},{f,u}=pmFrame(p),z=pmScale(P[2]); // đánh bên hông thì cẳng tay đi từ ngoài vào cho lòng tay áp đúng mặt cong
   p.pos=add(P,add(mul(u,.062*z-sink),mul(N,Math.max(0,-dot(f,N))*.33*z)));return p; // ngón tay nghiêng về phía bao thì lùi tay ra, không cho ngón chui vào bao
 }
-const PM_TIP=[.050,.004,.402]; // chỗ giữa hai đầu ngón của dáng điểm chỉ
+const PM_TIP=[.053,.004,.403]; // chỗ giữa hai đầu ngón của dáng điểm chỉ
 function pmPoke(C,s,ang,y,tau,yaw,sink=.02){ // hai đầu ngón chạm bao. Cẳng tay đi chéo từ ngoài vào, ngón cái hướng lên, nên mắt thấy hai ngón duỗi xếp trên dưới và hai ngón kia cuộn lại
   const P=surface(ang,y),p={pos:P,a:norm(pmTurn(C,[s*yaw,-.16-.26*y,.85])),g:pmTurn(C,[s*Math.sin(tau),Math.cos(tau),.12]),th:.14,m:1},{f,u}=pmFrame(p),z=pmScale(P[2]),x=mul(cross(u,f),s);
   p.pos=add(P,add(mul(add(add(mul(x,PM_TIP[0]),mul(u,PM_TIP[1])),mul(f,PM_TIP[2])),-z),mul(f,sink)));return p;
@@ -200,7 +200,7 @@ const pmAura=(s,t)=>ease(t,s<0?.30:.36,.80)*(.42+.75*pmHeat(t))*(1+(s>0?.75:.10)
 function pmPass(pass){
   const seal=pmSeal();gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,seal);gl.activeTexture(gl.TEXTURE0);
   overlay(()=>{const u=pmP.u,t=fin.t,[X,Y,Z]=view.axes,k=view.tan/view.k,E=pmHeat(t),c=pmPx(pass===0&&PM.hit&&!PM.boom?bag.pos:PM.spot||surface(0,PM.Y)),im=t-PM.HIT,H=[];
-    for(const s of[-1,1]){const p=pmHand(s,t),{M,z}=pmMat(s,p),at=v=>wvAt(M,v),e=add(at([0,0,-.12]),mul(p.a,(PM_ARM+.22)*z));for(const[q,r]of[[at([.05*p.m,0,lerp(.30,.46,p.m)]),lerp(.060,.012,p.m)],[at([.02*p.m,0,lerp(.05,.07,p.m)]),lerp(.125,.098,p.m)],[at([0,0,-.12]),.078],[e,.105]]){const a=pmPx(q);H.push(a[0],a[1],r*z*a[2])}}
+    for(const s of[-1,1]){const p=pmHand(s,t),{M,z}=pmMat(s,p),at=v=>handAt(M,v),e=add(at([0,0,-.12]),mul(p.a,(PM_ARM+.22)*z));for(const[q,r]of[[at([.05*p.m,0,lerp(.30,.46,p.m)]),lerp(.060,.012,p.m)],[at([.02*p.m,0,lerp(.05,.07,p.m)]),lerp(.125,.098,p.m)],[at([0,0,-.12]),.078],[e,.105]]){const a=pmPx(q);H.push(a[0],a[1],r*z*a[2])}}
     gl.useProgram(pmP.p);gl.uniform2f(u.uRes,glc.width,glc.height);gl.uniform1i(u.uTex,2);gl.uniform3fv(u.uCam,view.cam);gl.uniform3fv(u.uR,[...mul(X,view.tan*view.aR),...mul(Y,k),...sub(mul(Y,-(1-view.k)*k),Z)]);gl.uniform3fv(u.uH,H);gl.uniform2f(u.uHS,pmAura(-1,t),pmAura(1,t));
     gl.uniform4f(u.uS,ease(t,0,.24)*.98,1-ease(t,PM.BOOM+.52,PM.BOOM+PM.OUT),E,pmCount());
     const boom=t-PM.BOOM,g=t-PM.HIT;gl.uniform4f(u.uG,clamp((t-PM.FORM)/.46,0,1)**.7,REDUCED?0:.16*t+.05*Math.max(0,t-PM.FIRST)**2+.7*pmGather(t)*(t-PM.LAST),pmRadius(),boom>=0?boom+.02:g>=0?g+.02:0);
@@ -391,9 +391,8 @@ addFinisher({id:'palms',name:'Sixty-Four Strikes',lead:0,hud:false,
   draw3D(o){
     const t=fin.t;if(!PM.hand[6]||t<.04||t>PM.BOOM+PM.OUT-.06)return;
     for(const s of[-1,1]){
-      const p=pmHand(s,t),{M,i,z}=pmMat(s,p),H=PM.hand[i],w0=wvAt(M,H.w0),w1=wvAt(M,H.w1),el=add(w0,mul(p.a,1.02*z)),C=pmCam(t),sh=add(C.p,pmTurn(C,[s*.62,-1.75,-.55])),l=wvAt(M,[0,.32,.10]),A=pmAura(s,t),r=.108*z;
-      gl.uniform4f(o.uGlow,...l,Math.min(A,.85)*.60);gl.uniform3f(o.uGlowC,.03,.85,.32);gl.uniform1i(o.uKind,1);armTube(o,add(w1,mul(p.a,-.10*z)),el,r);gl.uniformMatrix4fv(o.uM,false,mat([r*1.01,0,0],[0,r*1.01,0],[0,0,r*1.01],el));draw(ballMesh);armTube(o,el,sh,r);
-      gl.uniform3f(o.uGlowC,-.46,.04,-.10);drawHand(o,H,M,5); // khí hắt lên da: bớt đỏ cho ngả xanh chứ không cháy trắng
+      const p=pmHand(s,t),{M,i,z}=pmMat(s,p),H=PM.hand[i],w0=handAt(M,H.w0),el=add(w0,mul(p.a,1.02*z)),C=pmCam(t),sh=add(C.p,pmTurn(C,[s*.62,-1.75,-.55])),l=handAt(M,[0,.32,.10]),A=pmAura(s,t);
+      gl.uniform4f(o.uGlow,...l,Math.min(A,.85)*.60);bareArm(o,M,el,sh,PM_SKIN,[.03,.85,.32],H.w0);gl.uniform3fv(o.uGlowC,PM_SKIN);drawHand(o,H,M,5); // khí hắt lên da: bớt đỏ cho ngả xanh chứ không cháy trắng
     }
     gl.uniform4f(o.uGlow,0,0,0,0);
   },

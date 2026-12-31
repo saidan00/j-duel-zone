@@ -24,8 +24,7 @@ addFinisher({id:'rush',name:'Godspeed Barrage',lead:4,hands:false,
   draw3D(o){
     for(const g of rush.g){
       const w=surface(g.ang,g.y),e=Math.pow(clamp(g.t/g.out,0,1),1.5);g.f=norm(sub(w,g.a));const b=sub(w,mul(g.f,REACH-.09)),at=k=>mix3(g.a,b,k),h={s:g.s,squash:g.hit?1-(g.t-g.out)/.055:0,pose:{pos:at(e),f:g.f,u:g.u}};
-      const z=gloveScale(h.pose.pos[2]),wr=sub(h.pose.pos,mul(g.f,.30*z));gl.uniform1i(o.uKind,1);armTube(o,wr,sub(wr,mul(g.f,3.2)),.082*z);
-      stance.fist(o,h);
+      stance.arm(o,h);stance.fist(o,h);
       if(!g.hit){gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);[.16,.32,.48].forEach((q,i)=>{gl.uniform1f(o.uAlpha,.36-.10*i);stance.fist(o,h,at(Math.max(0,e-q)))});gl.disable(gl.BLEND);gl.uniform1f(o.uAlpha,1)}
     }
   },

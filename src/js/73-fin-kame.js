@@ -40,19 +40,8 @@ void main(){
   }
   o=vec4(c,a);
 }`;
-/* Bàn tay phải xoè, tháo găng: x = phía ngón cái, y = mu bàn tay, z = hướng ngón tay */
-const handSDF=(()=>{
-  const F=PALM.map(([x,z,s,l,r])=>{const a=[x,.006,z],b=[x+s*l*.30,.016,z+l*.44],c=[b[0]+s*l*.20,-.006,b[2]+l*.32],d=[c[0]+s*l*.12,-.036,c[2]+l*.23];return[a,b,c,d,r]});
-  return(x,y,z)=>{
-    let h=smin(ell(x,y,z,0,.002,.015,.124,.047,.135),ell(x,y,z,.012,-.004,-.085,.088,.052,.095),.05),f=9;
-    h=smin(h,ell(x,y,z,.078,-.020,-.040,.052,.044,.082),.03);h=smin(h,ell(x,y,z,-.082,-.018,-.030,.040,.040,.090),.03); // mô ngón cái, mô ngón út
-    for(const[a,b,c,d,r]of F){let g=cap(x,y,z,a,b,r*1.06,r);g=smin(g,cap(x,y,z,b,c,r*1.02,r*.95),.010);g=smin(g,cap(x,y,z,c,d,r*.96,r*.84),.010);f=Math.min(f,g)}
-    h=smin(h,f,.026);
-    let t=cap(x,y,z,[.082,-.016,-.055],[.158,-.022,.024],.041,.036);t=smin(t,cap(x,y,z,[.158,-.022,.024],[.206,-.022,.106],.036,.029),.012);h=smin(h,t,.022);
-    return smin(h,cap(x,y,z,[0,-.002,-.13],[0,-.002,-.27],.062,.066),.04);
-  };
-})();
-const handMesh=netMesh(handSDF,[-.22,-.12,-.36],[.27,.11,.42],.0115);
+let kiMesh=null;const kiHand=()=>kiMesh||(kiMesh=makeHand([[-3,9,12],[-3,9,12],[-3,9,12],[-3,9,12]],[[.082,-.016,-.055],[.158,-.022,.024],[.206,-.022,.106]])); // bàn tay xoè, các ngón hơi cong
+setTimeout(kiHand,800);
 const kiP=program(BG_VS,KI_FS),beam={shot:false,ko:false,tap:0,cue:null,word:0};
 const KI_HIT=[0,.20]; // góc và độ cao chỗ chưởng trúng bao
 function kiPose(s){ // tư thế một bàn tay (s=1 là tay phải): từ dưới màn hình lên, gom bên hông phải, rồi chụm lại đẩy ra
@@ -97,9 +86,9 @@ addFinisher({id:'kame',name:'Hyperblast',hud:false,
   draw3D(o){
     const s=beamAt(),g=beamBall(),hh=view.tan*2.2;gl.uniform4f(o.uGlow,g[0],g[1],g[2],(s.c*.55+s.b*.35)*s.f);gl.uniform3f(o.uGlowC,.10,.50,1.);
     for(const k of[-1,1]){
-      const p=kiPose(k),M=gloveMat({s:k,squash:0,pose:p}),z=gloveScale(p.pos[2]),w=sub(p.pos,mul(p.f,.235*z)),el=[lerp(k>0?w[0]+.42:w[0]-.62,k*.46,p.b),w[1]-lerp(k>0?.30:.36,.62,p.b),w[2]+lerp(.55,.80,p.b)];
-      gl.uniform1i(o.uKind,1);armTube(o,w,el,.094*z);armTube(o,el,add(el,mul(norm(sub(el,w)),1.4)),.098*z);gl.uniformMatrix4fv(o.uM,false,mat([.094*z,0,0],[0,.094*z,0],[0,0,.094*z],w));draw(ballMesh);
-      gl.uniform1i(o.uKind,3);gl.uniformMatrix4fv(o.uM,false,M);draw(handMesh);
+      const p=kiPose(k),M=gloveMat({s:k,squash:0,pose:p}),w=handAt(M,WRIST),el=[lerp(k>0?w[0]+.42:w[0]-.62,k*.46,p.b),w[1]-lerp(k>0?.30:.36,.62,p.b),w[2]+lerp(.55,.80,p.b)];
+      bareArm(o,M,el,add(el,mul(norm(sub(el,w)),1.4)));
+      drawHand(o,kiHand(),M);
     }
     gl.uniform4f(o.uGlow,0,0,0,0);
   },

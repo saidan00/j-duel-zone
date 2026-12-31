@@ -118,11 +118,10 @@ addFinisher({id:'purple',name:'Hollow Purple',hud:false,
   draw3D(o){
     const H=HP.hand;if(!H)return;const b=hpBalls(),t=fin.t,g=t-HP.GO,fade=1-ease(g,HP.HOLD,HP.HOLD+HP.OUT*.8);
     for(const s of t<HP.PU+.30?[-1,1]:[1]){
-      const p=hpPose(s),h=s<0||t<HP.PU+.05?H.open:g<0?H.hold:H.flick,z=gloveScale(p.pos[2]),w=sub(p.pos,mul(p.f,.245*z)),el=[w[0]+s*lerp(.34,.40,ease(t,HP.PU,HP.PU+.26)),w[1]-.62,w[2]+.62];
+      const p=hpPose(s),h=s<0||t<HP.PU+.05?H.open:g<0?H.hold:H.flick,M=gloveMat({s,squash:0,pose:p}),w=handAt(M,WRIST),el=[w[0]+s*lerp(.34,.40,ease(t,HP.PU,HP.PU+.26)),w[1]-.62,w[2]+.62];
       const L=t<HP.PU?(s<0?b.a:b.b):b.c,C=t<HP.PU?(s<0?[.08,.42,1]:[1,.12,.08]):[.55,.16,1],I=(t<HP.PU?.75*Math.min(1,(s<0?b.ra:b.rb)*9):.55+(g>0?.35:0))*fade;
       gl.uniform4f(o.uGlow,L[0],L[1],L[2],I);gl.uniform3fv(o.uGlowC,C);
-      gl.uniform1i(o.uKind,1);armTube(o,w,el,.096*z);armTube(o,el,add(el,mul(norm(sub(el,w)),1.4)),.104*z);
-      drawHand(o,h,gloveMat({s,squash:0,pose:p}));
+      bareArm(o,M,el,add(el,mul(norm(sub(el,w)),1.4)));drawHand(o,h,M);
     }
     gl.uniform4f(o.uGlow,0,0,0,0);
   },

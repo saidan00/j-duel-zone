@@ -65,7 +65,7 @@ void main(){
   }
   o=r;
 }`;
-const tsP=program(BG_VS,TS_FS);
+const tsP=program(BG_VS,TS_FS),TS_SKIN=[-.42,.10,.95];
 const tsHand=()=>TS.hand||(TS.hand=makeHand([[0,3,2],[0,3,2],[0,3,2],[1,3,2]],[[.082,-.016,-.055],[.127,-.020,.030],[.164,-.024,.112]],0,[.24,.12,.14,.28],true)); // năm ngón duỗi thẳng, hé nhau một chút cho thấy rõ từng ngón
 setTimeout(tsHand,1100);
 function tsLine(){ // đường đâm: f là hướng tay, D là trục của lỗ (nằm giữa hướng tay và hướng nhìn, để tay lọt qua mà rút ra rồi vẫn nhìn xuyên được), M là giữa lòng bao
@@ -144,9 +144,9 @@ addFinisher({id:'spear',name:'Thunder Spear',hud:false,
   drawBack(){tsPass(0)},
   drawMid(){tsPass(1)},
   draw3D(o){
-    const H=TS.hand,t=fin.t;if(!H)return;const p=tsPose(),z=gloveScale(p.pos[2]),w=sub(p.pos,mul(p.f,.30*z)),k=ease(t,TS.COCK,TS.GO),el=add(w,mix3([.32,-.60,.52],mul(p.f,-.85),k)),l=add(p.pos,mul(p.f,.10)),fl=Math.floor(t*24)%3?1:.62;
+    const H=TS.hand,t=fin.t;if(!H)return;const p=tsPose(),M=gloveMat({s:1,squash:0,pose:p}),w=handAt(M,WRIST),k=ease(t,TS.COCK,TS.GO),el=add(w,mix3([.32,-.60,.52],mul(p.f,-.85),k)),l=add(p.pos,mul(p.f,.10)),fl=Math.floor(t*24)%3?1:.62;
     gl.uniform4f(o.uGlow,l[0]-.10,l[1]+.10,l[2]+.24,ease(t,.22,TS.TIP)*(1-ease(t,TS.PULL+.45,TS.END+.05))*.75*fl); // sét hắt sáng lên tay: tay áo thêm xanh, da thì bớt đỏ cho ngả xanh chứ không cháy trắng
-    gl.uniform1i(o.uKind,1);gl.uniform3f(o.uGlowC,.08,.40,1);const r=.098*z;armTube(o,w,el,r);armTube(o,el,add(el,mul(norm(sub(el,w)),3)),r);gl.uniform3f(o.uGlowC,-.42,.10,.95);drawHand(o,H,gloveMat({s:1,squash:0,pose:p}),5);gl.uniform4f(o.uGlow,0,0,0,0);
+    bareArm(o,M,el,add(el,mul(norm(sub(el,w)),3)),TS_SKIN,[.08,.40,1]);gl.uniform3fv(o.uGlowC,TS_SKIN);drawHand(o,H,M,5);gl.uniform4f(o.uGlow,0,0,0,0);
   },
   drawFront(){tsPass(2)},
   warm(){fin.t=TS.TIP+.2}

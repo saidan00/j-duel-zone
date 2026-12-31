@@ -72,6 +72,8 @@ Dấu cộng dồn tới khi bao nổ, bao mới thả xuống lại lành. Fini
 
 Mỗi thế là một khối `addStance({...})`, mẫu và giải thích ở `src/js/36-stance.js`, ví dụ ở `src/js/37-stance-boxing.js` (đấm chạm bao), `src/js/38-stance-weaving.js` (phóng từ xa) và `src/js/37-stance-knuckle.js` (mượn đòn của Boxing, tay của Spirit Weaving). Tám ô bấm giữ nguyên phím, thế quyết định mỗi ô ra đòn gì. Dấu trên bao nằm ở `src/js/32-damage.js`.
 
+Tay trần ở mọi thế và mọi finisher dùng chung một bộ dựng trong `src/js/34-barehand.js`: `makeHand` nắn bàn tay, `bareArm` nối cẳng tay có cơ và tay áo xắn lên giữa cẳng tay. Chỉnh độ to khoẻ ở `PALM`, `WRIST_R` và `armShape` là đổi hết mọi nơi.
+
 ## File
 
 - `index.html`: toàn bộ game (WebGL2, âm thanh tổng hợp bằng Web Audio, không dùng thư viện). File này được ghép từ `src/`, đừng sửa thẳng vào đây

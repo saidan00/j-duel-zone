@@ -9,6 +9,7 @@
      lead         chuỗi đòn dồn trước khi vào finisher
      idle(h,t)    tư thế tay lúc nghỉ                draw(o,h,ball)   vẽ một tay
      fist(o,h,at) vẽ riêng nắm đấm tại điểm at, finisher nào đấm bằng tay thì dùng cái này
+     arm(o,h)     vẽ cánh tay duỗi thẳng ra sau nắm đấm đó, dùng cùng fist()
      busy()       còn hiệu ứng riêng đang chạy không. Có thì step(dt,raw) và drawFx() (sau tay, trước bao) được gọi, kể cả khi đã đổi sang thế khác
    Mỗi đòn trong kinds:
      glyph, tint  nét vẽ trên nút, màu riêng của đòn (nút, sao va chạm), dot, fill: màu hạt và màu chữ

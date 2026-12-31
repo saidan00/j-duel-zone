@@ -18,6 +18,7 @@ addStance({id:'boxing',name:'Boxing',icon:'M8 20h8.5v-3.4c2.2-1.3 3.5-3.5 3.5-6.
     return{pos:[h.s*Math.min(.44,hw*.66),-.70*hh+b*.012,5-d+Math.cos(t*2.1+h.i)*.012],f:norm([-h.s*.34,.60,-.74]),u:norm([h.s*.42,.70,.52])};
   },
   fist(o,h,at){gl.uniform1i(o.uKind,0);gl.uniformMatrix4fv(o.uM,false,gloveMat(h,at));draw(gloveMesh)},
+  arm(o,h){const f=h.pose.f,z=gloveScale(h.pose.pos[2]),w=sub(h.pose.pos,mul(f,.30*z));gl.uniform1i(o.uKind,1);armTube(o,w,sub(w,mul(f,3.2)),.082*z)},
   draw(o,h,ball){ // tay áo, găng, và vệt nhoè của cú kết
     const f=h.pose.f,g=gloveScale(h.pose.pos[2]),w=sub(h.pose.pos,mul(f,.30*g)),el=add(sub(w,mul(f,.62)),[0,-.10,0]),sh=[h.s*.62,-1.75,3.7],ar=.082*g;
     gl.uniform1i(o.uKind,1);armTube(o,w,el,ar);ball(el,ar*1.01);armTube(o,el,sh,ar);

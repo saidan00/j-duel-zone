@@ -72,10 +72,9 @@ function wvQuad(k,el,p,r,ax,ext,prog=0,seed=0){ // p: vị trí trong thế gi�
   const u=wvP.u,s=glc.width/view.W,q=project(p);gl.uniform1i(u.uK,k);gl.uniform4f(u.uQ,q[0]*s,(view.H-q[1])*s,ax[0],ax[1]);gl.uniform4f(u.uX,ext[0],ext[1],ext[2],0);gl.uniform1f(u.uR,r*pxPerUnit(p[2])*s);
   gl.uniform1f(u.uP,prog);gl.uniform1f(u.uS,seed);gl.uniform3fv(u.uC,WV_EL[el].flat());gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
 }
-const wvAt=(M,p)=>[0,1,2].map(i=>M[12+i]+M[i]*p[0]+M[4+i]*p[1]+M[8+i]*p[2]);
-const wvTip=h=>wvAt(gloveMat(h),h.cmd.K.tip); // chỗ phép rời tay
+const wvTip=h=>handAt(gloveMat(h),h.cmd.K.tip); // chỗ phép rời tay
 
-const wvFist=(h,at=h.pose.pos,k=1)=>gloveMat(h,add(at,mul(h.pose.f,.13*k*gloveScale(at[2])))); // nắm tay trần ngắn hơn găng nên đẩy tới trước cho chạm bao
+const wvFist=(h,at=h.pose.pos,k=1)=>{const M=gloveMat(h,add(at,mul(h.pose.f,.13*k*gloveScale(at[2]))));for(let i=0;i<12;i++)if(i%4<3)M[i]*=1.07;return M}; // nắm tay trần ngắn hơn găng nên đẩy tới trước cho chạm bao
 function wvSign(h){ // tay đang ở thế nào
   const c=h.cmd;if(!c||h.phase==='idle'||h.phase==='swap')return'relax';
   const K=c.K;if(h.phase==='fin'||!K.cast)return h.phase==='back'&&h.t>K.back*.5?'relax':'fist';
@@ -83,10 +82,10 @@ function wvSign(h){ // tay đang ở thế nào
   if(typeof K.sign[2]==='function')return K.sign[2](h); // thế tay đổi dần theo thời gian
   return h.t<K.back*.12?K.sign[1]:h.t<K.back*.62?K.sign[2]:'relax';
 }
-function wvArm(o,h,ball,p,grip){ // cánh tay nối vào bàn tay trần đặt tại p. bend: cổ tay gập nhẹ, cẳng tay đi chéo ra ngoài; nắm đấm (grip 1) thì cổ tay thẳng
-  const f=h.pose.f,g=gloveScale(h.pose.pos[2]),w=sub(p,mul(f,.245*g)),bend=h.bend=lerp(h.bend??1,1-grip,.3),el=add(w,mix3(add(mul(f,-.56),[h.s*.05,-.12,.08]),[h.s*.24,-.52,.30],bend*.6)),sh=[h.s*.66,-1.80,3.75],ar=.095*g;
-  gl.uniform1i(o.uKind,1);armTube(o,w,el,ar);ball(el,ar*1.01);armTube(o,el,sh,ar);
+function wvArm(o,h,M,grip){ // cánh tay nối vào bàn tay M. bend: cổ tay gập nhẹ, cẳng tay đi chéo ra ngoài; nắm đấm (grip 1) thì cổ tay thẳng
+  const f=h.pose.f,w=handAt(M,WRIST),bend=h.bend=lerp(h.bend??1,1-grip,.3);bareArm(o,M,add(w,mix3(add(mul(f,-.56),[h.s*.05,-.12,.08]),[h.s*.24,-.52,.30],bend*.6)),[h.s*.66,-1.80,3.75]);
 }
+function wvReach(o,h){const M=wvFist(h),w=handAt(M,WRIST);bareArm(o,M,sub(w,mul(h.pose.f,.66)),sub(w,mul(h.pose.f,3.2)))} // cánh tay duỗi thẳng ra sau nắm đấm
 function wvSmear(o,h,s){ // vệt nhoè của cú kết, s: thế đang vẽ
   if(!h.smear)return;gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);h.smear.pts.forEach((q,i)=>{gl.uniform1f(o.uAlpha,h.smear.a*(.42-.07*i));s.fist(o,h,q)});gl.disable(gl.BLEND);gl.uniform1f(o.uAlpha,1);
 }
@@ -106,7 +105,7 @@ function wvHit(q){
   onHit(w,f,impact(c,w,f,q.s),c,{pose:{pos:w}});if(K.puff)WV.puffs.push({k:c.kind,a:c.ang,y:c.y,t:0,seed,v});
 }
 /* Tơ vàng: năm sợi buộc vào năm đầu ngón, quấn ba vòng quanh bao. Là dải mỏng trong cảnh, vẽ sau bao và trước tay, nên ngón tay che đúng phần dây nằm sau nó */
-function wvTips(h){const n=wvSign(h),N=wvHand(n).N,M=wvFist(h,h.pose.pos,WV_GRIP[n]||0);return[0,1,2,3,4].map(i=>wvAt(M,[0,1,2].map(j=>N.p[i*3+j]+N.d[i*3+j]*.022)))} // chóp ngón trỏ, giữa, áp út, út, cái theo thế tay đang hiện
+function wvTips(h){const n=wvSign(h),N=wvHand(n).N,M=wvFist(h,h.pose.pos,WV_GRIP[n]||0);return[0,1,2,3,4].map(i=>handAt(M,[0,1,2].map(j=>N.p[i*3+j]+N.d[i*3+j]*.022)))} // chóp ngón trỏ, giữa, áp út, út, cái theo thế tay đang hiện
 const wvRope=program(`#version 300 es
 in vec3 aP; uniform vec2 uRes; out float vS; void main(){vS=aP.z;gl_Position=vec4(aP.xy/uRes*2.-1.,0,1);}`,`#version 300 es
 precision highp float; in float vS; out vec4 o; uniform vec3 uC[3];
@@ -159,15 +158,16 @@ addStance({id:'weaving',name:'Spirit Weaving',icon:'M8.7 20.5c-2.3-1.2-3.7-3.4-3
     return{pos:[s*Math.min(r?.45:.50,hw*(r?.62:.68))+k*.006,(r?-.54:-.68)*hh+b*.015,5-d+(r?-.08:.08)+c*.012],
       f:norm([-s*(r?.20:.28)+.02*k,(r?.86:.76)+.02*c,-.50+.03*b]),u:norm([s*(r?.62:.54)+.03*k,.40,.68])};
   },
-  fist(o,h,at){drawHand(o,wvHand('fist'),wvFist(h,at),5)},
+  fist(o,h,at){drawHand(o,bareFist(),wvFist(h,at),5)},
+  arm:wvReach,
   draw(o,h,ball){
-    const n=wvSign(h),fist=n==='fist',f=h.pose.f,g=gloveScale(h.pose.pos[2]),grip=WV_GRIP[n]||0,p=add(h.pose.pos,mul(f,.13*g*grip));
+    const n=wvSign(h),fist=n==='fist',f=h.pose.f,g=gloveScale(h.pose.pos[2]),grip=WV_GRIP[n]||0,M=wvFist(h,h.pose.pos,grip);
     const c=h.cmd,cast=h.phase==='out'&&c.K.cast?clamp(h.t/(c.K.out/c.speed),0,1):0,kick=h.phase==='back'&&c.K.cast?Math.exp(-h.t*11):0,own=!fin.cur; // đang diễn finisher thì ánh sáng do finisher quyết
-    if(own){const el=cast?c.kind:h.el||(h.s<0?'wind':'water'),q=wvAt(gloveMat(h),cast||kick?c.K.tip:[0,-.06,.30]);gl.uniform4f(o.uGlow,q[0],q[1],q[2]-.05,.05+.09*game.rage/100+.75*Math.max(cast,kick));gl.uniform3fv(o.uGlowC,WV_EL[el][1])}
-    wvArm(o,h,ball,p,grip);
+    if(own){const el=cast?c.kind:h.el||(h.s<0?'wind':'water'),q=handAt(gloveMat(h),cast||kick?c.K.tip:[0,-.06,.30]);gl.uniform4f(o.uGlow,q[0],q[1],q[2]-.05,.05+.09*game.rage/100+.75*Math.max(cast,kick));gl.uniform3fv(o.uGlowC,WV_EL[el][1])}
+    wvArm(o,h,M,grip);
     const orb=()=>{wvBegin();wvQuad(6,c.kind,wvTip(h),c.kind==='fire'?.26:.15,[0,1],[1.7,1.7,1.7],ease(cast,0,.6),h.s+2);wvEnd();gl.useProgram(objP.p)},on=cast>.08&&cast<1,back=c&&c.kind==='fire'&&gloveMat(h)[6]>.1; // lửa nằm trong lòng bàn tay: úp tay ra trước thì tay che lửa
     if(on&&back)orb();
-    if(fist)this.fist(o,h);else drawHand(o,wvHand(n),wvFist(h,h.pose.pos,grip),5);
+    if(fist)this.fist(o,h);else drawHand(o,wvHand(n),M,5);
     wvSmear(o,h,this);
     const w0=WV.spells.find(q=>q.k==='wire'&&q.h===h&&q.c===c&&q.t<WV_WIRE.OFF);if(w0){gl.uniform1i(o.uKind,6);for(const p of wvTips(h))ball(p,.017*g)} // nút tơ ở từng đầu ngón
     if(own)gl.uniform4f(o.uGlow,0,0,0,0);
