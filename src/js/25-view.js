@@ -1,6 +1,6 @@
 /* ───────── Khung hình ───────── */
 const fxc=$('#fx'),fx=fxc.getContext('2d');
-const view={W:1,H:1,dpr:1,q:1,inset:0,insetTo:0,tan:.37,aR:1,k:1,cam:[0,0,5],roll:0,VP:null};
+const view={W:1,H:1,dpr:1,q:1,inset:0,insetTo:0,tan:.37,aR:1,k:1,cam:[0,0,5],roll:0,pitch:0,axes:null,VP:null}; // pitch: cúi đầu xuống bao nhiêu radian; axes: ba trục của máy quay (phải, lên, lùi)
 function resize(){
   view.W=innerWidth;view.H=innerHeight;view.dpr=Math.min(devicePixelRatio||1,2);
   glc.width=Math.round(view.W*view.dpr*view.q);glc.height=Math.round(view.H*view.dpr*view.q);
@@ -19,8 +19,8 @@ function updateView(dt){
   view.tan=Math.max(1.84,1.12/view.aR)/5;
   const f=1/view.tan,n=.15,F=30,P=new Float32Array(16);
   P[0]=f/view.aR;P[5]=f*view.k;P[9]=-(1-view.k);P[10]=(F+n)/(n-F);P[11]=-1;P[14]=2*F*n/(n-F);
-  const c=Math.cos(view.roll),s=Math.sin(view.roll),C=view.cam;
-  const M=new Float32Array([c,-s,0,0,s,c,0,0,0,0,1,0,-(c*C[0]+s*C[1]),s*C[0]-c*C[1],-C[2],1]);
+  const c=Math.cos(view.roll),s=Math.sin(view.roll),q=Math.cos(view.pitch),j=Math.sin(view.pitch),C=view.cam;
+  const X=[c,s*q,-s*j],Y=[-s,c*q,-c*j],Z=[0,j,q],M=new Float32Array([X[0],Y[0],Z[0],0,X[1],Y[1],Z[1],0,X[2],Y[2],Z[2],0,-dot(X,C),-dot(Y,C),-dot(Z,C),1]);view.axes=[X,Y,Z];
   view.VP=m4m(P,M);
 }
 function project(p){const m=view.VP,w=m[3]*p[0]+m[7]*p[1]+m[11]*p[2]+m[15];

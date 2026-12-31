@@ -21,9 +21,9 @@ function render(){
   const bm=mat(bag.M.slice(0,3),bag.M.slice(3,6),bag.M.slice(6,9),bag.pos);
   const useBag=(pr,m)=>{const u=pr.u;gl.useProgram(pr.p);gl.uniformMatrix4fv(u.uVP,false,view.VP);gl.uniformMatrix4fv(u.uM,false,m);gl.uniform3fv(u.uCam,view.cam);
     gl.uniform3fv(u.uGl,hands.flatMap(h=>add(h.pose.pos,mul(h.pose.f,.12))));
-    gl.uniform1i(u.uGrain,0);gl.uniform1i(u.uDecal,1);gl.uniform1i(u.uMode,photo.uMode);gl.uniform4fv(u.uBox,photo.box);gl.uniform1i(u.uHurt,hurt.on?1:0);gl.uniform1i(u.uDmg,3);gl.uniform4fv(u.uEmb,hurt.ember.flat());gl.uniform4fv(u.uHo,[...hole.p,hole.r,...hole.d,hole.glow]);return u};
+    gl.uniform1i(u.uGrain,0);gl.uniform1i(u.uDecal,1);gl.uniform1i(u.uMode,photo.uMode);gl.uniform4fv(u.uBox,photo.box);gl.uniform1i(u.uHurt,hurt.on?1:0);gl.uniform1i(u.uDmg,3);gl.uniform4fv(u.uEmb,hurt.ember.flat());gl.uniform4fv(u.uHo,[...hole.p,hole.r,...hole.d,hole.glow]);gl.uniform4fv(u.uLit,F.lit?F.lit():[0,0,0,0]);return u};
   if(ko.on){
-    const u=useBag(shardP,bm);gl.uniform1i(u.uTorn,1);gl.uniform3fv(u.uHit,ko.hit);gl.uniform1f(u.uT,0);draw(stumpMesh);
+    const u=useBag(shardP,bm);gl.uniform1i(u.uTorn,1);gl.uniform3fv(u.uHit,ko.hit);gl.uniform1f(u.uT,0);if(!bag.fly)draw(stumpMesh);
     gl.uniformMatrix4fv(u.uM,false,ko.M);gl.uniform1f(u.uT,ko.t+.02);draw(shardMesh);
     const d=sandP.u;gl.useProgram(sandP.p);gl.uniformMatrix4fv(d.uVP,false,view.VP);gl.uniformMatrix4fv(d.uM,false,ko.M);gl.uniform1f(d.uT,ko.t);gl.uniform3fv(d.uHit,ko.hit);
     gl.uniform1f(d.uPx,glc.height*view.k/(2*view.tan));gl.uniform1i(d.uDust,0);gl.bindVertexArray(sandMesh.vao);gl.drawArrays(gl.POINTS,0,SAND);
@@ -42,10 +42,11 @@ function render(){
   const o=objP.u;gl.useProgram(objP.p);gl.uniformMatrix4fv(o.uVP,false,view.VP);gl.uniform3fv(o.uCam,view.cam);gl.uniform1i(o.uGrain,0);gl.uniform1f(o.uAlpha,1);gl.uniform4f(o.uGlow,0,0,0,0);
   // xích
   gl.uniform1i(o.uKind,2);const links=[],pv=[0,HALF+CHAIN+bag.lift,0],up=norm(sub(pv,bag.top)),sw=add(bag.top,add(mul(up,SWIVEL*.6),m3v(bag.T,[0,SWIVEL*.4,0]))),slack=Math.sqrt(bag.y)*.22;
-  for(let i=0;i<4;i++){const a=Math.PI/4+i*Math.PI/2;chain(add(bag.pos,m3v(bag.M,[Math.sin(a)*(BR-.07),HALF,Math.cos(a)*(BR-.07)])),sw,slack*.4*Math.cos(a),links)}
-  chain(sw,pv,slack,links);chain(pv,[0,4.6+bag.lift,0],0,links);
+  const fly=bag.fly,gone=fly&&ko.on;if(fly)sw.splice(0,3,...add(bag.pos,m3v(bag.M,[0,HALF+SWIVEL,0]))); // bao đứt xích: bốn dây ngắn bay theo bao, khúc xích trên còn treo lủng lẳng
+  if(!gone)for(let i=0;i<4;i++){const a=Math.PI/4+i*Math.PI/2;chain(add(bag.pos,m3v(bag.M,[Math.sin(a)*(BR-.07),HALF,Math.cos(a)*(BR-.07)])),sw,slack*.4*Math.cos(a),links)}
+  if(fly)chain(pv,add(pv,[.16*Math.sin(game.time*7),-.80,.30*Math.cos(game.time*6)]),0,links);else chain(sw,pv,slack,links);chain(pv,[0,4.6+bag.lift,0],0,links);
   gl.bindVertexArray(linkMesh.vao);for(const m of links){gl.uniformMatrix4fv(o.uM,false,m);gl.drawElements(gl.TRIANGLES,linkMesh.n,gl.UNSIGNED_INT,0)}
-  const ball=(p,r)=>{gl.uniformMatrix4fv(o.uM,false,mat([r,0,0],[0,r,0],[0,0,r],p));draw(ballMesh)};ball(sw,.034);
+  const ball=(p,r)=>{gl.uniformMatrix4fv(o.uM,false,mat([r,0,0],[0,r,0],[0,0,r],p));draw(ballMesh)};if(!gone)ball(sw,.034);
   if(F.drawMid){F.drawMid();gl.useProgram(objP.p)}
   if(F.draw3D)F.draw3D(o);
   for(const s of STANCE_LIST)if(s.drawFx&&s.busy()){s.drawFx();gl.useProgram(objP.p)} // phép đang bay: sau tay, trước bao

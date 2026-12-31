@@ -28,12 +28,13 @@ Trong Cài đặt, chọn nút 1, 2 hoặc 3 rồi chọn finisher cho nút đó
 - **Hollow Purple**: hai tay trần nâng cầu xanh 蒼 và cầu đỏ 赫, cuộn vào nhau thành cầu tím 茈, rồi búng ngón tay phóng đi. Có câu hô tiếng Nhật, giọng dựng bằng máy.
 - **Blazing Cyclone**: thu người lấy đà, găng phải bốc cháy rồi móc ngược, cuốn bao bay lên giữa lốc lửa xoáy và nổ tung trên đỉnh. Có câu hô 「火龍昇天拳」 (Karyū shōten-ken), chữ cuối ngân dài và dâng lực, giọng dựng bằng máy. Tắt được cả chữ lẫn tiếng hô trong Cài đặt.
 - **Thunder Spear**: tay trần duỗi thẳng năm ngón, sét xanh dương bọc quanh tay, rít như ngàn con chim, đâm xuyên bao ra tận sau lưng rồi rút từ từ. Bao không nổ mà thủng một lỗ nhìn xuyên qua được, cát chảy ra.
+- **Sixty-Four Strikes**: hai tay trần vào thế, trận bát quái xanh lục sáng lên dưới sàn kèm tiếng khai trận (trống dồn, phách và chuông đồng bung ra, gió lướt đi), rồi 64 đòn trái phải luân phiên càng lúc càng nhanh. Hai kỹ thuật xen nhau bất ngờ: chưởng (các ngón duỗi thẳng khép kín, ngón cái áp dọc mép lòng bàn tay, toé rộng) và điểm chỉ (ngón trỏ và ngón giữa đâm thẳng, tia mảnh và sắc). Mỗi đòn thắp một trong 64 quẻ ở vành ngoài và điểm sáng một huyệt trên bao. Số đếm 1 tới 64 và các hàng chữ gọi đòn (二掌 tới 六十四掌) đều viết bằng nét bút lông. Đòn cuối là một chưởng đẩy thẳng: sóng xung kích quét ngang màn hình, bao đứt xích bay tít ra xa rồi nổ giữa không trung.
 - **Straight Punch**: không có cảnh diễn.
-- **Ngẫu nhiên**: mỗi lần một trong sáu đòn có cảnh diễn, không lặp đòn vừa ra.
+- **Ngẫu nhiên**: mỗi lần một trong bảy đòn có cảnh diễn, không lặp đòn vừa ra.
 
 Tên finisher luôn là tiếng Anh, dù đang chọn ngôn ngữ nào.
 
-Muốn thêm đòn mới: thêm một file `src/js/78-fin-….js` có khối `addFinisher({...})` theo mẫu trong `src/js/70-finisher.js`, rồi thêm ảnh vào `src/data` và `FIN_IMG` (`src/js/80-settings.js`). Finisher không thuộc về thế nào, thế nào cũng dùng được.
+Muốn thêm đòn mới: thêm một file `src/js/79-fin-….js` có khối `addFinisher({...})` theo mẫu trong `src/js/70-finisher.js`, rồi thêm ảnh vào `src/data` và `FIN_IMG` (`src/js/80-settings.js`). Finisher không thuộc về thế nào, thế nào cũng dùng được.
 
 ## Ngôn ngữ
 

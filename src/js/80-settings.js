@@ -6,6 +6,7 @@ const FIN_IMG={ // chụp từ chính cảnh trong game, 320x180
   purple:'data:image/jpeg;base64,@b64 fin-purple.jpg@',
   blaze:'data:image/jpeg;base64,@b64 fin-blaze.jpg@',
   spear:'data:image/jpeg;base64,@b64 fin-spear.jpg@',
+  palms:'data:image/jpeg;base64,@b64 fin-palms.jpg@',
   none:'data:image/jpeg;base64,@b64 fin-none.jpg@'
 };
 const FIN_LIST=Object.values(FINISHERS).sort((a,b)=>(a.random===false)-(b.random===false)); // đòn không có cảnh diễn đứng cuối
