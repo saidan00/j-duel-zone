@@ -43,34 +43,18 @@ void main(){
   vN=m*normalize(cross(pt,pb)); vT=m*normalize(pt); vB=m*normalize(pb); vL=aP;
   vec4 w=uM*vec4(p0,1); vW=w.xyz; gl_Position=uVP*w;
 }`;
-/* Miệng lỗ thủng (Thunder Spear): vỡ thành cạnh thẳng, góc vuông và mũi nhọn, vết nứt gãy khúc rẽ nhánh toả ra. Đơn vị là bán kính lỗ, x sang phải, y lên trên. Lỗ và vết nứt cùng dùng cho shader của bao và cho thành lỗ */
-const HOLE_EDGE=[[-.92,.68],[-.64,.58],[-.61,.92],[-.10,1.12],[-.08,.84],[.10,.80],[.14,.95],[.55,.98],[.56,.64],[.82,.63],[.83,.40],[1.05,.42],[1.02,.20],[1.38,.24],[1.04,-.02],[1.08,-.30],[1.26,-.48],[.88,-.50],[.85,-.80],[.54,-.78],[.47,-1.22],[.31,-.80],[.04,-.86],[-.02,-.72],[-.30,-.73],[-.42,-1.0],[-.58,-.92],[-.88,-1.32],[-.74,-.82],[-.86,-.60],[-1.10,-.72],[-.94,-.38],[-1.03,-.30],[-1.22,-.30],[-.98,-.06],[-1.04,.18],[-.84,.22],[-.86,.40],[-1.12,.58],[-.78,.52]];
-const HOLE_CRACK=(()=>{ // mỗi đoạn: [x, y, x, y, nửa bề rộng ở hai đầu]
-  const S=[];let q=20260;const R=(a,b)=>{q=(q*48271)%2147483647;return a+(b-a)*q/2147483647},seg=(p,a,l,w0,w1)=>{const e=[p[0]+Math.cos(a)*l,p[1]+Math.sin(a)*l];S.push([...p,...e,w0,w1]);return e};
-  for(const[i,deg,len,w]of[[0,122,.62,.022],[3,82,1.05,.034],[7,56,.90,.030],[11,30,.42,.020],[13,8,.26,.018],[16,-36,.52,.024],[20,-74,1.0,.034],[27,-118,.84,.030],[30,-122,.44,.020],[24,-98,.60,.020],[5,96,.44,.014]]){
-    let a=deg*Math.PI/180,p=HOLE_EDGE[i],s=R(0,1)<.5?1:-1;a+=s*.45;p=seg(p,a,len*.26,w,w*.62);seg(p,a+s*R(.6,1.),len*.34,w*.44,.001);a-=s*R(.9,1.3);p=seg(p,a,len*.20,w*.8,w*.42);a+=s*R(.7,1.1);p=seg(p,a,len*.26,w*.55,w*.30);seg(p,a-s*R(.7,1.1),len*.24,w*.30,.001);a+=s*R(.1,.4);p=seg(p,a,len*.18,w*.34,w*.20);seg(p,a+.7,len*.15,w*.2,.001);seg(p,a-.6,len*.13,w*.2,.001); // gãy khúc qua lại, dọc đường mọc hai nhánh, cuối đường toẽ hai
-  }return S;
-})();
 const BAG_FS=LIGHT+NOISE+`
-in vec3 vW,vN,vT,vB,vL; uniform vec3 uCam,uGl[2]; uniform sampler2D uGrain,uDecal; uniform int uMode,uTorn,uHurt; uniform vec4 uBox,uEmb[4],uHo[2],uLit; uniform vec2 uHp[${HOLE_EDGE.length}],uHw[${HOLE_CRACK.length}]; uniform vec4 uHc[${HOLE_CRACK.length}]; uniform sampler2D uDmg; // uHo: lỗ thủng, xem punchHole trong 32-damage.js: điểm trên trục và bán kính (0 là không có), hướng trục và độ sáng điện còn sót
-vec4 holeAt(vec2 p){ // x: khoảng cách tới mép lỗ (âm là trong lỗ); yz: hướng từ cạnh gần nhất ra ngoài; w: như x nhưng quanh góc nhọn thì đo theo đường thẳng của cạnh, nên viền vẽ theo nó giữ nguyên góc
-  float d=1e9,s=1.,m=-1.; vec2 n=vec2(0,1),a=uHp[${HOLE_EDGE.length-1}];
-  for(int i=0;i<${HOLE_EDGE.length};i++){ vec2 b=uHp[i],e=a-b,w=p-b,g=normalize(vec2(e.y,-e.x)),k=w-e*clamp(dot(w,e)/dot(e,e),0.,1.); float l=dot(k,k),h=dot(w,g); if(l<d-1e-7||(l<d+1e-7&&h>m)){d=l;n=g;m=h;} bvec3 c=bvec3(p.y>=b.y,p.y<a.y,e.x*w.y>e.y*w.x); if(all(c)||all(not(c)))s=-s; a=b; }
-  d=sqrt(d); return vec4(s*d,n,s<0.?-d:max(m,d*.24));
-}
-vec3 crackAt(vec2 p){ // khoảng cách tới bờ vết nứt gần nhất (âm là trong khe), và hướng từ khe ra
-  vec3 r=vec3(9,0,1); for(int i=0;i<${HOLE_CRACK.length};i++){ vec4 c=uHc[i]; vec2 e=c.zw-c.xy,w=p-c.xy; float t=clamp(dot(w,e)/dot(e,e),0.,1.),l; vec2 k=w-e*t; l=length(k)-mix(uHw[i].x,uHw[i].y,t); if(l<r.x)r=vec3(l,k); }
-  return vec3(r.x,r.yz/max(length(r.yz),1e-4));
-}
+in vec3 vW,vN,vT,vB,vL; uniform vec3 uCam,uGl[2]; uniform sampler2D uGrain,uDecal; uniform int uMode,uTorn,uHurt; uniform vec4 uBox,uEmb[4],uHo[2],uLit; uniform sampler2D uDmg; // uHo: lỗ thủng, xem punchHole trong 32-damage.js: điểm trên trục và bán kính (0 là không có), hướng trục và độ sáng điện còn sót
+float holeR(float a){return 1.+.10*sin(a*3.+1.)+.07*sin(a*7.+2.6)+.045*sin(a*13.+.4);} // mép lởm chởm, cùng công thức với holeR trong 32-damage.js
 void main(){
-  float hd=9.,hm=9.; vec2 hq=vec2(0),hn=vec2(0,1); // khoảng cách tới mép lỗ (hm: đo giữ góc), chỗ đang vẽ so với tâm lỗ, hướng của cạnh gần nhất
+  float hd=9.,ha=0.; // khoảng cách tới mép lỗ, góc quanh trục lỗ
   if(uHo[0].w>0.){
-    vec3 D=uHo[1].xyz,q=vL-uHo[0].xyz,X=normalize(cross(vec3(0,1,0),D)); float z=dot(q,D); hq=vec2(-dot(q,X),dot(q,cross(D,X)))/uHo[0].w;
-    if(uTorn==2){ hn=holeAt(hq*.995).yz; // thành lỗ: cát nén, vành ngoài cháy đen, càng sâu càng tối
-      vec3 k=normalize(vN),s=mix(vec3(.50,.35,.19),vec3(.86,.68,.42),vn(vec2(dot(hq,vec2(hn.y,-hn.x))*24.,z*96.)))*mix(.20,1.,exp(-z*2.4)); s=mix(vec3(.045,.032,.028),s,smoothstep(.0,.08,z-.05*vn(hq*9.)));
+    vec3 D=uHo[1].xyz,q=vL-uHo[0].xyz,X=normalize(cross(vec3(0,1,0),D)); float z=dot(q,D); q-=D*z; ha=atan(dot(q,cross(D,X)),dot(q,X)); hd=length(q)-uHo[0].w*holeR(ha);
+    if(uTorn==2){ // thành lỗ: cát nén, vành ngoài cháy đen, càng sâu càng tối
+      vec3 k=normalize(vN),s=mix(vec3(.50,.35,.19),vec3(.86,.68,.42),vn(vec2(ha*26.,z*150.)))*mix(.20,1.,exp(-z*2.4)); s=mix(vec3(.045,.032,.028),s,smoothstep(.0,.08,z-.05*vn(vec2(cos(ha),sin(ha))*4.)));
       o=vec4(tone(s*(diffuse(k)+ambient(k))*.85+vec3(.04,.34,1.1)*uHo[1].w*(.30+.9*exp(-z*9.))),1); return;
     }
-    if(dot(hq,hq)<7.){ vec4 h=holeAt(hq)*vec4(uHo[0].w,1,1,uHo[0].w); hd=h.x; hn=h.yz; hm=h.w; if(hd<0.)discard; }
+    if(hd<0.)discard;
   }
   float ang=atan(vL.x,vL.z),y=vL.y,ay=abs(y); vec2 uv=vec2(ang*${BR},y);
   vec3 g=texture(uGrain,uv*3.0315).xyz*2.-1.;
@@ -115,14 +99,12 @@ void main(){
       float cr=1.-smoothstep(.0,.05+.10*heat,abs(a-.5)); col+=(vec3(1.,.30,.04)*cr*1.3+vec3(1.,.62,.18)*cr*cr*heat+vec3(.8,.16,.02)*rim*(1.-in2))*heat*smoothstep(.06,.30,burn); // than còn đỏ
     }
   }
-  if(hd<.42){ // quanh miệng lỗ: da cháy, mép vát gãy thành từng mặt phẳng, vết nứt toả ra, còn sáng điện rồi nguội dần
-    float b=fb(uv*36.),e=uHo[1].w,R=uHo[0].w; vec3 c=crackAt(hq); c.x*=R; vec2 L=vec2(-.45,.89); // L: hướng ánh sáng trên mặt bao
-    col=mix(col,tone(shade(mix(vec3(.030,.024,.024),vec3(.011,.009,.011),b),n,v,.95,.01,ao)),(1.-smoothstep(.02,.10,hd))*.9);
-    vec3 cut=tone(mix(vec3(.13,.11,.11),vec3(.62,.55,.50),smoothstep(-.7,.9,dot(-hn,L)))*(.85+.3*b)*ao); // da dày bị chặt vát, mỗi cạnh một độ sáng
-    float lip=1.-smoothstep(.0045,.0060,c.x),core=1.-smoothstep(-.0004,.0012,c.x);
-    col=mix(col,tone(mix(vec3(.07,.065,.07),vec3(.44,.41,.42),smoothstep(-.5,.9,dot(-c.yz,L)))*ao),lip*.85); col=mix(col,vec3(.004,.003,.005),core); // khe nứt: đáy đen, bờ bắt sáng
-    col=mix(col,vec3(.004,.003,.005),1.-smoothstep(.0205,.0220,hm)); col=mix(col,cut,1.-smoothstep(.0160,.0172,hm)); float out1=smoothstep(.0205,.0220,hm);
-    col+=((vec3(.10,.50,1.)*(1.-smoothstep(.0,.010,c.x))*1.1+vec3(.6,.85,1.)*core*1.2+vec3(.03,.22,.9)*exp(-max(c.x,0.)*60.)*.35)*out1+vec3(.03,.22,.9)*exp(-hd*14.)*.8)*e;
+  if(hd<.42){ // quanh miệng lỗ: da cháy, mép sờn, hình sét hằn toả ra, còn sáng điện rồi nguội dần
+    float b=fb(uv*36.),e=uHo[1].w,z=0.; col=mix(col,tone(shade(mix(vec3(.030,.024,.024),vec3(.011,.009,.011),b),n,v,.95,.01,ao)),(1.-smoothstep(.015,.11,hd+.07*(fb(uv*13.)-.5)))*.94);
+    col=mix(col,tone(shade(mix(vec3(.22,.19,.18),vec3(.42,.38,.36),b),n,v,.9,.02,ao)),1.-smoothstep(.004,.013,hd));
+    for(int i=0;i<2;i++){ float f=float(i),N=9.+8.*f,k=(ha/6.2831853+.5)*N+(vn(vec2(cos(ha),sin(ha))*3.+hd*11.+f*7.)-.5)*1.5,ln=(.30-.15*f)*(.45+.75*h1(mod(floor(k),N)+f*20.)),w=.0045*(1.-hd/ln)+.0006;
+      z=max(z,(1.-smoothstep(w,w+.003,abs(fract(k)-.5)/N*6.2831853*(hd+uHo[0].w)))*step(hd,ln)); }
+    col=mix(col,tone(shade(vec3(.30,.29,.33),n,v,.9,.02,ao)),z*.55*(1.-min(e,1.)))+(vec3(.10,.50,1.)*z*1.6+vec3(.6,.85,1.)*z*e+vec3(.03,.22,.9)*exp(-hd*14.)*.8)*e;
   }
   if(uLit.w>0.)col+=uLit.rgb*uLit.w*exp(-(y+1.25)*.95)*(.10+.95*pow(1.-max(dot(n,v),0.),2.)); // ánh sáng hắt từ dưới sàn lên, viền bao sáng nhất
   o=vec4(col,1);

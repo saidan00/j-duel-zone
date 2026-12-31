@@ -49,12 +49,11 @@ function hurtSand(w,n){ // sand: hạt cát không có viền mực
   const at=project(w),u=pxPerUnit(BR);for(let i=0;i<n;i++)FX.push({k:'dot',sand:true,x:at[0]+rnd(-.12,.12)*u,y:at[1]+rnd(-.10,.10)*u,vx:rnd(-.7,.7)*u,vy:rnd(-.5,.2)*u,r:u*rnd(.010,.022),t:0,life:rnd(.35,.65),fill:['#e9c587','#cf9f5c','#f6dfae'][i%3]})}
 /* Lỗ thủng xuyên từ trước ra sau, nhìn qua được. Shader của bao khoét bỏ phần nằm trong lỗ, hole.mesh là thành lỗ. Toạ độ theo bao nên lỗ đung đưa cùng bao */
 const hole={r:0,p:[0,0,0],d:[0,0,-1],glow:0,leak:0,tick:0,mesh:null}; // glow: điện còn sáng quanh miệng lỗ; leak: còn chảy cát bao nhiêu giây
-for(const pr of[bagP,shardP]){gl.useProgram(pr.p);gl.uniform2fv(pr.u.uHp,HOLE_EDGE.flat());gl.uniform4fv(pr.u.uHc,HOLE_CRACK.flatMap(c=>c.slice(0,4)));gl.uniform2fv(pr.u.uHw,HOLE_CRACK.flatMap(c=>c.slice(4)))}
+const holeR=a=>1+.10*Math.sin(a*3+1)+.07*Math.sin(a*7+2.6)+.045*Math.sin(a*13+.4);
 function punchHole(ang,y,r,dir){ // dir: hướng đâm trong thế giới
   const p=m3tv(bag.M,sub(surface(ang,y),bag.pos)),d=norm(m3tv(bag.M,dir)),X=norm(cross([0,1,0],d)),Y=cross(d,X),A=d[0]*d[0]+d[2]*d[2];if(hole.mesh)gl.deleteVertexArray(hole.mesh.vao);
-  const m=HOLE_EDGE.length,at=q=>add(mul(X,-q[0]),mul(Y,q[1]));
-  hole.mesh=grid(m*2-1,8,(u,v)=>{const i=Math.round(u*(m*2-1)),a=HOLE_EDGE[i>>1],b=HOLE_EDGE[((i>>1)+1)%m],n=norm(at([a[1]-b[1],b[0]-a[0]])),o=add(p,mul(at(i&1?b:a),r*1.01)),B=o[0]*d[0]+o[2]*d[2],D=Math.sqrt(Math.max(0,B*B-A*(o[0]*o[0]+o[2]*o[2]-BR*BR)));
-    return[add(o,mul(d,(-B+lerp(-D,D,v))/A)),mul(n,-1)]}); // mỗi cạnh của miệng lỗ kéo thẳng từ mặt trước tới mặt sau của bao thành một mặt phẳng riêng
+  hole.mesh=grid(64,8,(u,v)=>{const a=u*2*Math.PI,n=add(mul(X,Math.cos(a)),mul(Y,Math.sin(a))),o=add(p,mul(n,r*1.015*holeR(a))),B=o[0]*d[0]+o[2]*d[2],D=Math.sqrt(Math.max(0,B*B-A*(o[0]*o[0]+o[2]*o[2]-BR*BR)));
+    return[add(o,mul(d,(-B+lerp(-D,D,v))/A)),mul(n,-1)]}); // mỗi đường dọc thành lỗ chạy từ mặt trước tới mặt sau của bao
   Object.assign(hole,{r,p,d,glow:1.4,leak:0,tick:0});
 }
 function stepHole(dt){ // điện nguội dần, cát chảy ra từ mép dưới
