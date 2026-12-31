@@ -34,10 +34,10 @@ function quake(v,px){ // rung nặng: cả cảnh lẫn chữ và nút trên mà
   if(!opts.shake)return;game.quake=Math.max(game.quake,v);
   for(const e of document.querySelectorAll('.score,.tools,#pads'))e.animate(Array.from({length:14},(_,i)=>{const k=px*Math.pow(1-i/13,1.6);return{transform:`translate(${rnd(-k,k)}px,${rnd(-k,k)}px)`}}),{duration:v*620});
 }
-function knockOut(c){ // cú kết: bao nổ tung, chữ K.O dập xuống, rồi thả bao mới. c.pierce: bao còn nguyên, chỉ thủng một lỗ, nên chờ lâu hơn cho thấy lỗ. c.late: chữ K.O dập xuống muộn thêm bao nhiêu giây. Bao đang bay (bag.fly) thì nổ tại chỗ đang bay tới
+function knockOut(c){ // cú kết: bao nổ tung, chữ K.O dập xuống, rồi thả bao mới. c.pierce: bao còn nguyên, chỉ thủng một lỗ, nên chờ lâu hơn cho thấy lỗ. c.late: chữ K.O dập xuống muộn thêm bao nhiêu giây. c.mute: đòn tự lo tiếng nổ. Bao đang bay (bag.fly) thì nổ tại chỗ đang bay tới
   if(c.pierce){game.slow=1;setRage(game.keep);game.keep=0;koEnd(.52,-.62);return}
   ko.on=true;ko.t=0;ko.hit=[...dents[(dentI+5)%6].p];const k=bag.fly?bag.fly.k:1;ko.M=mat(mul(bag.M.slice(0,3),k),mul(bag.M.slice(3,6),k),mul(bag.M.slice(6,9),k),bag.pos);
-  game.slow=.5;setRage(game.keep);game.keep=0;koSound(bag.fly?.05:.15);
+  game.slow=.5;setRage(game.keep);game.keep=0;if(!c.mute)koSound(bag.fly?.05:.15);
   game.kz=bag.fly?.22:-.62;game.kv=0;game.kzTo=0;game.wave=.001;quake(1,16);koEnd(c.late||0);
 }
 function koEnd(d=0,y=.12){ // d: lùi lại bao nhiêu giây; y: chữ K.O nằm ngang đâu trên bao

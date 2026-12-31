@@ -34,22 +34,35 @@ float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i)
 float fb(vec2 p){return vn(p)*.55+vn(p*2.1+7.)*.29+vn(p*4.3+3.)*.16;}`; // nhiễu dùng chung cho các shader
 const BAG_VS=`#version 300 es
 precision highp float;
-in vec3 aP,aN; uniform mat4 uVP,uM; uniform vec4 uD[6]; uniform vec3 uDd[6]; uniform vec2 uBend;
-out vec3 vW,vN,vT,vB,vL;
+in vec3 aP,aN; uniform mat4 uVP,uM; uniform vec4 uD[6],uCr[4]; uniform vec3 uDd[6]; uniform vec2 uBend;
+out vec3 vW,vN,vT,vB,vL; out float vK; float K=0.; // K: đang nằm sâu trong nếp nhăn tới đâu
+float fold(float x){ x=abs(fract(x)-.5)*2.; return x*x*x*x; } // nếp gấp: đáy nhọn, lưng tròn
+vec3 crush(vec3 p,vec3 n){ // bao bị ép bằng lực cực mạnh. uCr: [chỗ trúng, lõm sâu], [hướng lực, bán kính vết lõm], [góc gập thân, sóng ép đã chạy bao xa, sóng cao, độ nhăn], [vặn đáy, đáy văng, -, hạt]. Mọi thứ theo toạ độ bao
+  vec3 C=uCr[0].xyz,F=uCr[1].xyz,H=normalize(vec3(F.x,0,F.z)),X=cross(vec3(0,1,0),H); float D=uCr[0].w,R=uCr[1].w,W=uCr[2].w,sd=uCr[3].w;
+  vec3 d=p-C,r=p; float z=dot(d,F),x=dot(d,X),s=d.y,q=length(vec2(x,s))/R,a=atan(x,s),f=1.-smoothstep(.12,.74,z),m=smoothstep(-.10,.45,-dot(n,F)),g=exp(-q*q*.95);
+  r+=F*D*g*mix(.36,1.,f)+X*x*D*1.75*exp(-q*q*.42)+vec3(0,s,0)*D*.42*exp(-q*q*.8)*f; // mặt trước lõm sâu, mặt sau bị đẩy phồng ra ít hơn, hai bên hông bè ra vì ruột bao bị dồn
+  float w=smoothstep(.50,.92,q)*exp(-max(q-.92,0.)*1.35)*m*(.62+.38*sin(a*5.+sd*3.)),c=fold(a*13./6.2831853+.34*sin(a*3.+sd)+.22*sin(q*4.+sd*2.)); // nếp toả ra quanh miệng vết lõm
+  float t=abs(s),b=fold((t+.07*cos(x*4.2)+.025*sin(x*13.+sd+s*3.))*5.6+sd),v=smoothstep(.34,.52,t)*exp(-max(t-.52,0.)*2.1)*m; // nếp ngang ở phía bị gập
+  r+=n*W*(w*(.020-.075*c)+v*(.012-.052*b)); K=clamp(W*(w*c*1.1+v*b*.85),0.,1.);
+  float e=length(vec2(s,${BR}*acos(clamp(-dot(normalize(p.xz+1e-4),H.xz),-1.,1.))))-uCr[2].y; e/=.13; r+=n*uCr[2].z*(exp(-e*e)-.5*exp(-(e+1.8)*(e+1.8))); // sóng ép chạy từ chỗ trúng ra hai đầu
+  float k=max(-s-.05,0.),tw=uCr[3].x*k,co=cos(tw),si=sin(tw); r.xz=vec2(co*r.x+si*r.z,-si*r.x+co*r.z);
+  float th=uCr[2].x,h=sqrt(s*s+.18),an=th*s/h,y=s-(1.-cos(th))*(s-.4243*atan(s/.4243)),u=dot(r,H); // thân cong quanh chỗ trúng mà không dài ra: tâm lùi theo lực, hai đầu gập về phía mình
+  return X*dot(r,X)+vec3(0,C.y+y+(r.y-p.y),0)-H*(sin(th)*(h-.4243)-uCr[3].y*k*k)+u*(H*cos(an)+vec3(0,sin(an),0));
+}
 vec3 q(vec3 p,vec3 n){
   vec3 r=p;
   for(int i=0;i<6;i++){float a=uD[i].w; vec3 d=p-uD[i].xyz; float d2=dot(d,d),g=exp(-d2/.042),g2=exp(-d2/.17);
     r+=uDd[i]*a*g+n*a*.42*max(g2-g,0.);}
-  float y=p.y/1.25; r.xz+=uBend*(1.-y*y); return r;
+  float y=p.y/1.25; r.xz+=uBend*(1.-y*y); return uCr[1].w>0.?crush(p,n)+r-p:r;
 }
 void main(){
   vec3 t=cross(vec3(0,1,0),aN); t=dot(t,t)<1e-4?vec3(1,0,0):normalize(t); vec3 b=cross(aN,t);
-  vec3 p0=q(aP,aN),pt=q(aP+t*.012,aN)-p0,pb=q(aP+b*.012,aN)-p0; mat3 m=mat3(uM);
+  vec3 p0=q(aP,aN); vK=K; vec3 pt=q(aP+t*.012,aN)-p0,pb=q(aP+b*.012,aN)-p0; mat3 m=mat3(uM);
   vN=m*normalize(cross(pt,pb)); vT=m*normalize(pt); vB=m*normalize(pb); vL=aP;
   vec4 w=uM*vec4(p0,1); vW=w.xyz; gl_Position=uVP*w;
 }`;
 const BAG_FS=LIGHT+NOISE+`
-in vec3 vW,vN,vT,vB,vL; uniform vec3 uCam,uGl[2]; uniform sampler2D uGrain,uDecal; uniform int uMode,uTorn,uHurt; uniform vec4 uBox,uEmb[4],uHo[2],uLit; uniform sampler2D uDmg; // uHo: lỗ thủng, xem punchHole trong 32-damage.js: điểm trên trục và bán kính (0 là không có), hướng trục và độ sáng điện còn sót
+in vec3 vW,vN,vT,vB,vL; in float vK; uniform vec3 uCam,uGl[2],uOrbC; uniform sampler2D uGrain,uDecal; uniform int uMode,uTorn,uHurt; uniform vec4 uBox,uEmb[4],uHo[2],uLit,uOrb; uniform sampler2D uDmg; // uHo: lỗ thủng, xem punchHole trong 32-damage.js: điểm trên trục và bán kính (0 là không có), hướng trục và độ sáng điện còn sót
 float holeR(float a){return 1.+.10*sin(a*3.+1.)+.07*sin(a*7.+2.6)+.045*sin(a*13.+.4);} // mép lởm chởm, cùng công thức với holeR trong 32-damage.js
 void main(){
   float hd=9.,ha=0.; // khoảng cách tới mép lỗ, góc quanh trục lỗ
@@ -69,9 +82,9 @@ void main(){
   vec3 v=normalize(uCam-vW);
   if(uTorn>0&&dot(vN,v)<0.){ // mặt trong mảnh rách: lớp vải lót
     vec3 k=-normalize(vN); float weave=.88+.12*sin(uv.x*260.)*sin(uv.y*260.);
-    o=vec4(tone(vec3(.42,.33,.22)*weave*(diffuse(k)+ambient(k))*.9),1); return;
+    o=vec4(tone(vec3(.42,.33,.22)*weave*(diffuse(k)+ambient(k))*.9)*mix(vec3(1.),uOrbC*1.6+.08,min(uOrb.w,1.)),1); return;
   }
-  float ao=mix(.55,1.,smoothstep(-1.3,-.3,y))*(1.-groove*.6);
+  float ao=mix(.55,1.,smoothstep(-1.3,-.3,y))*(1.-groove*.6)*(1.-.72*vK);
   for(int i=0;i<2;i++){vec3 d=vW-uGl[i]; ao*=1.-.72*exp(-dot(d,d)/.075);}
   vec3 col=tone(shade(mix(vec3(.012,.011,.016),vec3(.13,.12,.16),stitch),n,v,.46,.034,ao));
   if(uMode>0){
@@ -112,13 +125,14 @@ void main(){
     col=mix(col,tone(shade(vec3(.30,.29,.33),n,v,.9,.02,ao)),z*.55*(1.-min(e,1.)))+(vec3(.10,.50,1.)*z*1.6+vec3(.6,.85,1.)*z*e+vec3(.03,.22,.9)*exp(-hd*14.)*.8)*e;
   }
   if(uLit.w>0.)col+=uLit.rgb*uLit.w*exp(-(y+1.25)*.95)*(.10+.95*pow(1.-max(dot(n,v),0.),2.)); // ánh sáng hắt từ dưới sàn lên, viền bao sáng nhất
+  if(uOrb.w>0.){ vec3 l=uOrb.xyz-vW; float d=dot(l,l); l/=sqrt(d); col+=uOrbC*uOrb.w*(.16*max(dot(n,l),0.)+1.1*pow(max(dot(reflect(-v,n),l),0.),14.)+.10*pow(1.-max(dot(n,v),0.),3.))*(1.-.6*vK)/(.22+d*.55); } // quả cầu năng lượng ở gần: uOrb: vị trí, độ sáng
   o=vec4(col,1);
 }`;
 const SHARD_VS=`#version 300 es
 precision highp float;
 in vec3 aP,aN; in vec4 aC; uniform mat4 uVP,uM; uniform float uT; uniform vec3 uHit;
-out vec3 vW,vN,vT,vB,vL;
-void main(){ // mỗi mảnh bay và xoay quanh tâm riêng (aC.xyz), hạt ngẫu nhiên aC.w
+out vec3 vW,vN,vT,vB,vL; out float vK;
+void main(){ vK=0.; // mỗi mảnh bay và xoay quanh tâm riêng (aC.xyz), hạt ngẫu nhiên aC.w
   vec3 r=fract(sin(vec3(aC.w*12.99,aC.w*78.23,aC.w*37.72))*43758.55)*2.-1., rad=normalize(vec3(aC.x,0,aC.z)+1e-3), dh=aC.xyz-uHit;
   float near=exp(-dot(dh,dh)/.45), a=uT*(2.5+5.*abs(r.x))*sign(r.y), c=cos(a), s=sin(a);
   vec3 v=rad*(2.4+near*2.4+r.y*.7)+vec3(r.x*.9,1.5+r.y*1.3+near*1.1,r.z*.5), k=normalize(r+vec3(.01,0,0));

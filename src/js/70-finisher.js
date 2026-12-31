@@ -10,6 +10,10 @@
      drawBack()   vẽ sau bao    drawMid() trước bao, sau tay    draw3D(o) cùng lớp với tay    drawFront() trên cùng    draw2D() chữ
      cam()        dời máy quay của khung hình này (view.cam, view.roll, view.pitch)
      lit()        ánh sáng màu hắt từ dưới lên bao, trả về [đỏ, lục, lam, độ mạnh]
+     lamp()       đèn màu đặt gần bao, trả về {at: [x, y, z, độ sáng], c: màu}
+     crush()      bao đang bị ép méo: trả về {v: 16 số cho uCr trong BAG_VS, mesh: lưới bao mịn}, không méo thì null
+     links(out,pv,sw,gone)  tự xếp mắt xích khi bao đã rời chỗ treo (bag.fly): pv chỗ treo, sw khớp nối trên đầu bao, gone bao đã nổ
+     sand:false   bao nổ mà không tung cát và bụi
      struck()     cú đấm của finalPunch() vừa chạm bao: đòn tự lo phần sau (rồi tự gọi knockOut()), không có thì bao nổ tại chỗ
      warm()       đặt trạng thái để vẽ nháp một lần lúc mở game, cho shader khỏi khựng
    Đòn phải tự kết thúc: gọi finalPunch() (cú đấm tay phải) hoặc finalHit() (nổ bao ngay) hoặc knockOut() nếu tự làm cú trúng, và endFinisher(). */
