@@ -2,8 +2,8 @@
    x = phía ngón cái, y = mu bàn tay, z = hướng ngón tay. Dùng chung cho Hyperblast, Hollow Purple, Thunder Spear, Sixty-Four Strikes, Spirit Weaving và Bare Knuckle */
 const PALM=[[.094,.112,.42,.225,.0360],[.032,.130,.13,.255,.0370],[-.033,.122,-.15,.235,.0350],[-.091,.097,-.46,.180,.0305]]; // [gốc x, gốc z, độ xoè, dài, bán kính] từ ngón trỏ tới ngón út
 const WRIST=[0,-.002,-.245],WRIST_R=.077; // tâm và bán kính khớp cổ tay, cẳng tay nối vào đây nên cổ tay gập hướng nào cũng liền
-/* Bàn tay trần nắn được từng ngón: F = độ gập ba đốt của bốn ngón (độ), T = ba khớp ngón cái, close = ngón cái gập trước lòng bàn tay tới đâu (0 móng quay ra ngoài, 1 móng quay ra trước), S = độ xoè của từng ngón (0 là khép thẳng), soft = khớp liền mạch, không gờ, arm = [cổ tay ngửa ra sau bao nhiêu radian, cẳng tay dài bao nhiêu] (không có thì cổ tay thẳng, ngắn), fist = nắm đấm: khớp gốc ngón gồ lên, lòng bàn tay đầy tới đầu ngón, không vẽ móng bốn ngón đã gập vào trong. Trả về lưới cùng vị trí móng và nếp gập để shader vẽ */
-function makeHand(F,T,close=0,S=[1,1,1,1],soft=false,arm=null,fist=false){
+/* Bàn tay trần nắn được từng ngón: F = độ gập ba đốt của bốn ngón (độ), T = ba khớp ngón cái, close = ngón cái gập trước lòng bàn tay tới đâu (0 móng quay ra ngoài, 1 móng quay ra trước), S = độ xoè của từng ngón (0 là khép thẳng), arm = [cổ tay ngửa ra sau bao nhiêu radian, cẳng tay dài bao nhiêu] (không có thì cổ tay thẳng, ngắn), fist = nắm đấm: khớp gốc ngón gồ lên, lòng bàn tay đầy tới đầu ngón, không vẽ móng bốn ngón đã gập vào trong. Trả về lưới cùng vị trí móng và nếp gập để shader vẽ */
+function makeHand(F,T,close=0,S=[1,1,1,1],arm=null,fist=false){
   const N={p:[],d:[],n:[]},J={p:[],d:[]},B=PALM.map(([x,z,s,l,r],i)=>{
     let a=0,p=[x,.006,z],d,n;const h=norm([s*S[i]*.68,0,1]),P=[p];
     [.44,.32,.23].forEach((k,q)=>{const a0=a;a+=F[i][q]*Math.PI/180;const m=(a0+a)/2;J.p.push(...p,r);J.d.push(h[0]*Math.cos(m),-Math.sin(m),h[2]*Math.cos(m));
@@ -16,23 +16,22 @@ function makeHand(F,T,close=0,S=[1,1,1,1],soft=false,arm=null,fist=false){
     let h=smin(ell(x,y,z,0,.002,arm?.022:.015,arm?.126:.132,.053,arm?.142:.137),ell(x,y,z,arm?.004:.010,-.004,-.085,arm?.092:.100,.062,.099),.05),f=9;
     h=smin(h,arm?ell(x,y,z,.066,-.022,-.044,.051,.049,.083):ell(x,y,z,.080,-.022,-.040,.057,.049,.085),.03);h=smin(h,arm?ell(x,y,z,-.074,-.020,-.034,.041,.045,.090):ell(x,y,z,-.085,-.020,-.030,.045,.045,.092),.03); // có cẳng tay (arm) thì bàn tay thon về phía cổ tay, rộng nhất ở khớp gốc ngón
     h=smin(h,ell(x,y,z,.080,.012,.026,.032,fist?.036:.026,.060),.03); // khối cơ giữa ngón cái và ngón trỏ, nắm tay thì gồ lên
-    if(soft)for(const{P,r}of B)f=Math.min(f,cap(x,y,z,P[0],P[1],r*1.06,r),cap(x,y,z,P[1],P[2],r,r*.94),cap(x,y,z,P[2],P[3],r*.94,r*.84)); // bán kính hai đốt khớp nhau tại khớp nên da liền
-    else for(const{P,r}of B){let g=cap(x,y,z,P[0],P[1],r*1.06,r);f=Math.min(f,g);g=smin(cap(x,y,z,P[1],P[2],r*1.02,r*.95),cap(x,y,z,P[2],P[3],r*.96,r*.84),.010);f=smin(f,g,.010)}
+    for(const{P,r}of B)f=Math.min(f,cap(x,y,z,P[0],P[1],r*1.06,r),cap(x,y,z,P[1],P[2],r,r*.94),cap(x,y,z,P[2],P[3],r*.94,r*.84)); // bán kính hai đốt khớp nhau tại khớp nên da liền
     if(fist){for(const{P,r}of B)f=smin(f,root(x-P[0][0],y-.024,z-P[0][2]-.002)-r*.98,.012);h=smin(h,ell(x,y,z,-.006,-.050,.030,.092,.036,.054),.03)}
     else for(const{P,r}of B)f=smin(f,root(x-P[0][0],y-.014,z-P[0][2]+.004)-r*1.04,.02);
-    h=smin(h,f,fist?.024:soft?.034:.022);const t0=cap(x,y,z,a,b,.045,.039),t1=cap(x,y,z,b,c,.038,.032);h=smin(h,t0,.022);h=smin(h,t1,.008);
+    h=smin(h,f,fist?.024:.034);const t0=cap(x,y,z,a,b,.045,.039),t1=cap(x,y,z,b,c,.038,.032);h=smin(h,t0,.022);h=smin(h,t1,.008);
     if(y>0&&h<.05&&h>-.05&&z<.17)h-=hold*Math.min(1,y/.02)*gather(x,z);
     if(arm)return smin(h,cap(x,y,z,w0,w1,.070,.072),.055);
     return smin(h,cap(x/1.12,y/.95,z,[0,-.002,-.13],WRIST,.074,WRIST_R),.045);
   };
   if(fist)N.p.fill(9,0,12);
-  return{mesh:netMesh(sdf,arm?[-.24,-.30,Math.min(-.20,w1[2]-.09)]:[-.24,-.30,-.38],arm?[.29,Math.max(.12,w1[1]+.09),.42]:[.29,.12,.42],.0115,arm||fist?.007:soft?.012:.003),N,J,w0,w1};
+  return{mesh:netMesh(sdf,arm?[-.24,-.30,Math.min(-.20,w1[2]-.09)]:[-.24,-.30,-.38],arm?[.29,Math.max(.12,w1[1]+.09),.42]:[.29,.12,.42],.0115,arm||fist?.007:.012),N,J,w0,w1};
 }
-function drawHand(o,H,M,kind=4){gl.uniform1i(o.uKind,kind);gl.uniform3fv(o.uNp,H.N.p);gl.uniform3fv(o.uNd,H.N.d);gl.uniform3fv(o.uNn,H.N.n);gl.uniform4fv(o.uJp,H.J.p);gl.uniform3fv(o.uJd,H.J.d);gl.uniformMatrix4fv(o.uM,false,M);draw(H.mesh)}
+function drawHand(o,H,M){gl.uniform1i(o.uKind,5);gl.uniform3fv(o.uNp,H.N.p);gl.uniform3fv(o.uNd,H.N.d);gl.uniform3fv(o.uNn,H.N.n);gl.uniform4fv(o.uJp,H.J.p);gl.uniform3fv(o.uJd,H.J.d);gl.uniformMatrix4fv(o.uM,false,M);draw(H.mesh)}
 
 
 let fistHand=null; // nắm đấm trần: bốn ngón cuộn kín vào lòng bàn tay, ngón cái khoá ngang bên ngoài
-const bareFist=()=>fistHand||(fistHand=makeHand([[84,106,98],[84,106,98],[85,106,98],[86,106,98]],[[.082,-.016,-.055],[.117,-.100,.047],[.003,-.143,.086]],0,[.12,.1,.1,.12],true,null,true));
+const bareFist=()=>fistHand||(fistHand=makeHand([[84,106,98],[84,106,98],[85,106,98],[86,106,98]],[[.082,-.016,-.055],[.117,-.100,.047],[.003,-.143,.086]],0,[.12,.1,.1,.12],null,true));
 setTimeout(bareFist,500); // dựng lúc rảnh, để lần đầu đổi thế không khựng
 
 /* Cẳng tay có cơ, và tay áo ôm theo khối cơ đó. Cả hai tiện theo cùng một biên dạng: x phía ngón cái, y phía mu bàn tay (tính theo bán kính cổ tay), z từ cổ tay (0) tới khuỷu (1) */

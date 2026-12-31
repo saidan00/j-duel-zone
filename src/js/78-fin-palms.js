@@ -138,7 +138,7 @@ const PM_ARM=.13,PM_OPEN=[[[1,2,1],[1,2,1],[1,2,1],[2,2,1]],[[.072,-.022,-.062],
   PM_TIPS=[[[1,3,2],[1,3,2],[68,92,52],[74,94,54]],[[.082,-.016,-.055],[.104,-.098,.012],[.018,-.128,.066]],[.06,-.10,.6,.5]]; // điểm chỉ: trỏ và giữa khép sát duỗi thẳng, áp út và út cuộn hờ, ngón cái gác lên hai ngón cuộn
 const PM_SET=[[0,.42],[0,.88],[0,1.40],[.36,.62],[.70,.48],[1,.50],[1,.14]],pmMixN=(a,b,k)=>Array.isArray(a)?a.map((x,i)=>pmMixN(x,b[i],k)):lerp(a,b,k); // [0 bàn tay mở .. 1 điểm chỉ, cổ tay ngửa]: ba mức chưởng, hai dáng giữa chừng khi đổi kỹ thuật, hai mức điểm chỉ
 function pmHands(k){
-  const mk=i=>{if(PM.hand[i])return;const[F,T,S]=pmMixN(PM_OPEN,PM_TIPS,PM_SET[i][0]);PM.hand[i]=makeHand(F,T,PM_SET[i][0],S,true,[PM_SET[i][1],PM_ARM])};
+  const mk=i=>{if(PM.hand[i])return;const[F,T,S]=pmMixN(PM_OPEN,PM_TIPS,PM_SET[i][0]);PM.hand[i]=makeHand(F,T,PM_SET[i][0],S,[PM_SET[i][1],PM_ARM])};
   if(k!=null)return mk(k);PM_SET.forEach((_,i)=>mk(i));
 }
 PM_SET.forEach((_,i)=>setTimeout(()=>pmHands(i),1700+i*90));setTimeout(pmSeal,2000);
@@ -392,7 +392,7 @@ addFinisher({id:'palms',name:'Sixty-Four Strikes',lead:0,hud:false,
     const t=fin.t;if(!PM.hand[6]||t<.04||t>PM.BOOM+PM.OUT-.06)return;
     for(const s of[-1,1]){
       const p=pmHand(s,t),{M,i,z}=pmMat(s,p),H=PM.hand[i],w0=handAt(M,H.w0),el=add(w0,mul(p.a,1.02*z)),C=pmCam(t),sh=add(C.p,pmTurn(C,[s*.62,-1.75,-.55])),l=handAt(M,[0,.32,.10]),A=pmAura(s,t);
-      gl.uniform4f(o.uGlow,...l,Math.min(A,.85)*.60);bareArm(o,M,el,sh,PM_SKIN,[.03,.85,.32],H.w0,CUFF_MID);gl.uniform3fv(o.uGlowC,PM_SKIN);drawHand(o,H,M,5); // khí hắt lên da: bớt đỏ cho ngả xanh chứ không cháy trắng
+      gl.uniform4f(o.uGlow,...l,Math.min(A,.85)*.60);bareArm(o,M,el,sh,PM_SKIN,[.03,.85,.32],H.w0,CUFF_MID);gl.uniform3fv(o.uGlowC,PM_SKIN);drawHand(o,H,M); // khí hắt lên da: bớt đỏ cho ngả xanh chứ không cháy trắng
     }
     gl.uniform4f(o.uGlow,0,0,0,0);
   },

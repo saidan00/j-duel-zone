@@ -20,7 +20,7 @@ const WV_GRIP={grip1:.25,grip2:.5,grip3:.75,fist:1,open1:.66,open2:.33}; // nắ
   const mixN=(a,b,k)=>Array.isArray(a)?a.map((x,i)=>mixN(x,b[i],k)):lerp(a,b,k);
   for(const n in WV_GRIP)if(n!=='fist')WV_SIGNS[n]=mixN(WV_SIGNS[n[0]==='g'?'strum':'relax'],WV_SIGNS.fist,WV_GRIP[n]);
 }
-const wvHand=n=>WV.hand[n]||(WV.hand[n]=makeHand(WV_SIGNS[n][0],WV_SIGNS[n][1],0,WV_SIGNS[n][2],true));
+const wvHand=n=>WV.hand[n]||(WV.hand[n]=makeHand(WV_SIGNS[n][0],WV_SIGNS[n][1],0,WV_SIGNS[n][2]));
 {const todo=Object.keys(WV_SIGNS),next=()=>{const n=todo.shift();if(n){wvHand(n);setTimeout(next,70)}};setTimeout(next,600)} // dựng dần lúc rảnh, để lần đầu đổi thế không khựng
 
 const WV_VS=`#version 300 es
@@ -158,7 +158,7 @@ addStance({id:'weaving',name:'Spirit Weaving',icon:'M8.7 20.5c-2.3-1.2-3.7-3.4-3
     return{pos:[s*Math.min(r?.45:.50,hw*(r?.62:.68))+k*.006,(r?-.54:-.68)*hh+b*.015,5-d+(r?-.08:.08)+c*.012],
       f:norm([-s*(r?.20:.28)+.02*k,(r?.86:.76)+.02*c,-.50+.03*b]),u:norm([s*(r?.62:.54)+.03*k,.40,.68])};
   },
-  fist(o,h,at){drawHand(o,bareFist(),wvFist(h,at),5)},
+  fist(o,h,at){drawHand(o,bareFist(),wvFist(h,at))},
   arm:wvReach,
   draw(o,h,ball){
     const n=wvSign(h),fist=n==='fist',f=h.pose.f,g=gloveScale(h.pose.pos[2]),grip=WV_GRIP[n]||0,M=wvFist(h,h.pose.pos,grip);
@@ -167,7 +167,7 @@ addStance({id:'weaving',name:'Spirit Weaving',icon:'M8.7 20.5c-2.3-1.2-3.7-3.4-3
     wvArm(o,h,M,grip);
     const orb=()=>{wvBegin();wvQuad(6,c.kind,wvTip(h),c.kind==='fire'?.26:.15,[0,1],[1.7,1.7,1.7],ease(cast,0,.6),h.s+2);wvEnd();gl.useProgram(objP.p)},on=cast>.08&&cast<1,back=c&&c.kind==='fire'&&gloveMat(h)[6]>.1; // lửa nằm trong lòng bàn tay: úp tay ra trước thì tay che lửa
     if(on&&back)orb();
-    if(fist)this.fist(o,h);else drawHand(o,wvHand(n),M,5);
+    if(fist)this.fist(o,h);else drawHand(o,wvHand(n),M);
     wvSmear(o,h,this);
     const w0=WV.spells.find(q=>q.k==='wire'&&q.h===h&&q.c===c&&q.t<WV_WIRE.OFF);if(w0){gl.uniform1i(o.uKind,6);for(const p of wvTips(h))ball(p,.017*g)} // nút tơ ở từng đầu ngón
     if(own)gl.uniform4f(o.uGlow,0,0,0,0);
