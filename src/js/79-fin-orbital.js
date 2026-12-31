@@ -246,9 +246,9 @@ function osBall(){ // quả cầu
   const t=fin.t;if(t<OS.IGN||t>OS.OFF+.12)return;const O=osOrb(t),c=spPx(O.p),r=O.r*c[2],k=3.4*r,u=osOrbP.u;if(r<.5)return;gl.disable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.useProgram(osOrbP.p);gl.bindVertexArray(bgVAO);gl.uniform1i(u.uN,4);
   gl.uniform4f(u.uQ,c[0]/glc.width*2-1,c[1]/glc.height*2-1,k/glc.width*2,k/glc.height*2);gl.uniform4f(u.uC,c[0],c[1],r,osPower(t));gl.uniform4f(u.uK,osTurn(t)*6.2831853,osWild(t),t<OS.HIT?osPulse(t):.45+.3*Math.sin(t*90)+.5*osBeat(osG(t))[0],(1-ease(t,OS.OFF,OS.OFF+.10))**2);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST);
 }
-function osGrab(){ // chép khung hình đang có trên màn hình vào ảnh OS.tex, cắm ở ô 6
+function osGrab(r){ // chép khung hình đang có trên màn hình vào ảnh OS.tex, cắm ở ô 6. r=[x,y,rộng,cao]: chỉ chép ô này, ngoài ô vẫn là ảnh cũ nên lượt vẽ sau không được đọc ra ngoài
   const w=glc.width,h=glc.height;gl.activeTexture(gl.TEXTURE6);if(!OS.tex)OS.tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,OS.tex);if(OS.w!==w||OS.h!==h){OS.w=w;OS.h=h;gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB8,w,h,0,gl.RGB,gl.UNSIGNED_BYTE,null);for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v)}
-  gl.copyTexSubImage2D(gl.TEXTURE_2D,0,0,0,0,0,w,h);gl.activeTexture(gl.TEXTURE0);
+  const[x,y,cw,ch]=r||[0,0,w,h];gl.copyTexSubImage2D(gl.TEXTURE_2D,0,x,y,x,y,cw,ch);gl.activeTexture(gl.TEXTURE0);
 }
 function osBendAir(){ // chép khung hình vừa vẽ, vẽ lại có khúc xạ và nhoè
   const t=fin.t,g=osG(t),f=osF(t),b=t-OS.BOOM,S=osFrameSize(),w=glc.width,h=glc.height,orb=t>OS.IGN&&t<OS.OFF,A=t>=OS.OFF&&f<.9?[.10+3.0*(1-Math.exp(-f*3.6)),.075*(1-ease(f,.3,.8))]:g>0&&g<1?[.08+2.3*(1-Math.exp(-g*3.1)),.060*(1-ease(g,.3,.9))]:[0,0],B=b>0&&b<1.1?[2.6*(1-Math.exp(-b*2.4)),.045*(1-ease(b,.3,1))]:[0,0];

@@ -12,9 +12,10 @@ function render(){
   const F=fin.cur||{};
   gl.viewport(0,0,glc.width,glc.height);
   const c=project([0,0,0]),sc=glc.width/view.W;
-  gl.disable(gl.DEPTH_TEST);gl.useProgram(bgP.p);gl.bindVertexArray(bgVAO);
+  gl.disable(gl.DEPTH_TEST);gl.bindVertexArray(bgVAO);
+  if(!(F.covers&&F.covers())){gl.useProgram(bgP.p); // đòn tự vẽ nền kín cả màn hình thì khỏi vẽ nền phòng tập
   gl.uniform2f(bgP.u.uC,c[0]*sc,(view.H-c[1])*sc);gl.uniform2f(bgP.u.uRes,glc.width,glc.height);gl.uniform1f(bgP.u.uRot,game.rot);gl.uniform1f(bgP.u.uHit,REDUCED?0:game.flash);
-  gl.uniform1f(bgP.u.uRage,game.heat);gl.uniform1f(bgP.u.uWave,REDUCED?0:game.wave);gl.drawArrays(gl.TRIANGLES,0,3);
+  gl.uniform1f(bgP.u.uRage,game.heat);gl.uniform1f(bgP.u.uWave,REDUCED?0:game.wave);gl.drawArrays(gl.TRIANGLES,0,3)}
   if(F.drawBack)F.drawBack();
   gl.enable(gl.DEPTH_TEST);gl.clear(gl.DEPTH_BUFFER_BIT);
 

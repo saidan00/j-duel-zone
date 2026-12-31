@@ -17,24 +17,29 @@ vec3 sky(vec3 d,float full){
 }
 float ridge(float x,float s){return n3(vec3(x*2.1+s,s,0.))*.58+n3(vec3(x*5.3+s,s,2.))*.28+n3(vec3(x*13.+s,s,5.))*.14;}
 vec3 back(vec3 d){ // trời rồi núi xa, núi gần chìm trong sương
-  vec3 c=sky(d,1.); float x=d.x/max(-d.z,.2),y=d.y/max(-d.z,.2),mist=exp(-max(y,0.)*26.),g=exp(-abs(x-.16)*2.2); float a=.030+.150*ridge(x,3.)*smoothstep(.0,.5,abs(x-.12)+.10),b=-.006+.130*ridge(x*1.3,9.)*smoothstep(.10,.62,abs(x-.08));
-  c=mix(c,mix(vec3(.020,.055,.080),vec3(.075,.180,.220),mist*.8)*(.7+g),smoothstep(.0025,-.0025,y-a)); c=mix(c,mix(vec3(.007,.022,.036),vec3(.050,.130,.165),mist),smoothstep(.0025,-.0025,y-b));
+  float x=d.x/max(-d.z,.2),y=d.y/max(-d.z,.2),mist=exp(-max(y,0.)*26.),g=exp(-abs(x-.16)*2.2),ka=0.,kb=0.,sa=smoothstep(.0,.5,abs(x-.12)+.10),sb=smoothstep(.10,.62,abs(x-.08)); // ka, kb: núi xa, núi gần che mấy phần
+  if(y<.1825&&y>.0275)ka=smoothstep(.0025,-.0025,y-(.030+.150*ridge(x,3.)*sa)); else if(y<=.0275)ka=1.; // núi xa cao .030 tới .180: thấp hơn thì chắc chắn che kín, cao hơn thì chắc chắn không, khỏi dò nhiễu
+  if(y<-.0035+.130*sb)kb=smoothstep(.0025,-.0025,y-(-.006+.130*ridge(x*1.3,9.)*sb));
+  vec3 c=vec3(0); if(ka<1.&&kb<1.)c=sky(d,1.); // núi che kín thì khỏi tính trời (cả dải sương chân trời trên mặt nước đều vậy)
+  c=mix(c,mix(vec3(.020,.055,.080),vec3(.075,.180,.220),mist*.8)*(.7+g),ka); c=mix(c,mix(vec3(.007,.022,.036),vec3(.050,.130,.165),mist),kb);
   return c+vec3(.10,.24,.29)*mist*(.22+.7*g);
 }
-float wave(vec2 p,float t){ float s=t*(.7+.6*uK.y); return n3(vec3(p*.75+vec2(.2,.5)*s,s*.35))*.62+n3(vec3(p*1.9-vec2(.5,-.3)*s,s*.6))*.26+n3(vec3(p*4.6+vec2(.8,.6)*s,s))*.10; }
+float wave(vec2 p,float t,float k3){ float s=t*(.7+.6*uK.y); return n3(vec3(p*.75+vec2(.2,.5)*s,s*.35))*.62+n3(vec3(p*1.9-vec2(.5,-.3)*s,s*.6))*.26+(k3>0.?mix(.5,n3(vec3(p*4.6+vec2(.8,.6)*s,s)),k3):.5)*.10; } // k3: còn lại bao nhiêu gợn nhỏ nhất, ở xa nó nhỏ hơn điểm ảnh nên thay bằng mức trung bình
 void main(){
   vec2 u=gl_FragCoord.xy/uRes*2.-1.; vec3 d=normalize(uAx*vec3(u.x*uV.x,(u.y-uV.z)*uV.y,-1.)); vec3 c;
+  float al=1.,dk=0.; if(uSh.z<.999){ vec2 v=(gl_FragCoord.xy-uSh.xy)/min(uRes.y,uRes.x*1.5); float n=n3(vec3(v*3.1,uK.x*.4))*.6+n3(vec3(v*7.7+5.,uK.x*.6))*.4,k=clamp((uSh.z*1.9-.62*length(v)-.55*(n-.4))/.85,0.,1.); al=k*k*(3.-2.*k); dk=.72*smoothstep(0.,.5,uSh.z); // cảnh hồ loang ra từ chỗ hai bàn tay theo năng lượng
+    if(al<=0.){o=vec4(dk*vec3(.030,.060,.100),dk)*uK.w;return;} } // chỗ hồ chưa loang tới: chỉ là màn tối, khỏi tính cảnh
   if(d.y>-.0012)c=back(vec3(d.x,max(d.y,0.),d.z)); else{
-    float t=(uO.y+G)/-d.y; vec3 p=uO+d*t; float T=uK.x,P=uK.y,far=1./(1.+t*t*.010),e=.03+.010*t; vec2 w=p.xz; float am=(.30+.62*P)*far,h=wave(w,T); vec2 gr=vec2(wave(w+vec2(e,0.),T)-h,wave(w+vec2(0.,e),T)-h)/e*am; float foam=smoothstep(.62,.74,h+.16*P)*.10*P*far;
-    for(int i=0;i<4;i++){ vec4 r=uRp[i]; if(r.w<=0.)continue; vec2 q=w-r.xy; float l=length(q),x=l-r.z,k=exp(-x*x*(x>0.?3.2:.55)); gr+=q/max(l,.05)*r.w*k*cos(x*4.6)*2.2; foam+=r.w*k*smoothstep(.40,.72,n3(vec3(w*3.1,T*1.5))+.25*cos(x*4.6))*1.1; } // vòng sóng lan
-    if(uK.z>0.)for(int i=0;i<2;i++){ float sc=i==0?1.5:2.6; vec2 q=w*sc+float(i)*7.3,k=floor(q); float r1=n3(vec3(k*7.7,1.5)),ph=fract(T*(1.5+r1)+r1*17.); vec2 f=fract(q)-.5-.5*(vec2(n3(vec3(k*5.1,3.5)),n3(vec3(k*9.3,6.5)))-.5); float l=length(f),x=(l-ph*.42)*26.; gr+=f/max(l,.02)*exp(-x*x*.35)*cos(x*1.4)*(1.-ph)*uK.z*1.1*far; } // mưa nước rơi lại, mỗi giọt một vòng gợn
+    float t=(uO.y+G)/-d.y; vec3 p=uO+d*t; float T=uK.x,P=uK.y,far=1./(1.+t*t*.010),e=.03+.010*t; vec2 w=p.xz; float k3=1.-smoothstep(18.,30.,t),am=(.30+.62*P)*far,h=wave(w,T,k3); vec2 gr=vec2(wave(w+vec2(e,0.),T,k3)-h,wave(w+vec2(0.,e),T,k3)-h)/e*am; float foam=smoothstep(.62,.74,h+.16*P)*.10*P*far;
+    float fn=-1.; for(int i=0;i<4;i++){ vec4 r=uRp[i]; if(r.w<=0.)continue; vec2 q=w-r.xy; float l=length(q),x=l-r.z,k=exp(-x*x*(x>0.?3.2:.55)); k=max(k-.003,0.); if(k<=0.)continue; if(fn<0.)fn=n3(vec3(w*3.1,T*1.5)); gr+=q/max(l,.05)*r.w*k*cos(x*4.6)*2.2; foam+=r.w*k*smoothstep(.40,.72,fn+.25*cos(x*4.6))*1.1; } // vòng sóng lan, bọt của bốn vòng dùng chung một mẫu nhiễu
+    if(uK.z>0.)for(int i=0;i<2;i++){ float sc=i==0?1.5:2.6; vec2 q=w*sc+float(i)*7.3,k=floor(q); float r1=n3(vec3(k*7.7,1.5)),ph=fract(T*(1.5+r1)+r1*17.); vec2 f=fract(q)-.5-.5*(fract(r1*vec2(61.7,113.3))-.5); float l=length(f),x=(l-ph*.42)*26.; gr+=f/max(l,.02)*exp(-x*x*.35)*cos(x*1.4)*(1.-ph)*uK.z*1.1*far; } // mưa nước rơi lại, mỗi giọt một vòng gợn
     vec3 n=normalize(vec3(-gr.x,1.,-gr.y)),r=reflect(d,n); r.y=abs(r.y)+.004; r=normalize(r); float f=.025+.975*pow(1.-max(dot(n,-d),0.),5.); vec3 rf=sky(r,0.); rf+=vec3(.75,.94,.98)*(pow(max(dot(r,M),0.),260.)*3.+pow(max(dot(r,M),0.),40.)*.35);
     if(uB.w>0.){ vec2 q=uB.xy-w; float s=max(dot(vec2(q.x,uB.z-w.y),r.xz),0.)/max(dot(r.xz,r.xz),1e-4); vec3 z=p+r*s; float x=length(z.xz-uB.xz),y=abs(z.y-uB.y); rf=mix(rf,vec3(.012,.014,.022),smoothstep(.47,.36,x)*smoothstep(1.36,1.20,y)*uB.w); } // bóng bao dưới nước
     for(int i=0;i<10;i++){ vec4 g=uDg[i]; if(g.w<=0.)continue; vec3 q=g.xyz-p; float s=max(dot(q,r),0.),x=length(q-r*s)/g.w; rf+=mix(BLU,CYA,.4)*exp(-x*x*.9)*.34; }
     vec2 q=w-uE.xy; float l=length(q); c=vec3(.004,.022,.036)+NAVY*.18*(h-.3)+(BLU*1.1+CYA*.8*exp(-l*l*.9))*uE.z*exp(-l*l*.16)*(.55+.9*h); // ánh sáng dâng lên từ đáy hồ
-    c=mix(c,rf,min(f*1.25+.05,1.)); { float a=n3(vec3(w*2.1,T*1.1)),b=n3(vec3(w*7.3+a*2.,T*2.)),k=1.-abs(2.*n3(vec3(w*4.4-a,T*1.4))-1.); foam+=uE.w*smoothstep(.50,.78,k*.42+b*.34+a*.16+.34*exp(-l*l*.12))*exp(-l*.17)*1.15; } c=mix(c,vec3(.52,.76,.84)*(.55+.45*h),clamp(foam,0.,.92));
+    c=mix(c,rf,min(f*1.25+.05,1.)); if(uE.w>0.){ float a=n3(vec3(w*2.1,T*1.1)),b=n3(vec3(w*7.3+a*2.,T*2.)),k=1.-abs(2.*n3(vec3(w*4.4-a,T*1.4))-1.); foam+=uE.w*smoothstep(.50,.78,k*.42+b*.34+a*.16+.34*exp(-l*l*.12))*exp(-l*.17)*1.15; } c=mix(c,vec3(.52,.76,.84)*(.55+.45*h),clamp(foam,0.,.92));
     vec3 z=back(normalize(vec3(d.x,.002,d.z))); c=mix(c,z,1.-exp(-t*.020)); }
-  c*=1.-.32*dot(u*vec2(.72,.80),u*vec2(.72,.80)); float al=1.; if(uSh.z<.999){ vec2 v=(gl_FragCoord.xy-uSh.xy)/min(uRes.y,uRes.x*1.5); float n=n3(vec3(v*3.1,uK.x*.4))*.6+n3(vec3(v*7.7+5.,uK.x*.6))*.4,k=clamp((uSh.z*1.9-.62*length(v)-.55*(n-.4))/.85,0.,1.); al=k*k*(3.-2.*k); c+=vec3(.05,.26,.36)*al*(1.-al)*1.2; float dk=.72*smoothstep(0.,.5,uSh.z); c=c*al+(1.-al)*dk*vec3(.030,.060,.100); al+=(1.-al)*dk; } // cảnh hồ loang ra từ chỗ hai bàn tay theo năng lượng
+  c*=1.-.32*dot(u*vec2(.72,.80),u*vec2(.72,.80)); if(uSh.z<.999){ c+=vec3(.05,.26,.36)*al*(1.-al)*1.2; c=c*al+(1.-al)*dk*vec3(.030,.060,.100); al+=(1.-al)*dk; }
   o=vec4(max(c,0.),al)*uK.w;
 }`;
 const aqLakeP=program(BG_VS,AQ_LAKE);
@@ -75,10 +80,17 @@ function aqTarget(){ // ảnh độ dày; máy nào ghi được số thực th�
 }
 const aqBlob=(a,b,r0,r1,foam=0,den=1)=>{ // a, b: hai điểm đã đổi ra pixel (spPx); r0, r1: bán kính theo đơn vị cảnh; foam: 0 trong veo, 1 bọt trắng
   if(AQF.n>=AQF.N)return;const i=AQF.n++*8,d=AQF.d,k=AQF.k;d[i]=r0*a[2]*k;d[i+1]=r1*b[2]*k;d[i+2]=Math.round(clamp(foam,0,1)*8);d[i+3]=Math.min(den,.98);d[i+4]=a[0]*k;d[i+5]=a[1]*k;d[i+6]=b[0]*k;d[i+7]=b[1]*k};
+/* Chỉ tô trong ô có nước (gl.scissor), ngoài ô kết quả vốn đã trống. B: [x0,y0,x1,y1] theo điểm ảnh của AQF */
+const aqRect=(x0,y0,x1,y1,W,H)=>{x0=Math.max(0,Math.floor(x0));y0=Math.max(0,Math.floor(y0));x1=Math.min(W,Math.ceil(x1));y1=Math.min(H,Math.ceil(y1));return x1>x0&&y1>y0?[x0,y0,x1-x0,y1-y0]:null}; // ô [x,y,rộng,cao] cắt theo khung W×H, rỗng thì null
+const aqOnMap=(B,m)=>aqRect(B[0]-m,B[1]-m,B[2]+m,B[3]+m,AQF.w,AQF.h); // ô cần xoá và vẽ trong AQF, chừa mép m cho lượt sau đọc lân cận
+const aqOnScreen=(B,m)=>{const x=glc.width/AQF.w,y=glc.height/AQF.h;return aqRect((B[0]-m)*x-1,(B[1]-m)*y-1,(B[2]+m)*x+1,(B[3]+m)*y+1,glc.width,glc.height)}; // ô tương ứng trên màn hình
+function aqBounds(){ // ô chứa mọi viên nhộng vừa gom: điểm được tô nào cũng cách trục không quá max(r0, r1, .6)
+  const d=AQF.d,B=[1e9,1e9,-1e9,-1e9];for(let i=0;i<AQF.n*8;i+=8){const r=Math.max(d[i],d[i+1],.6);for(let j=i+4;j<i+8;j+=2){const x=d[j],y=d[j+1];if(x-r<B[0])B[0]=x-r;if(y-r<B[1])B[1]=y-r;if(x+r>B[2])B[2]=x+r;if(y+r>B[3])B[3]=y+r}}return B}
 function aqFluid(fn,alpha=1,lt=[0,0,0],z=null){ // fn gọi aqBlob cho từng khối; khung hình đang có trên màn hình bị khúc xạ qua lớp nước này
-  AQF.n=0;fn();if(!AQF.n)return;osGrab();gl.disable(gl.DEPTH_TEST);gl.bindFramebuffer(gl.FRAMEBUFFER,AQF.fb);gl.viewport(0,0,AQF.w,AQF.h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.useProgram(aqBlobP.p);gl.uniform2f(aqBlobP.u.uRes,AQF.w,AQF.h);
+  AQF.n=0;fn();if(!AQF.n)return;const B=aqBounds(),S=aqOnScreen(B,.5);if(!S)return;const g=Math.ceil(.05*osFrameSize())+2; // khúc xạ đọc khung hình lệch đi nhiều nhất .05 cỡ khung
+  osGrab(aqRect(S[0]-g,S[1]-g,S[0]+S[2]+g,S[1]+S[3]+g,glc.width,glc.height));gl.enable(gl.SCISSOR_TEST);gl.scissor(...aqOnMap(B,3));gl.disable(gl.DEPTH_TEST);gl.bindFramebuffer(gl.FRAMEBUFFER,AQF.fb);gl.viewport(0,0,AQF.w,AQF.h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.useProgram(aqBlobP.p);gl.uniform2f(aqBlobP.u.uRes,AQF.w,AQF.h);
   gl.bindVertexArray(AQF.vao);gl.bindBuffer(gl.ARRAY_BUFFER,AQF.buf);gl.bufferSubData(gl.ARRAY_BUFFER,0,AQF.d.subarray(0,AQF.n*8));gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,AQF.n);gl.disable(gl.BLEND);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,glc.width,glc.height);
-  aqLayer(z,d=>{const u=aqWetP.u;gl.useProgram(aqWetP.p);gl.uniform1f(u.uZ,d);gl.uniform1i(u.uF,5);gl.uniform1i(u.uSc,6);gl.uniform1i(u.uN,4);gl.uniform2f(u.uRes,glc.width,glc.height);gl.uniform2f(u.uT,1/AQF.w,1/AQF.h);gl.uniform1f(u.uTm,fin.t);gl.uniform1f(u.uS,osFrameSize());gl.uniform1f(u.uA,alpha);gl.uniform4f(u.uLt,lt[0],lt[1],lt[2],0)});
+  gl.scissor(...S);aqLayer(z,d=>{const u=aqWetP.u;gl.useProgram(aqWetP.p);gl.uniform1f(u.uZ,d);gl.uniform1i(u.uF,5);gl.uniform1i(u.uSc,6);gl.uniform1i(u.uN,4);gl.uniform2f(u.uRes,glc.width,glc.height);gl.uniform2f(u.uT,1/AQF.w,1/AQF.h);gl.uniform1f(u.uTm,fin.t);gl.uniform1f(u.uS,osFrameSize());gl.uniform1f(u.uA,alpha);gl.uniform4f(u.uLt,lt[0],lt[1],lt[2],0)});gl.disable(gl.SCISSOR_TEST);
 }
 
 /* ── Sương nước: cụm hơi mềm, sáng ở phía trên, loang và tan theo nhiễu ── */
@@ -96,29 +108,41 @@ function aqPuff(p,r,al,white,seed){ // một cụm sương ở p trong cảnh, b
 
 /* ── Khối nước nổ dò theo tia: các tia nước bung ra, vỡ thành từng mảng bọt, rồi rủ xuống theo trọng lực ── */
 const AQ_BURST=`#version 300 es
-precision highp float; out vec4 o; uniform vec2 uRes; uniform vec4 uV,uC,uK,uW; uniform vec3 uO,uAx3; uniform mat3 uAx; uniform float uHo; uniform sampler2D uN; // uC: tâm, bán kính lúc bung hết; uK: giây từ lúc nổ, hạt, còn lại, tốc độ bung; uW: kéo cao, dẹt theo hướng đánh, mặt nước chặn dưới, độ dày; uAx3: hướng đánh; uHo: chừa lõi rỗng dọc hướng đánh để còn thấy bao bay đi
+precision highp float; out vec4 o; uniform vec2 uRes; uniform vec4 uV,uC,uK,uW; uniform vec3 uO,uAx3; uniform mat3 uAx; uniform float uHo,uSt; uniform sampler2D uN; // uC: tâm, bán kính lúc bung hết; uK: giây từ lúc nổ, hạt, còn lại, tốc độ bung; uSt: số bước; uW: kéo cao, dẹt theo hướng đánh, mặt nước chặn dưới, độ dày; uAx3: hướng đánh; uHo: chừa lõi rỗng dọc hướng đánh để còn thấy bao bay đi
 ${OS_N3}
 ${AQ_COL}
 const mat3 TILT=mat3(.72,.53,-.45,-.30,.82,.49,.63,-.22,.75);
-float dens(vec3 p,float n){
+float gF,gS; // hai lớp nhiễu mịn của mẫu chính, mẫu hướng sáng dùng lại
+float dens(vec3 p,float n){ // n=1: mẫu chính; n=0: mẫu hướng sáng
   float b=uK.x,R=uC.w*(1.-exp(-b*uK.w))+.05,fall=smoothstep(.25,1.6,b); vec3 q=p; q.y+=1.9*b*b*(.35+.65*smoothstep(0.,R,length(p.xz)))-.4*b; q.y/=uW.x; float al=dot(q,uAx3); q-=uAx3*al*(1.-1./uW.y); // rơi dần theo trọng lực, chỗ văng xa rơi trước
-  float l=length(q); vec3 e=q/max(l,.02); float jet=n3(e*3.1+uK.y)*.62+n3(e*7.3-uK.y)*.38,lob=.40+1.05*jet*jet+.18*n3(e*15.+uK.y*3.); vec3 s=TILT*(e*(5.2+3.*n)+vec3(0.,0.,l/R*1.1-b*1.8))+uK.y; float st=n3(s)*.55+n3(s*2.3+5.)*.45; // st: thớ nước chạy dọc theo tia
+  float l=length(q); vec3 e=q/max(l,.02); float jet=n3(e*3.1+uK.y)*.62+n3(e*7.3-uK.y)*.38; if(n>.5)gF=n3(e*15.+uK.y*3.); float lob=.40+1.05*jet*jet+.18*gF;
+  float f=(lob-l/R)*1.25-.05-smoothstep(.10,.9,b)*.42*smoothstep(.9,.2,l/R)-b*b*.17-max(b-.55,0.)*.42-max(uW.z-p.y,0.)*6.; if(uHo>0.){ vec3 a=p-uAx3*dot(p,uAx3); f-=uHo*2.6*exp(-dot(a,a)*3.2/(uHo*uHo)); }
+  if(f<-1.5)return f+.6; // hai lớp nhiễu còn lại cộng nhiều nhất là 1.5: chỗ này chắc chắn trống, khỏi tính
+  if(n>.5){ vec3 s=TILT*(e*(5.2+3.*n)+vec3(0.,0.,l/R*1.1-b*1.8))+uK.y; gS=n3(s)*.55+n3(s*2.3+5.)*.45; } f+=(gS-.5)*1.5; if(f<-.75)return f+.3; // gS: thớ nước chạy dọc theo tia
   vec3 v=TILT*(q*(1.9/uC.w*2.2)+vec3(0.,b*.8*fall,-b*.4)); v.y*=mix(1.,.45,fall); float lump=n3(v*1.4+uK.y)*.5+n3(v*3.3+2.)*.3+(n>.5?n3(v*7.4+7.)*.2:.1);
-  float f=(lob-l/R)*1.25+(st-.5)*1.5+(lump-.5)*1.5-.05-smoothstep(.10,.9,b)*.42*smoothstep(.9,.2,l/R)-b*b*.17-max(b-.55,0.)*.42; if(uHo>0.){ vec3 a=p-uAx3*dot(p,uAx3); f-=uHo*2.6*exp(-dot(a,a)*3.2/(uHo*uHo)); } return f-max(uW.z-p.y,0.)*6.;
+  return f+(lump-.5)*1.5;
 }
 void main(){
   vec2 u=gl_FragCoord.xy/uRes*2.-1.; vec3 d=normalize(uAx*vec3(u.x*uV.x,(u.y-uV.z)*uV.y,-1.)),c=uC.xyz-uO; float R=uC.w*1.55*max(1.,uW.x*.8),tm=dot(c,d),q=dot(c,c)-tm*tm; if(q>R*R)discard; float s=sqrt(R*R-q),t0=max(tm-s,.25),t1=tm+s,h=(t1-t0)/30.; if(t1<=t0)discard;
-  float t=t0+h*fract(52.9829189*fract(dot(gl_FragCoord.xy+uV.w*5.588,vec2(.06711056,.00583715)))),T=1.; vec3 C=vec3(0),L=normalize(vec3(-.30,.86,.18));
-  for(int i=0;i<30;i++){ if(t>t1)break; vec3 p=uO+d*t-uC.xyz; float f=dens(p,1.); if(f>0.){ float l=clamp(.42+(f-dens(p+L*uC.w*.13,0.))*1.5,0.,1.),k=n3(TILT*p*6.5+uK.y),al=1.-exp(-smoothstep(0.,.55,f)*h*uW.w/uC.w); // hướng sáng: trắng xốp; khuất sáng: xanh sẫm trong
-      vec3 a=mix(mix(NAVY*.75,BLU*.80,smoothstep(.0,.40,l)),mix(vec3(.50,.80,.90),vec3(.93,.985,.99),l),smoothstep(.26,.66,l+.34*(k-.5))); a+=CYA*.30*exp(-uK.x*5.)*(1.-l*.5); C+=T*al*a; T*=1.-al; if(T<.03)break; }
-    t+=f>0.?h:max(h*.7,min(-f*.16*uC.w,h*2.5)); }
+  h*=30./uSt; float t=t0+h*fract(52.9829189*fract(dot(gl_FragCoord.xy+uV.w*5.588,vec2(.06711056,.00583715)))),T=1.; vec3 C=vec3(0),L=normalize(vec3(-.30,.86,.18));
+  float b=uK.x,rq=2.4*(uC.w*(1.-exp(-b*uK.w))+.05),rz=rq*max(1.,uW.y); // hộp bao chỗ có thể có nước lúc này: đầu vụ nổ còn bé, sau thì rơi xuống, không xuống quá mặt nước
+  vec3 o0=uO-uC.xyz,lo=vec3(-rq,max(-rq*uW.x-1.9*b*b+.4*b,uW.z-.45),-rz),hi=vec3(rq,rq*uW.x-.665*b*b+.4*b,rz); if(lo.y>=hi.y)discard; vec3 ia=(lo-o0)/d,ib=(hi-o0)/d,mn=min(ia,ib),mx=max(ia,ib); float ta=max(max(mn.x,mn.y),max(mn.z,t0)),tb=min(min(mx.x,mx.y),min(mx.z,t1)); if(tb<=ta)discard;
+  if(ta>t)t+=floor((ta-t)/h)*h; // nhảy tới hộp theo đúng nấc bước, mẫu rơi vào đúng chỗ như cũ
+  float l=-1.,k=.5; for(int i=0;i<30;i++){ if(t>tb)break; vec3 p=uO+d*t-uC.xyz; float f=dens(p,1.),dt=h; if(f>0.){ dt=T<.35?h*1.6:h; float al=1.-exp(-smoothstep(0.,.55,f)*dt*uW.w/uC.w); // đã gần đục thì bước dài hơn
+      if(l<0.||T*al>.03){ l=clamp(.55+(f-dens(p+L*uC.w*.13,0.))*1.5,0.,1.); k=n3(TILT*p*6.5+uK.y); } // phần góp còn rất ít thì giữ độ sáng của bước trước
+      vec3 a=mix(mix(NAVY*.75,BLU*.80,smoothstep(.0,.40,l)),mix(vec3(.50,.80,.90),vec3(.93,.985,.99),l),smoothstep(.26,.66,l+.34*(k-.5))); a+=CYA*.30*exp(-uK.x*5.)*(1.-l*.5); C+=T*al*a; T*=1.-al; if(T<.06){ C/=1.-T; T=0.; break; } }
+    t+=f>0.?dt:max(h*.7,min(-f*.16*uC.w,h*2.5)); }
   o=vec4(C,1.-T)*uK.z;
 }`;
 const aqBurstP=program(BG_VS,AQ_BURST);
+function aqBall(at,R){ // ô trong AQF chứa hình chiếu quả cầu (tâm at, bán kính R). Cầu chạm mặt phẳng máy quay thì lấy cả ảnh
+  const c=sub(at,view.cam),[X,Y,Z]=view.axes,z=-dot(c,Z),q=z*z-R*R;if(z<=R)return[0,0,AQF.w,AQF.h];
+  const ends=p=>{const s=R*Math.sqrt(p*p+q);return[(p*z-s)/q,(p*z+s)/q]},x=ends(dot(c,X)).map(a=>(a/(view.tan*view.aR)+1)/2*AQF.w),y=ends(dot(c,Y)).map(a=>(a*view.k/view.tan+2-view.k)/2*AQF.h);return[x[0],y[0],x[1],y[1]]}
 function aqBurst(at,R,b,seed,o={}){ // khối nổ tại at, bán kính R, b giây từ lúc nổ. Dựng vào ảnh nửa độ phân giải của AQF rồi phủ lên
-  const u=aqBurstP.u;gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.bindFramebuffer(gl.FRAMEBUFFER,AQF.fb);gl.viewport(0,0,AQF.w,AQF.h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.useProgram(aqBurstP.p);gl.bindVertexArray(bgVAO);aqEye(u);gl.uniform4f(u.uV,view.tan*view.aR,view.tan/view.k,1-view.k,(fin.t*60|0)%64);gl.uniform2f(u.uRes,AQF.w,AQF.h);
+  const u=aqBurstP.u,fade=o.fade??1,see=fade*(1-(o.cover||0)); // see: còn nhìn thấy mấy phần (cover: phần bị sương trắng đè lên)
+  if(fade<.02)return;const q=lerp(.65,1,see),w=Math.max(2,AQF.w*q|0),h=Math.max(2,AQF.h*q|0),B=aqBall(at,R*1.55*Math.max(1,(o.tall||1)*.8)),S=aqOnScreen(B,3);if(!S)return;gl.enable(gl.SCISSOR_TEST);gl.scissor(...aqOnMap(B.map((v,i)=>v*(i%2?h/AQF.h:w/AQF.w)),5));gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.bindFramebuffer(gl.FRAMEBUFFER,AQF.fb);gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.useProgram(aqBurstP.p);gl.bindVertexArray(bgVAO);aqEye(u);gl.uniform4f(u.uV,view.tan*view.aR,view.tan/view.k,1-view.k,(fin.t*60|0)%64);gl.uniform2f(u.uRes,w,h);gl.uniform1f(u.uSt,Math.round(lerp(18,30,see)));
   gl.uniform4f(u.uC,...at,R);gl.uniform4f(u.uK,b,seed,1,o.speed||4);gl.uniform4f(u.uW,o.tall||1,o.flat||1,(o.floor??-99)-at[1],o.thick||26);gl.uniform3fv(u.uAx3,o.dir||[0,0,-1]);gl.uniform1f(u.uHo,o.hole||0);gl.drawArrays(gl.TRIANGLES,0,3);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,glc.width,glc.height);
-  aqLayer(o.z??null,d=>{const u=aqLayP.u;gl.useProgram(aqLayP.p);gl.uniform1f(u.uZ,d);gl.uniform1i(u.uF,5);gl.uniform2f(u.uRes,glc.width,glc.height);gl.uniform2f(u.uT,1/AQF.w,1/AQF.h);gl.uniform1f(u.uA,o.fade??1)});
+  gl.scissor(...S);aqLayer(o.z??null,d=>{const u=aqLayP.u;gl.useProgram(aqLayP.p);gl.uniform1f(u.uZ,d);gl.uniform1i(u.uF,5);gl.uniform2f(u.uRes,glc.width*AQF.w/w,glc.height*AQF.h/h);gl.uniform2f(u.uT,1/AQF.w,1/AQF.h);gl.uniform1f(u.uA,fade)});gl.disable(gl.SCISSOR_TEST);
 }
 const aqLayP=program(AQ_LV,`#version 300 es
 precision highp float; out vec4 o; uniform vec2 uRes,uT; uniform float uA; uniform sampler2D uF;

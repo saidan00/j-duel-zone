@@ -142,6 +142,7 @@ Contract of the object passed to `addFinisher`. Only `id`, `name` and `start` ar
 | `crush()` | `render` | Deforms the bag: `{v:16 numbers for uCr, mesh}` or `null` (`orbital`) |
 | `links(out,pv,sw,gone)` | `render`, only while `bag.fly` is set | Custom chain (`orbital`) |
 | `sand:false` | `render` | Bag bursts without sand and dust (`orbital`) |
+| `covers()` | `render`, before `drawBack` | Return true when `drawBack` paints every pixel opaquely this frame: the gym background is then not drawn (`serpent`) |
 | `struck()` | `onHit` | `finalPunch()` has landed; the finisher takes over and calls `knockOut()` itself (`punch`) |
 | `progs` | `isReady`, startup | Array of **every** program the finisher draws with, borrowed ones included (`serpent` lists `osLineP`). Required if it uses any |
 | `ready()` | `isReady` | Optional: returns `false` while non-shader assets are still loading; calling it must start the load. Polled on the loading screen until `true`, and asked again at trigger time (it may turn `false` again, e.g. after a rotation; no second warm-up) |
@@ -334,7 +335,7 @@ A pose is `{pos, f, u}`: position, forward (finger/knuckle) direction, up (back 
 ### Render order (`render()` in `src/js/65-render.js`)
 
 ```
-sunburst background → drawBack → [clear depth] → bag or shards+sand → impact stars → chain
+sunburst background (skipped while `covers()` is true) → drawBack → [clear depth] → bag or shards+sand → impact stars → chain
 → drawMid → draw3D(o) → stance drawFx → stance hands (unless hands is false) → K.O. dust → drawFront
 2D canvas on top: FX dots, words, K.O. → draw2D
 ```
@@ -358,7 +359,7 @@ Leave each draw hook with: depth test on, blending off, texture unit 0 active, d
 | World point → CSS pixels | `project(p)`, y down; `pxPerUnit(z)` | 2D text and dots |
 | Noise in GLSL | `NOISE` (`h1 h2 vn fb`); `OS_N3` (`n3`, `bil`) with the 3D noise texture on unit 4 | |
 | Environment | Half-resolution target, then composite | `osTarget`+`osScene`, `spTarget`+`spSky` |
-| Refraction, radial blur | Copy the frame with `osGrab()` (unit 6), redraw distorted | `osBendAir` + `OS_POST`, `aqPost` |
+| Refraction, radial blur | Copy the frame with `osGrab()` (unit 6), redraw distorted. `osGrab([x,y,w,h])` copies only that box: never sample outside it, the rest is an old frame | `osBendAir` + `OS_POST`, `aqPost` |
 | Liquid: jets, droplets, ropes | `aqTarget()` once per frame, then `aqFluid(()=>aqBlob(a,b,r0,r1,foam),alpha,light,z)`; blobs that touch merge | `aqStreams`, `aqSpray` |
 | Water explosion, mist | `aqBurst(at,R,seconds,seed,{…})`; `aqPuffs(()=>aqPuff(p,r,alpha,white,seed))` | `drawFront`, `aqMist` in `src/js/79-fin-serpent.js` |
 | Put a full-screen layer at a depth | `aqLayer(z,fn)`: nearer objects hide it | `aqFluid`, `aqBurst` |
@@ -387,6 +388,9 @@ Particles: compute position from `fin.t` and an index hash (`osHash`) instead of
 - **Shader cache.** Chrome keeps compiled shaders between visits, but often drops slow ones that were only polled with `COMPLETION_STATUS_KHR`. The slowest program (`aqHandP`) is therefore declared with `program(vs,fs,true)`: it is sent last and `validateProgram` makes the GPU wait for it, after which the whole batch is cached. **[measured]** Repeat visits, RTX 3060: 1 s with it, 3 to 5 s without. Calling it for every program serialises them and doubles the first load. Until `JOBS` is empty (or 8 s have passed) `pumpProgs` asks the GPU nothing, because any query would block the page too. If you add a program slower than `aqHandP`, move the flag to it.
 - `isReady(x)` (all `progs` ready and `ready()` true) gates `unleash`, the random pick, the preview button and stance switching. A program missing from `progs` can still be uncompiled when the finisher runs, and then draws nothing.
 - Heavy ray-marching renders at half resolution or less: longest side capped at 760 (`spTarget`), 800 (`osTarget`) or 960 (`aqTarget`), 520, 520 and 560 on touch. Multiply every cap by `view.q`, so the target shrinks with the canvas.
+- **Do not shade pixels that cannot show anything.** `aqFluid` and `aqBurst` compute the screen box of their content and draw inside `gl.scissor`; outside it `AQF.map` is stale. Always disable `SCISSOR_TEST` afterwards. `aqBurst` also takes `cover` (0 to 1, how much the white mist hides it) and then uses a smaller part of the target and fewer steps.
+- **Antialiasing is the player's choice** (`opts.aa`, on by default; Settings reloads the page when it changes because WebGL fixes it at context creation). With 4x MSAA every full-screen pass and every `osGrab` costs much more on an integrated GPU, so keep the number of full-screen passes low and test both states.
+- The far-ridge shortcuts in `back()` of `AQ_LAKE` rely on the ridge heights (.030 to .180 far, below .124 near). Change `ridge()` or those numbers and you must change the thresholds too.
 - Static scenery is drawn once into a texture (`pmSeal`), then only sampled. A static scene whose shader is expensive to compile is baked offline instead: the Orbital forest ships as two images per orientation in `src/data/forest-*` (lossy WebP colour, lossless grey PNG depth), decoded on demand by `osForestReady()` and merged on the GPU into one RGBA texture (alpha = `log2(z)/7`, units 8 and 9 used briefly). Re-bake with `tools/bake-forest.js` (paste into the browser console); the framing lives in `OW_IMG`.
 - Build meshes, textures and sounds with **`later(id,fn,w)`** (`src/js/12-store.js`), one item per call; never with your own `setTimeout`. `id` is the finisher or stance that needs it (`''` = shared): it cannot be used until its jobs are done. Return `true` from `fn` to be called again (long work in 10 ms slices), `w` is its weight in the progress bar. For sounds use `laterSounds(id,['kit:name'],w)`.
 - **Anything slow and computed goes through `kept(key,make)`**, which stores typed arrays in IndexedDB and returns them on the next visit. `netMesh(key,…)`, `makeHand`, `adHalf` and `makeSound` already do it. The key must change with every input except the code itself: the store is tied to a hash of the whole game script, so any new build starts empty. If storage is blocked or full, everything is simply computed again.

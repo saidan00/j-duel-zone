@@ -8,6 +8,7 @@
      start()      bắt đầu                                step(raw)    mỗi khung hình, fin.t là số giây đã chạy
      skip()       người chơi bấm nút finisher lần nữa            pose(h)      tự đặt tay khi h.phase==='fin'
      drawBack()   vẽ sau bao    drawMid() trước bao, sau tay    draw3D(o) cùng lớp với tay    drawFront() trên cùng    draw2D() chữ
+     covers()     (không bắt buộc) true khi khung hình này drawBack() tô đặc mọi điểm ảnh: khỏi vẽ nền phòng tập bên dưới
      cam()        dời máy quay của khung hình này (view.cam, view.roll, view.pitch)
      lit()        ánh sáng màu hắt từ dưới lên bao, trả về [đỏ, lục, lam, độ mạnh]
      lamp()       đèn màu đặt gần bao, trả về {at: [x, y, z, độ sáng], c: màu}

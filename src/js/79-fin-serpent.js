@@ -104,10 +104,11 @@ function aqMistLines(){ // bụi nước nhỏ li ti: nét sáng mảnh
 
 /* ── Cảnh hồ ── */
 const aqShow=t=>ease(t,.30,AQ.at[8]),aqFade=t=>1-ease(t,AQ.OUT-.62,AQ.OUT-.06);
+const aqCovers=t=>aqShow(t)>=.999&&aqFade(t)>=1; // cảnh hồ đã hiện hết và chưa tàn thì tô đặc cả màn hình (cùng điều kiện với uSh.z, uK.w trong AQ_LAKE)
 function aqScene(){
   spTarget();aqTarget();const t=fin.t,u=aqLakeP.u,E=aqE(),X=adX(),glow=ease(t,AQ.PART,AQ.EYES)*.10+ease(t,AQ.SINK-.05,AQ.RISE-.02)*(1-ease(t,AQ.RISE+.2,AQ.RISE+1.3))*.95+.10*ease(t,AQ.RISE,AQ.UP)*(1-ease(t,AQ.HIT,AQ.HIT+.6)),c=spPx([0,-.36,2.9]),D=AQ.D;
   const ring=(T0,c,v,am,life)=>{const q=t-T0;return q<=0||q>life?[0,0,0,0]:[c[0],c[2],.3+v*q,am*(1-q/life)**1.3]},slam=[-1.5*X,0,-5.9],dg=[];for(let i=0;i<10;i++){const p=D&&D.q.big&&AD.pts&&t<AQ.HIT?AD.pts[Math.min(AD.N-1,2+i*11)]:null;dg.push(...p?[p[0],p[1],p[2],p[1]>-AQ_G+.1?.62:0]:[0,0,0,0])}
-  overlay(()=>{gl.useProgram(aqLakeP.p);aqEye(u);gl.uniform2f(u.uRes,glc.width,glc.height);gl.uniform4f(u.uK,t,aqPow(t)*(1-.45*ease(t,AQ.BOOM+.8,AQ.OUT)),ease(t,AQ.UP-.9,AQ.UP)*.35*(t<AQ.HIT?1:0)+ease(t,AQ.BOOM+.4,AQ.BOOM+.9)*(1-ease(t,AQ.OUT-1.2,AQ.OUT-.3)),aqFade(t));
+  overlay(()=>{if(aqCovers(t))gl.disable(gl.BLEND);gl.useProgram(aqLakeP.p);aqEye(u);gl.uniform2f(u.uRes,glc.width,glc.height);gl.uniform4f(u.uK,t,aqPow(t)*(1-.45*ease(t,AQ.BOOM+.8,AQ.OUT)),ease(t,AQ.UP-.9,AQ.UP)*.35*(t<AQ.HIT?1:0)+ease(t,AQ.BOOM+.4,AQ.BOOM+.9)*(1-ease(t,AQ.OUT-1.2,AQ.OUT-.3)),aqFade(t));
     gl.uniform4f(u.uE,E[0],E[2],glow,ease(t,AQ.RISE-.08,AQ.RISE+.25)*(1-ease(t,AQ.HIT+.9,AQ.OUT-.4))*.95);gl.uniform4f(u.uB,bag.pos[0],bag.pos[1],bag.pos[2],t<AQ.HIT+.05?1:0);
     gl.uniform4fv(u.uRp,[...ring(AQ.SINK,E,2.4,.55,1.0),...ring(AQ.RISE,E,3.6,1.0,2.2),...ring(AQ.SLAM,slam,4.2,1.0,2.0),...ring(AQ.HIT+.02,[0,0,0],6.2,1.25,2.8)]);gl.uniform4fv(u.uDg,dg);gl.uniform4f(u.uSh,c[0],c[1],aqShow(t),Math.exp(-Math.max(0,t-AQ.RISE)*3)*(t>AQ.RISE?.8:0)+(t>AQ.HIT?1.4*Math.exp(-(t-AQ.HIT)*3):0))});
 }
@@ -151,6 +152,7 @@ addFinisher({id:'serpent',name:'Aqua Serpent',lead:0,hud:false,
   lamp(){const t=fin.t;if(t>AQ.HIT+.4)return null;const p=aqLight(t),b=t>AQ.RISE;return{at:p?[p[0],p[1],p[2]-1.0,(t<AQ.PART?.10+.35*aqPow(t)*(1+aqTick(t)):.50)]:b?[.8,1.7,-1.4,.75*ease(t,AQ.RISE,AQ.UP)]:[.9,-1.2,-1.6,.9*ease(t,AQ.SINK,AQ.RISE)],c:[.10,.62,.95]}},
   crush(){const f=fin.t-AQ.HIT;if(!AQ.from||f<0||f>.6)return null;const r=Math.exp(-f/.16);return{v:[...AQ.C,.46*(1-Math.exp(-(f+.01)/.012))*r+.03,...AQ.F,.40,.62*r,f*6,.12*Math.exp(-f/.12),r,.4*Math.sin(f*14)*r,.3*r,0,2.4],mesh:osBagMesh()}},
   sand:false,
+  covers:()=>aqCovers(fin.t),
   drawBack(){aqScene();aqFluid(()=>aqStreams(false),1,[0,0,0])},
   drawMid(){
     const t=fin.t,E=aqE(),D=AQ.D;if(D){osGrab();adDraw(D);if(!D.q.headless)adEyes(D,D.q.eye||0)}if(t>AQ.SHAPE&&t<AQ.HIT+.15)aqPuffs(aqMist);
@@ -163,9 +165,9 @@ addFinisher({id:'serpent',name:'Aqua Serpent',lead:0,hud:false,
   },
   drawFront(){
     const t=fin.t,S=osFrameSize();aqFluid(()=>{aqDroplets();aqSpray()},1,(p=>p?[...spPx(p).slice(0,2),.5]:[0,0,0])(t<AQ.PART+.4?aqLight(t):null));osLines(aqMistLines);
-    const h=t-AQ.HIT,b=t-AQ.BOOM;if(h>0&&h<.75)aqBurst([0,AQ_Y,.35],2.5,h,AQ.seed+2,{speed:9,flat:.8,thick:20,hole:.95*ease(h,.0,.07)*(1-.35*ease(h,.1,.4)),fade:1-ease(h,.34,.75)});if(b>0&&b<2.5)aqBurst([0,-.55,-1.1],3.7,b*.92,AQ.seed+5,{speed:5.5,tall:1.35,floor:-AQ_G,fade:(1-ease(b,1.0,2.0)),thick:28});
+    const h=t-AQ.HIT,b=t-AQ.BOOM,mist=h>0?Math.max(.97*ease(h,.20,.36)*(1-ease(h,.42,.66)),.45*ease(b,.12,.26)*(1-ease(b,.28,.95))):0;if(h>0&&h<.75)aqBurst([0,AQ_Y,.35],2.5,h,AQ.seed+2,{speed:9,flat:.8,thick:20,hole:.95*ease(h,.0,.07)*(1-.35*ease(h,.1,.4)),fade:1-ease(h,.34,.75),cover:mist});if(b>0&&b<2.5)aqBurst([0,-.55,-1.1],3.7,b*.92,AQ.seed+5,{speed:5.5,tall:1.35,floor:-AQ_G,fade:(1-ease(b,1.0,2.0)),cover:mist,thick:28});
     const hit=spPx(AQ.from?AQ.from.hit:surface(0,AQ_Y)),bl=REDUCED?0:Math.max(.055*ease(t,AQ.PASS-.15,AQ.PASS+.1)*(1-ease(t,AQ.GONEBY-.3,AQ.GONEBY)),.15*ease(t,AQ.RUSH+.02,AQ.HIT)*(h<0?1:0),h>=0?.20*Math.exp(-h/.10):0,b>0?.09*Math.exp(-b/.12):0),r=t-AQ.RISE,s=t-AQ.SLAM,wv=(q,v,m,l)=>q>0&&q<l?[(.06+v*(1-Math.exp(-q*3.2)))*S,m*(1-q/l)*S]:[0,0],A=h>0?wv(h,2.8,.080,.9):s>0?wv(s,2.2,.030,.7):wv(r,2.4,.040,.8),B=b>0?wv(b,2.9,.065,1):[0,0],Ec=h>0?hit:spPx(s>0?[0,-1,-4]:aqE());
-    const wet=h>0?ease(h,.05,.25)*(1-ease(h,1.3,2.9)):.42*ease(t,AQ.PASS-.05,AQ.PASS+.25)*(1-ease(t,AQ.RUSH,AQ.HIT)),mist=h>0?Math.max(.97*ease(h,.20,.36)*(1-ease(h,.42,.66)),.45*ease(b,.12,.26)*(1-ease(b,.28,.95))):0,fl=h>=0?.92*Math.exp(-h/.045)+(b>0?.45*Math.exp(-b/.06):0):0;if(t>AQ.PART&&(bl>.001||A[1]||B[1]||wet>0||mist>0||fl>.01))aqPost({r1:[Ec[0],Ec[1],...A],r2:[hit[0],hit[1],...B],blur:[hit[0],hit[1],bl],lens:[wet,mist,REDUCED?fl*.4:fl]});
+    const wet=h>0?ease(h,.05,.25)*(1-ease(h,1.3,2.9)):.42*ease(t,AQ.PASS-.05,AQ.PASS+.25)*(1-ease(t,AQ.RUSH,AQ.HIT)),fl=h>=0?.92*Math.exp(-h/.045)+(b>0?.45*Math.exp(-b/.06):0):0;if(t>AQ.PART&&(bl>.001||A[1]||B[1]||wet>0||mist>0||fl>.01))aqPost({r1:[Ec[0],Ec[1],...A],r2:[hit[0],hit[1],...B],blur:[hit[0],hit[1],bl],lens:[wet,mist,REDUCED?fl*.4:fl]});
   },
   progs:[aqHandP,aqLakeP,adP,adEyeP,aqBlobP,aqWetP,aqPuffP,aqBurstP,aqLayP,aqPostP,osLineP],
   warm(){const a=keep(AQ,'seed','from','C','F','D'),b=keep(AQ_HAND,'m'),c=keep(AD,'jaw','head');AQ.seed=1;AQ_HAND.m||=ballMesh;AD.jaw||=ballMesh;AD.head=[0,1,2,3].map(i=>AD.head[i]||ballMesh);fin.t=AQ.HIT+.02;AQ.from={p:[0,0,0],R:[1,0,0,0,1,0,0,0,1],hit:[0,AQ_Y,BR]};AQ.C=[0,AQ_Y,BR];AQ.F=[0,0,-1];AQ.D=adPose({...aqSerpent(AQ.UP),headless:false});return()=>{a();b();c()}} // vẽ nháp chỉ cần chạy qua các shader, lưới chưa dựng thì tạm thế bằng quả cầu

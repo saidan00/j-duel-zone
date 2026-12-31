@@ -64,6 +64,9 @@ Muốn thêm tiếng khác: trong `src/js/10-lang.js`, chép khối `en` trong `
 ## Âm thanh
 Bật tắt trong Cài đặt. Có hai bộ âm thanh: Refined style (mặc định), hoặc nhẹ như bản đầu.
 
+## Máy yếu
+Vào Cài đặt tắt **Khử răng cưa**: game nhẹ hơn, đổi lại viền tay, bao và dây xích hơi răng cưa. Đóng Cài đặt thì game tự tải lại để áp dụng.
+
 ## Ảnh trên bao cát
 
 Vào Cài đặt bấm **Tải ảnh lên**, kéo thả file vào trang, hoặc copy ảnh rồi `⌘V` / `Ctrl+V`. Ảnh lưu ngay trong trình duyệt, không gửi đi đâu.

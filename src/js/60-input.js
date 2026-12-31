@@ -96,11 +96,11 @@ $('#optSound').onchange=e=>{opts.sound=e.target.checked;saveOpts();syncSound();i
 $('#btnSet').onclick=()=>{waiting=null;renderKeys();dlg.showModal()};
 $('#setX').onclick=()=>dlg.close();
 dlg.addEventListener('cancel',e=>{if(waiting)e.preventDefault()});
-dlg.addEventListener('close',()=>{waiting=null});
+dlg.addEventListener('close',()=>{waiting=null;if(opts.aa!==AA&&saveOpts()){store.set('best',game.best);location.reload()}}); // đổi khử răng cưa thì khung vẽ phải tạo lại từ đầu; không lưu được thì thôi, tải lại cũng vô ích
 dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
 $('#resetKeys').onclick=()=>{waiting=null;Object.assign(binds,defaults());store.set('binds',binds);renderKeys()};
 $('#padMode').onclick=e=>{const v=e.target.dataset.v;if(v){opts.pads=v;saveOpts();applyInput()}};
-for(const[id,k]of[['#optShake','shake'],['#optWords','words'],['#optLine','line'],['#optBlaze','blazeVoice'],['#optShowPads','showPads'],['#optShowUlt','showUlt']]){$(id).checked=opts[k];$(id).onchange=e=>{opts[k]=e.target.checked;saveOpts();applyInput()}}
+for(const[id,k]of[['#optShake','shake'],['#optWords','words'],['#optLine','line'],['#optBlaze','blazeVoice'],['#optShowPads','showPads'],['#optShowUlt','showUlt'],['#optAa','aa']]){$(id).checked=opts[k];$(id).onchange=e=>{opts[k]=e.target.checked;saveOpts();applyInput()}}
 if(!['refined','first'].includes(opts.kit))opts.kit='refined';$('#optKit').value=opts.kit; // tên bộ tiếng cũ hoặc lạ thì về mặc định
 $('#optKit').onchange=e=>{ // đổi xong đấm thử ba cú cho nghe
   opts.kit=e.target.value;saveOpts();queueKit(opts.kit);

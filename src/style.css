@@ -167,10 +167,12 @@ h3{font-size:15px;font-weight:800;margin-bottom:6px}
 .any img{flex:1 1 0;width:0;margin:0 -3.2%;clip-path:polygon(17% 0,100% 0,83% 100%,0 100%)}
 .any img:first-of-type{margin-left:0;clip-path:polygon(0 0,100% 0,83% 100%,0 100%)}.any img:last-of-type{margin-right:0;clip-path:polygon(17% 0,100% 0,100% 100%,0 100%)}
 
+#settings[open]{display:flex;flex-direction:column;gap:14px;overflow:hidden} /* đầu bảng và nút đóng đứng yên, chỉ #setBody cuộn */
 /* Hướng dẫn: cao cố định để đổi thẻ không nhảy khung, chỉ phần chữ cuộn */
 #guide[open]{display:flex;flex-direction:column;gap:14px;height:min(640px,calc(100dvh - 24px));overflow:hidden}
 #guideTabs{flex:none}
 #guideBody{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;margin:0 -20px -20px;padding:2px 20px 20px;font-size:15px;line-height:1.5}
+#setBody{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;margin:0 -20px -20px;padding:2px 20px 20px}#setBody>section:first-child{margin-top:0}
 #guideBody:focus-visible{outline-offset:-3px}
 #guideBody h3{margin:20px 0 6px}#guideBody h3:first-child{margin-top:0}
 #guideBody .note{margin-top:8px}

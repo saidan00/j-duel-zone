@@ -28,8 +28,9 @@ function aqSDF(P,w){
   };
 }
 const AQ_HAND={m:null,n:0};
+const AQ_HAND_CELL=.0100; // cỡ ô lưới bàn tay
 function aqHandMesh(){ // lưới dáng xoè, mỗi đỉnh nhớ toạ độ của nó theo hai xương gần nhất
-  if(AQ_HAND.m)return AQ_HAND.m;const d=kept('mesh:serpent-hand',()=>{const{P,B}=aqBones(AQ_REST),{P:V,I}=netData(aqSDF(P,[0,0,-1]),[-.30,-.17,-.33],[.38,.13,.47],.0088,.004),n=V.length/3,L0=[],L1=[],W=[],ID=[],R=[],sm=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
+  if(AQ_HAND.m)return AQ_HAND.m;const d=kept('mesh:serpent-hand',()=>{const{P,B}=aqBones(AQ_REST),{P:V,I}=netData(aqSDF(P,[0,0,-1]),[-.30,-.17,-.33],[.38,.13,.47],AQ_HAND_CELL,.004),n=V.length/3,L0=[],L1=[],W=[],ID=[],R=[],sm=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
   const loc=(b,p)=>{const o=B[b*3],d=B[b*3+1],y=B[b*3+2],q=sub(p,o);return[dot(q,cross(y,d)),dot(q,y),dot(q,d)]};
   for(let i=0;i<n;i++){
     const p=[V[i*3],V[i*3+1],V[i*3+2]];let best=9,id=5,q=0,lat=0; // ngón nào gần nhất, đang ở đoạn thứ mấy của ngón đó
@@ -45,7 +46,7 @@ function aqHandMesh(){ // lưới dáng xoè, mỗi đỉnh nhớ toạ độ c�
 const aqHandP=program(`#version 300 es
 precision highp float; precision highp int;
 in vec3 aP,aN; in float aA; in vec4 aC,aR; // aP, aN: toạ độ theo xương thứ nhất, thứ hai; aR: chỗ của đỉnh ở dáng xoè, đứng yên theo lòng bàn tay mấy phần; aA: thuộc ngón nào (5 là lòng bàn tay); aC: hai xương, tỉ lệ, đang ở đoạn thứ mấy của ngón
-uniform mat4 uVP,uM,uTo; uniform vec4 uF[20],uG[20]; uniform vec3 uB[51],uW,uW2; // uF: khớp tay này, uG: khớp tay kia, uTo: từ tay này sang toạ độ tay kia, uW: hướng cẳng tay
+uniform mat4 uVP,uM,uTo; uniform vec4 uF[40]; uniform ivec2 uIt; uniform vec3 uBc,uBh; uniform vec3 uB[51],uW,uW2; // uF: khớp tay này rồi khớp tay kia, uIt: số lần đo mặt da, số mẫu bóng khe, uBc, uBh: hộp bao tay kia, uTo: từ tay này sang toạ độ tay kia, uW: hướng cẳng tay
 out vec3 vW,vN,vL,vLN; out float vA,vF; // vF: đoạn cổ tay mờ dần vào cẳng tay
 float smin(float a,float b,float k){float h=max(k-abs(a-b),0.)/k;return min(a,b)-h*h*k*.25;}
 float ell(vec3 p,vec3 c,vec3 r){p-=c;float a=length(p/r),b=length(p/(r*r));return b<1e-5?-min(r.x,min(r.y,r.z)):a*(a-1.)/b;}
@@ -61,12 +62,14 @@ float skinD(vec3 p){ // bề mặt mà đỉnh này thuộc về: ngón của n�
   if(far<.29){ f=smin(f,k,.02); h=smin(h+far,f,.034); if(ID>=4)h=smin(h,cap(p,uF[16],uF[17]),.030); else h=smin(h,cap(p,uF[16],uF[17])+far,.030); }else h=f;
   if(ID==4){ float t=bent(p,17); h=far<.29?smin(h,t,.016):min(t,cap(p,uF[16],uF[17])); }else if(ID==5)h=smin(h,cap(p,uF[17],uF[18]),.016);
   return h; }
-float fullD(vec3 p,vec4 F[20],vec3 w){ float d=palm(p,w); for(int i=0;i<20;i++)if((i&3)<3)d=min(d,cap(p,F[i],F[i+1])); return d; } // cả bàn tay, để tính bóng khe
+float fullD(vec3 p,int o,vec3 w){ float d=palm(p,w); for(int i=o;i<o+20;i++)if((i&3)<3)d=min(d,cap(p,uF[i],uF[i+1])); return d; } // cả bàn tay (o=0: tay này, o=20: tay kia), để tính bóng khe
+const vec3 TET[4]=vec3[4](vec3(1,-1,-1),vec3(-1,-1,1),vec3(-1,1,-1),vec3(1,1,1));
 void main(){
-  ID=int(aA+.5); Q=aC.w; int a=int(aC.x+.5)*3,b=int(aC.y+.5)*3; const vec2 K=vec2(1,-1); const float e=.0035;
+  ID=int(aA+.5); Q=aC.w; int a=int(aC.x+.5)*3,b=int(aC.y+.5)*3; const float e=.0035;
   vec3 p=mix(mix(uB[a]+cross(uB[a+2],uB[a+1])*aP.x+uB[a+2]*aP.y+uB[a+1]*aP.z,uB[b]+cross(uB[b+2],uB[b+1])*aN.x+uB[b+2]*aN.y+uB[b+1]*aN.z,aC.z),aR.xyz,aR.w),n;
-  for(int i=0;i<4;i++){ float q=skinD(p+K.xyy*e),r=skinD(p+K.yyx*e),s=skinD(p+K.yxy*e),t=skinD(p+K.xxx*e); n=normalize(K.xyy*q+K.yyx*r+K.yxy*s+K.xxx*t); if(i<3)p-=n*clamp((q+r+s+t)*.25,-.05,.05); }
-  float ao=0.; for(int i=0;i<3;i++){ float h=i==0?.02:i==1?.045:.09; vec3 q=p+n*h; ao+=clamp(min(fullD(q,uF,uW),fullD((uTo*vec4(q,1)).xyz,uG,uW2))/h,0.,1.)/3.; }
+  vec3 g=vec3(0); float sum=0.; for(int i=0;i<uIt.x;i++){ vec3 k=TET[i&3]; float d=skinD(p+k*e); g+=k*d; sum+=d; if((i&3)==3){ float l=max(length(g),1e-9); n=g/l; p-=n*clamp(sum*.25/clamp(l/(4.*e),.6,1.2),-.05,.05); g=vec3(0); sum=0.; } } // uIt là uniform để trình dịch không trải vòng lặp: skinD chỉ bị chép ra một lần. Chia cho độ dốc để hai vòng đã tới mặt
+  float ao=0.,m=1.; for(int i=0;i<uIt.y;i++){ int o=i&1; float h=i<2?.025:.07; vec3 q=p+n*h; bool near=true; if(o==1){ q=(uTo*vec4(q,1)).xyz; vec3 d=abs(q-uBc)-uBh; near=max(d.x,max(d.y,d.z))<h+.02; } // tay kia: q ở xa hộp bao của nó thì không che được gì
+    if(near){ float d=fullD(q,o*20,o==1?uW2:uW); m=o==1?min(m,d):d; } if(o==1)ao+=clamp(m/h,0.,1.)*.5; }
   ao=mix(ao,1.,smoothstep(-.02,.10,dot(p-vec3(0.,0.,-.12),uW))); // cổ tay: sáng bằng cẳng tay nối vào nó
   vec4 w=uM*vec4(p,1); vW=w.xyz; vN=mat3(uM)*n; vL=p; vLN=n; vA=ao; float wr=dot(p-vec3(0.,0.,-.12),uW); if(ID<5)wr=-1.; vF=1.-smoothstep(.05,.15,wr); gl_Position=uVP*w; gl_Position.z-=.0012*smoothstep(-.01,.04,wr)*gl_Position.w;
 }`,OBJ_FS.replace('in float vA;','in float vA,vF;').replace('o=vec4(tone(c)*uAlpha,uAlpha)','if(vF<.004)discard; o=vec4(tone(c),1)*uAlpha*vF').replace('float pm=','float pm=smoothstep(-.090,-.076,vL.y)*').replace('nail*.85','nail*.6'),true); // đường chỉ tay chỉ nằm trên lòng bàn tay, không in lên ngón đang gập
@@ -74,6 +77,10 @@ const aqMat=(s,p,k)=>{const f=norm(p.f),u=norm(sub(p.u,mul(f,dot(p.u,f)))),x=mul
 function aqTo(A,B){ // từ toạ độ bàn tay A sang toạ độ bàn tay B (hai ma trận vuông góc, phóng đều)
   const kb=dot([B[0],B[1],B[2]],[B[0],B[1],B[2]]),R=[0,1,2].map(i=>[B[i*4],B[i*4+1],B[i*4+2]]),d=[A[12]-B[12],A[13]-B[13],A[14]-B[14]],o=new Float32Array(16);
   for(let c=0;c<3;c++)for(let r=0;r<3;r++)o[c*4+r]=dot([A[c*4],A[c*4+1],A[c*4+2]],R[r])/kb;for(let r=0;r<3;r++)o[12+r]=dot(d,R[r])/kb;o[15]=1;return o;
+}
+function aqBox(P,w){ // hộp bao một bàn tay trong toạ độ của nó: [tâm, nửa cạnh]
+  const lo=[-.12,-.075,-.20],hi=[.12,.07,.17],put=(p,r)=>{for(let k=0;k<3;k++){lo[k]=Math.min(lo[k],p[k]-r);hi[k]=Math.max(hi[k],p[k]+r)}}; // sẵn có: các khối của lòng bàn tay
+  for(const p of P)put(p,p[3]*1.05);put(AQ_WR.o,AQ_WR.r[0]);put(add(AQ_WR.o,mul(w,AQ_WR.l)),AQ_WR.r[1]);return[mix3(lo,hi,.5),mul(sub(hi,lo),.5)];
 }
 function aqDrawHands(o,H,glow,gc,cloth){ // H: hai tay [{s, M, p: dáng, el: khuỷu, sh: vai}]. o: chỗ nhận số của objP, để vẽ cẳng tay và tay áo
   const m=aqHandMesh(),B=H.map(h=>aqBones(h.p)),u=aqHandP.u,w=H.map(h=>norm(h.p.w));
@@ -83,7 +90,7 @@ function aqDrawHands(o,H,glow,gc,cloth){ // H: hai tay [{s, M, p: dáng, el: khu
     for(let f=0;f<5;f++){const k=(f*3+2)*3,tip=b.P[f*4+3],d=b.B[k+1];N[0].push(...add(tip,mul(d,.006)));N[1].push(...d);N[2].push(...(f<4?b.B[k+2]:b.nail))}
     for(let f=0;f<4;f++)for(let q=0;q<3;q++){const d=b.B[(f*3+q)*3+1],e=q?b.B[(f*3+q-1)*3+1]:[0,0,1];J[0].push(...b.P[f*4+q]);J[1].push(...norm(add(d,e)))}
     gl.uniform3fv(u.uNp,N[0]);gl.uniform3fv(u.uNd,N[1]);gl.uniform3fv(u.uNn,N[2]);gl.uniform4fv(u.uJp,J[0]);gl.uniform3fv(u.uJd,J[1]);
-    gl.uniformMatrix4fv(u.uM,false,h.M);gl.uniformMatrix4fv(u.uTo,false,aqTo(h.M,H[1-i].M));gl.uniform4fv(u.uF,b.P.flat());gl.uniform4fv(u.uG,c.P.flat());gl.uniform3fv(u.uB,b.B.flat());gl.uniform3fv(u.uW,w[i]);gl.uniform3fv(u.uW2,w[1-i]);draw(m)});gl.disable(gl.BLEND);gl.useProgram(objP.p);
+    gl.uniformMatrix4fv(u.uM,false,h.M);gl.uniformMatrix4fv(u.uTo,false,aqTo(h.M,H[1-i].M));{const x=aqBox(c.P,w[1-i]);gl.uniform4fv(u.uF,[...b.P,...c.P].flat());gl.uniform2i(u.uIt,8,4);gl.uniform3fv(u.uBc,x[0]);gl.uniform3fv(u.uBh,x[1])}gl.uniform3fv(u.uB,b.B.flat());gl.uniform3fv(u.uW,w[i]);gl.uniform3fv(u.uW2,w[1-i]);draw(m)});gl.disable(gl.BLEND);gl.useProgram(objP.p);
 }
 /* Mười hai ấn theo mười hai con giáp, nhìn từ phía người chơi, đã tính sẵn cho các đầu ngón chạm đúng chỗ, ngón đan nhau mà không xuyên vào nhau, khớp nào cũng trong tầm gập của tay thật. Toạ độ quanh chỗ hai tay gặp nhau, đơn vị là cỡ bàn tay.
    p: chỗ đặt, f: hướng ngón, u: phía mu, F, S, T, c như aqBones; g: cả ấn nghiêng, xoay, lật; e: khuỷu tay phải. Không có L thì tay trái là ảnh gương của tay phải */

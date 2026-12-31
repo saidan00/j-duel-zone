@@ -1,5 +1,5 @@
 /* ───────── WebGL ───────── */
-const glc=$('#gl'), gl=glc.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'high-performance'});
+const AA=!!opts.aa,glc=$('#gl'), gl=glc.getContext('webgl2',{antialias:AA,alpha:false,powerPreference:'high-performance'}); // khử răng cưa chỉ chọn được ngay lúc này, đổi trong Cài đặt thì phải tải lại trang
 if(!gl){document.body.innerHTML='<p style="padding:32px;font-size:18px;line-height:1.5">'+tr('noGl')+'</p>';throw new Error('WebGL2 required')}
 const BR=.42, BH=2.5, HALF=BH/2, CHAIN=1.4, SWIVEL=.42;
 
