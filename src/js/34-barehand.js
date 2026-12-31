@@ -35,8 +35,8 @@ let fistHand=null; // nắm đấm trần: bốn ngón cuộn kín vào lòng b�
 const bareFist=()=>fistHand||(fistHand=makeHand([[84,106,98],[84,106,98],[85,106,98],[86,106,98]],[[.082,-.016,-.055],[.117,-.100,.047],[.003,-.143,.086]],0,[.12,.1,.1,.12],true,null,true));
 setTimeout(bareFist,500); // dựng lúc rảnh, để lần đầu đổi thế không khựng
 
-/* Cẳng tay trần có cơ, và tay áo xắn lên giữa cẳng tay. Cả hai tiện theo cùng một biên dạng: x phía ngón cái, y phía mu bàn tay (tính theo bán kính cổ tay), z từ cổ tay (0) tới khuỷu (1) */
-const CUFF=.42,armShape=(u,a,soft=1)=>{ // a: góc quanh cẳng tay. soft: cơ hằn rõ tới đâu, qua lớp vải thì mờ đi
+/* Cẳng tay có cơ, và tay áo ôm theo khối cơ đó. Cả hai tiện theo cùng một biên dạng: x phía ngón cái, y phía mu bàn tay (tính theo bán kính cổ tay), z từ cổ tay (0) tới khuỷu (1) */
+const armShape=(u,a,soft=1)=>{ // a: góc quanh cẳng tay. soft: cơ hằn rõ tới đâu, qua lớp vải thì mờ đi
   const hump=(c,w)=>Math.exp(-(((u-c)/w)**2)),at=(deg,w)=>{let d=a*180/Math.PI-deg;d-=360*Math.round(d/360);return Math.exp(-((d/w)**2))},S=(p,q)=>{const x=clamp((u-p)/(q-p),0,1);return x*x*(3-2*x)};
   let R=1+.32*S(.02,.44)-.10*S(.62,1);
   R+=soft*(.25*at(36,33)*hump(.44,.23)+.17*at(106,24)*hump(.40,.22)+.22*at(246,46)*hump(.44,.25)-.09*at(73,10)*hump(.38,.20)-.09*at(140,10)*hump(.40,.20)-.10*at(170,14)*hump(.42,.26)); // cơ cánh tay quay, nhóm duỗi, nhóm gấp, hai rãnh giữa các khối cơ
@@ -50,13 +50,15 @@ function lathe(rows,at,ao){ // at(i): [u, nới thêm bao nhiêu, độ hằn c�
     if(i<rows&&j<C){const a=i*(C+1)+j,b=a+C+1;I.push(a,b,a+1,b,b+1,a+1)}}
   return mesh(P,N,I,A);
 }
-const foreMesh=lathe(40,i=>[i/40*(CUFF+.06),0,1],u=>1-.55*clamp((u-CUFF+.07)/.07,0,1)); // sát mép tay áo thì tối dần
-const ROLL=[[.030,-.02],[.004,.03],[0,.09],[.006,.14],[.022,.165],[.044,.155],[.058,.115],[.064,.075],[.075,.085]],sleeveMesh=lathe(ROLL.length-1+14,i=>i<ROLL.length?[CUFF+ROLL[i][0],ROLL[i][1],.8]:[lerp(CUFF+.075,1,(i-ROLL.length+1)/14),lerp(.085,.12,(i-ROLL.length+1)/14),lerp(.8,.35,(i-ROLL.length+1)/14)],()=>1),SLEEVE_R=1.34; // mép tay áo cuộn dày lên
+const HEM=[[.030,-.02],[.004,.04],[0,.085],[.004,.112],[.014,.12]],SLEEVE_R=1.34; // mép tay áo; bán kính khuỷu và bắp tay
+const cuffAt=(c,soft)=>({fore:lathe(Math.ceil(8+c*70),i=>{const u=i/Math.ceil(8+c*70)*(c+.07);return[u,-.12*clamp((u-c)/.03,0,1),1]},u=>1-.55*clamp((u-c+.07)/.07,0,1)*clamp(c/.2,0,1)), // phần da lộ ra, sát mép tay áo thì tối dần rồi thu vào trong. soft: cơ hằn qua lớp vải tới đâu
+  sleeve:lathe(HEM.length-1+26,i=>{const k=(i-HEM.length+1)/26;return i<HEM.length?[c+HEM[i][0],HEM[i][1],soft]:[lerp(c+.014,1,k),.12,lerp(soft,.35,k)]},()=>1)});
+const CUFF=cuffAt(-.01,.5),CUFF_MID=cuffAt(.33,.95); // tay áo dài tới cổ tay; tay áo tới giữa cẳng tay (Sixty-Four Strikes)
 function limbMat(M,w,el){ // đặt cẳng tay từ cổ tay w tới khuỷu el, mặt mu quay theo bàn tay M
   const X=[M[0],M[1],M[2]],r=WRIST_R*len(X),z=sub(el,w),d=norm(z),x=norm(sub(X,mul(d,dot(X,d)))),y=cross(d,x);return{r,m:mat(mul(x,r),mul(y,dot(y,[M[4],M[5],M[6]])<0?-r:r),z,w)};
 }
-function drawSleeve(o,A,el,sh){const r=SLEEVE_R*A.r;gl.uniform1i(o.uKind,1);gl.uniformMatrix4fv(o.uM,false,A.m);draw(sleeveMesh);gl.uniformMatrix4fv(o.uM,false,mat([r*1.01,0,0],[0,r*1.01,0],[0,0,r*1.01],el));draw(ballMesh);armTube(o,el,sh,r)}
+function drawSleeve(o,A,el,sh,cuff){const r=SLEEVE_R*A.r;gl.uniform1i(o.uKind,1);gl.uniformMatrix4fv(o.uM,false,A.m);draw(cuff.sleeve);gl.uniformMatrix4fv(o.uM,false,mat([r*1.01,0,0],[0,r*1.01,0],[0,0,r*1.01],el));draw(ballMesh);armTube(o,el,sh,r)}
 const handAt=(M,p)=>[0,1,2].map(i=>M[12+i]+M[i]*p[0]+M[4+i]*p[1]+M[8+i]*p[2]); // điểm p của bàn tay M nằm ở đâu trong cảnh
-function bareArm(o,M,el,sh,skin,cloth,wrist=WRIST){ // cánh tay nối vào bàn tay M: cẳng tay trần, tay áo, khuỷu el, vai sh. skin, cloth: màu ánh sáng hắt riêng lên da và lên vải
-  const A=limbMat(M,handAt(M,wrist),el);if(skin)gl.uniform3fv(o.uGlowC,skin);gl.uniform1i(o.uKind,7);gl.uniformMatrix4fv(o.uM,false,A.m);draw(foreMesh);if(cloth)gl.uniform3fv(o.uGlowC,cloth);drawSleeve(o,A,el,sh);
+function bareArm(o,M,el,sh,skin,cloth,wrist=WRIST,cuff=CUFF){ // cánh tay nối vào bàn tay M: cẳng tay trần, tay áo, khuỷu el, vai sh. skin, cloth: màu ánh sáng hắt riêng lên da và lên vải. cuff: tay áo dài tới đâu
+  const A=limbMat(M,handAt(M,wrist),el);if(skin)gl.uniform3fv(o.uGlowC,skin);gl.uniform1i(o.uKind,7);gl.uniformMatrix4fv(o.uM,false,A.m);draw(cuff.fore);if(cloth)gl.uniform3fv(o.uGlowC,cloth);drawSleeve(o,A,el,sh,cuff);
 }

@@ -392,7 +392,7 @@ addFinisher({id:'palms',name:'Sixty-Four Strikes',lead:0,hud:false,
     const t=fin.t;if(!PM.hand[6]||t<.04||t>PM.BOOM+PM.OUT-.06)return;
     for(const s of[-1,1]){
       const p=pmHand(s,t),{M,i,z}=pmMat(s,p),H=PM.hand[i],w0=handAt(M,H.w0),el=add(w0,mul(p.a,1.02*z)),C=pmCam(t),sh=add(C.p,pmTurn(C,[s*.62,-1.75,-.55])),l=handAt(M,[0,.32,.10]),A=pmAura(s,t);
-      gl.uniform4f(o.uGlow,...l,Math.min(A,.85)*.60);bareArm(o,M,el,sh,PM_SKIN,[.03,.85,.32],H.w0);gl.uniform3fv(o.uGlowC,PM_SKIN);drawHand(o,H,M,5); // khí hắt lên da: bớt đỏ cho ngả xanh chứ không cháy trắng
+      gl.uniform4f(o.uGlow,...l,Math.min(A,.85)*.60);bareArm(o,M,el,sh,PM_SKIN,[.03,.85,.32],H.w0,CUFF_MID);gl.uniform3fv(o.uGlowC,PM_SKIN);drawHand(o,H,M,5); // khí hắt lên da: bớt đỏ cho ngả xanh chứ không cháy trắng
     }
     gl.uniform4f(o.uGlow,0,0,0,0);
   },
