@@ -67,8 +67,8 @@ void main(){
 }`;
 const tsP=program(BG_VS,TS_FS),TS_SKIN=[-.42,.10,.95];
 const tsHand=()=>TS.hand||(TS.hand=bakedHand('@b64 spear.mesh@')); // bàn tay mũi giáo: năm ngón ép sát, tạc trong tools/hands.mjs
-function tsLine(){ // đường đâm: f là hướng tay, D là trục của lỗ (nằm giữa hướng tay và hướng nhìn, để tay lọt qua mà rút ra rồi vẫn nhìn xuyên được), M là giữa lòng bao
-  const E=surface(0,TS.Y),f=norm([-.45,.22,-.87]),D=norm(add(norm(sub(E,[0,0,5])),mul(f,.75)));return{E,f,D,M:add(E,mul(D,BR))};
+function tsLine(){ // đường đâm: f là hướng tay, D là trục của lỗ (nằm giữa hướng tay và hướng nhìn, để tay lọt qua mà rút ra rồi vẫn nhìn xuyên được), M là giữa lòng bao. Tay đi chếch từ dưới lên, nghiêng chừng 60 độ so với mặt bao, dùng chung cho màn hình ngang và dọc: nằm ngang hơn thì lộ cả cánh tay, thẳng hơn thì bàn tay ló sau lưng bao bị bao che mất
+  const E=surface(0,TS.Y),f=norm([-.22,.46,-.86]),D=norm(add(norm(sub(E,[0,0,5])),mul(f,.75)));return{E,f,D,M:add(E,mul(D,BR))};
 }
 function tsPose(){ // tay phải: đưa lên tích điện, thu về lấy đà, đâm xuyên bao ra tận sau lưng, rồi rút từ từ
   const t=fin.t,d=2.2,hh=view.tan*d,hw=hh*view.aR,{E,f,M}=tsLine(),q=.003+.010*ease(t,.3,TS.GO)*(1-ease(t,TS.END-.2,TS.END)),n=k=>Math.sin(t*k)*q;
@@ -122,7 +122,7 @@ addFinisher({id:'spear',name:'Thunder Spear',hud:false,
   skip(){if(fin.t<TS.GO-.08){for(const c of TS.cues)c.fade(.05);TS.cues=[];TS.ev=TS_EV.findIndex(e=>e[0]===TS.GO);fin.t=TS.GO-.06}},
   pose(h){const e=ease(fin.t,0,.20);h.pose.pos=add(h.from.pos,[0,-1.3*e,.1*e])},
   cam(){ // nghiêng người lúc tích điện, chúi tới theo mũi đâm, bật lại lúc rút tay
-    if(REDUCED)return;const t=fin.t,back=1-ease(t,TS.PULL,TS.END),k=ease(t,TS.GO,TS.HIT+.03);view.cam[2]-=(.10*ease(t,.2,TS.COCK)+.24*k)*back;view.cam[0]-=.34*k*back;view.cam[1]-=.10*ease(t,.1,.7)*(1-k);view.roll+=(-.05*ease(t,.2,TS.COCK)*(1-k)+.035*k)*back;
+    if(REDUCED)return;const t=fin.t,back=1-ease(t,TS.PULL,TS.END),k=ease(t,TS.GO,TS.HIT+.03);view.cam[2]-=(.10*ease(t,.2,TS.COCK)+.24*k)*back;view.cam[0]-=.17*k*back;view.cam[1]-=.10*ease(t,.1,.7)*(1-k);view.roll+=(-.05*ease(t,.2,TS.COCK)*(1-k)+.035*k)*back;
   },
   step(raw){
     const t=fin.t;while(TS.ev<TS_EV.length&&t>=TS_EV[TS.ev][0])TS_EV[TS.ev++][1]();
@@ -146,7 +146,7 @@ addFinisher({id:'spear',name:'Thunder Spear',hud:false,
   draw3D(o){
     const H=TS.hand,t=fin.t;if(!H)return;const p=tsPose(),M=gloveMat({s:1,squash:0,pose:p}),w=handAt(M,WRIST),k=ease(t,TS.COCK,TS.GO),el=add(w,mix3([.32,-.60,.52],mul(p.f,-.85),k)),l=add(p.pos,mul(p.f,.10)),fl=Math.floor(t*24)%3?1:.62;
     gl.uniform4f(o.uGlow,l[0]-.10,l[1]+.10,l[2]+.24,ease(t,.22,TS.TIP)*(1-ease(t,TS.PULL+.45,TS.END+.05))*.75*fl); // sét hắt sáng lên tay: tay áo thêm xanh, da thì bớt đỏ cho ngả xanh chứ không cháy trắng
-    bareArm(o,M,el,add(el,mul(norm(sub(el,w)),3)),TS_SKIN,[.08,.40,1],WRIST,CUFF,FIST_WRIST_R);gl.uniform3fv(o.uGlowC,TS_SKIN);drawHand(o,H,M);gl.uniform4f(o.uGlow,0,0,0,0);
+    bareArm(o,M,el,add(el,mul(norm(sub(el,w)),4.2)),TS_SKIN,[.08,.40,1],WRIST,CUFF,FIST_WRIST_R);gl.uniform3fv(o.uGlowC,TS_SKIN);drawHand(o,H,M);gl.uniform4f(o.uGlow,0,0,0,0);
   },
   drawFront(){tsPass(2)},
   progs:[tsP],

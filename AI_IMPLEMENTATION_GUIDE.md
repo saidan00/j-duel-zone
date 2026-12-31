@@ -481,7 +481,7 @@ World units: the bag hangs at the origin, radius `BR` .42, height `BH` 2.5, fron
 | `serpent` | Fixed in landscape. In portrait (`adTall()` 0 to 1) it steps back 2.6 and tilts up .18 while the big dragon is behind the bag (`aqPull`), otherwise the bag hides it; `aqHand` moves the hands along |
 | `kame`, `purple`, `rush` | No `cam()`, only `kzTo` pushes |
 | `blaze` | Vertical -.26 to +.42, sideways up to .16, roll up to about .11 |
-| `spear` | Leans in up to .34, shifts left up to .34, slight roll |
+| `spear` | Leans in up to .34, shifts left up to .17, slight roll |
 | `punch` | Small pitch up to follow the bag, recoil when the blast arrives |
 | `palms` | Largest move: raised to 1.02, pitched .30 to show the floor, then returns |
 
