@@ -4,7 +4,7 @@ Mở `index.html` bằng Chrome, Edge, Firefox hoặc Safari là chơi, không c
 
 ## Phím mặc định
 
-| Boxing | Spirit Weaving | Tay trái | Tay phải |
+| Boxing, Bare Knuckle | Spirit Weaving | Tay trái | Tay phải |
 |---|---|---|---|
 | Đấm thẳng | Wind | `F` (Jab) | `J` (Cross) |
 | Hook | Water | `D` | `K` |
@@ -58,6 +58,7 @@ Mở https://saidan00.github.io/j-punching-bag/ là chơi. Muốn mất mạng v
 Nút cạnh Cài đặt mở bảng chọn thế, game nhớ lựa chọn cho lần sau. Đang diễn finisher thì chưa đổi được.
 
 - **Boxing** (mặc định): đeo găng, bốn kiểu đấm.
+- **Bare Knuckle**: nắm đấm trần, không găng, tay và thế thủ như Spirit Weaving nhưng nắm lại. Đòn, lực, tiếng và phím y như Boxing.
 - **Spirit Weaving**: tay trần kết ấn, phép bay từ tay tới bao, mỗi phép để lại một kiểu dấu.
 
 | Phép | Ra đòn | Dấu trên bao | Bấm vào bao ở đâu |
@@ -67,9 +68,9 @@ Nút cạnh Cài đặt mở bảng chọn thế, game nhớ lựa chọn cho l�
 | Fire | chậm nhất, nổ to, hất bao lên, đầy nộ nhanh | cháy xém, than đỏ nguội dần, thủng lỗ | trên cao |
 | Wire | tơ quấn bao rồi giật về phía mình | ba vòng hằn siết | dưới thấp |
 
-Dấu cộng dồn tới khi bao nổ, bao mới thả xuống lại lành. Finisher nào cũng dùng được ở cả hai thế; đòn đấm bằng găng thì ở Spirit Weaving là nắm tay trần.
+Dấu cộng dồn tới khi bao nổ, bao mới thả xuống lại lành. Finisher nào cũng dùng được ở cả ba thế; đòn đấm bằng găng thì ở Bare Knuckle và Spirit Weaving là nắm tay trần.
 
-Mỗi thế là một khối `addStance({...})`, mẫu và giải thích ở `src/js/36-stance.js`, ví dụ ở `src/js/37-stance-boxing.js` (đấm chạm bao) và `src/js/38-stance-weaving.js` (phóng từ xa). Tám ô bấm giữ nguyên phím, thế quyết định mỗi ô ra đòn gì. Dấu trên bao nằm ở `src/js/32-damage.js`.
+Mỗi thế là một khối `addStance({...})`, mẫu và giải thích ở `src/js/36-stance.js`, ví dụ ở `src/js/37-stance-boxing.js` (đấm chạm bao), `src/js/38-stance-weaving.js` (phóng từ xa) và `src/js/37-stance-knuckle.js` (mượn đòn của Boxing, tay của Spirit Weaving). Tám ô bấm giữ nguyên phím, thế quyết định mỗi ô ra đòn gì. Dấu trên bao nằm ở `src/js/32-damage.js`.
 
 ## File
 

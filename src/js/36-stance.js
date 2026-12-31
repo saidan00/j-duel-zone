@@ -1,8 +1,8 @@
 /* ═════════ THẾ ĐÁNH ═════════
    Mỗi thế là một khối độc lập, đăng ký bằng addStance({...}). Finisher không thuộc về thế nào, thế nào cũng dùng được hết.
-   Bảng chọn, nút trên màn hình và bảng phím tự nhận thế mới; chỉ cần thêm một dòng mô tả ở stanceAbout trong LANG.
+   Bảng chọn, nút trên màn hình và bảng phím tự nhận thế mới, xếp theo thứ tự tên file; chỉ cần thêm một dòng mô tả ở stanceAbout trong LANG.
      id, name     tên lưu trong máy và tên hiện trên nút (luôn tiếng Anh)        icon   nét vẽ 24x24 trên nút chọn thế
-     kinds        các đòn của thế, xem bên dưới. Tên đòn không được trùng với thế khác
+     kinds        các đòn của thế, xem bên dưới. Tên đòn không được trùng với thế khác, trừ khi dùng lại nguyên đòn của thế đó (37-stance-knuckle.js)
      moves        ô bấm nào ra đòn nào và chữ trên nút: {jab:['straight','Jab'], ...}
      label(a)     tên ô trong bảng phím, không có thì tự ghép "tên đòn + trái/phải"
      aim(ang,y)   bấm thẳng vào bao thì ra đòn nào, trả về {kind, ang}
