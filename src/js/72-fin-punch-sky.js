@@ -145,8 +145,9 @@ function spDraw2D(){
 }
 const spCue=fn=>{if(live())SP.cues.push(cueSound(fn))},spStereo=(f0,f1,v,a,d,at=0)=>{burst('bandpass',f0,f1,.7,v,a,d,-.85,at);burst('bandpass',f0*1.13,f1*.9,.7,v,a,d,.85,at)}; // tiếng rộng hai bên
 const SP_EV=[ // [giây từ lúc chạm, việc cần làm]
-  [0,()=>spCue(()=>{tone('sine',170,24,.003,1.6,1.0);tone('sawtooth',96,30,.003,.35,.35);burst('highpass',8200,2200,.8,1.2,.001,.07);burst('lowpass',7000,90,.8,1.8,.003,1.0)})],
-  [SP.OFF,()=>{game.flash=1;game.kv-=5;quake(1.5,22);spCue(()=>{chainSound(1);burst('highpass',9000,3000,.8,1.1,.001,.05);burst('bandpass',5600,190,1,1.2,.012,1.0);spStereo(2200,170,.95,.05,1.05);burst('lowpass',520,60,.8,1.3,.02,1.1)})}], // bao đứt xích vút đi, mây rẽ ra hai bên
+  [0,()=>spCue(()=>{tone('sine',170,38,.003,1.5,.20);burst('highpass',8200,2200,.8,1.2,.001,.07);burst('lowpass',7000,110,.8,1.7,.003,.22)})], // cú chạm gọn, chừa chỗ cho tiếng bao văng đi
+  [SP.OFF-SPL.LEAD,()=>{const c=spLaunch();if(c)SP.cues.push(c)}],
+  [SP.OFF,()=>{game.flash=1;game.kv-=5;quake(1.5,22);spCue(()=>chainSound(1))}], // bao đứt xích vút đi, mây rẽ ra hai bên
   [SP.GLINT,()=>{for(const c of SP.cues)c.fade(.22);SP.cues=[];spCue(()=>{tone('sine',3136,3130,.004,.20,.40);tone('sine',4698,4690,.004,.11,.32)})}], // lặng hẳn, chỉ còn một chấm loé
   [SP.BOOM,()=>{
     bag.fly.k=3.4/SP.k;for(const c of SP.cues)c.fade(.05);SP.cues=[];spDebris();knockOut({late:SP.LATE});game.flash=0;game.stop=0;
