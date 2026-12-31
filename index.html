@@ -305,7 +305,9 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 <script type="text/plain" id="game">
 'use strict';
 const $=s=>document.querySelector(s);
+//@dung toan
 const clamp=(x,a,b)=>x<a?a:x>b?b:x, lerp=(a,b,t)=>a+(b-a)*t, rnd=(a,b)=>a+Math.random()*(b-a);
+//@het
 const REDUCED=matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 /* ───────── Lưu trữ ───────── */
@@ -417,30 +419,78 @@ $('#langs').append(...Object.keys(LANG).map(l=>{const b=document.createElement('
 
 /* ───────── Dựng sẵn và lưu lại ─────────
    Lưới bàn tay, đầu rồng và âm thanh đều do máy tự tính, cả chục giây. Lần đầu tính xong thì cất vào IndexedDB, lần sau lấy ra dùng.
-   window.VAULT do đoạn mã nhỏ trong src/index.html mở trước khi game chạy: got là những gì đã cất, ver là dấu của đúng bản game này (sửa game là kho cũ tự bỏ) */
-const vault=window.VAULT||{got:new Map(),ver:'',db:null},vaultNew=[],boot={on:true,t0:performance.now()}; // boot.on: màn hình loading còn đang che
-const hasKept=k=>vault.got.has(k);
-function stash(k,v){vaultNew.push([k,v]);return v} // v: mảng số, hoặc object/mảng chứa các mảng số
-function kept(k,make){const v=vault.got.get(k);if(v===undefined)return stash(k,make());vault.got.delete(k);return v} // có trong kho thì lấy ra, không thì tính rồi cất. k phải đổi theo mọi thứ làm kết quả khác đi
-const f32=a=>a instanceof Float32Array?a:new Float32Array(a),u32=a=>a instanceof Uint32Array?a:new Uint32Array(a),packMesh=(P,N,I,A)=>({P:f32(P),N:f32(N),I:u32(I),A:f32(A)}); // lưới gọn lại để cất
+   window.VAULT do đoạn mã nhỏ trong src/index.html mở trước khi game chạy: got là những gì đã cất, code là mã của game, t0 là lúc màn hình loading hiện lên */
+const vault=window.VAULT||{got:new Map(),db:null,code:'',t0:performance.now()},vaultNew=[],boot={on:true,t0:vault.t0}; // boot.on: màn hình loading còn đang che
+//@dung luoi
+const f32=a=>a instanceof Float32Array?a:new Float32Array(a),u32=a=>a instanceof Uint32Array?a:new Uint32Array(a);
+//@het
+/* Mã dựng hình và tiếng nằm giữa hai dòng //@dung <tên khối> và //@het trong các tệp src/js. baker(loại, các khối cần, hàm dựng) khai một loại đồ dựng sẵn.
+   Luồng phụ chỉ nhận đúng các khối đó, nên hàm dựng không thể lén dùng thứ gì ở ngoài: thiếu khối thì báo lỗi ReferenceError ngay. Vì vậy dấu của một món = mã các khối + tham số là đủ:
+   sửa khối hay tham số thì món đó tự dựng lại, sửa chỗ khác trong game thì đồ cũ vẫn dùng được. Thứ gì tính từ trạng thái game (cỡ màn hình, đường bay) thì phải đưa vào bằng tham số.
+   Hàm dựng chỉ được trả về mảng số có kiểu (Float32Array...), hoặc object/mảng chứa chúng */
+const BAKES={},bakeBlocks=[];
+for(let s=vault.code,i=0;(i=s.indexOf('\n//@dung ',i))>=0;){const a=s.indexOf('\n',i+1),z=s.indexOf('\n//@het',i);bakeBlocks.push([s.slice(i+9,a).trim(),s.slice(a,z)]);i=z}
+vault.code='';
+const markOf=s=>{let a=0x811c9dc5,b=5381;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,16777619);b=Math.imul(b,33)+c|0}return(a>>>0).toString(36)+(b>>>0).toString(36)};
+function baker(kind,names,fn){const l=names.split(' '),miss=l.filter(n=>!bakeBlocks.some(b=>b[0]===n));if(miss.length)console.error('baker '+kind+': không có khối '+miss);
+  const code=bakeBlocks.filter(b=>l.includes(b[0])).map(b=>b[1]).join('\n');BAKES[kind]={fn,code,mark:markOf(code+fn.name)}}
+const bakeKey=(kind,args,n)=>kind+'|'+markOf(BAKES[kind].mark+JSON.stringify(args))+'#'+n;
+/* Lấy một món: kind đã khai bằng baker, args là tham số cho hàm dựng, n là bản thứ mấy (tiếng có vài bản khác nhau).
+   Gọi trong một việc của later() mà kho chưa có thì việc đó tạm nghỉ (ném WAIT), luồng phụ dựng xong thì chạy lại từ đầu. Vì vậy trong việc đó hãy gọi kept() trước rồi mới sửa trạng thái.
+   Gọi ở ngoài later() thì dựng ngay tại chỗ */
+const WAIT={},askedKeys=new Set,askedKinds=new Set;let jobNow=null;
+function kept(kind,args=[],n=0){
+  const k=bakeKey(kind,args,n),v=vault.got.get(k);askedKeys.add(k);askedKinds.add(kind);
+  if(v!==undefined){vault.got.delete(k);if(jobNow)jobNow.took.push([k,v]);return v}
+  if(jobNow&&crew.ok&&!jobNow.here){jobNow.need={k,kind,args};throw WAIT}
+  const x=BAKES[kind].fn(...args);if(!crew.ok)vaultNew.push([k,x]);return x; // còn luồng phụ mà phải dựng ở đây thì không cất: ở đây hàm dựng thấy được cả game nên dấu chưa chắc đủ
+}
 function flushVault(){ // cất theo từng đợt; hết chỗ hay trình duyệt không cho thì thôi, lần sau tính lại
   const l=vaultNew.splice(0);if(!vault.db||!l.length)return;
-  try{const t=vault.db.transaction('kept','readwrite',{durability:'relaxed'}),s=t.objectStore('kept');for(const[k,v]of l)s.put(v,vault.ver+'|'+k)}catch(e){console.warn(e)}
+  try{const s=vault.db.transaction('baked','readwrite',{durability:'relaxed'}).objectStore('baked');for(const[k,v]of l)s.put(v,k)}catch(e){console.warn(e)}
+}
+function sweepVault(){ // mọi việc đã xong: món nào không ai hỏi tới là đồ của bản game cũ, bỏ đi. Loại chưa hỏi lần nào thì để yên (bộ tiếng đang không chọn)
+  const old=[...vault.got.keys()].filter(k=>{const kind=k.split('|')[0];return!askedKeys.has(k)&&(!BAKES[kind]||askedKinds.has(kind))});for(const k of old)vault.got.delete(k);
+  if(vault.db&&old.length)try{const s=vault.db.transaction('baked','readwrite').objectStore('baked');for(const k of old)s.delete(k)}catch(e){console.warn(e)}
+}
+/* Luồng phụ: tối đa ba luồng lúc loading, vào game rồi thì mỗi lúc chỉ một luồng làm. Xong hết việc thì tắt. Trình duyệt không cho tạo thì crew.ok=false, mọi thứ dựng tại chỗ */
+const crew={ok:typeof Worker==='function'&&bakeBlocks.length>0,list:[]};
+const CREW_SRC=`const G={};onmessage=({data:{kind,code,name,args}})=>{let r;try{G[kind]=G[kind]||Function('"use strict";'+code+'\\nreturn '+name)();r={v:G[kind](...args)}}catch(e){r={err:String(e)}}
+const T=new Set,f=x=>{if(ArrayBuffer.isView(x))T.add(x.buffer);else if(x&&typeof x==='object')Object.values(x).forEach(f)};f(r.v);postMessage(r,[...T])}`;
+function crewDown(e){console.warn('luồng phụ hỏng, dựng tại chỗ',e);if(e&&e.preventDefault)e.preventDefault();crew.ok=false;crew.list.splice(0).forEach(w=>w.terminate());for(const j of JOBS)j.wait=j.sent=false;bgJobs()}
+function crewNext(){ // giao việc cho luồng đang rảnh, theo thứ tự trong JOBS
+  if(!crew.ok)return;
+  for(let i=0,max=boot.on?clamp((navigator.hardwareConcurrency||4)>>1,1,3):1;i<max;i++){
+    const j=JOBS.find(j=>j.wait&&!j.sent);if(!j||!boot.on&&crew.list.some(w=>w.job))return;
+    let w=crew.list.find(w=>!w.job);
+    if(!w){if(crew.list.length>=max)return;
+      try{crew.url=crew.url||URL.createObjectURL(new Blob([CREW_SRC],{type:'text/javascript'}));w=new Worker(crew.url)}catch(e){crewDown(e);return}
+      crew.list.push(w);w.onerror=crewDown;w.onmessage=({data:r})=>{const j=w.job,{k,kind}=j.need;w.job=null;j.wait=j.sent=false;
+        if(r.err){console.error('dựng '+kind+' ở luồng phụ: '+r.err);j.here=true}else{vault.got.set(k,r.v);vaultNew.push([k,r.v])}crewNext();bgJobs()}}
+    w.job=j;j.sent=true;const{kind,args}=j.need,b=BAKES[kind];w.postMessage({kind,code:b.code,name:b.fn.name,args});
+  }
 }
 /* Việc dựng sẵn: later(id,fn,w). id: finisher hay thế cần tới nó ('' là dùng chung), chưa xong thì đòn đó chưa ra được. fn trả về true nếu còn dở, sẽ được gọi tiếp. w: nặng chừng nào so với việc thường, để tính thanh tiến độ.
    Đang loading thì làm liền một mạch, vào game rồi thì làm lúc rảnh (bgJobs) */
-const JOBS=[],jobSum={all:0,done:0};let jobT=0,jobWait=0;
-function later(id,fn,w=1){JOBS.push({id,fn,w});jobSum.all+=w}
-function jobStep(){const j=JOBS[0];let more=false;try{more=j.fn()===true}catch(e){console.error(e)}if(!more){JOBS.splice(JOBS.indexOf(j),1);jobSum.done+=j.w}}
+const JOBS=[];let jobT=0,jobWait=0;
+function later(id,fn,w=1,snd=false){JOBS.push({id,fn,w,snd})} // snd: việc dựng tiếng, xếp sau lưới
+function jobStep(){ // làm một việc; false nếu việc nào cũng đang đợi luồng phụ
+  const j=JOBS.find(j=>!j.wait);if(!j)return false;let more=false;jobNow=j;j.took=[];
+  try{more=j.fn()===true}catch(e){if(e===WAIT){j.wait=true;for(const[k,v]of j.took)vault.got.set(k,v);jobNow=null;crewNext();return true}console.error(e)}
+  jobNow=null;if(!more)JOBS.splice(JOBS.indexOf(j),1);return true;
+}
 const jobsFirst=id=>{const l=JOBS.filter(j=>j.id===id);if(l.length)JOBS.splice(0,JOBS.length,...l,...JOBS.filter(j=>j.id!==id))}; // người chơi vừa bấm đòn này
 function bgJobs(){
-  clearTimeout(jobT);if(boot.on)return;if(!JOBS.length){flushVault();return}
+  clearTimeout(jobT);if(boot.on)return;
+  if(!JOBS.length){flushVault();sweepVault();crew.list.splice(0).forEach(w=>w.terminate());return}
+  if(JOBS.every(j=>j.wait)){crewNext();return} // luồng phụ dựng xong một món thì gọi lại đây
   jobT=setTimeout(()=>{
     if(game.busy||performance.now()-game.last<600&&++jobWait<40){jobT=setTimeout(bgJobs,70);return} // đang diễn đòn thì đợi; đang đấm thì đợi tối đa chừng bốn giây
     jobWait=0;const t=performance.now();jobStep();if(performance.now()-t>8)perf.skip=Math.max(perf.skip,5);if(vaultNew.length>8)flushVault();bgJobs();
   },30);
 }
 /* ───────── Toán ───────── */
+//@dung toan
 const V=(x,y,z)=>[x,y,z];
 const add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]], sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
 const mul=(a,s)=>[a[0]*s,a[1]*s,a[2]*s], dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
@@ -456,6 +506,7 @@ function rotAxis(u,a){const c=Math.cos(a),s=Math.sin(a),t=1-c,[x,y,z]=u;
   return[t*x*x+c,t*x*y+s*z,t*x*z-s*y, t*x*y-s*z,t*y*y+c,t*y*z+s*x, t*x*z+s*y,t*y*z-s*x,t*z*z+c]}
 // xoay sao cho trục dọc (0,-1,0) nghiêng theo (ax,az) radian
 function tilt(ax,az){const a=Math.hypot(ax,az);return a<1e-6?[1,0,0,0,1,0,0,0,1]:rotAxis([-az/a,0,ax/a],a)}
+//@het
 
 /* ───────── WebGL ───────── */
 const AA=!!opts.aa,glc=$('#gl'), gl=glc.getContext('webgl2',{antialias:AA,alpha:false,powerPreference:'high-performance'}); // khử răng cưa chỉ chọn được ngay lúc này, đổi trong Cài đặt thì phải tải lại trang
@@ -684,7 +735,7 @@ void main(){
    Có KHR_parallel_shader_compile thì gửi đi hết một lượt rồi hỏi thăm, không chặn khung hình; không có thì mỗi lần dịch một cái, lúc rảnh.
    Chỉ số attribute gán sẵn bằng tên (aP 0, aN 1, aA 2, aC 3, aR 4) nên dựng lưới được cả khi shader chưa dịch xong */
 const PSC=gl.getExtension('KHR_parallel_shader_compile'),progQ=[],PROGS=[]; // PROGS: mọi program đã khai, để không cái nào bị bỏ quên không dịch
-function program(vs,fs,slow=false){const P={vs,fs,slow, // slow: shader dịch mất vài giây, xem compileProg
+function program(vs,fs,slow=false){const P={vs,fs,slow, // slow: shader dịch mất vài giây, luôn xếp cuối hàng
   h:null,sh:null,p:null,u:{},ready:false,failed:false,urgent:false};PROGS.push(P);return P}
 function compileProg(P){ // chỉ gửi đi, không hỏi trạng thái nên không phải đợi
   if(P.h)return;const p=P.h=gl.createProgram();
@@ -702,16 +753,17 @@ function queueProgs(list,front){ // xếp vào hàng dịch; front: chen lên đ
   const add=list.filter(P=>!P.ready&&!P.failed);
   if(front)for(const P of add.slice().reverse()){const i=progQ.indexOf(P);if(i>=0)progQ.splice(i,1);progQ.unshift(P)}
   else for(const P of add)if(!progQ.includes(P))progQ.push(P);
-  if(PSC){add.sort((a,b)=>a.slow-b.slow).forEach(compileProg);if(boot.on)for(const P of add)if(P.slow)gl.validateProgram(P.h)} // xem chú thích ở pumpProgs
+  if(PSC&&(boot.on||front))add.forEach(compileProg);
   clearTimeout(progT);progT=setTimeout(pumpProgs,0);
 }
-/* Để lần mở sau lấy được shader từ cache của Chrome: nếu chỉ gửi đi rồi hỏi thăm bằng COMPLETION_STATUS thì shader nào dịch lâu Chrome hay bỏ không cất, lần nào mở cũng dịch lại (đã đo: 3 tới 5 giây so với dưới 1 giây).
-   validateProgram cho shader slow, gửi sau cùng, bắt GPU đứng đợi tới khi dịch xong thì cả loạt được cất. Lúc đó hỏi gì GPU trang cũng phải đợi theo, nên khi loading thì lo xong JOBS đã rồi mới hỏi, quá 8 giây thì hỏi luôn */
+/* Lúc loading, queueProgs gửi dịch một lượt những shader cần để vào game. Phần còn lại (sau khi đã vào, hoặc boot.rest) thì pumpProgs gửi từng cái một, lúc người chơi không đấm */
 function pumpProgs(){
   if(!progQ.length)return;progT=setTimeout(pumpProgs,PSC?30:boot.on||progQ[0].urgent?0:120); // hẹn trước, lỗi dịch ném ra không làm đứng cả hàng
-  if(PSC){if(boot.on&&JOBS.length&&performance.now()-boot.t0<8000)return;perf.skip=Math.max(perf.skip,5); // còn đang dịch thì khung hình chậm chưa nói lên máy yếu
-    for(const P of progQ.slice())if(gl.getProgramParameter(P.h,PSC.COMPLETION_STATUS_KHR)){progQ.splice(progQ.indexOf(P),1);finishProg(P)}return}
-  if(!boot.on&&!progQ[0].urgent&&(game.busy||performance.now()-game.last<600))return; // không có extension: đang đánh thì đợi
+  const idle=boot.on||progQ[0].urgent||!game.busy&&performance.now()-game.last>=600;
+  if(PSC){const sent=progQ.filter(P=>P.h);if(!sent.length){if(idle)compileProg(progQ[0]);return}
+    perf.skip=Math.max(perf.skip,5); // còn đang dịch thì khung hình chậm chưa nói lên máy yếu
+    for(const P of sent)if(gl.getProgramParameter(P.h,PSC.COMPLETION_STATUS_KHR)){progQ.splice(progQ.indexOf(P),1);finishProg(P)}return}
+  if(!idle)return; // không có extension: đang đánh thì đợi
   const P=progQ.shift();perf.skip=Math.max(perf.skip,5);compileProg(P);finishProg(P);
 }
 
@@ -724,6 +776,7 @@ function mesh(P,N,I,A){
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,u32(I),gl.STATIC_DRAW);
   return{vao,n:I.length};
 }
+const keptMesh=(...a)=>{const d=kept(...a);return mesh(d.P,d.N,d.I,d.A)}; // lưới dựng ở luồng phụ, xem baker() trong 12-store.js
 const draw=m=>{gl.bindVertexArray(m.vao);gl.drawElements(gl.TRIANGLES,m.n,gl.UNSIGNED_INT,0)};
 const grid=(rows,cols,fn)=>{const P=[],N=[],I=[];for(let i=0;i<=rows;i++)for(let j=0;j<=cols;j++){const[p,n]=fn(i/rows,j/cols);P.push(...p);N.push(...n)}
   for(let i=0;i<rows;i++)for(let j=0;j<cols;j++){const a=i*(cols+1)+j,b=a+cols+1;I.push(a,b,a+1,b,b+1,a+1)}return mesh(P,N,I)};
@@ -764,11 +817,15 @@ const armMesh=grid(1,28,(u,v)=>{const a=v*2*Math.PI,c=Math.cos(a),s=Math.sin(a);
 const ballMesh=grid(16,24,(u,v)=>{const a=v*2*Math.PI,b=u*Math.PI,n=[Math.sin(b)*Math.cos(a),Math.cos(b),Math.sin(b)*Math.sin(a)];return[n,n]});
 
 /* Găng: khối SDF rồi dựng lưới bằng surface nets. x = phía ngón cái, y = mu bàn tay, z = hướng đấm */
+//@dung luoi
+const packMesh=(P,N,I,A)=>({P:f32(P),N:f32(N),I:u32(I),A:f32(A)}); // lưới gọn lại thành mảng số có kiểu
 const root=(a,b,c=0)=>Math.sqrt(a*a+b*b+c*c); // Math.hypot chậm hơn nhiều khi gọi hàng trăm nghìn lần
 const smin=(a,b,k)=>{const h=Math.max(k-Math.abs(a-b),0)/k;return Math.min(a,b)-h*h*k*.25};
 const ell=(x,y,z,cx,cy,cz,rx,ry,rz)=>{x-=cx;y-=cy;z-=cz;const a=root(x/rx,y/ry,z/rz),b=root(x/rx/rx,y/ry/ry,z/rz/rz);return b<1e-6?-Math.min(rx,ry,rz):a*(a-1)/b};
 const cap=(x,y,z,A,B,r1,r2)=>{const bx=B[0]-A[0],by=B[1]-A[1],bz=B[2]-A[2],px=x-A[0],py=y-A[1],pz=z-A[2];
   const t=clamp((px*bx+py*by+pz*bz)/(bx*bx+by*by+bz*bz),0,1);return root(px-bx*t,py-by*t,pz-bz*t)-lerp(r1,r2,t)};
+//@het
+//@dung gang
 const gloveSDF=(()=>{
   return(x,y,z)=>{
     let d=smin(ell(x,y,z,-.005,.018,.0,.158,.130,.225),ell(x,y,z,-.012,.022,.130,.176,.150,.160),.09);
@@ -781,8 +838,10 @@ const gloveSDF=(()=>{
     return d+.007*Math.exp(-(((z+.175)/.022)**2))+.003*Math.exp(-(((z+.315)/.020)**2));
   };
 })();
+const gloveData=()=>netData(gloveSDF,[-.27,-.24,-.41],[.29,.24,.34],.0125);
+//@het
 
-const netMesh=(key,...a)=>{const d=kept('mesh:'+key,()=>{const d=netData(...a);return packMesh(d.P,d.N,d.I,d.A)});return mesh(d.P,d.N,d.I,d.A)}; // key: tên riêng của lưới trong kho
+//@dung luoi
 function netData(sdf,mn,mx,c,e=.003){ // trả về lưới còn ở dạng mảng số: P điểm, N pháp tuyến, A bóng khe, I tam giác. e: tầm lấy pháp tuyến, lớn thì chỗ gập đổ bóng mềm hơn
   const n=mn.map((a,i)=>Math.ceil((mx[i]-a)/c)+1),[nx,ny,nz]=n;
   const F=new Float32Array(nx*ny*nz),ID=new Int32Array(nx*ny*nz).fill(-1),at=(x,y,z)=>x+nx*(y+ny*z);
@@ -809,9 +868,10 @@ function netData(sdf,mn,mx,c,e=.003){ // trả về lưới còn ở dạng mả
     if(s!==F[at(x,y+1,z)]<0)quad(g(1,0,1),g(0,0,1),g(0,0,0),g(1,0,0));
     if(s!==F[at(x,y,z+1)]<0)quad(g(1,1,0),g(0,1,0),g(0,0,0),g(1,0,0));
   }
-  return{P,N,I,A};
+  return packMesh(P,N,I,A);
 }
-const gloveMesh=netMesh('glove',gloveSDF,[-.27,-.24,-.41],[.29,.24,.34],.0125);
+//@het
+baker('glove','toan luoi gang',gloveData);let gloveMesh=null;later('glove',()=>{gloveMesh=keptMesh('glove')});
 
 const bagP=program(BAG_VS,BAG_FS),objP=program(OBJ_VS,OBJ_FS),bgP=program(BG_VS,BG_FS),starP=program(STAR_VS,STAR_FS),shardP=program(SHARD_VS,BAG_FS),sandP=program(SAND_VS,SAND_FS),bgVAO=gl.createVertexArray();
 
@@ -989,10 +1049,13 @@ function stepHurt(dt){
 
 /* ───────── Bàn tay trần ─────────
    x = phía ngón cái, y = mu bàn tay, z = hướng ngón tay. Dùng chung cho Hyperblast, Hollow Purple, Thunder Spear, Sixty-Four Strikes, Spirit Weaving và Bare Knuckle */
+//@dung tay
 const PALM=[[.094,.112,.42,.225,.0360],[.032,.130,.13,.255,.0370],[-.033,.122,-.15,.235,.0350],[-.091,.097,-.46,.180,.0305]]; // [gốc x, gốc z, độ xoè, dài, bán kính] từ ngón trỏ tới ngón út
 const WRIST=[0,-.002,-.245],WRIST_R=.077,FIST_WRIST_R=.0829; // tâm và bán kính khớp cổ tay (nắm đấm thì cổ tay dày hơn), cẳng tay nối vào đây nên cổ tay gập hướng nào cũng liền
+//@het
 /* Bàn tay trần nắn được từng ngón: F = độ gập ba đốt của bốn ngón (độ), T = ba khớp ngón cái, close = ngón cái gập trước lòng bàn tay tới đâu (0 móng quay ra ngoài, 1 móng quay ra trước), S = độ xoè của từng ngón (0 là khép thẳng), arm = [cổ tay ngửa ra sau bao nhiêu radian, cẳng tay dài bao nhiêu] (không có thì cổ tay thẳng, ngắn). Trả về lưới cùng vị trí móng và nếp gập để shader vẽ */
-function makeHand(F,T,close=0,S=[1,1,1,1],arm=null){
+//@dung tay
+function handShape(F,T,close,S,arm){ // khung xương, móng, nếp gập (N, J, w0, w1) và hàm khối sdf
   const N={p:[],d:[],n:[],w:Array(5).fill(.0205)},J={p:[],d:[]},B=PALM.map(([x,z,s,l,r],i)=>{
     let a=0,p=[x,.006,z],d,n;const h=norm([s*S[i]*.68,0,1]),P=[p];
     [.44,.32,.23].forEach((k,q)=>{const a0=a;a+=F[i][q]*Math.PI/180;const m=(a0+a)/2;J.p.push(...p,r);J.d.push(h[0]*Math.cos(m),-Math.sin(m),h[2]*Math.cos(m));
@@ -1012,8 +1075,12 @@ function makeHand(F,T,close=0,S=[1,1,1,1],arm=null){
     if(arm)return smin(h,cap(x,y,z,w0,w1,.070,.072),.055);
     return smin(h,cap(x/1.12,y/.95,z,[0,-.002,-.13],WRIST,.074,WRIST_R),.045);
   };
-  return{mesh:netMesh('hand'+JSON.stringify([F,T,close,S,arm]),sdf,arm?[-.24,-.30,Math.min(-.20,w1[2]-.09)]:[-.24,-.30,-.38],arm?[.29,Math.max(.12,w1[1]+.09),.42]:[.29,.12,.42],.0115,arm?.007:.012),N,J,w0,w1};
+  return{sdf,N,J,w0,w1};
 }
+function handData(F,T,close,S,arm){const{sdf,w1}=handShape(F,T,close,S,arm);return netData(sdf,arm?[-.24,-.30,Math.min(-.20,w1[2]-.09)]:[-.24,-.30,-.38],arm?[.29,Math.max(.12,w1[1]+.09),.42]:[.29,.12,.42],.0115,arm?.007:.012)}
+//@het
+baker('hand','toan luoi tay',handData);
+function makeHand(F,T,close=0,S=[1,1,1,1],arm=null){const a=[F,T,close,S,arm],{N,J,w0,w1}=handShape(...a);return{mesh:keptMesh('hand',a),N,J,w0,w1}}
 function drawHand(o,H,M){gl.uniform1i(o.uKind,5);gl.uniform3fv(o.uNp,H.N.p);gl.uniform3fv(o.uNd,H.N.d);gl.uniform3fv(o.uNn,H.N.n);gl.uniform1fv(o.uNw,H.N.w);gl.uniform4fv(o.uJp,H.J.p);gl.uniform3fv(o.uJd,H.J.d);gl.uniformMatrix4fv(o.uM,false,M);draw(H.mesh)}
 
 
@@ -1561,6 +1628,7 @@ function burst(type,f0,f1,q,vol,a,d,pan=0,delay=0){
 }
 const live=()=>opts.sound&&ac&&ac.state==='running';
 /* Bộ tiếng đấm và tiếng nổ: tính sẵn thành sóng âm lúc rảnh, khi đấm chỉ việc phát nên không trễ */
+//@dung tieng
 const KIT_SR=44100;
 const noiseArr=n=>{const a=new Float32Array(n);for(let i=0;i<n;i++)a[i]=Math.random()*2-1;return a};
 function filt(x,type,f0,q=.7,f1=f0,sweep=0){ // bộ lọc 2 cực; f0→f1 trong sweep giây
@@ -1575,25 +1643,35 @@ const mixIn=(o,x,g,at=0)=>{const s=at*KIT_SR|0;for(let i=0;i<x.length&&i+s<o.len
 const finish=(o,drive,pk=.98)=>{let m=0;for(const v of o)m=Math.max(m,Math.abs(v));let k=0;for(let i=0;i<o.length;i++){o[i]=Math.tanh(o[i]/m*drive);k=Math.max(k,Math.abs(o[i]))}
   const n=o.length,f=KIT_SR*.03;for(let i=0;i<n;i++)o[i]*=pk/k*Math.min(1,(n-i)/f);return o};
 const boom=(n,f0,f1,bend,tau)=>{const y=new Float32Array(n);let ph=0;for(let i=0;i<n;i++){const t=i/KIT_SR;ph+=2*Math.PI*(f1+(f0-f1)*Math.exp(-t/bend))/KIT_SR;y[i]=Math.sin(ph)*Math.exp(-t/tau)*Math.min(1,t/.001)}return y};
+//@het
 /* Bộ Refined style: trộn từ ba tiếng đấm trên Pixabay (Pixabay Content License), đã cắt gọn, đổi cao độ và lọc bớt dải siêu trầm.
    a: "Punch" của soraatwod, b: "Hard Punch SFX" của DRAGON-STUDIO, c: "Power Punch" của Universfield */
+//@dung goc
 const PACK_SRC={
   a:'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u5klm0KxD6FRgKBJlBuyHaMpAaAQqAmCC7ggGdIsEqgbkYC7IBSI21GwEBKLsFABogyIsUmYhK0KJaiMAxrJAg0ioJuaEYAIoDkCqBipKLoJEAioGYECrQBTukLJGahEujS5uTkjmaopJNCKERKBjIMwsICLkEATqCCQqqg6sTCZgjCZFYmQAGKgCIoDiBoVCYCAMwCjDCOoiwCBCSiDCQGCiQkCOJEBCQCQiiGQiECjG5AREIgwAQCImTGwCQKqiSKIohuEmgIosgmsM4mIGACYCBG5CYIJgACJqDgTuQqRCYACqYgxuYoAAamYCJAIqAoCmxMIoIsAmRCoCAmAoAkACKggsBqIEbmZIJEKgQCaAAoRmKopkgGJiACYijKoiQGYiBgSmAgYgKkaEYiZiYEhuQkQkAgCCpAICYKZGIiAGJAgkBCoCIgQAICZCoAgmIgBCIIJApkQmBiIiBiACZgYgIAImAiAAIgRgagAAZGbiCGYCAGYCQGQmIiBCYEymYiJAYgAEJEJAIgIAYkIAAAIAJCZERGYEIiQChCIAIgIAACIgBiQmAiAEAiIAAAAgIiIAQkAGAgIAZqAgACBGIiICQCACZARCJiIiBKICAgAiIkggAgQkIAJAQiIAIAAEACIiAiAAIEIgQiIGIEIiBgAgAiIAIAICACIiBAAiAgAgIgIgICAAAiAAAAIiAgICICAAICAAICAgICAAAgICICAgAAICIAIAAgICIAACIiAAIiACACIAAgICAiACAgICIAICAiACAgIiAAIiIAACAgICAgIiICAAIiAgICAgICAgIAICICACIAIiIAAiICAgACICAgICAgICAgICAiIAIg=',
   b:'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kCtTmagGiGgAmgOCGWiYCAeJOCGrE5cqYZiYJIFLEdsyhRpYoJgjqG0C0BASGziS8zIoHYHUETEMKZSzUikdgZaAMCyJpZMRegqBpZJAS4mCtCBZK4Gkk1gpO6O2AVgYGJLDAjGOURHIEjA5QroklwhaGJoEphA4ihmGsnAYCwGlkEEpGgTzESAaKcPDIlgrIOKRMypMgdICMRxooZgGCBkgqIMGKToAgBaBGFIIgCSoIUGJIQaaM5FaASORQaEoQZgjQ6lBIIgSBBkTCigTwkkRCiKSoFMAKhSRqDaJSqQKIyA7IdEJJAkaE6IQAwwjwBCCGBkTmBEBqiiyCjSgiyO4KBGpIYKqQhCpAZARIIgMkwkxCJooswkRCJoSoQgwmRoDqECBCxGiCRGgGwTZOJEZIIK5IagpgakJEqsgqakYgZoQkJsiugmBqgiYiwCgiyCgCrCbGYG7IcCLKbkKksgoCaoIwpsRm5yiuIoQuwmxuRmJuwiwmiGsiqKqkImbCaipirgKgLqIuJoJmbuIuIqJmomZqZCJqomrqZiZCZmambCZG4q6qaCZCo2puJiJC4zIoKgLiqu5wZgLC6yowZkaq5u4sIkLisqgqIqMmZiooIqbiri5kKwJmqmpuJqIq4q4qoqYipqoqZiZi6mpuJmLmqm4kJmMmZnBmouaqqiomYuKqbiJiquomqCKiqmoqZmKibqZmompmqmZmZmZqYmZm5CqqZiZmYmpuYmpmJiZuoqomYiaqpmJmqqZipiZmbmJqamJqpmJqZiZmoipmZiqiIiZmJiJkImZqJipmImJiAiZiImIiIi5ioioiYiImYgIiJiJiIgImIiYCYiYiIiYiJmIgIiIiImIiAiICICYAIiIgACIAAiRCBAIgBCQCAGIEAIIgAEQCAAQAREQCAAigBgBAAERAQAQIIEAIogIIQABEQAigBEACAEAEQAREgEQERAREoAAIQAYEgIiASEhAiESEBMREhIQIREhESESCCIhIREBARERERIgEhERIhEREhEhEhARISEREgEgIgAhIxEBIhIRESEiIRIREhISIREQIiIRERIhIhEREhAhEhIRIRESEiACERERISEhEiESEBIiEBAREgEiESERIiESIQIRIhIhIRESERIRIhIRESIREREREREREhESASIREREgEhABIRARIRERAREhEAESEgEQIhEQIBEREREBEQEQEQAhEQARABEBAREBABEQEBAQAQERABCAEBAAERAAIQABEAEAEAAAAAERCAEAEAAQAAgAAYgAAAEAAAgAAIAAABCIgAAIgAAAgACAAAgBiAAIgIAACAgICICAiAgAiIAAiJgAiAiICICAiIiAiJgIkIiIiIgImACImYiYCICIiYiIiIiYiYiIiJiIiIiIgImIiICJiIiJiIiIiJmICIiYiYiIiIiYCIiJkJiImIiYiIiJmYiYiIiZmJiIiYiZmImYmIiYmImYiJiJmYiIiYmYmImQmJiYiJCJiZiImYiIiYmYiYmYiIiZmJiImJiQmIiJiImJiYiJiYmYmIiIiZiIiJmYiJiYiIiJmIiIiYmImYiYiIiICImYiImIiYiJgJmJiImJiJiIiImIiJiYiJiYiJiIiIiIiJiYiIiICImJiICYiIiIgImIiIiIiIiIiIiIiIiIiIiIiJgIiICIiAiICIiIgIgIiYCICICICIiAiIgIgIiACIiAgICACIiICICAgAiAiAgICAgIiACAgIiAiIAAiAiAAIgAiICAiACAiICAgICAgIAIgIAAiIAICIAIgAAICAiIAAgICIAIgQiACIgAiAAICIgACAgIgIAACIAIgAiAAAiAAICAgACACAgAiIAAAIgACICAAAgICIAAAIAIgIAAAIgACAAIgICAgAAIgIAACACAAICAAAiAgACAAAgAiACAAAiAAICAAICAAAiAgIAAAAgIAAgAiACAgACAAAgICAAACIAAgACAAAgIgACAgAAAgAAIgAAICACAgACAAAAIAICAAIAACAAIAAgAgAAACAgACAAICAiAAIAACIAACAAIAIAACAiAAAgIgACIAAgIAAiAAAgIgAAIgICAAAgIgIAACAgAiAgIgICAgICAAAgICAAIgICACICAgIAIAAiAgICAAAgICAiAAIiAAAgIgIAACAgICICAgIAACAgICIAACAiIgAAIiAAIiIAACIAICICAgICAgICAgIAICAiAgICAAIgACIgAgAgICAgICAgICAgICIiAAIiAgIAICICAgAAIiAAICAgICAgICAgICICAgIAICAgIgAgICICACAgICICAgICAgIAACAiIAAgIgAgICIgACAgICAgICAgICAgICAgICAgICIiAAAgICAgICAgICAgICAgICAgIgAgICICAgIAICIgAiAAICIiAgICAAIgACAgIiICAgICAgICAgICACAiACAgICAiIgICAgICAgAgICAgICAgIiICAgIAICAgIiICAgIAICAgICIiAgIAICAgIiICAgICACAgICIiAgICACAgIiACIgICAgAgICAgIiICAgICACAgICAgICIiAgICACAgICAgICAiIgICAgICAgICACAgICAgICIiAgICAgA==',
   c:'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'
 };
+//@het
 /* Tiếng nhúng sẵn được nén ADPCM (mỗi mẫu 4 bit) và game tự giải nén. Không dùng AAC/MP3 với decodeAudioData:
    có máy chạy Edge thiếu bộ giải mã AAC nên tiếng im lặng. Bước nhảy: 7·1,1^i, nửa byte thấp đi trước */
+//@dung nen
 const STEP=Array.from({length:89},(_,i)=>Math.round(7*Math.pow(1.1,i))),STEP_ADJ=[-1,-1,-1,-1,2,4,6,8];
 function unpack(b64){
   const b=atob(b64),x=new Float32Array(b.length*2);let p=0,i=0;
   for(let k=0;k<x.length;k++){const c=b.charCodeAt(k>>1)>>(k&1?4:0)&15,m=c&7;p=clamp(p+(c&8?-1:1)*STEP[i]*(m+.5)/4,-32768,32767);i=clamp(i+STEP_ADJ[m],0,88);x[k]=p/32768}return x;
 }
+//@het
 const UP_FIR=Array.from({length:12},(_,j)=>{const t=j+.5;return Math.sin(Math.PI*t)/(Math.PI*t)*(.5+.5*Math.cos(Math.PI*t/12))}); // bộ lọc nội suy, để tiếng 22 kHz không bị rè khi phát
 const up2x=x=>{const n=x.length,y=new Float32Array(n*2);for(let i=0;i<n;i++){let s=0;for(let j=0;j<12;j++)s+=UP_FIR[j]*((x[i-j]||0)+(x[i+1+j]||0));y[2*i]=x[i];y[2*i+1]=s}return y};
 const toBuf=x=>{const b=new(window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,1,KIT_SR).createBuffer(1,x.length,KIT_SR);b.getChannelData(0).set(x);return b}; // không cần chờ người chơi chạm
+//@dung goc
 const PACK={};for(const k in PACK_SRC)PACK[k]=unpack(PACK_SRC[k]);
+//@het
+//@dung tieng
 const pitch=(x,rate)=>{const y=new Float32Array(x.length/rate|0);for(let i=0;i<y.length;i++){const p=i*rate,j=p|0,f=p-j;y[i]=x[j]+((x[j+1]||0)-x[j])*f}return y};
+//@het
+//@dung bo
 function makeMix(k){
   const n=k.len*KIT_SR|0,f=KIT_SR*.05,o=new Float32Array(n),t=rnd(.97,1.03);for(const[id,rate,g]of k.mix)mixIn(o,pitch(PACK[id],rate*t*rnd(.985,1.015)),g*rnd(.9,1.1));
   mixIn(o,filt(o,'high',1700,.7),k.air);const y=filt(o,'high',k.cut,.8);for(let i=0;i<n;i++)y[i]*=Math.min(1,(n-i)/f);return finish(y,k.drive);
@@ -1615,16 +1693,21 @@ function makeKiBlast(){ // nổ kiểu tung chưởng: tia rít tụt xuống, �
   for(const[at,v]of[[.24,.8],[.43,.6],[.70,.42]]){const m=S*.5|0;mixIn(o,boom(m,150,48,.05,.13),v*1.6,at);mixIn(o,decay(filt(noiseArr(m),'low',2400,.8,300,.2),.09),v*2,at)} // nổ dây chuyền
   return finish(o,2.6,1);
 }
+const kitSound=k=>k==='blast'?makeKiBlast():makeMix(MIXES[k]);
+//@het
 /* Mỗi bộ âm thanh dựng khi cần: mỗi tiếng ba bản khác nhau để đấm dồn không bị lặp */
-const MAKERS={refined:{hit:k=>makeMix(MIXES[k]),blast:makeKiBlast}};
-const SND_KIT={raw:{},buf:{}};
-const sndKey=(id,n=(SND_KIT.raw[id]||[]).length)=>'snd:'+id+'#'+n; // tên trong kho của bản thứ n
-function sndKept(id){ // tiếng này lấy từ kho được không. Tiếng tách hai tai (MAKERS[..].ears, đuôi 0 và 1) dùng chung nhiều lớp nên phải lấy đủ cặp
-  if(!hasKept(sndKey(id)))return false;if(!MAKERS[id.split(':')[0]].ears)return true;const twin=id.slice(0,-1)+(1-id.slice(-1));if(SND_KIT.raw[twin]?SND_KIT.raw[twin].kept:hasKept(sndKey(twin)))return true;vault.got.delete(sndKey(id));return false}
-function makeSound(id){const[kit,k]=id.split(':'),m=MAKERS[kit],old=sndKept(id),x=kept(sndKey(id),()=>k==='blast'?m.blast():m.hit(k)),r=SND_KIT.raw[id]=SND_KIT.raw[id]||[];r.push(x);r.kept=old}
-const laterSounds=(id,l,w)=>{for(const s of l)later(id,()=>{makeSound(s)},w)}; // id: finisher hay thế cần tới, l: tên các tiếng, lặp lại tên là thêm một bản khác
-function queueKit(kit){if(MAKERS[kit]&&!MAKERS[kit].queued){MAKERS[kit].queued=true;laterSounds('',[...Object.keys(MIXES).flatMap(k=>[k,k,k]),'blast'].map(k=>kit+':'+k))}bgJobs()}
-function takes(id){if(!SND_KIT.raw[id])makeSound(id);const r=SND_KIT.raw[id],l=SND_KIT.buf[id]=SND_KIT.buf[id]||[];
+baker('refined','toan tieng nen goc bo',kitSound);
+const SND_KIT={raw:{},buf:{},queued:{},n:{}};
+/* id là 'bộ:tên', bộ là tên đã khai bằng baker(). Gọi lại cùng id là thêm một bản khác.
+   Tiếng tách hai tai (EARS): hàm dựng trả về cả cặp [trái, phải] vì hai tai dùng chung nhiều lớp; id không có đuôi 0 hay 1, cất ra thành 'bộ:tên0' và 'bộ:tên1'. EARS[bộ](tên): các tham số cho hàm dựng */
+const EARS={};
+function makeSound(id,n=0){ // n: bản thứ mấy
+  const[kit,k]=id.split(':'),R=SND_KIT.raw;
+  if(EARS[kit]){if(!R[id+0])kept(kit,EARS[kit](k)).forEach((x,c)=>R[id+c]=[x]);return}
+  const x=kept(kit,[k],n);(R[id]=R[id]||[]).push(x)}
+const laterSounds=(id,l,w)=>{for(const s of l){const n=SND_KIT.n[s]=(SND_KIT.n[s]??-1)+1;later(id,()=>{makeSound(s,n)},w,true)}}; // id: finisher hay thế cần tới, l: tên các tiếng, lặp lại tên là thêm một bản khác
+function queueKit(kit){if(BAKES[kit]&&!SND_KIT.queued[kit]){SND_KIT.queued[kit]=true;laterSounds('',[...Object.keys(MIXES).flatMap(k=>[k,k,k]),'blast'].map(k=>kit+':'+k))}bgJobs()}
+function takes(id){if(!SND_KIT.raw[id])makeSound(EARS[id.split(':')[0]]?id.slice(0,-1):id);const r=SND_KIT.raw[id],l=SND_KIT.buf[id]=SND_KIT.buf[id]||[];
   while(l.length<r.length){const a=r[l.length],b=ac.createBuffer(1,a.length,KIT_SR);b.getChannelData(0).set(a);l.push(b)}return l}
 let lastPick=-1;
 function playKit(k,gain,wet,rate=1,pan=0,delay=0){
@@ -1664,6 +1747,7 @@ function landSound(){chainSound(1);hitSound('body',1.2,0,.6,.7)} // bao mới r�
 function chainSound(v){if(!live())return;for(let i=0,n=3+Math.round(v*4);i<n;i++)burst('bandpass',rnd(3200,6800),rnd(2800,5200),16,.55*v,.001,rnd(.04,.12),rnd(-.3,.3),i*rnd(.018,.045))}
 
 /* ───── Tiếng chữ K.O dập xuống, kiểu game đối kháng: gió rít dồn tới, rồi cùng một lúc bass đấm thẳng, thép va chan chát và khí nổ tung ra. Ngắn, gọn, không giọng nói, không nhạc ───── */
+//@dung ko
 const KO_HIT=.20; // cú dập nằm ở giây thứ mấy trong tiếng, trước đó là gió dồn tới. koEnd() canh cho trùng lúc chữ chạm màn hình
 function makeSlam(){
   const S=KIT_SR,n=.95*S|0,H=KO_HIT,o=new Float32Array(n),W=H*S|0,w=noiseArr(W);
@@ -1679,7 +1763,8 @@ function makeSlam(){
   mixIn(o,decay(filt(noiseArr(n),'band',260,.7),.11),1.0,H+.02); // chút dư âm trầm cho cú dập có sức nặng
   finish(o,1.9,.97);const f=.15*S;for(let i=0;i<n;i++)o[i]*=Math.min(1,(n-i)/f);return o;
 }
-MAKERS.ko={hit:makeSlam};laterSounds('',['ko:slam'],2);
+//@het
+baker('ko','toan tieng ko',makeSlam);laterSounds('',['ko:slam'],2);
 function koSlamSound(){
   if(!live())return;const s=ac.createBufferSource(),g=ac.createGain(),first=isFirst();s.buffer=takes('ko:slam')[0];g.gain.value=first?1.08:.84;s.connect(g);g.connect(first?firstMix:hits);
   if(!first){const w=ac.createGain();w.gain.value=.16;g.connect(w);w.connect(hall)}s.start(ac.currentTime+.002);
@@ -1687,6 +1772,7 @@ function koSlamSound(){
 /* ───────── Tiếng của bốn phép Spirit Weaving ─────────
    Mỗi phép ba tiếng: 0 kết ấn, 1 phóng đi, 2 trúng bao. Mô phỏng theo cách tiếng thật sinh ra: gió là luồng khí rít qua mép, nước là hàng trăm bọt khí nổi lên rồi vỡ,
    lửa là tiếng gầm phập phồng cộng than nổ lách tách, tơ là tiếng dây vụt qua không khí rồi siết vào da, không có nốt ngân. Dựng sẵn thành sóng âm lúc rảnh, mỗi tiếng vài bản khác nhau cho khỏi lặp */
+//@dung khi
 const wsLen=s=>s*KIT_SR|0;
 const wsShape=(x,f)=>{for(let i=0;i<x.length;i++)x[i]*=f(i/KIT_SR);return x};
 const hump=(a,d)=>t=>t<a?Math.sin(Math.PI/2*t/a)**2:Math.exp(-(t-a)/d); // vươn lên trong a giây rồi tắt dần theo d
@@ -1701,6 +1787,8 @@ function crackle(o,n,at,v){ // than nổ: phần lớn rất nhỏ, thỉnh tho�
   for(let i=0;i<n;i++){const s=wsLen(at()),m=Math.min(o.length-s,wsLen(rnd(.0015,.009))),w=2*Math.PI*rnd(900,4600)/KIT_SR,g=v*(.12+.88*Math.random()**4);for(let j=0;j<m;j++)o[s+j]+=((Math.random()*2-1)*.7+Math.sin(j*w)*.5)*Math.exp(-5*j/m)*g}
 }
 const wsMix=(s,drive,...parts)=>{const o=new Float32Array(wsLen(s));for(const[x,g,at]of parts)typeof x==='function'?x(o):mixIn(o,x,g,at||0);return finish(o,drive,.95)};
+//@het
+//@dung phep
 const WS_MAKE={
   wind0:()=>wsMix(.26,1.1,[wsAir(.26,'band',650,2700,1.1,.2,swell(.17,.022),flutter(30,.35)),1],[wsAir(.26,'band',1500,3500,16,.2,swell(.17,.02)),2.6]), // hít vào
   wind1:()=>wsMix(.36,1.3,[wsAir(.36,'band',5800,760,1.2,.2,hump(.010,.075),flutter(40,.45)),1.2],[wsAir(.36,'band',4300,1450,13,.18,hump(.014,.06)),2.4],[wsAir(.36,'high',6000,6000,.7,0,hump(.004,.03)),.45]), // vút, có tiếng huýt mảnh của lưỡi gió
@@ -1720,7 +1808,9 @@ const WS_MAKE={
     return wsMix(.5,1.8,[wsShape(filt(creak,'band',950,1.6),hump(.03,.075)),7],[wsAir(.3,'band',1500,520,.9,.18,hump(.02,.07),flutter(130,.85)),1.1], // da bị siết sột soạt
       [wsAir(.1,'band',5600,1700,1,.025,hump(.0008,.012)),2.4,T],[wsAir(.2,'high',3000,3000,.7,0,hump(.001,.025),flutter(300,.8)),.8,T],[pitch(PACK.a,.84),1.2,T],[boom(wsLen(.3),150,74,.025,.06),.7,T])} // giật mạnh: phựt, rồi bao dội
 };
-MAKERS.weave={hit:k=>WS_MAKE[k]()};
+const weaveSound=k=>WS_MAKE[k]();
+//@het
+baker('weave','toan tieng nen goc khi phep',weaveSound);
 laterSounds('weaving',Object.keys(WS_MAKE).flatMap(k=>(k.endsWith('2')?[k,k,k]:[k,k]).map(k=>'weave:'+k)));
 const WS_GAIN={wind:[.16,.31,.68],water:[.24,.34,.70],fire:[.32,.44,.78],wire:[.14,.32,.52]},wsLast={}; // độ to của ba tiếng
 function wvSnd(kind,i,pan=0,p=1){ // p: độ mạnh, chỉ dùng cho tiếng trúng
@@ -2032,7 +2122,9 @@ function finalHit(ang,y){ // nổ bao mà không cần tay chạm
   const c={kind:'straight',K:KINDS.straight,power:3,final:true,ang,y,dent:.19},w=surface(ang,y),f=[0,.12,-.99];pushBag(c,w,f,2.2,1);onHit(w,f,3,c,{pose:{pos:w}});
 }
 const takeHands=()=>{for(const h of hands){h.from=clonePose(h.pose);h.phase='fin';h.queue=h.smear=null}},freeHands=()=>{for(const h of hands){h.cmd??={kind:'straight',K:KINDS.straight,power:1,speed:1};h.from=clonePose(h.pose);h.phase='back';h.t=0}};
+//@dung toan
 const ease=(x,a=0,b=1)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
+//@het
 const overlay=fn=>{gl.disable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.bindVertexArray(bgVAO);fn();gl.drawArrays(gl.TRIANGLES,0,3);gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST)}; // một lượt vẽ phủ kín màn hình
 
 /* ───── Straight Punch: không cảnh diễn, chỉ quay chậm lúc lấy đà ───── */
@@ -2040,7 +2132,10 @@ addFinisher({id:'none',name:'Straight Punch',random:false,start(){finalPunch();g
 
 /* ───── Tiếng bao bị đấm bay của Punch Seriously: khí nén nổ trầm, gió rít ào qua, rồi tiếng cả khối bao vụt qua tai và tụt cao độ khi lao đi xa ─────
    Dựng sẵn thành sóng âm lúc rảnh, chỉ dùng tiếng ồn đã lọc và một nhịp siêu trầm, không có nốt nhạc nào nên không nghe như súng laser. Hai kênh trái phải nối tiếp nhau trong một mảng */
-const SPL={LEAD:.09,LEN:1.35,fly:null}; // tiếng gió dồn tới trước lúc bao văng đi bao lâu; dài bao nhiêu giây
+//@dung phong
+const SPL={LEAD:.09,LEN:1.35}; // tiếng gió dồn tới trước lúc bao văng đi bao lâu; dài bao nhiêu giây
+//@het
+//@dung gio
 function filtBy(x,type,fAt,q){ // như filt, nhưng tần số đi theo hàm fAt(giây)
   const y=new Float32Array(x.length),k=1/q;let a=0,b=0,a1,a2,a3;
   for(let i=0;i<x.length;i++){
@@ -2050,6 +2145,8 @@ function filtBy(x,type,fAt,q){ // như filt, nhưng tần số đi theo hàm fAt
 }
 const gust=(n,f)=>{const y=filt(noiseArr(n),'low',f,.6);let m=0;for(const v of y)m+=v*v;m=1/Math.sqrt(m/n);for(let i=0;i<n;i++)y[i]=clamp(y[i]*m*.5,-1,1);return y}; // gió giật: dao động ngẫu nhiên chậm, từ -1 tới 1
 const shape=(x,fn)=>{for(let i=0;i<x.length;i++)x[i]*=fn(i/KIT_SR);return x};
+//@het
+//@dung phong
 function spFlyBy(n){ // khối bao lao từ sau lưng vụt qua bên phải rồi mất hút. Tính đường bay thật: tiếng phát ra ở đâu, mất bao lâu tới tai thì cao độ tự dâng lên rồi tụt xuống (hiệu ứng Doppler)
   const S=KIT_SR,C=340,B=17,T0=-.32,m=n+S*.3|0,src=new Float32Array(m),roar=noiseArr(m),low=gust(m,38);
   mixIn(src,filt(roar,'low',4200,.6),.16);for(const[f,q,g]of[[150,3,2.6],[268,4.5,3.1],[455,5,2.8],[790,5,2.0],[1390,4.5,1.2],[2600,3.5,.55]])mixIn(src,filt(filt(noiseArr(m),'band',f,q),'band',f*1.03,q*.6),g); // thân bao rẽ gió hú lên: các dải ồn hẹp, lệch nhau nên nghe ra cao độ tụt mà không thành nốt
@@ -2064,7 +2161,7 @@ function spFlyBy(n){ // khối bao lao từ sau lưng vụt qua bên phải rồ
   return o;
 }
 function makeLaunch(){
-  const S=KIT_SR,n=SPL.LEN*S|0,A=SPL.LEAD,out=new Float32Array(n*2),fly=SPL.fly||spFlyBy(n);SPL.fly=null;
+  const S=KIT_SR,n=SPL.LEN*S|0,A=SPL.LEAD,out=new Float32Array(n*2),fly=spFlyBy(n);
   // khí nén nổ: sóng áp suất hình chữ N như tiếng nổ siêu thanh (bật lên, tụt xuống, bật lại), thân nổ trầm và nhịp siêu trầm, dùng chung cho hai tai
   const blast=new Float32Array(n),N=.034*S|0,nw=new Float32Array(n);for(let i=0;i<N;i++)nw[i]=1-2*i/N;
   mixIn(blast,filt(nw,'low',1900,.6),1.15);const c=noiseArr(n);mixIn(blast,filt(decay(c,.0045),'high',900,.7),.9);mixIn(blast,filt(decay(c,.006),'high',700,.7),.55,.034);
@@ -2082,7 +2179,8 @@ function makeLaunch(){
   let m=0;const i0=A*S|0,i1=(A+.25)*S|0;for(let i=i0;i<i1;i++)m+=out[i]**2+out[n+i]**2;m=Math.sqrt(m/(i1-i0)/2);for(let i=0;i<out.length;i++)out[i]=Math.tanh(out[i]/m*.66); // chỉnh theo độ to trung bình, để lần dựng nào cũng to như nhau, và ép nhẹ cho dày tiếng
   const f=S*.12;for(let i=0;i<out.length;i++)out[i]*=.98*Math.min(1,(n-i%n)/f);return out;
 }
-MAKERS.launch={hit:makeLaunch};later('punch',()=>{if(!hasKept(sndKey('launch:go')))SPL.fly=spFlyBy(SPL.LEN*KIT_SR|0)},2);laterSounds('punch',['launch:go'],2); // chia làm hai lượt để hình không giật
+//@het
+baker('launch','toan tieng gio phong',makeLaunch);laterSounds('punch',['launch:go'],4);
 function spLaunch(){ // trả về fade() để tắt giữa chừng. Đi thẳng ra đường tiếng đấm, không qua bộ nén, cho khỏi bẹp tiếng nổ
   if(!live())return null;const b=takes('launch:go')[0],first=isFirst(),g=ac.createGain(),w=ac.createGain(),t=ac.currentTime+.003,v=first?1.3:.92;g.gain.value=v;w.gain.value=.20;g.connect(first?firstMix:hits);if(!first){g.connect(w);w.connect(hall)}
   for(const c of[0,1]){const s=ac.createBufferSource(),p=ac.createStereoPanner?ac.createStereoPanner():ac.createGain();s.buffer=b;if(p.pan)p.pan.value=c?.9:-.9;s.connect(p);p.connect(g);s.start(t,c*SPL.LEN,SPL.LEN)}
@@ -2359,6 +2457,7 @@ void main(){
 }`;
 const cutP=program(BG_VS,CUT_FS),fistP=program(FIST_VS,FIST_FS);
 /* Nắm tay phải nhìn từ phía mục tiêu: x = phía ngón trỏ, y = mu bàn tay, z = về phía người xem */
+//@dung nam
 const fistSDF=(()=>{
   // [x, khớp bàn y z, khớp giữa y z, bán kính]
   const F=[[.325,.185,.130,-.185,.215,.112],[.107,.235,.165,-.210,.250,.118],[-.112,.200,.135,-.195,.220,.112],[-.318,.115,.055,-.150,.140,.098]];
@@ -2382,7 +2481,9 @@ const fistSDF=(()=>{
     return smin(d,t,.014)+.010*Math.exp(-(((z+.74)/.03)**2));
   };
 })();
-const fistMesh=netMesh('punch-fist',fistSDF,[-.50,-.52,-1.10],[.60,.42,.42],.024);
+const fistData=()=>netData(fistSDF,[-.50,-.52,-1.10],[.60,.42,.42],.024);
+//@het
+baker('fist','toan luoi nam',fistData);let fistMesh=null;later('punch',()=>{fistMesh=keptMesh('fist')},3);
 const LINE=[['お',.13],['前',.30],['は',.62],['も',1.12],['う',1.30],['死',1.76],['ん',1.98],['で',2.22],['い',2.40],['る',2.58]],LINE_LEN=3.0; // chữ và lúc hiện, khớp với giọng có sẵn
 const cut={done:false,line:true,a:LINE_LEN,k:0,scale:1,shi:0,said:0,flare:false,fist:false,src:null};
 const JP='900 $px "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Serif CJK JP","MS PMincho",serif';
@@ -2640,11 +2741,12 @@ void main(){
   o=r;
 }`;
 const hpP=program(BG_VS,HP_FS);
-function hpHands(){return HP.hand||(HP.hand={
-  open:makeHand([[16,20,10],[20,24,12],[22,28,14],[18,24,12]],[[.082,-.016,-.055],[.160,-.034,.020],[.212,-.050,.098]]),
-  hold:makeHand([[4,88,62],[12,28,16],[17,34,20],[12,28,16]],[[.082,-.016,-.055],[.150,-.084,.058],[.114,-.140,.178]],1), // ngón cái ghìm móng ngón trỏ
-  flick:makeHand([[-8,6,4],[12,28,16],[17,34,20],[12,28,16]],[[.082,-.016,-.055],[.160,-.060,.026],[.190,-.096,.112]])})}
-later('purple',()=>{hpHands()},8);
+const HP_SET={
+  open:[[[16,20,10],[20,24,12],[22,28,14],[18,24,12]],[[.082,-.016,-.055],[.160,-.034,.020],[.212,-.050,.098]]],
+  hold:[[[4,88,62],[12,28,16],[17,34,20],[12,28,16]],[[.082,-.016,-.055],[.150,-.084,.058],[.114,-.140,.178]],1], // ngón cái ghìm móng ngón trỏ
+  flick:[[[-8,6,4],[12,28,16],[17,34,20],[12,28,16]],[[.082,-.016,-.055],[.160,-.060,.026],[.190,-.096,.112]]]};
+function hpHands(k){const H=HP.hand||(HP.hand={});for(const n of k?[k]:Object.keys(HP_SET))H[n]||=makeHand(...HP_SET[n]);return H}
+for(const n in HP_SET)later('purple',()=>{hpHands(n)},3);
 function hpPose(s){ // s=-1 tay trái, 1 tay phải: ngửa lòng bàn tay nâng cầu, chụm vào giữa, rồi tay phải duỗi ra kết ấn
   const d=2.2,hh=view.tan*d,hw=hh*view.aR,t=fin.t,up=ease(t,s<0?.04:.50,s<0?.34:.92),m=ease(t,HP.JOIN,HP.PU),k=ease(t,HP.PU-.02,HP.PU+.26),g=t-HP.GO,out=ease(g,HP.HOLD+.06,HP.HOLD+HP.OUT),q=.003+.008*m*(1-k)+(g>0&&g<HP.HOLD?.012:0),n=j=>Math.sin(t*j+s*2)*q;
   let pos=[s*lerp(Math.min(.64,hw*.60),.17,m),lerp(-.46,-.52,m)*hh,5-d-.12*m],f=[-s*lerp(.10,.30,m),lerp(.44,.60,m),-.86],u=[s*.14,-.86,-.46];
@@ -2920,19 +3022,20 @@ function tsPass(pass){
     gl.uniform4f(u.uS,ease(t,0,.24)*.97,REDUCED?0:ease(t,TS.GO-.04,TS.GO+.04)*(1-ease(t,TS.HIT+.08,TS.HIT+.20)),hit?(.72+.45*pulse+.4*Math.exp(-im*9))*(1-ease(t,TS.PULL-.04,TS.PULL+.20)):0,left);
     gl.uniform1f(u.uT,t);gl.uniform1f(u.uIm,REDUCED||im<0||im>=.10?0:im<.05?1:2);gl.uniform1i(u.uPass,pass)});
 }
-/* Tiếng rít: 28 con chim, mỗi con chíp liên hồi theo nhịp và cao độ riêng, thêm tia điện lách tách và tiếng rè 100 Hz. Dựng dần từng con lúc rảnh, thành một vòng lặp 2 giây */
-{ const n=KIT_SR*2,ch=[new Float32Array(n),new Float32Array(n)],KEY='snd:birds';let left=28;
-  const use=c=>{const b=new(window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,1,KIT_SR).createBuffer(2,n,KIT_SR);c.forEach((x,i)=>b.getChannelData(i).set(x));TS.birds=b};
-  later('spear',()=>{ // mỗi lượt một con
-    if(hasKept(KEY)){use(kept(KEY));return}
-    const f=rnd(2500,6600),gap=rnd(.045,.10),pan=rnd(.1,.9),v=rnd(.5,1)*Math.sqrt(3200/f);
+/* Tiếng rít: 28 con chim, mỗi con chíp liên hồi theo nhịp và cao độ riêng, thêm tia điện lách tách và tiếng rè 100 Hz. Dựng sẵn thành một vòng lặp 2 giây */
+//@dung chim
+function tsBirds(){
+  const n=KIT_SR*2,ch=[new Float32Array(n),new Float32Array(n)];
+  for(let q=0;q<28;q++){const f=rnd(2500,6600),gap=rnd(.045,.10),pan=rnd(.1,.9),v=rnd(.5,1)*Math.sqrt(3200/f);
     for(let t=rnd(0,gap);t<2;t+=gap*rnd(.85,1.2)){if(Math.random()<.14)continue;const m=rnd(.020,.044)*KIT_SR|0,s=t*KIT_SR|0,f0=f*rnd(1.15,1.5),f1=f*rnd(.72,.95);let ph=0;
-      for(let i=0;i<m;i++){const k=i/m,e=Math.sin(Math.PI*k),y=(Math.sin(ph)+.35*Math.sin(2*ph))*e*e*v,j=(s+i)%n;ph+=2*Math.PI*(f0+(f1-f0)*k)/KIT_SR;ch[0][j]+=y*(1-pan);ch[1][j]+=y*pan}}
-    if(--left>0)return true;
-    for(let i=0;i<220;i++){const s=Math.random()*n|0,m=rnd(.002,.010)*KIT_SR|0,v=rnd(1,4),pan=Math.random();let o=0;for(let j=0;j<m;j++){const w=Math.random()*2-1,y=(w-o)*Math.exp(-5*j/m)*v;o=w;ch[0][(s+j)%n]+=y*(1-pan);ch[1][(s+j)%n]+=y*pan}}
-    let pk=0;for(const c of ch)for(let i=0;i<n;i++){c[i]=Math.tanh(c[i]*.30*(.74+.26*Math.tanh(4*Math.sin(2*Math.PI*100*i/KIT_SR))));pk=Math.max(pk,Math.abs(c[i]))}
-    for(const c of ch)for(let i=0;i<n;i++)c[i]*=.9/pk;use(stash(KEY,ch));
-  })}
+      for(let i=0;i<m;i++){const k=i/m,e=Math.sin(Math.PI*k),y=(Math.sin(ph)+.35*Math.sin(2*ph))*e*e*v,j=(s+i)%n;ph+=2*Math.PI*(f0+(f1-f0)*k)/KIT_SR;ch[0][j]+=y*(1-pan);ch[1][j]+=y*pan}}}
+  for(let i=0;i<220;i++){const s=Math.random()*n|0,m=rnd(.002,.010)*KIT_SR|0,v=rnd(1,4),pan=Math.random();let o=0;for(let j=0;j<m;j++){const w=Math.random()*2-1,y=(w-o)*Math.exp(-5*j/m)*v;o=w;ch[0][(s+j)%n]+=y*(1-pan);ch[1][(s+j)%n]+=y*pan}}
+  let pk=0;for(const c of ch)for(let i=0;i<n;i++){c[i]=Math.tanh(c[i]*.30*(.74+.26*Math.tanh(4*Math.sin(2*Math.PI*100*i/KIT_SR))));pk=Math.max(pk,Math.abs(c[i]))}
+  for(const c of ch)for(let i=0;i<n;i++)c[i]*=.9/pk;return ch;
+}
+//@het
+baker('birds','toan tieng chim',tsBirds);
+later('spear',()=>{const c=kept('birds'),b=new(window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,1,KIT_SR).createBuffer(2,c[0].length,KIT_SR);c.forEach((x,i)=>b.getChannelData(i).set(x));TS.birds=b},3);
 const tsCue=fn=>{if(live())TS.cues.push(cueSound(fn))};
 function tsSing(...pts){ // cho đàn chim rít theo các mốc [giây, độ to, tốc độ phát]
   if(!TS.birds)return;const t=ac.currentTime,s=ac.createBufferSource(),g=ac.createGain();s.buffer=TS.birds;s.loop=true;s.connect(g);g.connect(bus());
@@ -3210,6 +3313,7 @@ const pmMark=m=>{const a=m.a+(bag.fly?0:bag.tw),p=surface(a,m.y);return dot(m3v(
 /* Tiếng: chưởng là bàn tay mở nên chát và dày, có hơi gió quét theo; điểm chỉ thì ngắn, mảnh và cao hơn, nghe như mũi nhọn chọc vào da. Không có nốt nhạc nào ngân */
 /* Tiếng trận bát quái khai mở, chỉ mô phỏng nhạc khí và gió thật, không có tiếng điện tử: trống đại rung dồn cùng hơi hít sâu, lặng một khắc, rồi phách gỗ, trống và chuông đồng cùng bật ra, cuối cùng là gió lướt qua sân đền.
    Hai kênh trái phải nằm nối nhau trong một mảng để cân độ to cùng lúc */
+//@dung chuong
 const PM_SEAL={LEN:1.90,T0:.40}; // giây: dài bao lâu, dồn khí bao lâu thì bung (đúng lúc trận hiện)
 const pmModes=(s,f0,list,bend=0)=>{const y=new Float32Array(wsLen(s));for(const[k,g,tau,ph=0]of list){const m=Math.min(y.length,wsLen(tau*7)),d=Math.exp(-1/(tau*KIT_SR));let a=Math.cos(ph)*g,b=Math.sin(ph)*g,c=1,s=0;for(let i=0;i<m;i++){if(i%32===0&&(i===0||bend&&i<9000)){const q=2*Math.PI*f0*k*(1+bend*Math.exp(-i/KIT_SR/.028))/KIT_SR;c=Math.cos(q)*d;s=Math.sin(q)*d}const v=a*c-b*s;b=a*s+b*c;a=v;y[i]+=i<53?b*i/53:b}}return y}; // vật bị gõ rung theo nhiều cách một lúc: [bội số, độ to, tắt sau bao lâu, pha]
 const pmTaiko=(f0,v)=>pmModes(1.1,f0,[[1,1,.24*v+.05],[1.593,.55,.15*v+.03],[2.136,.34,.09*v+.02],[2.296,.25,.08*v+.02],[2.653,.18,.06],[2.918,.14,.05],[3.6,.10,.035]],.22); // mặt trống da tròn
@@ -3228,10 +3332,10 @@ function pmSealSide(c){
   for(const[f,g]of[[3150,1.5],[4400,1.9],[5900,2.1],[7700,2.0]])add1(wsAir(1.40,'band',f*rnd(.95,1.05),f*rnd(.95,1.12),11,1.2,hump(.26,.34),flutter(15,.95),flutter(43,.5)),g,T+.05);
   for(let i=0;i<n;i++)o[i]*=Math.min(1,(n-i)/(KIT_SR*.35));return o;
 }
-let pmLeft=null; // dựng kênh trái và kênh phải trong hai lượt rảnh khác nhau cho hình khỏi giật
-function pmSealSound(){const a=pmLeft||pmSealSide(0),b=pmSealSide(1),o=new Float32Array(a.length*2);o.set(a);o.set(b,a.length);pmLeft=null;return finish(o,1.7,.95)}
-MAKERS.palm={hit:k=>k==='seal'?pmSealSound():k==='poke'?wsMix(.15,1.8,[decay(filt(noiseArr(wsLen(.03)),'high',4200*rnd(.92,1.08),.8),.0022),2.4],[wsAir(.12,'band',7600,2600,1.6,.04,hump(.004,.012)),1.1],[pitch(PACK.a,rnd(1.72,1.88)),.85],[boom(wsLen(.09),300,150,.010,.016),.55]):wsMix(.22,1.7,[decay(filt(noiseArr(wsLen(.06)),'band',2300*rnd(.9,1.1),.8),.0065),2.2],[pitch(PACK.a,rnd(1.24,1.36)),1],[wsAir(.18,'band',4200,1100,1.1,.07,hump(.002,.026)),.7],[boom(wsLen(.16),200,92,.018,.034),.65])};
-later('palms',()=>{if(!hasKept(sndKey('palm:seal')))pmLeft=pmSealSide(0)},3);
+function pmSealSound(){const a=pmSealSide(0),b=pmSealSide(1),o=new Float32Array(a.length*2);o.set(a);o.set(b,a.length);return finish(o,1.7,.95)}
+const palmSound=k=>k==='seal'?pmSealSound():k==='poke'?wsMix(.15,1.8,[decay(filt(noiseArr(wsLen(.03)),'high',4200*rnd(.92,1.08),.8),.0022),2.4],[wsAir(.12,'band',7600,2600,1.6,.04,hump(.004,.012)),1.1],[pitch(PACK.a,rnd(1.72,1.88)),.85],[boom(wsLen(.09),300,150,.010,.016),.55]):wsMix(.22,1.7,[decay(filt(noiseArr(wsLen(.06)),'band',2300*rnd(.9,1.1),.8),.0065),2.2],[pitch(PACK.a,rnd(1.24,1.36)),1],[wsAir(.18,'band',4200,1100,1.1,.07,hump(.002,.026)),.7],[boom(wsLen(.16),200,92,.018,.034),.65]);
+//@het
+baker('palm','toan tieng nen goc khi chuong',palmSound);
 laterSounds('palms',['seal','slap','slap','slap','slap','poke','poke','poke','poke'].map(k=>'palm:'+k));
 let pmLast=-1;
 function pmSlap(v,rate,pan,kind='slap'){
@@ -3533,10 +3637,19 @@ const osEye=u=>{gl.uniform4f(u.uV,view.tan*view.aR,view.tan/view.k,1-view.k,OSK.
 /* ───── Tiếng của Orbital Energy Sphere ─────
    Bốn đoạn dựng sẵn lúc rảnh, mỗi đoạn hai kênh trái phải: charge (tụ lực, chạy song song với hình từ giây 0), hit (chạm bao), fly (bao văng đi), boom (nổ ở xa). Tiếng chính của hit, fly, boom nằm ngay mẫu đầu tiên và được gọi trong đúng khung hình có việc đó, nên không lệch hình.
    Gió xoáy quay theo osTurn(), nhịp siêu trầm đập theo OS.PULSE, tiếng huýt nhỏ dần theo quãng đường osRun() của bao */
+//@dung cautieng
 const OS_SND={LEN:{charge:2.96,hit:2.2,fly:1.46,boom:4.6},GAIN:{charge:.70,hit:.92,fly:1.0,boom:1.36},HALL:{charge:.05,hit:.12,fly:.24,boom:.26},LOUD:{charge:.20,hit:.42,fly:.26,boom:.50},same:{}};
 const osSame=(k,f)=>OS_SND.same[k]||(OS_SND.same[k]=f()); // phần trầm và cú nổ phải giống hệt ở hai tai thì mới chắc
+//@het
+//@dung gio
 const osWave=(n,s)=>{const y=new Float32Array(n),N=s*KIT_SR|0;for(let i=0;i<N;i++)y[i]=1-2*i/N;return y}; // sóng áp suất hình chữ N: bật lên, tụt xuống, bật lại
+//@het
+//@dung cautieng
+//@het
+//@dung gio
 const osPing=(n,f,list,at,v)=>{const y=new Float32Array(n),s=at*KIT_SR|0;for(const[r,g,tau]of list){const w=2*Math.PI*f*r/KIT_SR,p=r*5;for(let i=s;i<n&&i-s<tau*KIT_SR*7;i++)y[i]+=Math.sin((i-s)*w+p)*g*v*Math.exp(-(i-s)/KIT_SR/tau)*Math.min(1,(i-s)/20)}return y},OS_STEEL=[[1,.8,.05],[1.41,.9,.045],[1.97,1,.036],[2.58,.8,.028],[3.33,.6,.02],[4.27,.45,.014]];
+//@het
+//@dung cautieng
 const OS_MAKE={
   charge(c,n){
     const o=new Float32Array(n),S=KIT_SR,end=OS.GO-.10,cut=t=>t<end?1:Math.exp(-(t-end)/.016),x=t=>clamp((t-OS.FULL+.15)/(end-OS.FULL+.15),0,1),pw=t=>osPower(Math.min(t,end));
@@ -3599,8 +3712,10 @@ function osBuild(id){ // id: tên đoạn và số kênh. Kênh trái đo độ 
   if(!c||!OS_SND.same['g'+k]){const a=k==='charge'?wsLen(2.0):0,b=k==='charge'?wsLen(2.7):wsLen(k==='boom'?.6:.35);let m=0;for(let i=a;i<b;i++)m+=o[i]*o[i];OS_SND.same['g'+k]=OS_SND.LOUD[k]/Math.sqrt(m/(b-a))}
   const g=OS_SND.same['g'+k],f=KIT_SR*(k==='boom'?1.1:k==='charge'?.008:.10);for(let i=0;i<n;i++)o[i]=Math.tanh(o[i]*g*1.06)*.97*Math.min(1,(n-i)/f);return o;
 }
-MAKERS.orb={hit:osBuild,ears:true};
-laterSounds('orbital',['charge','hit','fly','boom'].flatMap(k=>['orb:'+k+0,'orb:'+k+1]),5);
+const osPair=k=>[osBuild(k+0),osBuild(k+1)];
+//@het
+baker('orb','toan tieng nen goc gio khi cau cautieng',osPair);EARS.orb=k=>[k];
+laterSounds('orbital',['charge','hit','fly','boom'].map(k=>'orb:'+k),10);
 function osPlay(k,at=0,K=OS_SND,id='orb:'){ // phát từ giây thứ at của đoạn. K, id: bộ đoạn của đòn khác cũng phát được. Trả về fade() để tắt giữa chừng và lag(): tiếng đang chạy trước hình bao nhiêu giây
   if(!live()||at>=K.LEN[k])return null;const b=[0,1].map(c=>takes(id+k+c)[0]),first=isFirst(),g=ac.createGain(),w=ac.createGain(),t=ac.currentTime+.003,v=K.GAIN[k]*(first?1.35:1);
   g.gain.setValueAtTime(at?.0001:v,t);if(at)g.gain.linearRampToValueAtTime(v,t+.02);w.gain.value=K.HALL[k];g.connect(first?firstMix:hits);if(!first){g.connect(w);w.connect(hall)}
@@ -3609,14 +3724,22 @@ function osPlay(k,at=0,K=OS_SND,id='orb:'){ // phát từ giây thứ at của �
 }
 /* ───── Orbital Energy Sphere: tay phải kéo về bên hông, tụ một quả cầu năng lượng xoáy trên lòng bàn tay, đẩy thẳng vào bao. Bao lõm sâu, nhăn, gập quanh quả cầu, căng đứt xích rồi văng tít lên trời, đất cát trong rừng bị hất thành hai vách bụi dạt sang hai bên theo hướng đánh, cuối cùng nổ xanh trắng ở rất xa ─────
    Máy quay đứng yên từ đầu tới cuối, chỉ rung. Mọi mốc giờ là giây theo fin.t */
+//@dung cau
 const OS={IGN:.34,FULL:1.62,GO:2.84,HIT:2.95,OFF:4.10,GLINT:5.19,BOOM:5.49,OUT:3.05,LATE:.60,Y:.12,V:105,ACC:.30,D:norm([.040,.108,-1]), // quả cầu nhen lên, đầy, đẩy tay, chạm bao, xích đứt bao văng đi, loé cuối trời, nổ, tan hết, chữ K.O dập xuống muộn hơn thường lệ; Y: chỗ trúng; V: tốc độ bao lúc xa, ACC: mất bao lâu mới đạt tốc độ đó; D: hướng đánh
   PULSE:[.95,1.35,1.69,1.98,2.21,2.39,2.53,2.64,2.73],GRIND:[.30,.56,.78,.95,1.07],RINGS:[1.6,5.5,14,30,58],ev:0,seed:1,k:1,th:0,from:null,C:null,F:null,hands:[],mesh:null,snd:[],rope:null,bits:[],tex:null,w:0,h:0}; // PULSE: các nhịp dội của quả cầu, tiếng siêu trầm cũng đập đúng các nhịp này; GRIND: lúc ghì, quả cầu dồn sức nghiến vào bao từng nhịp, càng lúc càng dồn dập (giây từ lúc trúng); RINGS: chỗ để lại vòng khí trên đường bay
 const OS_TURN=(()=>{const a=[0];for(let i=0;i<1700;i++){const t=i/240,w=1.1+2.3*ease(t,OS.IGN,OS.FULL)+2.8*ease(t,OS.FULL,OS.GO)+1.6*ease(t,OS.HIT,OS.HIT+.1);a.push(a[i]+w/240)}return a})(); // quả cầu đã quay bao nhiêu vòng, càng lúc càng nhanh. Tiếng gió xoáy cũng đọc bảng này nên hình và tiếng quay cùng nhịp
 const osTurn=t=>{const x=clamp(t*240,0,OS_TURN.length-1.01),i=x|0;return lerp(OS_TURN[i],OS_TURN[i+1],x-i)};
+//@het
 const osPulse=t=>{let v=0;for(const p of OS.PULSE)if(t>=p)v+=Math.exp(-(t-p)*10);return Math.min(1.3,v)};
+//@dung cau
 const osBeat=g=>{let v=0,s=g;for(const p of OS.GRIND)if(g>=p){v+=Math.exp(-(g-p)*11);s=g-p}return[Math.min(1.2,v),s]}; // lúc ghì: nhịp nghiến đang mạnh cỡ nào, đã bao lâu từ nhịp gần nhất
+//@het
+//@dung bam
 const osHash=n=>{const v=Math.sin(n*127.1+311.7)*43758.5453;return v-Math.floor(v)};
+//@het
+//@dung cau
 const osPower=t=>.08*ease(t,OS.IGN,OS.IGN+.2)+.52*ease(t,OS.IGN+.1,OS.FULL)+.40*ease(t,OS.FULL,OS.GO-.1); // 0 tới 1
+//@het
 const osWood=t=>.5*osPower(t)**1.2+.5*clamp((t-OS.IGN-.10)/(OS.GO-.30-OS.IGN),0,1); // khu rừng đã hiện mấy phần: lên theo năng lượng, trải đều suốt lúc tụ lực
 const osWild=t=>ease(t,OS.FULL-.1,OS.GO-.15);
 const osR=t=>(.022*ease(t,OS.IGN,OS.IGN+.10)+.150*ease(t,OS.IGN+.05,OS.FULL)+.040*ease(t,OS.FULL,OS.GO-.1))*(1+.045*osPulse(t)*(t<OS.GO?1:0)+.075*osBeat(t-OS.HIT)[0])*(1+.52*ease(t,OS.GO,OS.HIT))*(t<OS.OFF?1:1+4.5*ease(t,OS.OFF,OS.OFF+.10)); // tay vươn ra xa thì phóng quả cầu to thêm, để vẫn thấy rõ quanh bàn tay
@@ -3722,7 +3845,9 @@ const osFxP=program(BG_VS,OS_FX),osPostP=program(BG_VS,OS_POST);
 /* ── Đường bay và dáng bao ── */
 const osG=t=>t-OS.HIT,osF=t=>t-OS.OFF,osHeld=OS.OFF-OS.HIT;
 const osPush=g=>.13*(1-Math.exp(-g/.035))+.50*Math.pow(clamp(g/osHeld,0,1),2.3); // lúc còn bị quả cầu ghì, cả bao bị đẩy lùi bao xa
+//@dung cau
 const osRun=f=>f<=0?0:OS.V*(f-OS.ACC*(1-Math.exp(-f/OS.ACC))); // sau khi đứt xích: gia tốc dần chứ không vọt đi ngay
+//@het
 const OS_FAR=osRun(OS.BOOM-OS.OFF)+osPush(osHeld),osWhen=q=>{let a=0,b=2;for(let i=0;i<18;i++){const m=(a+b)/2;osRun(m)<q?a=m:b=m}return a}; // osWhen: bao mất bao lâu để đi được quãng q
 const osAt=s=>add(OS.from?OS.from.p:[0,0,0],mul(OS.D,s));
 const osSpot=()=>OS.from?OS.from.hit:surface(0,OS.Y); // chỗ trúng
@@ -3915,7 +4040,7 @@ addFinisher({id:'orbital',name:'Orbital Energy Sphere',hud:false,
 /* Dùng chung cho cả đòn, đặt ở tệp nạp đầu tiên: độ sâu mặt hồ, hướng trăng, bảng màu nước */
 const AQ_G=1.62,AQ_MOON=norm([.16,.235,-1]);
 const AQ_COL=`const vec3 DEEP=vec3(.004,.030,.085),NAVY=vec3(.010,.120,.205),BLU=vec3(.022,.355,.530),CYA=vec3(.200,.760,.930),ICE=vec3(.780,.950,.985);`; // không để kênh nào đúng bằng 1, xem ghi chú ở OS_FX
-const AD={LEN:33,way:null,run:null,head:[],jaw:null,tex:null,N:150,rows:20,TUA:8,d:null,eye:[.188,.150,.115]};
+const AD={LEN:33,way:null,run:null,head:[],jaw:null,tex:null,N:150,rows:20,TUA:8,d:null};
 const AD_WAY=[[1.5,-8.5,-6.4],[1.35,-4.6,-5.0],[1.2,-1.9,-4.3],[1.3,.7,-4.2],[.5,2.7,-4.0],[-1.5,3.3,-4.0],[-3.5,2.2,-4.4],[-3.9,.2,-5.2],[-2.0,-.85,-6.0],[1.0,-.6,-6.6],[3.7,.3,-6.2],[4.6,2.0,-5.2],[3.6,2.75,-3.9],[2.0,1.05,-2.3], // trồi khỏi mặt hồ, vòng một vòng lớn sau lưng bao, đầu vươn ra bên phải bao
   [1.35,1.30,.4],[.45,1.50,3.0],[0,1.75,5.6],[0,2.2,9],[0,3.2,18],[0,6,60]], // rồi bay thẳng về phía mình, lướt ngay trên đầu ra sau lưng
   AD_RUN=[[0,4.4,56],[0,2.9,34],[0,1.9,18],[0,1.30,10.5],[-.04,.98,5],[-.30,.60,3.3],[.20,.30,1.9],[0,.13,.55],[.02,.10,-3.0],[.02,.4,-9]]; // từ ngay sau lưng mình phóng thẳng theo hướng nhìn, đâm vào bao
@@ -3931,6 +4056,8 @@ const adWay=()=>{const X=adX();if(!AD.way||Math.abs(AD.way.X-X)>.01){const v=adT
 const adRad=s=>s<0?.30:(.44+.38*ease(s,.2,7)-.20*ease(s,13,24)-.54*ease(s,23,AD.LEN))*(1+.05*Math.sin(s*1.9)); // to nhỏ dọc thân, tính từ cổ xuống đuôi
 
 /* ── Đầu rồng ── x đối xứng, y lên trên, z hướng mõm, đầu dài chừng 1 đơn vị */
+//@dung rong
+const AD_EYE=[.188,.150,.115];
 const adCone=(x,y,z,...p)=>{let d=9;for(let i=0;i<p.length-1;i++)d=Math.min(d,cap(x,y,z,p[i],p[i+1],p[i][3],p[i+1][3]));return d};
 const AD_TOP=(X,y,z)=>{const x=Math.abs(X);
   let d=smin(ell(x,y,z,0,.10,-.14,.245,.205,.33),ell(x,y,z,0,.055,.30,.150,.105,.42),.14);d=smin(d,ell(x,y,z,.045,.075,.60,.105,.085,.115),.06); // sọ, mõm, chóp mũi
@@ -3939,7 +4066,7 @@ const AD_TOP=(X,y,z)=>{const x=Math.abs(X);
   d=smin(d,adCone(x,y,z,[.085,.175,.30,.030],[.165,.245,.12,.052],[.265,.300,-.12,.040],[.330,.355,-.30,.008]),.035); // gờ mày vuốt ngược ra sau
   d=smin(d,adCone(x,y,z,[.0,.150,.42,.022],[.0,.215,.12,.034],[.0,.300,-.22,.034]),.05); // sống mũi lên trán
   d=smin(d,ell(x,y,z,.088,.128,.625,.040,.034,.052),.03);d=Math.max(d,-ell(x,y,z,.104,.124,.672,.024,.020,.030)); // lỗ mũi
-  d=smin(d,-smin(-d,ell(x,y,z,...AD.eye,.085,.066,.085),.03),.001); // hốc mắt
+  d=smin(d,-smin(-d,ell(x,y,z,...AD_EYE,.085,.066,.085),.03),.001); // hốc mắt
   d=Math.max(d,-ell(x,y,z,0,-.105,.30,.088,.082,.36)); // vòm miệng
   d=smin(d,adCone(x,y,z,[.120,.270,-.18,.062],[.205,.455,-.44,.046],[.245,.560,-.78,.030],[.225,.690,-1.06,.005]),.04);d=smin(d,adCone(x,y,z,[.205,.455,-.44,.036],[.330,.585,-.60,.022],[.375,.735,-.72,.004]),.02); // sừng, có nhánh
   for(const[a,b,r]of[[[.255,.080,-.20],[.560,.200,-.60],.050],[[.265,-.030,-.20],[.620,-.040,-.52],.050],[[.235,-.120,-.16],[.520,-.270,-.42],.044]])d=smin(d,adCone(x,y,z,[...a,r],[(a[0]+b[0])*.52,(a[1]+b[1])*.5+.01,(a[2]+b[2])*.46,r*.8],[...b,.004]),.045); // vây má
@@ -3951,11 +4078,14 @@ const AD_LOW=(X,y,z)=>{const x=Math.abs(X);
   d=smin(d,smin(ell(x,y,z,0,.012,.18,.050,.022,.26),ell(x,y,z,0,.030,.42,.040,.016,.08),.05),.02); // lưỡi
   let t=adCone(x,y,z,[.078,.010,.515,.022],[.080,.100,.530,.013],[.074,.150,.510,.002]);for(const[zz,l]of[[.40,.066],[.30,.060],[.20,.054]])t=Math.min(t,adCone(x,y,z,[.088+.12*(.4-zz)*.5,.012,zz,.016],[.088+.12*(.4-zz)*.5,.012+l,zz,.002]));return Math.min(d,smin(d,t,.012));
 };
-function adHalf(key,sdf,mn,mx,c,e){const m=kept('mesh:dragon'+key,()=>{ // đầu rồng đối xứng nên chỉ dựng nửa bên phải rồi soi gương, đỡ một nửa thời gian
-  const d=netData(sdf,[-2*c,mn[1],mn[2]],mx,c,e),n=d.P.length/3,P=[...d.P],N=[...d.N],I=[...d.I];for(let i=0;i<n;i++){P.push(-d.P[i*3],d.P[i*3+1],d.P[i*3+2]);N.push(-d.N[i*3],d.N[i*3+1],d.N[i*3+2])}for(const v of d.I)I.push(v+n);return packMesh(P,N,I,[...d.A,...d.A])});return mesh(m.P,m.N,m.I,m.A);
+function adHalf(sdf,mn,mx,c,e){ // đầu rồng đối xứng nên chỉ dựng nửa bên phải rồi soi gương, đỡ một nửa thời gian
+  const d=netData(sdf,[-2*c,mn[1],mn[2]],mx,c,e),n=d.P.length/3,P=[...d.P],N=[...d.N],I=[...d.I];for(let i=0;i<n;i++){P.push(-d.P[i*3],d.P[i*3+1],d.P[i*3+2]);N.push(-d.N[i*3],d.N[i*3+1],d.N[i*3+2])}for(const v of d.I)I.push(v+n);return packMesh(P,N,I,[...d.A,...d.A]);
 }
+const adPart=i=>{if(i===4)return adHalf(AD_LOW,[-.32,-.37,-.28],[.32,.19,.64],.0145,.006);const c=.0165,[q,k]=[[0,38],[36,20],[54,20],[72,41]][i];return adHalf(AD_TOP,[-.66,-.32,-1.10+q*c],[.66,.78,-1.10+(q+k)*c],c,.007)};
+//@het
+baker('dragon','toan luoi rong',adPart);
 function adMeshes(i){ // dựng dần: bốn khúc của đầu trên (gối lên nhau hai ô lưới), hàm dưới, ống thân
-  const c=.0165;[[0,38],[36,20],[54,20],[72,41]].forEach(([q,k],j)=>{if((i==null||i===j)&&!AD.head[j])AD.head[j]=adHalf(j,AD_TOP,[-.66,-.32,-1.10+q*c],[.66,.78,-1.10+(q+k)*c],c,.007)});if((i==null||i===4)&&!AD.jaw)AD.jaw=adHalf('jaw',AD_LOW,[-.32,-.37,-.28],[.32,.19,.64],.0145,.006);
+  for(const j of[0,1,2,3])if((i==null||i===j)&&!AD.head[j])AD.head[j]=keptMesh('dragon',[j]);if((i==null||i===4)&&!AD.jaw)AD.jaw=keptMesh('dragon',[4]);
   if((i==null||i===5)&&!AD.tube){AD.tube=grid(AD.N-1,30,(u,v)=>[[u,v,0],[0,0,1]]);AD.thin=grid(47,8,(u,v)=>[[u,v,0],[0,0,1]]);AD.fin=grid(AD.N*2-1,5,(u,v)=>[[u,v,1],[0,0,1]]);AD.veil=grid(AD.N-1,7,(u,v)=>[[u,v,2],[0,0,1]])}
 }
 const AD_VS=`#version 300 es
@@ -4025,12 +4155,13 @@ function adDraw(D,back=false){ // vẽ con rồng đã tính ở D. Cần gọi 
 }
 function adEyes(D,v){ // v: sáng cỡ nào
   if(v<=0)return;const{M,k,f}=D;gl.enable(gl.DEPTH_TEST);gl.depthMask(false);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.useProgram(adEyeP.p);gl.bindVertexArray(bgVAO);
-  for(const s of[-1,1]){const p=handAt(M,[s*AD.eye[0],AD.eye[1],AD.eye[2]]),out=norm([0,1,2].map(i=>M[i]*s*.80+M[4+i]*.22+M[8+i]*.55)),to=norm(sub(view.cam,p)),vis=ease(dot(out,to),-.12,.28);if(vis<=0||p[2]>view.cam[2]-.3)continue;const c=spPx(p),r=.42*k*c[2]*(.7+.3*v),m=view.VP,z=Math.min(p[2]+.45*k,view.cam[2]-.2);gl.uniform1f(adEyeP.u.uZ,(m[10]*z+m[14])/(m[11]*z+m[15]));gl.uniform4f(adEyeP.u.uQ,c[0]/glc.width*2-1,c[1]/glc.height*2-1,r/glc.width*2,r/glc.height*2);gl.uniform4f(adEyeP.u.uK,v*vis,fin.t,.150,s*.35);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}
+  for(const s of[-1,1]){const p=handAt(M,[s*AD_EYE[0],AD_EYE[1],AD_EYE[2]]),out=norm([0,1,2].map(i=>M[i]*s*.80+M[4+i]*.22+M[8+i]*.55)),to=norm(sub(view.cam,p)),vis=ease(dot(out,to),-.12,.28);if(vis<=0||p[2]>view.cam[2]-.3)continue;const c=spPx(p),r=.42*k*c[2]*(.7+.3*v),m=view.VP,z=Math.min(p[2]+.45*k,view.cam[2]-.2);gl.uniform1f(adEyeP.u.uZ,(m[10]*z+m[14])/(m[11]*z+m[15]));gl.uniform4f(adEyeP.u.uQ,c[0]/glc.width*2-1,c[1]/glc.height*2-1,r/glc.width*2,r/glc.height*2);gl.uniform4f(adEyeP.u.uK,v*vis,fin.t,.150,s*.35);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}
   gl.disable(gl.BLEND);gl.depthMask(true);gl.enable(gl.DEPTH_TEST);
 }/* ───── Aqua Serpent, phần bàn tay: kết ấn thật nhanh, từng đốt ngón cử động liền mạch ─────
    Mỗi bàn tay là một lưới duy nhất (năm ngón, dựng ở dáng xoè). Mỗi khung hình tính xương (aqBones), shader đưa từng đỉnh theo xương rồi ép nó về đúng bề mặt của bàn tay ở dáng mới (tay() bên dưới, cùng kiểu khối với makeHand),
    nên gập tới đâu da vẫn tròn đầy, không bẹp ở khớp, và lúc nào cũng đúng năm ngón. Bóng ở khe tính cả bàn tay kia, chỗ hai tay đan nhau tự tối lại.
    Trục của bàn tay như mọi nơi: x phía ngón cái, y mu bàn tay, z hướng ngón tay */
+//@dung ngon
 const AQ_FG=PALM.map(([x,z,s,l,r])=>({o:[x,.004,z],s,l:[.44,.32,.235].map(k=>k*l*1.05),r:[1.0,.93,.875,.77].map(k=>k*r*.93)})); // ngón thon hơn makeHand một chút để đan được vào nhau
 const AQ_TB={o:[.064,-.030,-.112],l:[.102,.084,.072],r:[.0440,.0425,.0385,.0315]}; // ngón cái: ba đốt kể từ cổ tay
 const AQ_WR={o:[0,-.002,-.12],l:.20,r:[.069,.079],arm:.0675}; // khớp cổ tay, đoạn cổ tay liền với cẳng tay; arm: bán kính chỗ cẳng tay bắt đầu, nằm lọt trong đoạn cổ tay rồi mới lộ dần ra nên không thấy mối nối
@@ -4056,10 +4187,9 @@ function aqSDF(P,w){
     f=smin(f,k,.02);h=smin(h,f,.034);h=smin(h,sg(x,y,z,16),.030);return smin(h,Math.min(sg(x,y,z,17),sg(x,y,z,18)),.016);
   };
 }
-const AQ_HAND={m:null,n:0};
 const AQ_HAND_CELL=.0100; // cỡ ô lưới bàn tay
-function aqHandMesh(){ // lưới dáng xoè, mỗi đỉnh nhớ toạ độ của nó theo hai xương gần nhất
-  if(AQ_HAND.m)return AQ_HAND.m;const d=kept('mesh:serpent-hand',()=>{const{P,B}=aqBones(AQ_REST),{P:V,I}=netData(aqSDF(P,[0,0,-1]),[-.30,-.17,-.33],[.38,.13,.47],AQ_HAND_CELL,.004),n=V.length/3,L0=[],L1=[],W=[],ID=[],R=[],sm=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
+function aqHandData(){ // lưới dáng xoè, mỗi đỉnh nhớ toạ độ của nó theo hai xương gần nhất
+  const{P,B}=aqBones(AQ_REST),{P:V,I}=netData(aqSDF(P,[0,0,-1]),[-.30,-.17,-.33],[.38,.13,.47],AQ_HAND_CELL,.004),n=V.length/3,L0=[],L1=[],W=[],ID=[],R=[],sm=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
   const loc=(b,p)=>{const o=B[b*3],d=B[b*3+1],y=B[b*3+2],q=sub(p,o);return[dot(q,cross(y,d)),dot(q,y),dot(q,d)]};
   for(let i=0;i<n;i++){
     const p=[V[i*3],V[i*3+1],V[i*3+2]];let best=9,id=5,q=0,lat=0; // ngón nào gần nhất, đang ở đoạn thứ mấy của ngón đó
@@ -4069,7 +4199,12 @@ function aqHandMesh(){ // lưới dáng xoè, mỗi đỉnh nhớ toạ độ c�
     else if(id===4&&q>.05&&best<.05){const j=clamp(Math.round(q),1,2);b0=11+j;b1=12+j;w=sm(j-.26,j+.26,q);wp=1-sm(.05,.58,q)*(1-sm(.006,.034,best)*(1-sm(1.05,1.45,q)));q*=1-wp}else id=5;
     if(id<5&&wp>.985){id=5;b0=b1=16}if(id===5)q=0;
     L0.push(...loc(b0,p));L1.push(...loc(b1,p));W.push(b0,b1,w,Math.max(0,q));ID.push(id);R.push(...p,wp)}
-  return{...packMesh(L0,L1,I,ID),W:f32(W),R:f32(R)}});
+  return{...packMesh(L0,L1,I,ID),W:f32(W),R:f32(R)};
+}
+//@het
+baker('serpenthand','toan luoi tay ngon',aqHandData);const AQ_HAND={m:null,n:0};
+function aqHandMesh(){
+  if(AQ_HAND.m)return AQ_HAND.m;const d=kept('serpenthand');
   const m=mesh(d.P,d.N,d.I,d.A),l=4; /* chỗ của aR, gán sẵn trong compileProg */ gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,d.W,gl.STATIC_DRAW);gl.enableVertexAttribArray(3);gl.vertexAttribPointer(3,4,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,d.R,gl.STATIC_DRAW);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,4,gl.FLOAT,false,0,0);AQ_HAND.n=d.P.length/3;return AQ_HAND.m=m;
 }
 const aqHandP=program(`#version 300 es
@@ -4150,6 +4285,7 @@ const AQ_SEALS={
 /* ───── Tiếng của Aqua Serpent ─────
    Sáu đoạn dựng sẵn lúc rảnh, mỗi đoạn hai kênh trái phải, nối đuôi nhau theo đúng các mốc của AQ: seals (kết ấn, chạy song song với hình từ giây 0), gather (hút nước, tụ thành rồng, lao xuống hồ), rise (rồng lớn trồi lên, gầm, quật thân), pass (bay về phía mình, ào qua trên đầu rồi khuất ra sau lưng), rush (từ sau lưng phóng tới), hit (đâm trúng, nổ, nước rơi rồi lặng).
    Tiếng của từng ấn lấy giờ thẳng từ AQ.at và AQ.mv nên khớp từng cử động. Chỉ có tiếng động, không nhạc */
+//@dung nuoctieng
 const AQ_SND={GAIN:{seals:.88,gather:.88,rise:1.08,pass:1.05,rush:1.12,hit:1.42},HALL:{seals:.16,gather:.16,rise:.24,pass:.20,rush:.10,hit:.30},LOUD:{seals:.085,gather:.17,rise:.27,pass:.24,rush:.28,hit:.50},WIN:{seals:[.62,1],gather:[.35,.85],rise:[0,.9],pass:[.15,.7],rush:[.2,.95],hit:[0,.16]},same:{},
   get LEN(){return this.L||(this.L={seals:AQ.PART+.40,gather:AQ.RISE-AQ.PART+.16,rise:AQ.GO-AQ.RISE+.22,pass:AQ.RUSH-AQ.GO+.12,rush:AQ.HIT-AQ.RUSH+.02,hit:AQ.OUT-AQ.HIT+.10})}};
 const aqSame=(k,f)=>AQ_SND.same[k]||(AQ_SND.same[k]=f()); // phần trầm phải giống hệt ở hai tai thì mới chắc
@@ -4167,85 +4303,87 @@ function aqGrowl(n,T,f0,deep){ // tiếng gầm: chất lỏng bị ép qua cổ
   for(const[a,b,q,g]of[[170,250,2.0,1.7],[420,420,2.6,1.25],[980,900,3.0,.62],[2100,900,1.6,.26]])mixIn(o,filtBy(x,'band',t=>(a+b*op(t))*deep,q),g);mixIn(o,filt(x,'low',150,.9),1.1);mixIn(o,filtBy(noiseArr(n),'band',t=>(500+1500*op(t))*deep,.8),.55);
   for(let i=0;i<n;i++)o[i]=Math.tanh(o[i]*1.5)*e(i/KIT_SR);return o;
 }
-const AQ_MAKE={ // mỗi yield là một chỗ nghỉ: dựng rải ra nhiều lượt ngắn để hình không giật
-  *seals(c,n){
+const AQ_MAKE={
+  seals(c,n){
     const o=new Float32Array(n),S=KIT_SR,Q=AQ.at.length,end=AQ.PART+.10,cut=t=>t<end?1:Math.exp(-(t-end)/.07),pw=t=>aqPow(Math.min(t,AQ.PART-.001))/.80; // 0..1 theo từng ấn
-    for(let i=0;i<Q;i++){if(i%4===3)yield;const T=AQ.at[i],m=AQ.mv[i],p=i/(Q-1),gap=(AQ.at[i+1]??AQ.PART)-T,key=AQ.SEQ[i].charCodeAt(0)+AQ.SEQ[i].length*7,tone=.88+.26*((key*37%19)/19),side=i%2?.55:-.55,L=i===Q-1;
-      const a=wsLen(m+.09),sw=filtBy(noiseArr(a),'band',t=>(850+3100*Math.sin(Math.PI*clamp(t/(m+.05),0,1))**1.5)*tone,1.15),e=t=>{const q=clamp(t/(m+.03),0,1);return Math.sin(Math.PI*q**1.35)**2};yield;mixIn(o,wsShape(sw,e),(.62+.20*p)*aqSide(c,side)*1.5,Math.max(0,T-m)); // hai tay lướt qua không khí
-      const cl=wsLen(m+.05);yield;mixIn(o,wsShape(filt(noiseArr(cl),'high',4300,.7),(f=>t=>Math.sin(Math.PI*clamp(t/(m+.02),0,1))*f(t))(flutter(95,.85))),.13*aqSide(c,-side)*1.5,Math.max(0,T-m)); // vải tay áo sột soạt
+    for(let i=0;i<Q;i++){const T=AQ.at[i],m=AQ.mv[i],p=i/(Q-1),gap=(AQ.at[i+1]??AQ.PART)-T,key=AQ.SEQ[i].charCodeAt(0)+AQ.SEQ[i].length*7,tone=.88+.26*((key*37%19)/19),side=i%2?.55:-.55,L=i===Q-1;
+      const a=wsLen(m+.09),sw=filtBy(noiseArr(a),'band',t=>(850+3100*Math.sin(Math.PI*clamp(t/(m+.05),0,1))**1.5)*tone,1.15),e=t=>{const q=clamp(t/(m+.03),0,1);return Math.sin(Math.PI*q**1.35)**2};mixIn(o,wsShape(sw,e),(.62+.20*p)*aqSide(c,side)*1.5,Math.max(0,T-m)); // hai tay lướt qua không khí
+      const cl=wsLen(m+.05);mixIn(o,wsShape(filt(noiseArr(cl),'high',4300,.7),(f=>t=>Math.sin(Math.PI*clamp(t/(m+.02),0,1))*f(t))(flutter(95,.85))),.13*aqSide(c,-side)*1.5,Math.max(0,T-m)); // vải tay áo sột soạt
       for(let k=0,N=m>.075?5:3;k<N;k++)mixIn(o,decay(filt(noiseArr(wsLen(.02)),'band',rnd(2600,4600)*tone,1.6),.0016),(.34+.12*p)*aqSide(c,k%2?.4:-.4),T-m*(.42-.34*k/(N-1))+aqH(i*7+k)*.006*Math.min(1,m/.1)); // từng ngón gập vào chỗ
       mixIn(o,aqSame('tap'+i,()=>{const z=new Float32Array(wsLen(.16)),w=noiseArr(z.length);mixIn(z,decay(filt(w,'high',2100*tone,.8),.0026),1.5);mixIn(z,decay(filt(w,'band',1350*tone,1.1),.0085),1.5);mixIn(z,decay(filt(w,'band',520*tone,1.0),.016),.8);mixIn(z,boom(z.length,190*tone,95,.012,.024),.42);return z}),.80+.30*p+(L?.45:0),T); // khép ấn: chạm gọn, giòn
       if(i>1)mixIn(o,aqSame('sub'+i,()=>boom(wsLen(.42),88,41,.045*Math.min(1,gap/.112),.09*Math.min(1,gap/.112))),.10+.30*p+(L?.35:0),T); // năng lượng đập một nhịp theo mỗi ấn, ấn càng dày thì nhịp càng ngắn cho khỏi dính vào nhau
       if(i>1){const x=(aqH(i*3.1)-.5)*1.5;aqPlip(o,T+Math.min(.055,gap*.5)+.12*gap*aqH(i),760+1100*aqH(i*5.3),(.07+.16*p)*aqSide(c,x)*1.6);if(p>.45&&i%2)aqPlip(o,T+gap*.85,1200+1300*aqH(i*8.7),(.05+.10*p)*aqSide(c,-x)*1.6)}} // giọt nước rơi theo nhịp ấn
-    yield;yield;bubbles(o,80,()=>lerp(AQ.at[2],AQ.PART+.05,Math.random()**.55),230,1000,.055); // sủi bọt khe khẽ, càng về sau càng dày
+    bubbles(o,80,()=>lerp(AQ.at[2],AQ.PART+.05,Math.random()**.55),230,1000,.055); // sủi bọt khe khẽ, càng về sau càng dày
     const hum=new Float32Array(n);let a=0;for(let i=0;i<n;i++){const t=i/S,p=pw(t);a+=2*Math.PI*(43+24*p)/S;hum[i]=(Math.sin(a)+.50*Math.sin(2.004*a+c*.6)+.22*Math.sin(3.01*a+c)+.09*Math.sin(5.02*a))*(.018*ease(t,.3,1)+.165*p**1.35)*(1+.16*Math.sin(t*(20+14*p)))*(1+.45*aqTick(t))*cut(t)}mixIn(o,hum,1); // tiếng ù trầm lớn dần
-    const s1=t=>.5+.5*Math.cos(t*(4+5*pw(t))+c*Math.PI);yield;mixIn(o,wsShape(filtBy(noiseArr(n),'band',t=>420+900*pw(t)+500*s1(t),1.3),t=>(.25+.75*s1(t))*.55*clamp((pw(t)-.35)/.65,0,1)**1.8*cut(t)),1.5); // nước bắt đầu xoay quanh tay
-    yield;yield;mixIn(o,wsShape(filt(noiseArr(n),'low',130,.8),t=>.9*pw(t)**2*cut(t)),1.3);return o;
+    const s1=t=>.5+.5*Math.cos(t*(4+5*pw(t))+c*Math.PI);mixIn(o,wsShape(filtBy(noiseArr(n),'band',t=>420+900*pw(t)+500*s1(t),1.3),t=>(.25+.75*s1(t))*.55*clamp((pw(t)-.35)/.65,0,1)**1.8*cut(t)),1.5); // nước bắt đầu xoay quanh tay
+    mixIn(o,wsShape(filt(noiseArr(n),'low',130,.8),t=>.9*pw(t)**2*cut(t)),1.3);return o;
   },
-  *gather(c,n){
+  gather(c,n){
     const o=new Float32Array(n),S=KIT_SR,P=AQ.PART,m=AQ.MASS-P,ey=AQ.EYES-P,dv=AQ.DIVE-P,sk=AQ.SINK-P,g=t=>clamp(t/dv,0,1),off=t=>1-ease(t,dv-.02,sk),f1=flutter(30,.5),f2=flutter(150,.7);let a=0;
     const turn=t=>t*(1.0+.75*t),s1=t=>.5+.5*Math.cos(turn(t)*6.283+c*Math.PI),s2=t=>.5+.5*Math.cos(-turn(t)*4.1+1.3+c*Math.PI);
-    yield;yield;mixIn(o,wsShape(filtBy(noiseArr(n),'band',t=>520+1500*g(t),.7),t=>ease(t,0,.30)*(.30+.70*g(t))*f1(t)*off(t)),2.0); // nước ào về từ mọi phía
-    yield;yield;mixIn(o,wsShape(filtBy(noiseArr(n),'band',t=>700+1900*g(t)*s1(t)+300*s1(t),1.5),t=>s1(t)**1.8*(.18+.82*g(t))*off(t)),2.1);yield;mixIn(o,wsShape(filtBy(noiseArr(n),'band',t=>1500+2600*g(t)*s2(t),1.9),t=>s2(t)**1.8*(.10+.60*g(t))*off(t)),1.6); // xoắn quanh tay, lượn tai này qua tai kia
-    yield;yield;mixIn(o,wsShape(filt(noiseArr(n),'high',3900,.7),t=>f2(t)*(.10+.32*g(t))*off(t)),.8);
-    yield;for(let i=0;i<13;i++)aqSplash(o,.02+.52*aqH(i*9.1),(.30+.22*aqH(i))*aqSide(c,i%2?.7:-.7)*1.5,.45+.4*aqH(i*3)); // từng vòi nước bật lên khỏi mặt hồ
-    yield;yield;bubbles(o,260,()=>lerp(.05,sk,Math.random()**.8),240,1700,.15);
-    yield;yield;mixIn(o,aqSame('deep',()=>{const z=filtBy(noiseArr(n),'low',t=>85+130*g(t),1.1);wsShape(z,t=>(.15+.85*g(t)**1.3)*(1-.35*ease(t,dv,sk)));mixIn(z,boom(wsLen(.8),84,36,.08,.22),.22,m);mixIn(z,boom(wsLen(.9),104,33,.10,.28),.42,ey);return z}),2.6); // ầm ì dưới đáy nước
+    mixIn(o,wsShape(filtBy(noiseArr(n),'band',t=>520+1500*g(t),.7),t=>ease(t,0,.30)*(.30+.70*g(t))*f1(t)*off(t)),2.0); // nước ào về từ mọi phía
+    mixIn(o,wsShape(filtBy(noiseArr(n),'band',t=>700+1900*g(t)*s1(t)+300*s1(t),1.5),t=>s1(t)**1.8*(.18+.82*g(t))*off(t)),2.1);mixIn(o,wsShape(filtBy(noiseArr(n),'band',t=>1500+2600*g(t)*s2(t),1.9),t=>s2(t)**1.8*(.10+.60*g(t))*off(t)),1.6); // xoắn quanh tay, lượn tai này qua tai kia
+    mixIn(o,wsShape(filt(noiseArr(n),'high',3900,.7),t=>f2(t)*(.10+.32*g(t))*off(t)),.8);
+    for(let i=0;i<13;i++)aqSplash(o,.02+.52*aqH(i*9.1),(.30+.22*aqH(i))*aqSide(c,i%2?.7:-.7)*1.5,.45+.4*aqH(i*3)); // từng vòi nước bật lên khỏi mặt hồ
+    bubbles(o,260,()=>lerp(.05,sk,Math.random()**.8),240,1700,.15);
+    mixIn(o,aqSame('deep',()=>{const z=filtBy(noiseArr(n),'low',t=>85+130*g(t),1.1);wsShape(z,t=>(.15+.85*g(t)**1.3)*(1-.35*ease(t,dv,sk)));mixIn(z,boom(wsLen(.8),84,36,.08,.22),.22,m);mixIn(z,boom(wsLen(.9),104,33,.10,.28),.42,ey);return z}),2.6); // ầm ì dưới đáy nước
     const tone=new Float32Array(n);for(let i=0;i<n;i++){const t=i/S,q=g(t),f=62*Math.pow(2,1.55*q**1.5)*(1+.004*Math.sin(t*33));a+=2*Math.PI*f*(c?1.003:.997)/S;tone[i]=(Math.sin(a)+.55*Math.sin(1.5*a+.4)+.40*Math.sin(2.003*a+c)+.16*Math.sin(3.01*a))*(.03+.15*q**1.5)*ease(t,.05,.5)*off(t)*(1+.25*Math.sin(t*(26+18*q)))}mixIn(o,tone,1); // sức mạnh dâng lên
-    yield;yield;mixIn(o,aqSame('pup',()=>aqGrowl(wsLen(.75),.55,74,1.25)),.85,ey+.10); // rồng nhỏ há miệng gằn
-    yield;yield;mixIn(o,wsShape(filtBy(noiseArr(n),'band',t=>700+2600*Math.exp(-(((t-dv-.10)/.10)**2)),1.1),t=>t<dv-.05?0:Math.sin(Math.PI*clamp((t-dv+.05)/(sk-dv+.10),0,1))**1.4),2.6); // vút xuống hồ
-    yield;yield;aqSplash(o,sk,1.5,1.1);yield;mixIn(o,aqSame('sink',()=>boom(wsLen(.6),120,38,.06,.16)),.75,sk);yield;bubbles(o,60,()=>sk+.03+.30*Math.random(),160,700,.32);
-    yield;yield;mixIn(o,wsShape(filt(noiseArr(n),'low',95,1.3),t=>t<sk?0:((t-sk)/(n/S-sk))**1.6),4.2);yield;mixIn(o,wsShape(filtBy(noiseArr(n),'band',t=>180+700*clamp((t-sk)/.4,0,1)**2,.9),t=>t<sk?0:((t-sk)/(n/S-sk))**2.2),1.7);return o; // lặng đi rồi đáy hồ rùng rùng dâng lên
+    mixIn(o,aqSame('pup',()=>aqGrowl(wsLen(.75),.55,74,1.25)),.85,ey+.10); // rồng nhỏ há miệng gằn
+    mixIn(o,wsShape(filtBy(noiseArr(n),'band',t=>700+2600*Math.exp(-(((t-dv-.10)/.10)**2)),1.1),t=>t<dv-.05?0:Math.sin(Math.PI*clamp((t-dv+.05)/(sk-dv+.10),0,1))**1.4),2.6); // vút xuống hồ
+    aqSplash(o,sk,1.5,1.1);mixIn(o,aqSame('sink',()=>boom(wsLen(.6),120,38,.06,.16)),.75,sk);bubbles(o,60,()=>sk+.03+.30*Math.random(),160,700,.32);
+    mixIn(o,wsShape(filt(noiseArr(n),'low',95,1.3),t=>t<sk?0:((t-sk)/(n/S-sk))**1.6),4.2);mixIn(o,wsShape(filtBy(noiseArr(n),'band',t=>180+700*clamp((t-sk)/.4,0,1)**2,.9),t=>t<sk?0:((t-sk)/(n/S-sk))**2.2),1.7);return o; // lặng đi rồi đáy hồ rùng rùng dâng lên
   },
-  *rise(c,n){
+  rise(c,n){
     const o=new Float32Array(n),S=KIT_SR,R=AQ.RISE,ro=AQ.ROAR-R,sl=AQ.SLAM-R,re=AQ.REAR-R,go=AQ.GO-R,f1=flutter(24,.45),f2=flutter(170,.7),f3=flutter(13,.5),duck=t=>1-.45*ease(t,ro-.05,ro+.12)*(1-ease(t,ro+.60,ro+.85)),out=t=>1-ease(t,go-.03,go+.10);
-    yield;yield;mixIn(o,aqSame('erupt',()=>{const z=new Float32Array(n),w=noiseArr(n);mixIn(z,boom(n,130,33,.09,.42),1.9);mixIn(z,boom(n,70,27,.22,.70),.9);mixIn(z,decay(filt(w,'low',1500,.7),.05),1.8);mixIn(z,pitch(PACK.b,.52),1.0);for(let i=0;i<n;i++)z[i]=Math.tanh(z[i]*.8)*1.2;return z}),1); // mặt hồ vỡ tung
-    yield;yield;mixIn(o,wsShape(filt(noiseArr(n),'low',8800,.8,420,1.5),t=>hump(.035,.42)(t)*f1(t)),3.4);yield;mixIn(o,wsShape(filt(noiseArr(n),'band',950,.6,520,1.4),t=>hump(.09,.60)(t)*f3(t)),2.8);
-    yield;yield;mixIn(o,wsShape(filt(noiseArr(n),'band',1250,.55),t=>ease(t,.12,.6)*(.34+.10*Math.sin(t*3.1+c*2))*f1(t)*duck(t)*out(t)),2.0);yield;mixIn(o,wsShape(filt(noiseArr(n),'high',3300,.7),t=>ease(t,.05,.4)*.42*f2(t)*duck(t)*out(t)),1.0); // thác đổ liên tục từ thân rồng
-    const w=t=>.5+.5*Math.cos(t*4.4+c*Math.PI);yield;mixIn(o,wsShape(filtBy(noiseArr(n),'band',t=>170+520*w(t),1.0),t=>ease(t,.1,.5)*(.25+.75*w(t)**1.6)*out(t)),2.6); // thân khổng lồ cuộn qua
-    yield;yield;bubbles(o,320,()=>.05+(go-.05)*Math.random(),190,1700,.17);for(let i=0;i<16;i++)aqSplash(o,.30+(go-.55)*aqH(i*4.7+1),(.20+.28*aqH(i*2.9))*aqSide(c,aqH(i*6.1)*2-1)*1.5,.5+.6*aqH(i*8.3)); // từng mảng nước rơi xuống hồ
-    yield;yield;mixIn(o,aqSame('roar',()=>aqGrowl(wsLen(1.35),1.18,47,.80)),2.0,ro-.04);yield;mixIn(o,aqSame('roar2',()=>aqGrowl(wsLen(1.35),1.10,70.5,1.06)),1.1,ro-.025);yield;mixIn(o,wsShape(filtBy(noiseArr(n),'band',t=>600+1500*Math.sin(Math.PI*clamp((t-ro)/.9,0,1)),1.2),t=>t<ro?0:Math.sin(Math.PI*clamp((t-ro)/.95,0,1))**.8*f1(t)),2.4); // gầm: tiếng cổ họng lẫn nước phun
-    yield;yield;aqSplash(o,sl,2.3,1.6);yield;aqSplash(o,sl+.07+c*.02,1.1,1.2);yield;mixIn(o,aqSame('slam',()=>{const z=new Float32Array(wsLen(.75));mixIn(z,boom(z.length,125,29,.075,.34),2.2);mixIn(z,boom(z.length,58,25,.2,.4),.9);mixIn(z,decay(filt(noiseArr(z.length),'low',900,.7),.035),2);for(let i=0;i<z.length;i++)z[i]=Math.tanh(z[i]*.9)*1.35*Math.min(1,(z.length-i)/2000);return z}),1.35,sl); // cú quật: bass nện sâu
-    yield;yield;mixIn(o,wsShape(filtBy(noiseArr(n),'band',t=>260+2100*clamp((t-re)/(go-re),0,1)**2,1.2),t=>t<re?0:clamp((t-re)/(go-re),0,1)**1.8*(t<go?1:Math.exp(-(t-go)/.02))),2.8);return o; // ngửa đầu, hút hơi lấy đà
+    mixIn(o,aqSame('erupt',()=>{const z=new Float32Array(n),w=noiseArr(n);mixIn(z,boom(n,130,33,.09,.42),1.9);mixIn(z,boom(n,70,27,.22,.70),.9);mixIn(z,decay(filt(w,'low',1500,.7),.05),1.8);mixIn(z,pitch(PACK.b,.52),1.0);for(let i=0;i<n;i++)z[i]=Math.tanh(z[i]*.8)*1.2;return z}),1); // mặt hồ vỡ tung
+    mixIn(o,wsShape(filt(noiseArr(n),'low',8800,.8,420,1.5),t=>hump(.035,.42)(t)*f1(t)),3.4);mixIn(o,wsShape(filt(noiseArr(n),'band',950,.6,520,1.4),t=>hump(.09,.60)(t)*f3(t)),2.8);
+    mixIn(o,wsShape(filt(noiseArr(n),'band',1250,.55),t=>ease(t,.12,.6)*(.34+.10*Math.sin(t*3.1+c*2))*f1(t)*duck(t)*out(t)),2.0);mixIn(o,wsShape(filt(noiseArr(n),'high',3300,.7),t=>ease(t,.05,.4)*.42*f2(t)*duck(t)*out(t)),1.0); // thác đổ liên tục từ thân rồng
+    const w=t=>.5+.5*Math.cos(t*4.4+c*Math.PI);mixIn(o,wsShape(filtBy(noiseArr(n),'band',t=>170+520*w(t),1.0),t=>ease(t,.1,.5)*(.25+.75*w(t)**1.6)*out(t)),2.6); // thân khổng lồ cuộn qua
+    bubbles(o,320,()=>.05+(go-.05)*Math.random(),190,1700,.17);for(let i=0;i<16;i++)aqSplash(o,.30+(go-.55)*aqH(i*4.7+1),(.20+.28*aqH(i*2.9))*aqSide(c,aqH(i*6.1)*2-1)*1.5,.5+.6*aqH(i*8.3)); // từng mảng nước rơi xuống hồ
+    mixIn(o,aqSame('roar',()=>aqGrowl(wsLen(1.35),1.18,47,.80)),2.0,ro-.04);mixIn(o,aqSame('roar2',()=>aqGrowl(wsLen(1.35),1.10,70.5,1.06)),1.1,ro-.025);mixIn(o,wsShape(filtBy(noiseArr(n),'band',t=>600+1500*Math.sin(Math.PI*clamp((t-ro)/.9,0,1)),1.2),t=>t<ro?0:Math.sin(Math.PI*clamp((t-ro)/.95,0,1))**.8*f1(t)),2.4); // gầm: tiếng cổ họng lẫn nước phun
+    aqSplash(o,sl,2.3,1.6);aqSplash(o,sl+.07+c*.02,1.1,1.2);mixIn(o,aqSame('slam',()=>{const z=new Float32Array(wsLen(.75));mixIn(z,boom(z.length,125,29,.075,.34),2.2);mixIn(z,boom(z.length,58,25,.2,.4),.9);mixIn(z,decay(filt(noiseArr(z.length),'low',900,.7),.035),2);for(let i=0;i<z.length;i++)z[i]=Math.tanh(z[i]*.9)*1.35*Math.min(1,(z.length-i)/2000);return z}),1.35,sl); // cú quật: bass nện sâu
+    mixIn(o,wsShape(filtBy(noiseArr(n),'band',t=>260+2100*clamp((t-re)/(go-re),0,1)**2,1.2),t=>t<re?0:clamp((t-re)/(go-re),0,1)**1.8*(t<go?1:Math.exp(-(t-go)/.02))),2.8);return o; // ngửa đầu, hút hơi lấy đà
   },
-  *pass(c,n){ // rồng bay về phía mình: tiếng dồn tới, cả dòng nước ào qua trên đầu, rồi đục và xa dần ở sau lưng; lặng một nhịp, sau lưng bắt đầu rung lên
+  pass(c,n){ // rồng bay về phía mình: tiếng dồn tới, cả dòng nước ào qua trên đầu, rồi đục và xa dần ở sau lưng; lặng một nhịp, sau lưng bắt đầu rung lên
     const o=new Float32Array(n),P=AQ.PASS-AQ.GO,G=AQ.GONEBY-AQ.GO,E=AQ.RUSH-AQ.GO,f1=flutter(26,.45),f2=flutter(170,.7),f3=flutter(15,.4),come=t=>clamp(t/P,0,1)**2.2,over=t=>ease(t,P-.12,P+.04)*(1-ease(t,G-.22,G+.10)),lv=t=>t<P?.10+.90*come(t):1-.93*ease(t,P+.25,G+.12),side=t=>aqSide(c,.25*Math.sin(t*5)),swell=t=>t<G-.05?0:clamp((t-G+.05)/(E-G+.10),0,1)**1.7;
-    mixIn(o,wsShape(filtBy(noiseArr(n),'band',t=>t<P?380+2700*come(t):420+2660*Math.exp(-(t-P)/.20),.85),t=>lv(t)*side(t)*f1(t)*1.5),4.6);yield;mixIn(o,wsShape(filtBy(noiseArr(n),'high',t=>t<P?4200:4200+2500*ease(t,P,G),.7),t=>over(t)*f2(t)*side(t)),1.5); // gió nước
-    yield;mixIn(o,wsShape(filt(noiseArr(n),'band',1050,.55,480,G),t=>over(t)*f3(t)),3.2);yield;mixIn(o,aqSame('belly',()=>wsShape(filtBy(noiseArr(n),'low',t=>110+230*over(t),1.0),t=>(.25*come(t)+over(t))*f3(t))),4.2); // thân nước khổng lồ trườn qua ngay trên đầu
-    yield;mixIn(o,aqSame('call',()=>aqGrowl(wsLen(.95),.80,56,.90)),1.9,.02);bubbles(o,150,()=>P-.05+(G-P+.1)*Math.random(),260,2100,.20);for(let i=0;i<7;i++)aqSplash(o,P+.02+.55*aqH(i*3.9),.42*aqSide(c,aqH(i*5.7)*2-1)*1.5,.5+.4*aqH(i));
-    yield;mixIn(o,aqSame('behind',()=>{const z=filtBy(noiseArr(n),'low',t=>70+150*swell(t),1.3);let p=0;for(let i=0;i<n;i++){const t=i/KIT_SR,w=swell(t);p+=2*Math.PI*(36+26*w)/KIT_SR;z[i]=z[i]*5.0*w+.42*Math.sin(p)*w*(1+.3*Math.sin(t*41))}return z}),1);mixIn(o,wsShape(filtBy(noiseArr(n),'band',t=>160+620*swell(t),1.0),t=>swell(t)**1.5),2.4);return o; // sau lưng dâng lên
+    mixIn(o,wsShape(filtBy(noiseArr(n),'band',t=>t<P?380+2700*come(t):420+2660*Math.exp(-(t-P)/.20),.85),t=>lv(t)*side(t)*f1(t)*1.5),4.6);mixIn(o,wsShape(filtBy(noiseArr(n),'high',t=>t<P?4200:4200+2500*ease(t,P,G),.7),t=>over(t)*f2(t)*side(t)),1.5); // gió nước
+    mixIn(o,wsShape(filt(noiseArr(n),'band',1050,.55,480,G),t=>over(t)*f3(t)),3.2);mixIn(o,aqSame('belly',()=>wsShape(filtBy(noiseArr(n),'low',t=>110+230*over(t),1.0),t=>(.25*come(t)+over(t))*f3(t))),4.2); // thân nước khổng lồ trườn qua ngay trên đầu
+    mixIn(o,aqSame('call',()=>aqGrowl(wsLen(.95),.80,56,.90)),1.9,.02);bubbles(o,150,()=>P-.05+(G-P+.1)*Math.random(),260,2100,.20);for(let i=0;i<7;i++)aqSplash(o,P+.02+.55*aqH(i*3.9),.42*aqSide(c,aqH(i*5.7)*2-1)*1.5,.5+.4*aqH(i));
+    mixIn(o,aqSame('behind',()=>{const z=filtBy(noiseArr(n),'low',t=>70+150*swell(t),1.3);let p=0;for(let i=0;i<n;i++){const t=i/KIT_SR,w=swell(t);p+=2*Math.PI*(36+26*w)/KIT_SR;z[i]=z[i]*5.0*w+.42*Math.sin(p)*w*(1+.3*Math.sin(t*41))}return z}),1);mixIn(o,wsShape(filtBy(noiseArr(n),'band',t=>160+620*swell(t),1.0),t=>swell(t)**1.5),2.4);return o; // sau lưng dâng lên
   },
-  *rush(c,n){ // từ sau lưng phóng tới: đục và trầm lúc còn ở sau, vượt qua mình thì to và sáng nhất, rồi dồn hết về phía bao trước mặt
-    const o=new Float32Array(n),T=AQ.HIT-AQ.RUSH,N=48,tb=Array.from({length:N+1},(_,i)=>{const q=aqSerpent(AQ.RUSH+T*Math.min(.999,i/N)),p=sub(add(q.way?q.way(q.s):adOn(q.s),[0,0,0]),view.cam),d=len(p);return{near:Math.max(1/(1+(d/2.6)**2),i/N>(AQ.BY-AQ.RUSH)/(AQ.HIT-AQ.RUSH)?.62:0),pan:clamp(p[0]/Math.max(d,.6)*1.3,-.9,.9),back:p[2]>0?1:0}}),at=(t,k)=>{const x=clamp(t/T,0,1)*N,i=Math.min(N-1,x|0);return lerp(tb[i][k],tb[i+1][k],x-i)},near=t=>at(t,'near'),side=t=>aqSide(c,at(t,'pan')),dull=t=>1-.55*at(t,'back');
+  rush(c,n,tb){ // từ sau lưng phóng tới: đục và trầm lúc còn ở sau, vượt qua mình thì to và sáng nhất, rồi dồn hết về phía bao trước mặt
+    const o=new Float32Array(n),T=AQ.HIT-AQ.RUSH,N=tb.length-1,at=(t,k)=>{const x=clamp(t/T,0,1)*N,i=Math.min(N-1,x|0);return lerp(tb[i][k],tb[i+1][k],x-i)},near=t=>at(t,'near'),side=t=>aqSide(c,at(t,'pan')),dull=t=>1-.55*at(t,'back');
     const u=t=>Math.min(1,t/.05)*(t>T-.022?Math.max(0,(T-t)/.022):1),pr=t=>.35+.65*(t/T)**1.5,f1=flutter(38,.45),f2=flutter(19,.4); // nín một nhịp cực ngắn ngay trước cú đâm
-    yield;yield;mixIn(o,wsShape(filtBy(noiseArr(n),'band',t=>(420+3600*near(t))*dull(t)+900*(t/T)**3,.8),t=>u(t)*(.25+.95*near(t)+.45*(t/T)**3)*side(t)*f1(t)),6.2);yield;mixIn(o,wsShape(filtBy(noiseArr(n),'high',t=>2600+1500*(1-near(t)),.7),t=>u(t)*near(t)*side(t)*dull(t)),2.6);
-    yield;yield;mixIn(o,aqSame('gale',()=>wsShape(filtBy(noiseArr(n),'low',t=>120+520*near(t),1.0),t=>u(t)*pr(t)*(.4+near(t))*f2(t))),4.6);yield;mixIn(o,aqSame('snarl',()=>aqGrowl(n,T+.02,64,.95)),2.4);yield;mixIn(o,wsShape(filtBy(noiseArr(n),'band',t=>300+3300*(t/T)**2.4,1.6),t=>u(t)*(t/T)**2.2),3.2); // gió bị nén, rít dồn lên tới lúc đâm
-    yield;yield;bubbles(o,90,()=>T*Math.random(),300,2200,.22);return o;
+    mixIn(o,wsShape(filtBy(noiseArr(n),'band',t=>(420+3600*near(t))*dull(t)+900*(t/T)**3,.8),t=>u(t)*(.25+.95*near(t)+.45*(t/T)**3)*side(t)*f1(t)),6.2);mixIn(o,wsShape(filtBy(noiseArr(n),'high',t=>2600+1500*(1-near(t)),.7),t=>u(t)*near(t)*side(t)*dull(t)),2.6);
+    mixIn(o,aqSame('gale',()=>wsShape(filtBy(noiseArr(n),'low',t=>120+520*near(t),1.0),t=>u(t)*pr(t)*(.4+near(t))*f2(t))),4.6);mixIn(o,aqSame('snarl',()=>aqGrowl(n,T+.02,64,.95)),2.4);mixIn(o,wsShape(filtBy(noiseArr(n),'band',t=>300+3300*(t/T)**2.4,1.6),t=>u(t)*(t/T)**2.2),3.2); // gió bị nén, rít dồn lên tới lúc đâm
+    bubbles(o,90,()=>T*Math.random(),300,2200,.22);return o;
   },
-  *hit(c,n){
+  hit(c,n){
     const o=new Float32Array(n),S=KIT_SR,B=AQ.BOOM-AQ.HIT,end=n/S,f1=flutter(20,.45),f2=flutter(180,.6),f3=flutter(70,.6);
-    yield;yield;mixIn(o,aqSame('crack',()=>{const m=new Float32Array(n),w=noiseArr(n);mixIn(m,filt(osWave(n,.030),'low',2700,.6),1.8);mixIn(m,filt(decay(w,.0042),'high',1500,.7),3.2);mixIn(m,filt(decay(w,.013),'band',2300,.7),1.7);mixIn(m,boom(n,190,40,.05,.24),1.9);mixIn(m,boom(n,88,29,.16,.62),1.15);mixIn(m,boom(n,340,90,.035,.10),1.4);mixIn(m,pitch(PACK.b,.54),1.9);mixIn(m,pitch(PACK.a,.58),1.5);
+    mixIn(o,aqSame('crack',()=>{const m=new Float32Array(n),w=noiseArr(n);mixIn(m,filt(osWave(n,.030),'low',2700,.6),1.8);mixIn(m,filt(decay(w,.0042),'high',1500,.7),3.2);mixIn(m,filt(decay(w,.013),'band',2300,.7),1.7);mixIn(m,boom(n,190,40,.05,.24),1.9);mixIn(m,boom(n,88,29,.16,.62),1.15);mixIn(m,boom(n,340,90,.035,.10),1.4);mixIn(m,pitch(PACK.b,.54),1.9);mixIn(m,pitch(PACK.a,.58),1.5);
       for(let i=0;i<n;i++)m[i]=Math.tanh(m[i]*.66)*1.55;return m}),1); // chát, rồi bass nện
-    yield;mixIn(o,aqSame('burst',()=>{const m=new Float32Array(n);mixIn(m,filt(osWave(wsLen(.3),.050),'low',1500,.6),1.2);mixIn(m,boom(n,118,27,.10,.80),1.75);mixIn(m,boom(n,60,24,.30,.95),.9);mixIn(m,filt(decay(noiseArr(n),.020),'low',2600,.7),1.8);mixIn(m,boom(n,82,26,.10,.60),.9,.27);for(let i=0;i<n;i++)m[i]=Math.tanh(m[i]*.66)*1.55;return m}),1,B); // nhịp hai: khối nước nổ lớn
-    yield;yield;mixIn(o,wsShape(filt(noiseArr(n),'low',9500,.8,380,1.6),t=>Math.min(1,t/.002)*Math.exp(-t/.20)*f1(t)),4.6);yield;mixIn(o,wsShape(filt(noiseArr(n),'band',1000,.6,620,1),t=>hump(.03,.26)(t)*f3(t)),3.0);yield;mixIn(o,wsShape(filt(noiseArr(n),'high',3400,.7),t=>hump(.015,.26)(t)*f2(t)),1.5); // nước vỡ toé rộng
-    yield;for(const[k,v,f]of[[.004,.42,2650],[.026,.26,3380],[.071,.16,2980]])mixIn(o,osPing(wsLen(.5),f,OS_STEEL,0,v),1,k+c*.003); // xích đứt
-    yield;yield;mixIn(o,wsShape(filtBy(noiseArr(n),'band',t=>500+3000*Math.exp(-(((t-.30)/.11)**2)),.9),t=>Math.exp(-(((t-.31)/.12)**2))*(.7+.3*(c?1:-1)*Math.sin(t*14))),3.4); // màn sương ập qua hai tai
-    const g=t=>Math.max(0,t-B);yield;mixIn(o,wsShape(filt(noiseArr(n),'low',7800,.8,260,2.4),t=>t<B?0:Math.min(1,g(t)/.02)*Math.exp(-g(t)/.55)*f1(t)),4.4);yield;mixIn(o,wsShape(filt(noiseArr(n),'band',780,.55,460,2.2),t=>t<B?0:hump(.10,.62)(g(t))*f3(t)),3.4); // cột nước bung lên rồi đổ xuống
-    yield;yield;mixIn(o,wsShape(filt(noiseArr(n),'band',1500,.5,900,3),t=>t<B+.15?0:hump(.35,.75)(t-B-.15)*f2(t)*(1-ease(t,end-1.2,end-.35))),1.5);yield;mixIn(o,wsShape(filt(noiseArr(n),'high',3600,.7),t=>t<B?0:hump(.30,.70)(g(t))*f2(t)*(1-ease(t,end-1.2,end-.4))),.55);
-    yield;for(let i=0;i<30;i++){const q=aqH(i*3.7+2),at=B+.18+2.2*q**1.5,v=(.95*Math.exp(-(at-B)/.75)+.06)*(.5+.6*aqH(i*5.1));yield;aqSplash(o,at,v*aqSide(c,aqH(i*7.9)*2-1)*1.5,.5+.9*aqH(i*2.3)*Math.exp(-(at-B)/1.4))} // từng mảng nước, mảnh vụn rơi lộp độp, xa dần
-    yield;yield;bubbles(o,300,()=>B+.1+(end-B-.9)*Math.random()**1.5,320,2600,.17);for(let i=0;i<34;i++){const q=aqH(i*11.3+4),at=B+.75+(end-B-1.5)*q;aqPlip(o,at,700+1500*aqH(i*4.9),.13*(1-.75*q)*aqSide(c,aqH(i*13.7)*2-1)*1.6)} // giọt rơi lác đác
-    yield;yield;mixIn(o,aqSame('under',()=>{const z=filt(noiseArr(n),'low',88,1.1),e=t=>ease(t,.05,.5)*(.30+.70*Math.exp(-t/1.1))*(1-ease(t,end-1.5,end-.10));let p=0;for(let i=0;i<n;i++){const t=i/S;p+=2*Math.PI*(38-3*t/end)/S;z[i]=(z[i]*2.4+.22*Math.sin(p)*(1+.3*Math.sin(t*17)))*e(t)}return z}),1);return o; // ầm ì trầm còn lại, lịm dần vào im lặng
+    mixIn(o,aqSame('burst',()=>{const m=new Float32Array(n);mixIn(m,filt(osWave(wsLen(.3),.050),'low',1500,.6),1.2);mixIn(m,boom(n,118,27,.10,.80),1.75);mixIn(m,boom(n,60,24,.30,.95),.9);mixIn(m,filt(decay(noiseArr(n),.020),'low',2600,.7),1.8);mixIn(m,boom(n,82,26,.10,.60),.9,.27);for(let i=0;i<n;i++)m[i]=Math.tanh(m[i]*.66)*1.55;return m}),1,B); // nhịp hai: khối nước nổ lớn
+    mixIn(o,wsShape(filt(noiseArr(n),'low',9500,.8,380,1.6),t=>Math.min(1,t/.002)*Math.exp(-t/.20)*f1(t)),4.6);mixIn(o,wsShape(filt(noiseArr(n),'band',1000,.6,620,1),t=>hump(.03,.26)(t)*f3(t)),3.0);mixIn(o,wsShape(filt(noiseArr(n),'high',3400,.7),t=>hump(.015,.26)(t)*f2(t)),1.5); // nước vỡ toé rộng
+    for(const[k,v,f]of[[.004,.42,2650],[.026,.26,3380],[.071,.16,2980]])mixIn(o,osPing(wsLen(.5),f,OS_STEEL,0,v),1,k+c*.003); // xích đứt
+    mixIn(o,wsShape(filtBy(noiseArr(n),'band',t=>500+3000*Math.exp(-(((t-.30)/.11)**2)),.9),t=>Math.exp(-(((t-.31)/.12)**2))*(.7+.3*(c?1:-1)*Math.sin(t*14))),3.4); // màn sương ập qua hai tai
+    const g=t=>Math.max(0,t-B);mixIn(o,wsShape(filt(noiseArr(n),'low',7800,.8,260,2.4),t=>t<B?0:Math.min(1,g(t)/.02)*Math.exp(-g(t)/.55)*f1(t)),4.4);mixIn(o,wsShape(filt(noiseArr(n),'band',780,.55,460,2.2),t=>t<B?0:hump(.10,.62)(g(t))*f3(t)),3.4); // cột nước bung lên rồi đổ xuống
+    mixIn(o,wsShape(filt(noiseArr(n),'band',1500,.5,900,3),t=>t<B+.15?0:hump(.35,.75)(t-B-.15)*f2(t)*(1-ease(t,end-1.2,end-.35))),1.5);mixIn(o,wsShape(filt(noiseArr(n),'high',3600,.7),t=>t<B?0:hump(.30,.70)(g(t))*f2(t)*(1-ease(t,end-1.2,end-.4))),.55);
+    for(let i=0;i<30;i++){const q=aqH(i*3.7+2),at=B+.18+2.2*q**1.5,v=(.95*Math.exp(-(at-B)/.75)+.06)*(.5+.6*aqH(i*5.1));aqSplash(o,at,v*aqSide(c,aqH(i*7.9)*2-1)*1.5,.5+.9*aqH(i*2.3)*Math.exp(-(at-B)/1.4))} // từng mảng nước, mảnh vụn rơi lộp độp, xa dần
+    bubbles(o,300,()=>B+.1+(end-B-.9)*Math.random()**1.5,320,2600,.17);for(let i=0;i<34;i++){const q=aqH(i*11.3+4),at=B+.75+(end-B-1.5)*q;aqPlip(o,at,700+1500*aqH(i*4.9),.13*(1-.75*q)*aqSide(c,aqH(i*13.7)*2-1)*1.6)} // giọt rơi lác đác
+    mixIn(o,aqSame('under',()=>{const z=filt(noiseArr(n),'low',88,1.1),e=t=>ease(t,.05,.5)*(.30+.70*Math.exp(-t/1.1))*(1-ease(t,end-1.5,end-.10));let p=0;for(let i=0;i<n;i++){const t=i/S;p+=2*Math.PI*(38-3*t/end)/S;z[i]=(z[i]*2.4+.22*Math.sin(p)*(1+.3*Math.sin(t*17)))*e(t)}return z}),1);return o; // ầm ì trầm còn lại, lịm dần vào im lặng
   }
 };
-function*aqMake(id){ // kênh trái đo độ to rồi kênh phải dùng lại đúng mức đó, để hai tai cân nhau
-  const k=id.slice(0,-1),c=+id.slice(-1),n=wsLen(AQ_SND.LEN[k]),o=yield*AQ_MAKE[k](c,n),M=AQ_SND.same;if(!M['g'+k]){const[a,b]=AQ_SND.WIN[k].map(q=>q*n|0);let m=0;for(let i=a;i<b;i++)m+=o[i]*o[i];M['g'+k]=AQ_SND.LOUD[k]/Math.sqrt(m/(b-a))}
-  yield;const g=M['g'+k],f=KIT_SR*(k==='hit'?.35:k==='rush'?.004:.10);for(let i=0;i<n;i++)o[i]=Math.tanh(o[i]*g*1.06)*.97*Math.min(1,(n-i)/f);return o;
+function aqMake(id,path){ // kênh trái đo độ to rồi kênh phải dùng lại đúng mức đó, để hai tai cân nhau
+  const k=id.slice(0,-1),c=+id.slice(-1),n=wsLen(AQ_SND.LEN[k]),o=AQ_MAKE[k](c,n,path),M=AQ_SND.same;if(!M['g'+k]){const[a,b]=AQ_SND.WIN[k].map(q=>q*n|0);let m=0;for(let i=a;i<b;i++)m+=o[i]*o[i];M['g'+k]=AQ_SND.LOUD[k]/Math.sqrt(m/(b-a))}
+  const g=M['g'+k],f=KIT_SR*(k==='hit'?.35:k==='rush'?.004:.10);for(let i=0;i<n;i++)o[i]=Math.tanh(o[i]*g*1.06)*.97*Math.min(1,(n-i)/f);return o;
 }
-const AQ_GEN={},aqBuild=id=>{const g=AQ_GEN[id]=AQ_GEN[id]||aqMake(id);let r;do r=g.next();while(!r.done);return r.value}; // cần ngay thì dựng nốt phần còn lại trong một lượt
-MAKERS.aqua={hit:aqBuild,ears:true};
-for(const id of['seals','gather','rise','pass','rush','hit'].flatMap(k=>[k+0,k+1])){const s='aqua:'+id;later('serpent',()=>{ // mỗi lượt làm chừng 10 mili giây rồi nhường cho hình
-  if(SND_KIT.raw[s])return;if(sndKept(s)){makeSound(s);return}const t=performance.now(),g=AQ_GEN[id]=AQ_GEN[id]||aqMake(id);
-  while(performance.now()-t<10){const r=g.next();if(r.done){SND_KIT.raw[s]=[stash(sndKey(s),r.value)];return}}return true},8)}
+const aqPair=(k,path)=>[aqMake(k+0,path),aqMake(k+1,path)]; // path: chỉ rush cần, xem aqRushPath
+//@het
+baker('aqua','toan tieng nen goc khi gio bam hinhnuoc nuoctieng',aqPair);
+/* Lúc phóng từ sau lưng tới thì đầu rồng ở đâu so với tai: gần cỡ nào, lệch bên nào, còn ở sau hay không. Tính ở đây rồi đưa vào làm tham số, vì đường bay (aqSerpent) không nằm trong khối mã dựng tiếng */
+function aqRushPath(){const T=AQ.HIT-AQ.RUSH,N=48;return Array.from({length:N+1},(_,i)=>{const q=aqSerpent(AQ.RUSH+T*Math.min(.999,i/N)),p=sub(add(q.way?q.way(q.s):adOn(q.s),[0,0,0]),[0,0,5]),d=len(p);return{near:Math.max(1/(1+(d/2.6)**2),i/N>(AQ.BY-AQ.RUSH)/(AQ.HIT-AQ.RUSH)?.62:0),pan:clamp(p[0]/Math.max(d,.6)*1.3,-.9,.9),back:p[2]>0?1:0}})}
+EARS.aqua=k=>k==='rush'?[k,aqRushPath()]:[k];
+laterSounds('serpent',['seals','gather','rise','pass','rush','hit'].map(k=>'aqua:'+k),16);
 const aqCue=(k,at=0)=>{const c=osPlay(k,at,AQ_SND,'aqua:');if(c)AQ.snd.push(c)},aqHush=d=>{for(const c of AQ.snd)c.fade(d);AQ.snd=[]};
 /* ───── Aqua Serpent, phần mặt hồ và nước: hồ đêm giông có trăng khuất sau mây, chất lỏng (vòi, giọt, bọt), khối nước nổ, và lớp nước bắn lên mắt ─────
    Dùng chung ảnh nhiễu SP.tex và cách nhìn n3() với Orbital Energy Sphere. Mặt hồ nằm ở y = -AQ_G. Đơn vị là đơn vị của cảnh */
@@ -4419,6 +4557,7 @@ function aqPost(q){ // q: {r1, r2, blur: [x, y, mạnh], lens: [giọt, sương,
 }
 /* ───── Aqua Serpent: hai tay trần kết ba mươi ấn trong ba giây, càng lúc càng nhanh; nước từ mặt hồ bị hút lên, xoắn quanh tay rồi tụ thành hình rồng; con rồng nước khổng lồ trồi lên sau lưng bao, cuộn mình gầm vang, vọt qua đầu mình rồi quành lại đâm thẳng vào bao ─────
    Máy quay đứng yên từ đầu tới cuối, chỉ rung; riêng màn hình dọc thì lùi ra và ngước lên từ lúc rồng trồi lên tới lúc rồng bay qua (aqPull). Mọi mốc giờ là giây theo fin.t. Kết ấn chiếm chừng một phần tư cả đòn và không được cắt bớt ấn nào */
+//@dung hinhnuoc
 const AQ={SEQ:['rat','ox','tiger','hare','dragon','serpent','horse','ram','monkey','bird','dog','boar','bird','ram','tiger','monkey','horse','hare','dog','ox','serpent','bird','dragon','boar','tiger','ram','rat','horse','dragon','serpent'],at:[],mv:[], // thứ tự các ấn: đủ mười hai con giáp rồi lặp lại nhanh dần, giây ấn khép lại, mất bao lâu để chuyển sang
   FIRST:.50,ev:0,seed:1,from:null,snd:[],keys:null,X:0,small:null,drops:0,ko:false,C:null,F:null,prev:[]};
 {let t=AQ.FIRST;const n=AQ.SEQ.length;for(let i=0;i<n;i++){const g=i?.056+.100*Math.pow(1-(i-1)/(n-2),1.6):.34;if(i)t+=g;AQ.at.push(t);AQ.mv.push(Math.min(.20,g*.66))}}
@@ -4426,10 +4565,13 @@ AQ.LAST=AQ.at[AQ.at.length-1];AQ.PART=AQ.LAST+.24; // ấn cuối ghì lại m�
 AQ.MASS=AQ.PART+.55;AQ.SHAPE=AQ.PART+1.05;AQ.EYES=AQ.PART+1.50;AQ.DIVE=AQ.PART+2.05;AQ.SINK=AQ.DIVE+.30; // khối nước tụ lại, thành hình rồng, mắt sáng, lao xuống hồ, chạm mặt hồ
 AQ.RISE=AQ.SINK+.34;AQ.UP=AQ.RISE+1.42;AQ.ROAR=AQ.UP-.18;AQ.SLAM=AQ.UP+.72;AQ.REAR=AQ.SLAM+.12;AQ.GO=AQ.REAR+.30;AQ.PASS=AQ.GO+.42;AQ.GONEBY=AQ.PASS+.62;AQ.RUSH=AQ.GONEBY+.26;AQ.BY=AQ.RUSH+.20;AQ.HIT=AQ.BY+.36; // ... rồi bay về phía mình, đầu lướt qua trên đầu, đuôi khuất hẳn, lặng một nhịp, từ sau lưng phóng tới, đầu vượt qua mình, đâm vào bao
 AQ.BOOM=AQ.HIT+.44;AQ.GONE=AQ.HIT+.62;AQ.LATE=.70;AQ.OUT=AQ.HIT+3.88; // khối nước nổ lớn, bao khuất hẳn, chữ K.O dập muộn thêm, hết
+//@het
 const AQ_E=[1.2,-AQ_G,-4.35],aqE=()=>[AQ_E[0]*adX(),AQ_E[1],AQ_E[2]],AQ_D=norm([.030,.085,-1]),AQ_Y=.12; // chỗ rồng trồi lên, hướng bao bay, chỗ trúng trên bao
+//@dung hinhnuoc
 const aqN=(t=fin.t)=>{let i=0;while(i<AQ.at.length&&AQ.at[i]<=t)i++;return i}; // đã khép được mấy ấn
 const aqPow=t=>{const i=aqN(t),n=AQ.at.length,a=i?AQ.at[i-1]:0,b=i<n?AQ.at[i]:AQ.PART,k=(i+clamp((t-a)/(b-a),0,1))/(n+1);return t<AQ.PART?.80*Math.pow(clamp(k,0,1),1.5):Math.min(1,.80+.20*ease(t,AQ.PART,AQ.DIVE))}; // năng lượng 0..1, lên theo từng ấn
 const aqTick=t=>{const i=aqN(t);return i&&t<AQ.PART+.3?Math.exp(-(t-AQ.at[i-1])*26):0}; // vừa khép ấn xong: 1 rồi tắt nhanh
+//@het
 
 /* ── Hai tay ── mỗi mốc là tư thế trong cảnh của cả hai tay; giữa hai mốc thì cổ tay xoay theo cung ngắn nhất, ngón trỏ đi trước, ngón út theo sau */
 const aqMir=h=>({...h,p:[-h.p[0],h.p[1],h.p[2]],f:[-h.f[0],h.f[1],h.f[2]],u:[-h.u[0],h.u[1],h.u[2]]});
@@ -4481,7 +4623,10 @@ function aqSerpent(t){ // con rồng đang ở đâu lúc này: chưa có thì n
 }
 
 /* ── Nước ── vị trí tính thẳng từ thời gian nên tua hay khựng đều đúng */
-const aqH=osHash,aqMassAt=()=>[0,-.10,1.62];
+//@dung bam
+const aqH=osHash;
+//@het
+const aqMassAt=()=>[0,-.10,1.62];
 function aqDroplets(){ // lúc kết ấn: giọt nước nhỏ hiện dần quanh hai tay, lơ lửng xoay, mỗi lần khép ấn thì giật nảy ra
   const t=fin.t,pw=aqPow(t),n=Math.min(1,Math.max(0,(aqN(t)-2)/(AQ.SEQ.length-4))),out=ease(t,AQ.PART,AQ.PART+.6);if(n<=0||t>AQ.MASS+.3)return;const c=[0,-.46*view.tan*2.12,2.9],tick=aqTick(t),hw=Math.min(1,view.tan*2.12*view.aR/.95);
   for(let i=0,N=10+92*Math.pow(n,1.4)|0;i<N;i++){const h=j=>aqH(i*7.7+j*31),born=ease(n*20,h(0)*18,h(0)*18+1.4);if(born<=0)continue;const a=h(1)*6.283+t*(.5+1.3*h(2))*(1+1.6*pw),r=(.30+.46*h(3)-.10*pw)*(1+.13*tick*h(4)),y=(h(5)-.42)*.78+.05*Math.sin(t*(1.6+2*h(6))+i),at=q=>{const b=a+q*(.9+pw)*1.2;return spPx([c[0]+Math.cos(b)*r*hw,c[1]+y+q*.12,c[2]+Math.sin(b)*r*.75])},sz=(.0055+.017*h(7)*h(7)+.004*h(8))*born*(1+.35*tick)*(1-out);aqBlob(at(-.05-.05*pw),at(0),sz*.45,sz,.08)}
@@ -4742,35 +4887,42 @@ function warmOne(){ // trả về false nếu chưa có cái nào sẵn sàng
   const x=warmList.splice(i,1)[0],isFin=FINISHERS[x.id]===x,t=fin.t;if(isFin)fin.cur=x;
   const undo=x.warm();render();fin.cur=null;fin.t=t;if(undo)undo();return x.warmed=true;
 }
-function warmNext(now){
-  if(!warmList.length||now<warmAt||game.busy||fin.cur||swap.to||performance.now()-game.last<600)return;
-  if(warmOne()){warmAt=now+150;perf.skip=Math.max(perf.skip,5)}
+function warmNext(now){ // một lần nháp có thể làm khựng một khung: đòn và thế đang gán thì làm sớm, còn lại đợi lúc đang mở bảng Cài đặt, hoặc đã 2,5 giây không đấm
+  if(!warmList.length||now<warmAt||game.busy||fin.cur||swap.to)return;
+  const calm=$('dialog[open]')?0:warmList.some(x=>need.includes(x)&&isReady(x))?600:2500;if(performance.now()-Math.max(game.last,boot.in)<calm)return;
+  if(warmOne()){warmAt=now+(calm>600?700:150);perf.skip=Math.max(perf.skip,5)}
 }
 // ready() của finisher vừa hỏi vừa khởi động việc tải (ảnh): hỏi ngay sau khung đầu, chưa xong thì hỏi lại. Chưa true thì warmNext chưa vẽ nháp đòn đó
 const pollReady=list=>{const left=list.filter(x=>x.ready&&!x.ready());if(left.length)setTimeout(pollReady,100,left)};
 syncSound();applyLang();resize();view.inset=view.insetTo;updateView(0);
 for(const h of hands)h.pose=idlePose(h,0);
-/* Màn hình loading: shader dịch ở nền, trong lúc đó dựng lưới và tiếng (JOBS, lấy từ kho nếu đã cất), rồi vẽ nháp từng đòn. Xong hết mới vào game.
-   Lâu quá 4 giây thì hiện nút Chơi luôn: chỉ cần core (shader dùng ngoài finisher và của thế đang dùng), phần còn lại làm tiếp ở nền, đòn gán ở ba nút đi trước */
+/* Màn hình loading: chỉ đợi những gì cần để chơi ngay (need): thế đang dùng và ba đòn đang gán, gồm shader, lưới và tiếng (lấy từ kho hoặc luồng phụ dựng, xem 12-store.js), rồi vẽ nháp từng cái.
+   Đòn và thế còn lại làm tiếp ở nền sau khi vào game. Quá 4 giây thì hiện nút Chơi luôn, chỉ cần core (shader dùng ngoài finisher, găng, shader và lưới của thế đang dùng) */
 queueKit(opts.kit);
-const order=[...new Set([...opts.fins.map(id=>FINISHERS[id]).filter(Boolean),...STANCE_LIST,...Object.values(FINISHERS)])],core=[bagP,objP,bgP,starP,shardP,sandP,hurtP,...stance.progs||[]];
-{ const rank=id=>{const i=order.findIndex(x=>x.id===id);return i<0?-1:i};JOBS.sort((a,b)=>rank(a.id)-rank(b.id)) } // tiếng dùng chung trước, rồi theo thứ tự trên
-core.forEach(P=>P.urgent=true);queueProgs([...core,...order.flatMap(x=>x.progs||[]),...PROGS]);
+const order=[...new Set([stance,...opts.fins.map(id=>FINISHERS[id]).filter(Boolean),...STANCE_LIST,...Object.values(FINISHERS)])];
+let need=order.filter(x=>x===stance||opts.fins.includes(x.id));const needJob=j=>j.id===''||j.id==='glove'||need.some(x=>x.id===j.id); // không có luồng phụ thì dựng tiếp ở nền sẽ khựng, nên đợi hết (xem đầu loadStep)
+const core=[bagP,objP,bgP,starP,shardP,sandP,hurtP,...stance.progs||[]];let needProgs=[...new Set([...core,...(PSC?need:order).flatMap(x=>x.progs||[]),...PSC?[]:PROGS])]; // không có PSC thì mỗi shader dịch là một lần khựng, nên dịch hết ở đây
+{ const rank=id=>{const i=order.findIndex(x=>x.id===id);return id==='glove'?-2:i<0?.5:i};JOBS.sort((a,b)=>rank(a.id)-rank(b.id)||a.snd-b.snd) } // găng, thế đang dùng, tiếng dùng chung, rồi theo thứ tự trên; lưới trước tiếng sau
+core.forEach(P=>P.urgent=true);queueProgs(needProgs); // core đứng đầu hàng; gửi cả loạt cùng lúc thì vào game sớm hơn là đợi core xong mới gửi tiếp (đã đo)
+const needW=()=>JOBS.reduce((s,j)=>s+(needJob(j)?j.w:0),0);let needAll=needW()||1;
 let coreUp=false,loadIdle=0,loadPct=0;const loadChan=new MessageChannel(); // MessageChannel: nhường cho trình duyệt mà không bị bóp nhịp như setTimeout khi tab ẩn
+const rankProg=P=>{const i=order.findIndex(x=>(x.progs||[]).includes(P));return(i<0?99:i)+(P.slow?200:0)}; // đòn đứng trước dịch trước, shader lâu nhất để cuối
 function loadStep(){
   if(!boot.on)return;const t=performance.now(),spare=()=>performance.now()-t<20;
-  if(!coreUp&&core.every(P=>P.ready)){coreUp=true;updateView(0);warmCore();warmList=order.filter(x=>x.warm&&!x.warmed)}
-  while(JOBS.length&&spare())jobStep();if(vaultNew.length>8)flushVault();
-  const left=order.filter(x=>!isReady(x)),drawn=!JOBS.length&&coreUp&&spare()&&warmOne(),all=order.filter(x=>x.warm).length;
-  const pct=.4*PROGS.filter(P=>P.ready||P.failed).length/PROGS.length+.45*jobSum.done/jobSum.all+.15*(coreUp?1-warmList.length/all:0);
+  if(!crew.ok&&need!==order){need=order;needProgs=PROGS.slice();needAll=needW()||1;queueProgs(needProgs)} // luồng phụ hỏng giữa chừng
+  if(!coreUp&&core.every(P=>P.ready)&&gloveMesh&&!JOBS.some(j=>j.id===stance.id&&!j.snd)){coreUp=true;updateView(0);warmCore();warmList=need.filter(x=>x.warm&&!x.warmed)}
+  let work=false;while(spare()&&jobStep())work=true;if(vaultNew.length>8)flushVault();
+  const jobs=JOBS.some(needJob),progs=needProgs.some(P=>!P.ready&&!P.failed),drawn=coreUp&&spare()&&warmOne(),all=need.filter(x=>x.warm).length||1;
+  if(!progs&&!boot.rest){boot.rest=true;progQ.push(...PROGS.filter(P=>!P.h&&!progQ.includes(P)).sort((a,b)=>rankProg(a)-rankProg(b)));pumpProgs()}
+  const pct=.4*needProgs.filter(P=>P.ready||P.failed).length/needProgs.length+.45*(1-needW()/needAll)+.15*(coreUp?1-warmList.length/all:0);
   if(pct>loadPct+.004){loadPct=pct;$('#loadBar').firstChild.style.transform='translateX('+(pct*100-100).toFixed(1)+'%)';$('#loadBar').setAttribute('aria-valuenow',Math.round(pct*100))}
   if(coreUp&&t-boot.t0>4000)$('#loadGo').hidden=false;
-  if(coreUp&&!JOBS.length&&!progQ.length&&!drawn){loadIdle||=t;if(!left.length||t-loadIdle>5000){enterGame();return}}else loadIdle=0; // chỉ còn đợi ảnh thì đợi tối đa 5 giây
-  if(JOBS.length||drawn)loadChan.port2.postMessage(0);else setTimeout(loadStep,12);
+  if(coreUp&&!jobs&&!progs&&!drawn){loadIdle||=t;if(need.every(isReady)||t-loadIdle>5000){enterGame();return}}else loadIdle=0; // chỉ còn đợi ảnh thì đợi tối đa 5 giây
+  if(work||drawn)loadChan.port2.postMessage(0);else setTimeout(loadStep,12);
 }
 function enterGame(){
-  if(!boot.on)return;boot.on=false;const el=$('#load');el.classList.add('out');document.body.classList.remove('loading');setTimeout(()=>el.remove(),400);
-  updateView(0);bag.w1[0]=.05;prev=performance.now();warmAt=prev+500;requestAnimationFrame(tick);pollReady(order);bgJobs();
+  if(!boot.on)return;boot.on=false;boot.in=performance.now();const el=$('#load');el.classList.add('out');document.body.classList.remove('loading');setTimeout(()=>el.remove(),400);
+  updateView(0);bag.w1[0]=.05;prev=performance.now();warmAt=prev+500;requestAnimationFrame(tick);pollReady(order);warmList=order.filter(x=>x.warm&&!x.warmed);if(!boot.rest){boot.rest=true;queueProgs(order.flatMap(x=>x.progs||[]).concat(PROGS))}bgJobs();
 }
 loadChan.port1.onmessage=loadStep;$('#loadGo').onclick=enterGame;restorePhoto();loadStep();
 
@@ -4788,12 +4940,12 @@ if(/^https?:$/.test(location.protocol)){
   $('loadGo').textContent=lang==='en'?'Play now':'Chơi luôn';say(false);
   const painted=new Promise(ok=>{requestAnimationFrame(()=>setTimeout(ok));setTimeout(ok,250)}); // tab đang ẩn thì không có khung hình nào, đừng đợi mãi
   painted.then(()=>{
-    let a=0x811c9dc5,b=5381;for(let i=0;i<code.length;i++){const c=code.charCodeAt(i);a=Math.imul(a^c,16777619);b=Math.imul(b,33)+c|0} // dấu của bản game này
-    const V=window.VAULT={ver:(a>>>0).toString(36)+(b>>>0).toString(36),got:new Map(),db:null};
+    const V=window.VAULT={got:new Map(),db:null,code,t0:performance.now()}; // code: 12-store.js cắt từ đây ra các khối mã dựng hình và tiếng
     const opened=new Promise(ok=>{try{
-      const r=indexedDB.open('punchbag-kept',1);r.onupgradeneeded=()=>r.result.createObjectStore('kept');r.onerror=r.onblocked=ok;
-      r.onsuccess=()=>{const d=r.result,lo=V.ver+'|',hi=lo+'\uffff',t=d.transaction('kept'),s=t.objectStore('kept'),K=s.getAllKeys(IDBKeyRange.bound(lo,hi)),X=s.getAll(IDBKeyRange.bound(lo,hi));V.db=d;t.onerror=t.onabort=ok;
-        t.oncomplete=()=>{K.result.forEach((k,i)=>V.got.set(k.slice(lo.length),X.result[i]));ok();const w=d.transaction('kept','readwrite').objectStore('kept');w.delete(IDBKeyRange.upperBound(lo,true));w.delete(IDBKeyRange.lowerBound(hi,true))}} // bỏ những gì cất từ bản game cũ
+      const r=indexedDB.open('punchbag-kept',2);r.onerror=r.onblocked=ok;
+      r.onupgradeneeded=()=>{const d=r.result;for(const n of[...d.objectStoreNames])d.deleteObjectStore(n);d.createObjectStore('baked')}; // kho kiểu cũ (gắn với cả bản game) thì bỏ
+      r.onsuccess=()=>{const d=r.result,t=d.transaction('baked'),s=t.objectStore('baked'),K=s.getAllKeys(),X=s.getAll();V.db=d;d.onversionchange=()=>{V.db=null;d.close()};t.onerror=t.onabort=ok;
+        t.oncomplete=()=>{K.result.forEach((k,i)=>V.got.set(k,X.result[i]));ok()}}
     }catch{ok()}});
     return Promise.race([opened,new Promise(ok=>setTimeout(ok,2500))]).then(()=>say(!V.got.size));
   }).then(()=>{const s=document.createElement('script');s.textContent=code;el.remove();document.body.append(s)});

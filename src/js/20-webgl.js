@@ -225,7 +225,7 @@ void main(){
    Có KHR_parallel_shader_compile thì gửi đi hết một lượt rồi hỏi thăm, không chặn khung hình; không có thì mỗi lần dịch một cái, lúc rảnh.
    Chỉ số attribute gán sẵn bằng tên (aP 0, aN 1, aA 2, aC 3, aR 4) nên dựng lưới được cả khi shader chưa dịch xong */
 const PSC=gl.getExtension('KHR_parallel_shader_compile'),progQ=[],PROGS=[]; // PROGS: mọi program đã khai, để không cái nào bị bỏ quên không dịch
-function program(vs,fs,slow=false){const P={vs,fs,slow, // slow: shader dịch mất vài giây, xem compileProg
+function program(vs,fs,slow=false){const P={vs,fs,slow, // slow: shader dịch mất vài giây, luôn xếp cuối hàng
   h:null,sh:null,p:null,u:{},ready:false,failed:false,urgent:false};PROGS.push(P);return P}
 function compileProg(P){ // chỉ gửi đi, không hỏi trạng thái nên không phải đợi
   if(P.h)return;const p=P.h=gl.createProgram();
@@ -243,16 +243,17 @@ function queueProgs(list,front){ // xếp vào hàng dịch; front: chen lên đ
   const add=list.filter(P=>!P.ready&&!P.failed);
   if(front)for(const P of add.slice().reverse()){const i=progQ.indexOf(P);if(i>=0)progQ.splice(i,1);progQ.unshift(P)}
   else for(const P of add)if(!progQ.includes(P))progQ.push(P);
-  if(PSC){add.sort((a,b)=>a.slow-b.slow).forEach(compileProg);if(boot.on)for(const P of add)if(P.slow)gl.validateProgram(P.h)} // xem chú thích ở pumpProgs
+  if(PSC&&(boot.on||front))add.forEach(compileProg);
   clearTimeout(progT);progT=setTimeout(pumpProgs,0);
 }
-/* Để lần mở sau lấy được shader từ cache của Chrome: nếu chỉ gửi đi rồi hỏi thăm bằng COMPLETION_STATUS thì shader nào dịch lâu Chrome hay bỏ không cất, lần nào mở cũng dịch lại (đã đo: 3 tới 5 giây so với dưới 1 giây).
-   validateProgram cho shader slow, gửi sau cùng, bắt GPU đứng đợi tới khi dịch xong thì cả loạt được cất. Lúc đó hỏi gì GPU trang cũng phải đợi theo, nên khi loading thì lo xong JOBS đã rồi mới hỏi, quá 8 giây thì hỏi luôn */
+/* Lúc loading, queueProgs gửi dịch một lượt những shader cần để vào game. Phần còn lại (sau khi đã vào, hoặc boot.rest) thì pumpProgs gửi từng cái một, lúc người chơi không đấm */
 function pumpProgs(){
   if(!progQ.length)return;progT=setTimeout(pumpProgs,PSC?30:boot.on||progQ[0].urgent?0:120); // hẹn trước, lỗi dịch ném ra không làm đứng cả hàng
-  if(PSC){if(boot.on&&JOBS.length&&performance.now()-boot.t0<8000)return;perf.skip=Math.max(perf.skip,5); // còn đang dịch thì khung hình chậm chưa nói lên máy yếu
-    for(const P of progQ.slice())if(gl.getProgramParameter(P.h,PSC.COMPLETION_STATUS_KHR)){progQ.splice(progQ.indexOf(P),1);finishProg(P)}return}
-  if(!boot.on&&!progQ[0].urgent&&(game.busy||performance.now()-game.last<600))return; // không có extension: đang đánh thì đợi
+  const idle=boot.on||progQ[0].urgent||!game.busy&&performance.now()-game.last>=600;
+  if(PSC){const sent=progQ.filter(P=>P.h);if(!sent.length){if(idle)compileProg(progQ[0]);return}
+    perf.skip=Math.max(perf.skip,5); // còn đang dịch thì khung hình chậm chưa nói lên máy yếu
+    for(const P of sent)if(gl.getProgramParameter(P.h,PSC.COMPLETION_STATUS_KHR)){progQ.splice(progQ.indexOf(P),1);finishProg(P)}return}
+  if(!idle)return; // không có extension: đang đánh thì đợi
   const P=progQ.shift();perf.skip=Math.max(perf.skip,5);compileProg(P);finishProg(P);
 }
 
@@ -265,6 +266,7 @@ function mesh(P,N,I,A){
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,u32(I),gl.STATIC_DRAW);
   return{vao,n:I.length};
 }
+const keptMesh=(...a)=>{const d=kept(...a);return mesh(d.P,d.N,d.I,d.A)}; // lưới dựng ở luồng phụ, xem baker() trong 12-store.js
 const draw=m=>{gl.bindVertexArray(m.vao);gl.drawElements(gl.TRIANGLES,m.n,gl.UNSIGNED_INT,0)};
 const grid=(rows,cols,fn)=>{const P=[],N=[],I=[];for(let i=0;i<=rows;i++)for(let j=0;j<=cols;j++){const[p,n]=fn(i/rows,j/cols);P.push(...p);N.push(...n)}
   for(let i=0;i<rows;i++)for(let j=0;j<cols;j++){const a=i*(cols+1)+j,b=a+cols+1;I.push(a,b,a+1,b,b+1,a+1)}return mesh(P,N,I)};
@@ -305,11 +307,15 @@ const armMesh=grid(1,28,(u,v)=>{const a=v*2*Math.PI,c=Math.cos(a),s=Math.sin(a);
 const ballMesh=grid(16,24,(u,v)=>{const a=v*2*Math.PI,b=u*Math.PI,n=[Math.sin(b)*Math.cos(a),Math.cos(b),Math.sin(b)*Math.sin(a)];return[n,n]});
 
 /* Găng: khối SDF rồi dựng lưới bằng surface nets. x = phía ngón cái, y = mu bàn tay, z = hướng đấm */
+//@dung luoi
+const packMesh=(P,N,I,A)=>({P:f32(P),N:f32(N),I:u32(I),A:f32(A)}); // lưới gọn lại thành mảng số có kiểu
 const root=(a,b,c=0)=>Math.sqrt(a*a+b*b+c*c); // Math.hypot chậm hơn nhiều khi gọi hàng trăm nghìn lần
 const smin=(a,b,k)=>{const h=Math.max(k-Math.abs(a-b),0)/k;return Math.min(a,b)-h*h*k*.25};
 const ell=(x,y,z,cx,cy,cz,rx,ry,rz)=>{x-=cx;y-=cy;z-=cz;const a=root(x/rx,y/ry,z/rz),b=root(x/rx/rx,y/ry/ry,z/rz/rz);return b<1e-6?-Math.min(rx,ry,rz):a*(a-1)/b};
 const cap=(x,y,z,A,B,r1,r2)=>{const bx=B[0]-A[0],by=B[1]-A[1],bz=B[2]-A[2],px=x-A[0],py=y-A[1],pz=z-A[2];
   const t=clamp((px*bx+py*by+pz*bz)/(bx*bx+by*by+bz*bz),0,1);return root(px-bx*t,py-by*t,pz-bz*t)-lerp(r1,r2,t)};
+//@het
+//@dung gang
 const gloveSDF=(()=>{
   return(x,y,z)=>{
     let d=smin(ell(x,y,z,-.005,.018,.0,.158,.130,.225),ell(x,y,z,-.012,.022,.130,.176,.150,.160),.09);
@@ -322,8 +328,10 @@ const gloveSDF=(()=>{
     return d+.007*Math.exp(-(((z+.175)/.022)**2))+.003*Math.exp(-(((z+.315)/.020)**2));
   };
 })();
+const gloveData=()=>netData(gloveSDF,[-.27,-.24,-.41],[.29,.24,.34],.0125);
+//@het
 
-const netMesh=(key,...a)=>{const d=kept('mesh:'+key,()=>{const d=netData(...a);return packMesh(d.P,d.N,d.I,d.A)});return mesh(d.P,d.N,d.I,d.A)}; // key: tên riêng của lưới trong kho
+//@dung luoi
 function netData(sdf,mn,mx,c,e=.003){ // trả về lưới còn ở dạng mảng số: P điểm, N pháp tuyến, A bóng khe, I tam giác. e: tầm lấy pháp tuyến, lớn thì chỗ gập đổ bóng mềm hơn
   const n=mn.map((a,i)=>Math.ceil((mx[i]-a)/c)+1),[nx,ny,nz]=n;
   const F=new Float32Array(nx*ny*nz),ID=new Int32Array(nx*ny*nz).fill(-1),at=(x,y,z)=>x+nx*(y+ny*z);
@@ -350,9 +358,10 @@ function netData(sdf,mn,mx,c,e=.003){ // trả về lưới còn ở dạng mả
     if(s!==F[at(x,y+1,z)]<0)quad(g(1,0,1),g(0,0,1),g(0,0,0),g(1,0,0));
     if(s!==F[at(x,y,z+1)]<0)quad(g(1,1,0),g(0,1,0),g(0,0,0),g(1,0,0));
   }
-  return{P,N,I,A};
+  return packMesh(P,N,I,A);
 }
-const gloveMesh=netMesh('glove',gloveSDF,[-.27,-.24,-.41],[.29,.24,.34],.0125);
+//@het
+baker('glove','toan luoi gang',gloveData);let gloveMesh=null;later('glove',()=>{gloveMesh=keptMesh('glove')});
 
 const bagP=program(BAG_VS,BAG_FS),objP=program(OBJ_VS,OBJ_FS),bgP=program(BG_VS,BG_FS),starP=program(STAR_VS,STAR_FS),shardP=program(SHARD_VS,BAG_FS),sandP=program(SAND_VS,SAND_FS),bgVAO=gl.createVertexArray();
 

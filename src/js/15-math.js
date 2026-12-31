@@ -1,4 +1,5 @@
 /* ───────── Toán ───────── */
+//@dung toan
 const V=(x,y,z)=>[x,y,z];
 const add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]], sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
 const mul=(a,s)=>[a[0]*s,a[1]*s,a[2]*s], dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
@@ -14,4 +15,5 @@ function rotAxis(u,a){const c=Math.cos(a),s=Math.sin(a),t=1-c,[x,y,z]=u;
   return[t*x*x+c,t*x*y+s*z,t*x*z-s*y, t*x*y-s*z,t*y*y+c,t*y*z+s*x, t*x*z+s*y,t*y*z-s*x,t*z*z+c]}
 // xoay sao cho trục dọc (0,-1,0) nghiêng theo (ax,az) radian
 function tilt(ax,az){const a=Math.hypot(ax,az);return a<1e-6?[1,0,0,0,1,0,0,0,1]:rotAxis([-az/a,0,ax/a],a)}
+//@het
 

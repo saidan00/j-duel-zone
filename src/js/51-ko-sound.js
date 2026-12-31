@@ -1,4 +1,5 @@
 /* ───── Tiếng chữ K.O dập xuống, kiểu game đối kháng: gió rít dồn tới, rồi cùng một lúc bass đấm thẳng, thép va chan chát và khí nổ tung ra. Ngắn, gọn, không giọng nói, không nhạc ───── */
+//@dung ko
 const KO_HIT=.20; // cú dập nằm ở giây thứ mấy trong tiếng, trước đó là gió dồn tới. koEnd() canh cho trùng lúc chữ chạm màn hình
 function makeSlam(){
   const S=KIT_SR,n=.95*S|0,H=KO_HIT,o=new Float32Array(n),W=H*S|0,w=noiseArr(W);
@@ -14,7 +15,8 @@ function makeSlam(){
   mixIn(o,decay(filt(noiseArr(n),'band',260,.7),.11),1.0,H+.02); // chút dư âm trầm cho cú dập có sức nặng
   finish(o,1.9,.97);const f=.15*S;for(let i=0;i<n;i++)o[i]*=Math.min(1,(n-i)/f);return o;
 }
-MAKERS.ko={hit:makeSlam};laterSounds('',['ko:slam'],2);
+//@het
+baker('ko','toan tieng ko',makeSlam);laterSounds('',['ko:slam'],2);
 function koSlamSound(){
   if(!live())return;const s=ac.createBufferSource(),g=ac.createGain(),first=isFirst();s.buffer=takes('ko:slam')[0];g.gain.value=first?1.08:.84;s.connect(g);g.connect(first?firstMix:hits);
   if(!first){const w=ac.createGain();w.gain.value=.16;g.connect(w);w.connect(hall)}s.start(ac.currentTime+.002);

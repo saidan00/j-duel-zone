@@ -1,10 +1,19 @@
 /* ───── Tiếng của Orbital Energy Sphere ─────
    Bốn đoạn dựng sẵn lúc rảnh, mỗi đoạn hai kênh trái phải: charge (tụ lực, chạy song song với hình từ giây 0), hit (chạm bao), fly (bao văng đi), boom (nổ ở xa). Tiếng chính của hit, fly, boom nằm ngay mẫu đầu tiên và được gọi trong đúng khung hình có việc đó, nên không lệch hình.
    Gió xoáy quay theo osTurn(), nhịp siêu trầm đập theo OS.PULSE, tiếng huýt nhỏ dần theo quãng đường osRun() của bao */
+//@dung cautieng
 const OS_SND={LEN:{charge:2.96,hit:2.2,fly:1.46,boom:4.6},GAIN:{charge:.70,hit:.92,fly:1.0,boom:1.36},HALL:{charge:.05,hit:.12,fly:.24,boom:.26},LOUD:{charge:.20,hit:.42,fly:.26,boom:.50},same:{}};
 const osSame=(k,f)=>OS_SND.same[k]||(OS_SND.same[k]=f()); // phần trầm và cú nổ phải giống hệt ở hai tai thì mới chắc
+//@het
+//@dung gio
 const osWave=(n,s)=>{const y=new Float32Array(n),N=s*KIT_SR|0;for(let i=0;i<N;i++)y[i]=1-2*i/N;return y}; // sóng áp suất hình chữ N: bật lên, tụt xuống, bật lại
+//@het
+//@dung cautieng
+//@het
+//@dung gio
 const osPing=(n,f,list,at,v)=>{const y=new Float32Array(n),s=at*KIT_SR|0;for(const[r,g,tau]of list){const w=2*Math.PI*f*r/KIT_SR,p=r*5;for(let i=s;i<n&&i-s<tau*KIT_SR*7;i++)y[i]+=Math.sin((i-s)*w+p)*g*v*Math.exp(-(i-s)/KIT_SR/tau)*Math.min(1,(i-s)/20)}return y},OS_STEEL=[[1,.8,.05],[1.41,.9,.045],[1.97,1,.036],[2.58,.8,.028],[3.33,.6,.02],[4.27,.45,.014]];
+//@het
+//@dung cautieng
 const OS_MAKE={
   charge(c,n){
     const o=new Float32Array(n),S=KIT_SR,end=OS.GO-.10,cut=t=>t<end?1:Math.exp(-(t-end)/.016),x=t=>clamp((t-OS.FULL+.15)/(end-OS.FULL+.15),0,1),pw=t=>osPower(Math.min(t,end));
@@ -67,8 +76,10 @@ function osBuild(id){ // id: tên đoạn và số kênh. Kênh trái đo độ 
   if(!c||!OS_SND.same['g'+k]){const a=k==='charge'?wsLen(2.0):0,b=k==='charge'?wsLen(2.7):wsLen(k==='boom'?.6:.35);let m=0;for(let i=a;i<b;i++)m+=o[i]*o[i];OS_SND.same['g'+k]=OS_SND.LOUD[k]/Math.sqrt(m/(b-a))}
   const g=OS_SND.same['g'+k],f=KIT_SR*(k==='boom'?1.1:k==='charge'?.008:.10);for(let i=0;i<n;i++)o[i]=Math.tanh(o[i]*g*1.06)*.97*Math.min(1,(n-i)/f);return o;
 }
-MAKERS.orb={hit:osBuild,ears:true};
-laterSounds('orbital',['charge','hit','fly','boom'].flatMap(k=>['orb:'+k+0,'orb:'+k+1]),5);
+const osPair=k=>[osBuild(k+0),osBuild(k+1)];
+//@het
+baker('orb','toan tieng nen goc gio khi cau cautieng',osPair);EARS.orb=k=>[k];
+laterSounds('orbital',['charge','hit','fly','boom'].map(k=>'orb:'+k),10);
 function osPlay(k,at=0,K=OS_SND,id='orb:'){ // phát từ giây thứ at của đoạn. K, id: bộ đoạn của đòn khác cũng phát được. Trả về fade() để tắt giữa chừng và lag(): tiếng đang chạy trước hình bao nhiêu giây
   if(!live()||at>=K.LEN[k])return null;const b=[0,1].map(c=>takes(id+k+c)[0]),first=isFirst(),g=ac.createGain(),w=ac.createGain(),t=ac.currentTime+.003,v=K.GAIN[k]*(first?1.35:1);
   g.gain.setValueAtTime(at?.0001:v,t);if(at)g.gain.linearRampToValueAtTime(v,t+.02);w.gain.value=K.HALL[k];g.connect(first?firstMix:hits);if(!first){g.connect(w);w.connect(hall)}

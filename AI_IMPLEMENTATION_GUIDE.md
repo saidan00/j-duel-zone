@@ -63,9 +63,9 @@ So inside `step()`, `surface()`, `bag.pos`, `project()` and `view.VP` still hold
 | `src/js/00-core.js` | `$`, `clamp`, `lerp`, `rnd`, `REDUCED`, `store` (localStorage, prefix `punchbag.`) |
 | `src/js/05-actions.js` | `ACTIONS` (8 punch slots, 3 finisher slots, stance key), `opts`, `binds` |
 | `src/js/10-lang.js` | `LANG` (vi, en), `tr()`, `applyLang()` |
-| `src/js/12-store.js` | Build once, keep in IndexedDB: `kept`, `stash`; startup job queue: `later`, `bgJobs`; `boot.on` (loading screen is up) |
+| `src/js/12-store.js` | Build once, keep in IndexedDB: `baker`, `kept`; Web Workers that build (`crew`); startup job queue: `later`, `bgJobs`; `boot.on` (loading screen is up) |
 | `src/js/15-math.js` | Vectors as arrays, 3x3 and 4x4 matrices |
-| `src/js/20-webgl.js` | GL context, bag/hand/background shaders, `program`, `mesh`, `grid`, `netMesh`, `netData`, SDF helpers |
+| `src/js/20-webgl.js` | GL context, bag/hand/background shaders, `program`, `mesh`, `grid`, `keptMesh`, `netData`, SDF helpers |
 | `src/js/25-view.js` | Camera (`view`), `project`, `pxPerUnit` |
 | `src/js/30-bag.js` | Bag physics, `bag`, `ko`, `dents`, `surface` |
 | `src/js/32-damage.js` | Persistent marks on the bag (`MARK`, `hurtBag`), pierced hole (`punchHole`) |
@@ -386,17 +386,26 @@ Particles: compute position from `fin.t` and an index hash (`osHash`) instead of
 
 ### Performance conventions
 
-- **Shaders compile in the background.** `program(vs,fs)` only records the source and returns a handle `{p,u,ready}`; `p` is `null` and `u` is empty until `ready`. Never call `gl.getUniformLocation`, `getAttribLocation` or `LINK_STATUS` on a handle at load: attribute slots are fixed by name (`aP aN aA aC aR` = 0 to 4). All are queued at startup with `queueProgs`: `core` first (in `src/js/90-loop.js`; add to it any new shader drawn outside finishers), then the three assigned finishers, then the rest, using `KHR_parallel_shader_compile`, or one at a time without it.
-- **Loading screen.** `loadStep` runs `JOBS`, waits for the shaders, dry-runs every `warm()`, then calls `enterGame`. After 4 s, once `core` is ready, a "Play now" button lets the player in; the rest continues in the background (`bgJobs`, `warmNext`). `boot.on` is true while the screen is up: no `tick`, no keys. The bar and the bag move with CSS `transform` only, so they keep moving while the page is busy.
-- **Shader cache.** Chrome keeps compiled shaders between visits, but often drops slow ones that were only polled with `COMPLETION_STATUS_KHR`. The slowest program (`aqHandP`) is therefore declared with `program(vs,fs,true)`: it is sent last and `validateProgram` makes the GPU wait for it, after which the whole batch is cached. **[measured]** Repeat visits, RTX 3060: 1 s with it, 3 to 5 s without. Calling it for every program serialises them and doubles the first load. Until `JOBS` is empty (or 8 s have passed) `pumpProgs` asks the GPU nothing, because any query would block the page too. If you add a program slower than `aqHandP`, move the flag to it.
+- **Shaders compile in the background.** `program(vs,fs)` only records the source and returns a handle `{p,u,ready}`; `p` is `null` and `u` is empty until `ready`. Never call `gl.getUniformLocation`, `getAttribLocation` or `LINK_STATUS` on a handle at load: attribute slots are fixed by name (`aP aN aA aC aR` = 0 to 4). On the loading screen `queueProgs` sends `core` (in `src/js/90-loop.js`; add to it any new shader drawn outside finishers), then those of the three assigned finishers. All others are compiled one at a time in the background afterwards. Without `KHR_parallel_shader_compile` every compile blocks the page, so then all of them are done on the loading screen.
+- **Loading screen.** It waits only for what the player can use at once (`need`): the current stance and the three assigned finishers, i.e. their shaders, `later` jobs and `warm()` dry-run. Everything else goes on after `enterGame` (`bgJobs`, `pumpProgs`, `warmNext`); a finisher that is not ready yet says so when triggered and jumps the queue (`hurry`). 4 s after the screen appears a "Play now" button shows, as soon as `core`, the gloves and the meshes of the current stance are ready. `boot.on` is true while the screen is up: no `tick`, no keys. The bar and the bag move with CSS `transform` only, so they keep moving while the page is busy. A dry-run can cost one long frame, so in the game `warmNext` waits for an open dialog or 2.5 s without a punch.
+- **Shader cache.** Chrome keeps some compiled shaders between visits, not reliably the slow ones. Send everything `need` wants in one batch: sending `core` alone first delayed entry by about 1.4 s **[measured]**. The slowest program (`aqHandP`) is declared with `program(vs,fs,true)` and goes last. Do not call `validateProgram` while loading: it blocks every other GPU query, and with it the button.
+- **[measured]** Entry on an AMD integrated GPU, default finishers: first visit about 3 s (was 10 s), repeat about 2 s; with the CPU slowed 4 times 3 to 4 s (was 37 s). With Spirit Weaving and the three heaviest finishers assigned, CPU slowed 4 times: 14 s, button at 4 s.
 - `isReady(x)` (all `progs` ready and `ready()` true) gates `unleash`, the random pick, the preview button and stance switching. A program missing from `progs` can still be uncompiled when the finisher runs, and then draws nothing.
 - Heavy ray-marching renders at half resolution or less: longest side capped at 760 (`spTarget`), 800 (`osTarget`) or 960 (`aqTarget`), 520, 520 and 560 on touch. Multiply every cap by `view.q`, so the target shrinks with the canvas.
 - **Do not shade pixels that cannot show anything.** `aqFluid` and `aqBurst` compute the screen box of their content and draw inside `gl.scissor`; outside it `AQF.map` is stale. Always disable `SCISSOR_TEST` afterwards. `aqBurst` also takes `cover` (0 to 1, how much the white mist hides it) and then uses a smaller part of the target and fewer steps.
 - **Antialiasing is the player's choice** (`opts.aa`, on by default; Settings reloads the page when it changes because WebGL fixes it at context creation). With 4x MSAA every full-screen pass and every `osGrab` costs much more on an integrated GPU, so keep the number of full-screen passes low and test both states.
 - The far-ridge shortcuts in `back()` of `AQ_LAKE` rely on the ridge heights (.030 to .180 far, below .124 near). Change `ridge()` or those numbers and you must change the thresholds too.
 - Static scenery is drawn once into a texture (`pmSeal`), then only sampled. A static scene whose shader is expensive to compile is baked offline instead: the Orbital forest ships as two images per orientation in `src/data/forest-*` (lossy WebP colour, lossless grey PNG depth), decoded on demand by `osForestReady()` and merged on the GPU into one RGBA texture (alpha = `log2(z)/7`, units 8 and 9 used briefly). Re-bake with `tools/bake-forest.js` (paste into the browser console); the framing lives in `OW_IMG`.
-- Build meshes, textures and sounds with **`later(id,fn,w)`** (`src/js/12-store.js`), one item per call; never with your own `setTimeout`. `id` is the finisher or stance that needs it (`''` = shared): it cannot be used until its jobs are done. Return `true` from `fn` to be called again (long work in 10 ms slices), `w` is its weight in the progress bar. For sounds use `laterSounds(id,['kit:name'],w)`.
-- **Anything slow and computed goes through `kept(key,make)`**, which stores typed arrays in IndexedDB and returns them on the next visit. `netMesh(key,…)`, `makeHand`, `adHalf` and `makeSound` already do it. The key must change with every input except the code itself: the store is tied to a hash of the whole game script, so any new build starts empty. If storage is blocked or full, everything is simply computed again.
+- Build meshes, textures and sounds with **`later(id,fn,w)`** (`src/js/12-store.js`), one item per call; never with your own `setTimeout`. `id` is the finisher or stance that needs it (`''` = shared): it cannot be used until its jobs are done. `w` is its weight in the progress bar. For sounds use `laterSounds(id,['kit:name'],w)`.
+- **Anything slow and computed is a bake**: a pure function that returns typed arrays (or objects/arrays of them), built in a Web Worker and kept in IndexedDB.
+  1. Put the function and everything it uses between lines `//@dung <block>` and `//@het` (several stretches may share a name, in any file).
+  2. Declare it: `baker('kind','toan luoi myblock',myData)`. The second argument lists every block it needs.
+  3. Get it with `kept('kind',args,n)`, or `keptMesh('kind',args)` for a mesh, inside a `later` job. `makeHand` and `laterSounds` already do this.
+  - Shared blocks: `toan` (maths, `ease`), `luoi` (SDF helpers, `netData`), `tay` (hands), `tieng` (filters, mixing), `nen` (ADPCM), `goc` (`PACK` samples), `khi` (`ws…`, `hump`, `bubbles`), `gio` (`filtBy`, `gust`, `osWave`, `osPing`), `bam` (hash).
+  - The worker receives only those blocks. Anything missing is a `ReferenceError` in the console (`dựng … ở luồng phụ`); the item is then built on the main thread on every visit and never kept, so **treat that message as a bug** and add the block.
+  - The key is a hash of the blocks' text, the function name and `args`. Changing a block rebuilds what uses it; changing anything else in the game rebuilds nothing. So game state (screen size, camera, flight path) must come in through `args` (`aqRushPath`), never be read inside. Only constants go in a block. A comment inside a block counts as a change too.
+  - If the item is not kept yet, `kept` stops the job (it throws `WAIT`) and the job runs again from the top later: call `kept` before changing any state, and do not wrap it in `try`. Outside a job it builds on the spot.
+  - Without workers or storage everything is computed on the page, and the loading screen waits for all of it.
 - Also call the builder in `start()` as a fallback, for a player who triggers it early (`osHands`, `pmHands` in their `start()`).
 - `adapt()` lowers `view.q` on slow devices (1, .78, .61, .47), so never cache pixel sizes; read `glc.width` each frame.
 - `adapt()` (`src/js/90-loop.js`) gets the uncapped frame time; the simulation keeps the .05 s cap. It compares like with like: idle windows of 50 frames, and each whole `game.busy` run keyed by its finisher, judged when it ends, so quality never changes mid-finisher. A step that does not help is followed by one more (vsync rounds frame times up, so one step can be too small); if neither helps, the original quality is restored and measured again. If the time is unchanged the browser is throttling, and that time is remembered in `perf.lock`. The scene that forced a step can raise it again after a long smooth stretch, with the wait multiplied by eight each time that fails.
@@ -432,7 +441,7 @@ light sound set ('first') → firstMix → own compressor → output
 
 | | Live synthesis | Pre-rendered buffers |
 |---|---|---|
-| How | `tone`/`burst` inside `cueSound` | `MAKERS.x={hit:k=>Float32Array}` + `laterSounds(id,['x:name'])` + `takes('x:name')` |
+| How | `tone`/`burst` inside `cueSound` | `baker('x',blocks,k=>Float32Array)` + `laterSounds(id,['x:name'])` + `takes('x:name')` |
 | Used by | `kame`, `purple`, `blaze`, `spear`, accents in `palms` | `orbital`, `palms` seal and slaps, `punch` launch, weaving, K.O. slam |
 | Prefer for | Small accents, quick work | **Any main or layered sound**: filters, stereo, Doppler, exact sync |
 
@@ -441,13 +450,14 @@ Building blocks: `noiseArr`, `filt`, `filtBy` (moving filter), `boom`, `decay`, 
 Registration, from `src/js/79-fin-orbital-sound.js`:
 
 ```js
-MAKERS.orb={hit:osBuild};                                   // id 'orb:charge0' → osBuild('charge0')
-laterSounds('orbital',[/* 'orb:…' ids */],5);               // built on the loading screen, then read from the store
+baker('orb','toan tieng nen goc gio khi cau cautieng',osPair);  // 'orb:charge' → osPair('charge') → [left, right], in a worker
+EARS.orb=k=>[k];                                                 // stereo pair; the function gives the arguments for osPair
+laterSounds('orbital',['charge','hit','fly','boom'].map(k=>'orb:'+k),10); // played as 'orb:charge0' and 'orb:charge1'
 ```
 
 - `takes()` builds the sound **synchronously** if the job queue has not reached it. One `orbital` channel took 56 ms **[measured]**, so always queue ahead.
-- If a sound is split into left and right clips (names ending in 0 and 1) that share layers, set `ears:true` on its maker, so the pair is always read from the store together.
-- Long clips can be built in small steps: write the maker as a generator with `yield` between layers and step it from a `later` job that returns `true` until it is done (`aqMake`). Sounds tied to a dense run of beats must scale with the gap between beats (`gap` in `aqMake`), otherwise tails pile up. `serpent` does this for about 2 × 15 s of audio.
+- If left and right share layers, build both in one bake that returns `[left,right]` and register the kit in `EARS`. Repeat a name in `laterSounds` to get several takes.
+- Long clips need no slicing, they are built in a worker. Sounds tied to a dense run of beats must scale with the gap between beats (`gap` in `aqMake`), otherwise tails pile up.
 - `osPlay(k,at,K,id)` plays any clip set that has `LEN`, `GAIN` and `HALL` (`AQ_SND`).
 - Stereo is two mono buffers panned left and right (`osPlay`) or one array holding both halves (`spLaunch`, `pmAwake`).
 - `fin.t` can fall behind audio on slow frames, because `raw` is capped at .05. Long charge sounds should resync: `osPlay` returns `lag(fin.t)`, and `orbital` restarts the clip when it drifts more than .07 s.
@@ -504,7 +514,7 @@ Use these; do not write another version.
 |---|---|---|
 | Numbers | `clamp lerp rnd ease` | `src/js/00-core.js`, `src/js/70-finisher.js` |
 | Vectors, matrices | `add sub mul dot cross len norm mix3 m3v m3tv m3m mat rotAxis tilt` | `src/js/15-math.js` |
-| GL | `program mesh draw grid netMesh netData overlay bgVAO ballMesh armMesh` | `src/js/20-webgl.js`, `src/js/70-finisher.js` |
+| GL | `program mesh draw grid keptMesh netData overlay bgVAO ballMesh armMesh` | `src/js/20-webgl.js`, `src/js/70-finisher.js` |
 | SDF | `smin ell cap root` | `src/js/20-webgl.js` |
 | Projection | `project pxPerUnit spPx surface handAt` | `src/js/25-view.js`, `src/js/72-fin-punch-sky.js`, `src/js/30-bag.js`, `src/js/34-barehand.js` |
 | Hands | `makeHand drawHand bareArm bareFist gloveMat clonePose blendPose idlePose bez` | `src/js/34-barehand.js`, `src/js/35-hands.js`, `src/js/65-render.js` |
