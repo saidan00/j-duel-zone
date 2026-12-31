@@ -54,7 +54,7 @@ addEventListener('keydown',e=>{
     }
     waiting=null;renderKeys();$('#keys').children[i].querySelector('button').focus();return;
   }
-  if(e.ctrlKey||e.metaKey||e.altKey||$('#settings').open)return;
+  if(e.ctrlKey||e.metaKey||e.altKey||$('dialog[open]'))return; // đang mở Cài đặt hay Hướng dẫn thì phím không ra đòn
   if(e.code==='Escape'&&!stanceMenu.hidden){toggleStances(false);stanceBtn.focus();return}
   if(e.code==='Escape'&&!$('#sheet').hidden){toggleSheet(false);return}
   const f=document.activeElement;

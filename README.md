@@ -1,6 +1,23 @@
 # j Punching Bag
 
-Mở `index.html` bằng Chrome, Edge, Firefox hoặc Safari là chơi, không cần mạng, không cần cài gì. Cả game nằm trong đúng một file này.
+Một bao cát ảo để xả stress vài phút: đấm thoả thích, đổi thế đánh, dán ảnh lên bao rồi tung đòn kết liễu. Có nhiều thế đánh và nhiều finisher có cảnh diễn, chơi bằng phím, chuột hoặc cảm ứng.
+
+Dự án mã nguồn mở, phi thương mại, do [saidan00](https://github.com/saidan00) và Claude làm ra ([xem thêm](#về-dự-án)).
+
+Chơi ngay: https://saidan00.github.io/j-punching-bag/
+
+Hoặc mở `index.html` bằng Chrome, Edge, Firefox hoặc Safari là chơi, không cần mạng, không cần cài gì. Cả game nằm trong đúng một file này.
+
+## Cách chơi
+
+1. **Đấm**: bấm hoặc chạm thẳng vào bao, hoặc dùng phím, nút trên màn hình.
+2. **Làm đầy thanh nộ**: mỗi cú trúng làm dài thêm vạch đỏ dưới ba nút finisher, đấm liền tay thành combo thì đầy nhanh hơn.
+3. **Kết liễu**: khi ba nút finisher lên đủ màu, bấm một nút. Bấm lần nữa để bỏ qua cảnh diễn.
+4. **Đấm tiếp**: sau K.O, bao mới tự thả xuống.
+
+Trong game, nút **?** ở góc trên bên phải mở bảng Hướng dẫn: cách chơi, phím đang gán, ý nghĩa từng mục cài đặt và giới thiệu dự án.
+
+Finisher có chớp sáng nhanh. Nếu thấy khó chịu, hãy chọn Straight Punch (không có cảnh diễn) và tắt **Rung màn hình khi đấm** trong Cài đặt.
 
 ## Phím mặc định
 
@@ -89,3 +106,11 @@ Tay trần ở mọi thế và mọi finisher dùng chung một bộ dựng tron
 Bộ "Refined style" trộn từ ba tiếng đấm trên Pixabay, dùng theo [Pixabay Content License](https://pixabay.com/service/license-summary/): [Punch](https://pixabay.com/sound-effects/punch-416719/) của soraatwod, [Hard Punch SFX](https://pixabay.com/sound-effects/film-special-effects-hard-punch-sfx-515251/) của DRAGON-STUDIO, [Power Punch](https://pixabay.com/sound-effects/film-special-effects-power-punch-192118/) của Universfield. Bộ nhẹ do game tự tổng hợp. Tiếng gió, nước, lửa, tơ của Spirit Weaving cũng do game tự dựng (`src/js/52-weaving-sound.js`), chỉ mượn chút tiếng đấm ở trên để làm độ nặng lúc trúng bao.
 
 Tiếng nhúng trong `index.html` được nén ADPCM và game tự giải nén (hàm `unpack`), không nhờ bộ giải mã AAC/MP3 của trình duyệt, vì có máy chạy Edge thiếu bộ giải mã AAC.
+
+## Về dự án
+
+j Punching Bag là dự án mã nguồn mở, phi thương mại, làm ra để học hỏi, thử nghiệm và giải trí.
+
+Người làm: [saidan00](https://github.com/saidan00) và Claude (trợ lý AI của Anthropic).
+
+Đây là dự án cá nhân, độc lập. Dự án không liên kết với, cũng không được tài trợ hay bảo chứng bởi công ty, thương hiệu hay tác phẩm nào, kể cả Anthropic.
