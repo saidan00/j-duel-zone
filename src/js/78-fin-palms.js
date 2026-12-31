@@ -222,6 +222,7 @@ const pmMark=m=>{const a=m.a+(bag.fly?0:bag.tw),p=surface(a,m.y);return dot(m3v(
 /* Tiếng: chưởng là bàn tay mở nên chát và dày, có hơi gió quét theo; điểm chỉ thì ngắn, mảnh và cao hơn, nghe như mũi nhọn chọc vào da. Không có nốt nhạc nào ngân */
 /* Tiếng trận bát quái khai mở, chỉ mô phỏng nhạc khí và gió thật, không có tiếng điện tử: trống đại rung dồn cùng hơi hít sâu, lặng một khắc, rồi phách gỗ, trống và chuông đồng cùng bật ra, cuối cùng là gió lướt qua sân đền.
    Hai kênh trái phải nằm nối nhau trong một mảng để cân độ to cùng lúc */
+//@dung chuong
 const PM_SEAL={LEN:1.90,T0:.40}; // giây: dài bao lâu, dồn khí bao lâu thì bung (đúng lúc trận hiện)
 const pmModes=(s,f0,list,bend=0)=>{const y=new Float32Array(wsLen(s));for(const[k,g,tau,ph=0]of list){const m=Math.min(y.length,wsLen(tau*7)),d=Math.exp(-1/(tau*KIT_SR));let a=Math.cos(ph)*g,b=Math.sin(ph)*g,c=1,s=0;for(let i=0;i<m;i++){if(i%32===0&&(i===0||bend&&i<9000)){const q=2*Math.PI*f0*k*(1+bend*Math.exp(-i/KIT_SR/.028))/KIT_SR;c=Math.cos(q)*d;s=Math.sin(q)*d}const v=a*c-b*s;b=a*s+b*c;a=v;y[i]+=i<53?b*i/53:b}}return y}; // vật bị gõ rung theo nhiều cách một lúc: [bội số, độ to, tắt sau bao lâu, pha]
 const pmTaiko=(f0,v)=>pmModes(1.1,f0,[[1,1,.24*v+.05],[1.593,.55,.15*v+.03],[2.136,.34,.09*v+.02],[2.296,.25,.08*v+.02],[2.653,.18,.06],[2.918,.14,.05],[3.6,.10,.035]],.22); // mặt trống da tròn
@@ -240,10 +241,10 @@ function pmSealSide(c){
   for(const[f,g]of[[3150,1.5],[4400,1.9],[5900,2.1],[7700,2.0]])add1(wsAir(1.40,'band',f*rnd(.95,1.05),f*rnd(.95,1.12),11,1.2,hump(.26,.34),flutter(15,.95),flutter(43,.5)),g,T+.05);
   for(let i=0;i<n;i++)o[i]*=Math.min(1,(n-i)/(KIT_SR*.35));return o;
 }
-let pmLeft=null; // dựng kênh trái và kênh phải trong hai lượt rảnh khác nhau cho hình khỏi giật
-function pmSealSound(){const a=pmLeft||pmSealSide(0),b=pmSealSide(1),o=new Float32Array(a.length*2);o.set(a);o.set(b,a.length);pmLeft=null;return finish(o,1.7,.95)}
-MAKERS.palm={hit:k=>k==='seal'?pmSealSound():k==='poke'?wsMix(.15,1.8,[decay(filt(noiseArr(wsLen(.03)),'high',4200*rnd(.92,1.08),.8),.0022),2.4],[wsAir(.12,'band',7600,2600,1.6,.04,hump(.004,.012)),1.1],[pitch(PACK.a,rnd(1.72,1.88)),.85],[boom(wsLen(.09),300,150,.010,.016),.55]):wsMix(.22,1.7,[decay(filt(noiseArr(wsLen(.06)),'band',2300*rnd(.9,1.1),.8),.0065),2.2],[pitch(PACK.a,rnd(1.24,1.36)),1],[wsAir(.18,'band',4200,1100,1.1,.07,hump(.002,.026)),.7],[boom(wsLen(.16),200,92,.018,.034),.65])};
-later('palms',()=>{if(!hasKept(sndKey('palm:seal')))pmLeft=pmSealSide(0)},3);
+function pmSealSound(){const a=pmSealSide(0),b=pmSealSide(1),o=new Float32Array(a.length*2);o.set(a);o.set(b,a.length);return finish(o,1.7,.95)}
+const palmSound=k=>k==='seal'?pmSealSound():k==='poke'?wsMix(.15,1.8,[decay(filt(noiseArr(wsLen(.03)),'high',4200*rnd(.92,1.08),.8),.0022),2.4],[wsAir(.12,'band',7600,2600,1.6,.04,hump(.004,.012)),1.1],[pitch(PACK.a,rnd(1.72,1.88)),.85],[boom(wsLen(.09),300,150,.010,.016),.55]):wsMix(.22,1.7,[decay(filt(noiseArr(wsLen(.06)),'band',2300*rnd(.9,1.1),.8),.0065),2.2],[pitch(PACK.a,rnd(1.24,1.36)),1],[wsAir(.18,'band',4200,1100,1.1,.07,hump(.002,.026)),.7],[boom(wsLen(.16),200,92,.018,.034),.65]);
+//@het
+baker('palm','toan tieng nen goc khi chuong',palmSound);
 laterSounds('palms',['seal','slap','slap','slap','slap','poke','poke','poke','poke'].map(k=>'palm:'+k));
 let pmLast=-1;
 function pmSlap(v,rate,pan,kind='slap'){

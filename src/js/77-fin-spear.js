@@ -67,8 +67,8 @@ void main(){
 }`;
 const tsP=program(BG_VS,TS_FS),TS_SKIN=[-.42,.10,.95];
 const tsHand=()=>TS.hand||(TS.hand=bakedHand('@b64 spear.mesh@')); // bàn tay mũi giáo: năm ngón ép sát, tạc trong tools/hands.mjs
-function tsLine(){ // đường đâm: f là hướng tay, D là trục của lỗ (nằm giữa hướng tay và hướng nhìn, để tay lọt qua mà rút ra rồi vẫn nhìn xuyên được), M là giữa lòng bao
-  const E=surface(0,TS.Y),f=norm([-.45,.22,-.87]),D=norm(add(norm(sub(E,[0,0,5])),mul(f,.75)));return{E,f,D,M:add(E,mul(D,BR))};
+function tsLine(){ // đường đâm: f là hướng tay, D là trục của lỗ (nằm giữa hướng tay và hướng nhìn, để tay lọt qua mà rút ra rồi vẫn nhìn xuyên được), M là giữa lòng bao. Tay đi chếch từ dưới lên, nghiêng chừng 60 độ so với mặt bao, dùng chung cho màn hình ngang và dọc: nằm ngang hơn thì lộ cả cánh tay, thẳng hơn thì bàn tay ló sau lưng bao bị bao che mất
+  const E=surface(0,TS.Y),f=norm([-.22,.46,-.86]),D=norm(add(norm(sub(E,[0,0,5])),mul(f,.75)));return{E,f,D,M:add(E,mul(D,BR))};
 }
 function tsPose(){ // tay phải: đưa lên tích điện, thu về lấy đà, đâm xuyên bao ra tận sau lưng, rồi rút từ từ
   const t=fin.t,d=2.2,hh=view.tan*d,hw=hh*view.aR,{E,f,M}=tsLine(),q=.003+.010*ease(t,.3,TS.GO)*(1-ease(t,TS.END-.2,TS.END)),n=k=>Math.sin(t*k)*q;
@@ -86,19 +86,20 @@ function tsPass(pass){
     gl.uniform4f(u.uS,ease(t,0,.24)*.97,REDUCED?0:ease(t,TS.GO-.04,TS.GO+.04)*(1-ease(t,TS.HIT+.08,TS.HIT+.20)),hit?(.72+.45*pulse+.4*Math.exp(-im*9))*(1-ease(t,TS.PULL-.04,TS.PULL+.20)):0,left);
     gl.uniform1f(u.uT,t);gl.uniform1f(u.uIm,REDUCED||im<0||im>=.10?0:im<.05?1:2);gl.uniform1i(u.uPass,pass)});
 }
-/* Tiếng rít: 28 con chim, mỗi con chíp liên hồi theo nhịp và cao độ riêng, thêm tia điện lách tách và tiếng rè 100 Hz. Dựng dần từng con lúc rảnh, thành một vòng lặp 2 giây */
-{ const n=KIT_SR*2,ch=[new Float32Array(n),new Float32Array(n)],KEY='snd:birds';let left=28;
-  const use=c=>{const b=new(window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,1,KIT_SR).createBuffer(2,n,KIT_SR);c.forEach((x,i)=>b.getChannelData(i).set(x));TS.birds=b};
-  later('spear',()=>{ // mỗi lượt một con
-    if(hasKept(KEY)){use(kept(KEY));return}
-    const f=rnd(2500,6600),gap=rnd(.045,.10),pan=rnd(.1,.9),v=rnd(.5,1)*Math.sqrt(3200/f);
+/* Tiếng rít: 28 con chim, mỗi con chíp liên hồi theo nhịp và cao độ riêng, thêm tia điện lách tách và tiếng rè 100 Hz. Dựng sẵn thành một vòng lặp 2 giây */
+//@dung chim
+function tsBirds(){
+  const n=KIT_SR*2,ch=[new Float32Array(n),new Float32Array(n)];
+  for(let q=0;q<28;q++){const f=rnd(2500,6600),gap=rnd(.045,.10),pan=rnd(.1,.9),v=rnd(.5,1)*Math.sqrt(3200/f);
     for(let t=rnd(0,gap);t<2;t+=gap*rnd(.85,1.2)){if(Math.random()<.14)continue;const m=rnd(.020,.044)*KIT_SR|0,s=t*KIT_SR|0,f0=f*rnd(1.15,1.5),f1=f*rnd(.72,.95);let ph=0;
-      for(let i=0;i<m;i++){const k=i/m,e=Math.sin(Math.PI*k),y=(Math.sin(ph)+.35*Math.sin(2*ph))*e*e*v,j=(s+i)%n;ph+=2*Math.PI*(f0+(f1-f0)*k)/KIT_SR;ch[0][j]+=y*(1-pan);ch[1][j]+=y*pan}}
-    if(--left>0)return true;
-    for(let i=0;i<220;i++){const s=Math.random()*n|0,m=rnd(.002,.010)*KIT_SR|0,v=rnd(1,4),pan=Math.random();let o=0;for(let j=0;j<m;j++){const w=Math.random()*2-1,y=(w-o)*Math.exp(-5*j/m)*v;o=w;ch[0][(s+j)%n]+=y*(1-pan);ch[1][(s+j)%n]+=y*pan}}
-    let pk=0;for(const c of ch)for(let i=0;i<n;i++){c[i]=Math.tanh(c[i]*.30*(.74+.26*Math.tanh(4*Math.sin(2*Math.PI*100*i/KIT_SR))));pk=Math.max(pk,Math.abs(c[i]))}
-    for(const c of ch)for(let i=0;i<n;i++)c[i]*=.9/pk;use(stash(KEY,ch));
-  })}
+      for(let i=0;i<m;i++){const k=i/m,e=Math.sin(Math.PI*k),y=(Math.sin(ph)+.35*Math.sin(2*ph))*e*e*v,j=(s+i)%n;ph+=2*Math.PI*(f0+(f1-f0)*k)/KIT_SR;ch[0][j]+=y*(1-pan);ch[1][j]+=y*pan}}}
+  for(let i=0;i<220;i++){const s=Math.random()*n|0,m=rnd(.002,.010)*KIT_SR|0,v=rnd(1,4),pan=Math.random();let o=0;for(let j=0;j<m;j++){const w=Math.random()*2-1,y=(w-o)*Math.exp(-5*j/m)*v;o=w;ch[0][(s+j)%n]+=y*(1-pan);ch[1][(s+j)%n]+=y*pan}}
+  let pk=0;for(const c of ch)for(let i=0;i<n;i++){c[i]=Math.tanh(c[i]*.30*(.74+.26*Math.tanh(4*Math.sin(2*Math.PI*100*i/KIT_SR))));pk=Math.max(pk,Math.abs(c[i]))}
+  for(const c of ch)for(let i=0;i<n;i++)c[i]*=.9/pk;return ch;
+}
+//@het
+baker('birds','toan tieng chim',tsBirds);
+later('spear',()=>{const c=kept('birds'),b=new(window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,1,KIT_SR).createBuffer(2,c[0].length,KIT_SR);c.forEach((x,i)=>b.getChannelData(i).set(x));TS.birds=b},3);
 const tsCue=fn=>{if(live())TS.cues.push(cueSound(fn))};
 function tsSing(...pts){ // cho đàn chim rít theo các mốc [giây, độ to, tốc độ phát]
   if(!TS.birds)return;const t=ac.currentTime,s=ac.createBufferSource(),g=ac.createGain();s.buffer=TS.birds;s.loop=true;s.connect(g);g.connect(bus());
@@ -121,7 +122,7 @@ addFinisher({id:'spear',name:'Thunder Spear',hud:false,
   skip(){if(fin.t<TS.GO-.08){for(const c of TS.cues)c.fade(.05);TS.cues=[];TS.ev=TS_EV.findIndex(e=>e[0]===TS.GO);fin.t=TS.GO-.06}},
   pose(h){const e=ease(fin.t,0,.20);h.pose.pos=add(h.from.pos,[0,-1.3*e,.1*e])},
   cam(){ // nghiêng người lúc tích điện, chúi tới theo mũi đâm, bật lại lúc rút tay
-    if(REDUCED)return;const t=fin.t,back=1-ease(t,TS.PULL,TS.END),k=ease(t,TS.GO,TS.HIT+.03);view.cam[2]-=(.10*ease(t,.2,TS.COCK)+.24*k)*back;view.cam[0]-=.34*k*back;view.cam[1]-=.10*ease(t,.1,.7)*(1-k);view.roll+=(-.05*ease(t,.2,TS.COCK)*(1-k)+.035*k)*back;
+    if(REDUCED)return;const t=fin.t,back=1-ease(t,TS.PULL,TS.END),k=ease(t,TS.GO,TS.HIT+.03);view.cam[2]-=(.10*ease(t,.2,TS.COCK)+.24*k)*back;view.cam[0]-=.17*k*back;view.cam[1]-=.10*ease(t,.1,.7)*(1-k);view.roll+=(-.05*ease(t,.2,TS.COCK)*(1-k)+.035*k)*back;
   },
   step(raw){
     const t=fin.t;while(TS.ev<TS_EV.length&&t>=TS_EV[TS.ev][0])TS_EV[TS.ev++][1]();
@@ -145,7 +146,7 @@ addFinisher({id:'spear',name:'Thunder Spear',hud:false,
   draw3D(o){
     const H=TS.hand,t=fin.t;if(!H)return;const p=tsPose(),M=gloveMat({s:1,squash:0,pose:p}),w=handAt(M,WRIST),k=ease(t,TS.COCK,TS.GO),el=add(w,mix3([.32,-.60,.52],mul(p.f,-.85),k)),l=add(p.pos,mul(p.f,.10)),fl=Math.floor(t*24)%3?1:.62;
     gl.uniform4f(o.uGlow,l[0]-.10,l[1]+.10,l[2]+.24,ease(t,.22,TS.TIP)*(1-ease(t,TS.PULL+.45,TS.END+.05))*.75*fl); // sét hắt sáng lên tay: tay áo thêm xanh, da thì bớt đỏ cho ngả xanh chứ không cháy trắng
-    bareArm(o,M,el,add(el,mul(norm(sub(el,w)),3)),TS_SKIN,[.08,.40,1],WRIST,CUFF,FIST_WRIST_R);gl.uniform3fv(o.uGlowC,TS_SKIN);drawHand(o,H,M);gl.uniform4f(o.uGlow,0,0,0,0);
+    bareArm(o,M,el,add(el,mul(norm(sub(el,w)),4.2)),TS_SKIN,[.08,.40,1],WRIST,CUFF,FIST_WRIST_R);gl.uniform3fv(o.uGlowC,TS_SKIN);drawHand(o,H,M);gl.uniform4f(o.uGlow,0,0,0,0);
   },
   drawFront(){tsPass(2)},
   progs:[tsP],

@@ -94,6 +94,7 @@ void main(){
 }`;
 const cutP=program(BG_VS,CUT_FS),fistP=program(FIST_VS,FIST_FS);
 /* Nắm tay phải nhìn từ phía mục tiêu: x = phía ngón trỏ, y = mu bàn tay, z = về phía người xem */
+//@dung nam
 const fistSDF=(()=>{
   // [x, khớp bàn y z, khớp giữa y z, bán kính]
   const F=[[.325,.185,.130,-.185,.215,.112],[.107,.235,.165,-.210,.250,.118],[-.112,.200,.135,-.195,.220,.112],[-.318,.115,.055,-.150,.140,.098]];
@@ -117,7 +118,9 @@ const fistSDF=(()=>{
     return smin(d,t,.014)+.010*Math.exp(-(((z+.74)/.03)**2));
   };
 })();
-const fistMesh=netMesh('punch-fist',fistSDF,[-.50,-.52,-1.10],[.60,.42,.42],.024);
+const fistData=()=>netData(fistSDF,[-.50,-.52,-1.10],[.60,.42,.42],.024);
+//@het
+baker('fist','toan luoi nam',fistData);let fistMesh=null;later('punch',()=>{fistMesh=keptMesh('fist')},3);
 const LINE=[['お',.13],['前',.30],['は',.62],['も',1.12],['う',1.30],['死',1.76],['ん',1.98],['で',2.22],['い',2.40],['る',2.58]],LINE_LEN=3.0; // chữ và lúc hiện, khớp với giọng có sẵn
 const cut={done:false,line:true,a:LINE_LEN,k:0,scale:1,shi:0,said:0,flare:false,fist:false,src:null};
 const JP='900 $px "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Serif CJK JP","MS PMincho",serif';

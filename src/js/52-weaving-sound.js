@@ -1,6 +1,7 @@
 /* ───────── Tiếng của bốn phép Spirit Weaving ─────────
    Mỗi phép ba tiếng: 0 kết ấn, 1 phóng đi, 2 trúng bao. Mô phỏng theo cách tiếng thật sinh ra: gió là luồng khí rít qua mép, nước là hàng trăm bọt khí nổi lên rồi vỡ,
    lửa là tiếng gầm phập phồng cộng than nổ lách tách, tơ là tiếng dây vụt qua không khí rồi siết vào da, không có nốt ngân. Dựng sẵn thành sóng âm lúc rảnh, mỗi tiếng vài bản khác nhau cho khỏi lặp */
+//@dung khi
 const wsLen=s=>s*KIT_SR|0;
 const wsShape=(x,f)=>{for(let i=0;i<x.length;i++)x[i]*=f(i/KIT_SR);return x};
 const hump=(a,d)=>t=>t<a?Math.sin(Math.PI/2*t/a)**2:Math.exp(-(t-a)/d); // vươn lên trong a giây rồi tắt dần theo d
@@ -15,6 +16,8 @@ function crackle(o,n,at,v){ // than nổ: phần lớn rất nhỏ, thỉnh tho�
   for(let i=0;i<n;i++){const s=wsLen(at()),m=Math.min(o.length-s,wsLen(rnd(.0015,.009))),w=2*Math.PI*rnd(900,4600)/KIT_SR,g=v*(.12+.88*Math.random()**4);for(let j=0;j<m;j++)o[s+j]+=((Math.random()*2-1)*.7+Math.sin(j*w)*.5)*Math.exp(-5*j/m)*g}
 }
 const wsMix=(s,drive,...parts)=>{const o=new Float32Array(wsLen(s));for(const[x,g,at]of parts)typeof x==='function'?x(o):mixIn(o,x,g,at||0);return finish(o,drive,.95)};
+//@het
+//@dung phep
 const WS_MAKE={
   wind0:()=>wsMix(.26,1.1,[wsAir(.26,'band',650,2700,1.1,.2,swell(.17,.022),flutter(30,.35)),1],[wsAir(.26,'band',1500,3500,16,.2,swell(.17,.02)),2.6]), // hít vào
   wind1:()=>wsMix(.36,1.3,[wsAir(.36,'band',5800,760,1.2,.2,hump(.010,.075),flutter(40,.45)),1.2],[wsAir(.36,'band',4300,1450,13,.18,hump(.014,.06)),2.4],[wsAir(.36,'high',6000,6000,.7,0,hump(.004,.03)),.45]), // vút, có tiếng huýt mảnh của lưỡi gió
@@ -34,7 +37,9 @@ const WS_MAKE={
     return wsMix(.5,1.8,[wsShape(filt(creak,'band',950,1.6),hump(.03,.075)),7],[wsAir(.3,'band',1500,520,.9,.18,hump(.02,.07),flutter(130,.85)),1.1], // da bị siết sột soạt
       [wsAir(.1,'band',5600,1700,1,.025,hump(.0008,.012)),2.4,T],[wsAir(.2,'high',3000,3000,.7,0,hump(.001,.025),flutter(300,.8)),.8,T],[pitch(PACK.a,.84),1.2,T],[boom(wsLen(.3),150,74,.025,.06),.7,T])} // giật mạnh: phựt, rồi bao dội
 };
-MAKERS.weave={hit:k=>WS_MAKE[k]()};
+const weaveSound=k=>WS_MAKE[k]();
+//@het
+baker('weave','toan tieng nen goc khi phep',weaveSound);
 laterSounds('weaving',Object.keys(WS_MAKE).flatMap(k=>(k.endsWith('2')?[k,k,k]:[k,k]).map(k=>'weave:'+k)));
 const WS_GAIN={wind:[.16,.31,.68],water:[.24,.34,.70],fire:[.32,.44,.78],wire:[.14,.32,.52]},wsLast={}; // độ to của ba tiếng
 function wvSnd(kind,i,pan=0,p=1){ // p: độ mạnh, chỉ dùng cho tiếng trúng

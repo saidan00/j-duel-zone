@@ -42,6 +42,7 @@ void main(){
   o=vec4(c,1.);
 }`;
 const iaCutP=program(BG_VS,IA_CUT_FS),iaFigP=program(IA_FIG_VS,IA_FIG_FS);
+//@dung bongnguoi
 const IA_HAIR=[[[.02,.74,.0],[.30,.98,.05],.13],[[-.10,.72,.04],[.04,1.02,.0],.11],[[.12,.70,.08],[.50,.88,.12],.13],[[.14,.64,-.08],[.52,.98,-.14],.12],[[.18,.56,.06],[.60,.68,.05],.13],[[.18,.48,-.02],[.54,.48,-.06],.12],[[.14,.40,.08],[.42,.32,.10],.10],[[-.18,.68,.05],[-.30,.80,.05],.07]]; // [gốc, ngọn, bán kính gốc]: các chỏm tóc hất ra sau
 const iaHeadSDF=(x,y,z)=>{
   let h=smin(ell(x,y,z,.02,.54,0,.265,.27,.215),cap(x,y,z,[-.09,.40,0],[-.175,.285,0],.125,.072),.09);h=smin(h,cap(x,y,z,[-.245,.50,0],[-.285,.435,0],.022,.034),.05); // sọ, hàm, mũi
@@ -54,7 +55,10 @@ const iaTorsoSDF=(x,y,z)=>{ // dựng riêng khỏi đầu: lưới thưa hơn, 
 };
 const iaUpSDF=(x,y,z)=>smin(smin(ell(x,y,z,0,.012,.07,.172,.178,.235),cap(x,y,z,[0,0,.05],[0,0,.86],.135,.108),.07),smin(ell(x,y,z,.0,.055,.44,.095,.105,.25),ell(x,y,z,.0,-.060,.40,.10,.105,.28),.04),.05), // bắp tay: cơ delta, nhị đầu, tam đầu
   iaLoSDF=(x,y,z)=>smin(cap(x,y,z,[0,0,0],[0,0,.78],.108,.082),smin(ell(x,y,z,.030,.028,.20,.105,.095,.25),ell(x,y,z,-.035,-.015,.22,.095,.095,.27),.05),.06);
-const IA_FIG={head:null,torso:null,up:null,lo:null},iaFig=k=>IA_FIG[k]||(IA_FIG[k]=k==='head'?netMesh('ia-head',iaHeadSDF,[-.42,-.02,-.34],[1.06,1.10,.34],.029):k==='torso'?netMesh('ia-torso',iaTorsoSDF,[-.34,-2.80,-.62],[.70,.36,.68],.042):k==='up'?netMesh('ia-up',iaUpSDF,[-.26,-.26,-.24],[.26,.26,1.04],.030):netMesh('ia-lo',iaLoSDF,[-.22,-.22,-.18],[.22,.22,.92],.027));
+const iaFigData=k=>k==='head'?netData(iaHeadSDF,[-.42,-.02,-.34],[1.06,1.10,.34],.029):k==='torso'?netData(iaTorsoSDF,[-.34,-2.80,-.62],[.70,.36,.68],.042):k==='up'?netData(iaUpSDF,[-.26,-.26,-.24],[.26,.26,1.04],.030):netData(iaLoSDF,[-.22,-.22,-.18],[.22,.22,.92],.027);
+//@het
+baker('archer','toan luoi bongnguoi',iaFigData);
+const IA_FIG={head:null,torso:null,up:null,lo:null},iaFig=k=>IA_FIG[k]||(IA_FIG[k]=keptMesh('archer',[k]));
 for(const k of['head','torso','up','lo'])later('inferno',()=>{iaFig(k)},2);
 
 const IA_SH=[[-.02,-.13,.44],[.29,-.12,-.40]],IA_HS=1.18; // vai trái, vai phải; bàn tay to hơn thật một chút cho rõ dáng ngón

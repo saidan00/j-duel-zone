@@ -2,6 +2,7 @@
    Mỗi bàn tay là một lưới duy nhất (năm ngón, dựng ở dáng xoè). Mỗi khung hình tính xương (aqBones), shader đưa từng đỉnh theo xương rồi ép nó về đúng bề mặt của bàn tay ở dáng mới (tay() bên dưới, cùng kiểu khối với makeHand),
    nên gập tới đâu da vẫn tròn đầy, không bẹp ở khớp, và lúc nào cũng đúng năm ngón. Bóng ở khe tính cả bàn tay kia, chỗ hai tay đan nhau tự tối lại.
    Trục của bàn tay như mọi nơi: x phía ngón cái, y mu bàn tay, z hướng ngón tay */
+//@dung ngon
 const AQ_FG=PALM.map(([x,z,s,l,r])=>({o:[x,.004,z],s,l:[.44,.32,.235].map(k=>k*l*1.05),r:[1.0,.93,.875,.77].map(k=>k*r*.93)})); // ngón thon hơn makeHand một chút để đan được vào nhau
 const AQ_TB={o:[.064,-.030,-.112],l:[.102,.084,.072],r:[.0440,.0425,.0385,.0315]}; // ngón cái: ba đốt kể từ cổ tay
 const AQ_WR={o:[0,-.002,-.12],l:.20,r:[.069,.079],arm:.0675}; // khớp cổ tay, đoạn cổ tay liền với cẳng tay; arm: bán kính chỗ cẳng tay bắt đầu, nằm lọt trong đoạn cổ tay rồi mới lộ dần ra nên không thấy mối nối
@@ -27,10 +28,9 @@ function aqSDF(P,w){
     f=smin(f,k,.02);h=smin(h,f,.034);h=smin(h,sg(x,y,z,16),.030);return smin(h,Math.min(sg(x,y,z,17),sg(x,y,z,18)),.016);
   };
 }
-const AQ_HAND={m:null,n:0};
 const AQ_HAND_CELL=.0100; // cỡ ô lưới bàn tay
-function aqHandMesh(){ // lưới dáng xoè, mỗi đỉnh nhớ toạ độ của nó theo hai xương gần nhất
-  if(AQ_HAND.m)return AQ_HAND.m;const d=kept('mesh:serpent-hand',()=>{const{P,B}=aqBones(AQ_REST),{P:V,I}=netData(aqSDF(P,[0,0,-1]),[-.30,-.17,-.33],[.38,.13,.47],AQ_HAND_CELL,.004),n=V.length/3,L0=[],L1=[],W=[],ID=[],R=[],sm=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
+function aqHandData(){ // lưới dáng xoè, mỗi đỉnh nhớ toạ độ của nó theo hai xương gần nhất
+  const{P,B}=aqBones(AQ_REST),{P:V,I}=netData(aqSDF(P,[0,0,-1]),[-.30,-.17,-.33],[.38,.13,.47],AQ_HAND_CELL,.004),n=V.length/3,L0=[],L1=[],W=[],ID=[],R=[],sm=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
   const loc=(b,p)=>{const o=B[b*3],d=B[b*3+1],y=B[b*3+2],q=sub(p,o);return[dot(q,cross(y,d)),dot(q,y),dot(q,d)]};
   for(let i=0;i<n;i++){
     const p=[V[i*3],V[i*3+1],V[i*3+2]];let best=9,id=5,q=0,lat=0; // ngón nào gần nhất, đang ở đoạn thứ mấy của ngón đó
@@ -40,7 +40,12 @@ function aqHandMesh(){ // lưới dáng xoè, mỗi đỉnh nhớ toạ độ c�
     else if(id===4&&q>.05&&best<.05){const j=clamp(Math.round(q),1,2);b0=11+j;b1=12+j;w=sm(j-.26,j+.26,q);wp=1-sm(.05,.58,q)*(1-sm(.006,.034,best)*(1-sm(1.05,1.45,q)));q*=1-wp}else id=5;
     if(id<5&&wp>.985){id=5;b0=b1=16}if(id===5)q=0;
     L0.push(...loc(b0,p));L1.push(...loc(b1,p));W.push(b0,b1,w,Math.max(0,q));ID.push(id);R.push(...p,wp)}
-  return{...packMesh(L0,L1,I,ID),W:f32(W),R:f32(R)}});
+  return{...packMesh(L0,L1,I,ID),W:f32(W),R:f32(R)};
+}
+//@het
+baker('serpenthand','toan luoi tay ngon',aqHandData);const AQ_HAND={m:null,n:0};
+function aqHandMesh(){
+  if(AQ_HAND.m)return AQ_HAND.m;const d=kept('serpenthand');
   const m=mesh(d.P,d.N,d.I,d.A),l=4; /* chỗ của aR, gán sẵn trong compileProg */ gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,d.W,gl.STATIC_DRAW);gl.enableVertexAttribArray(3);gl.vertexAttribPointer(3,4,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,d.R,gl.STATIC_DRAW);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,4,gl.FLOAT,false,0,0);AQ_HAND.n=d.P.length/3;return AQ_HAND.m=m;
 }
 const aqHandP=program(`#version 300 es

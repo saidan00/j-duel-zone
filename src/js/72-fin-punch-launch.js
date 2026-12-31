@@ -1,6 +1,9 @@
 /* ───── Tiếng bao bị đấm bay của Punch Seriously: khí nén nổ trầm, gió rít ào qua, rồi tiếng cả khối bao vụt qua tai và tụt cao độ khi lao đi xa ─────
    Dựng sẵn thành sóng âm lúc rảnh, chỉ dùng tiếng ồn đã lọc và một nhịp siêu trầm, không có nốt nhạc nào nên không nghe như súng laser. Hai kênh trái phải nối tiếp nhau trong một mảng */
-const SPL={LEAD:.09,LEN:1.35,fly:null}; // tiếng gió dồn tới trước lúc bao văng đi bao lâu; dài bao nhiêu giây
+//@dung phong
+const SPL={LEAD:.09,LEN:1.35}; // tiếng gió dồn tới trước lúc bao văng đi bao lâu; dài bao nhiêu giây
+//@het
+//@dung gio
 function filtBy(x,type,fAt,q){ // như filt, nhưng tần số đi theo hàm fAt(giây)
   const y=new Float32Array(x.length),k=1/q;let a=0,b=0,a1,a2,a3;
   for(let i=0;i<x.length;i++){
@@ -10,6 +13,8 @@ function filtBy(x,type,fAt,q){ // như filt, nhưng tần số đi theo hàm fAt
 }
 const gust=(n,f)=>{const y=filt(noiseArr(n),'low',f,.6);let m=0;for(const v of y)m+=v*v;m=1/Math.sqrt(m/n);for(let i=0;i<n;i++)y[i]=clamp(y[i]*m*.5,-1,1);return y}; // gió giật: dao động ngẫu nhiên chậm, từ -1 tới 1
 const shape=(x,fn)=>{for(let i=0;i<x.length;i++)x[i]*=fn(i/KIT_SR);return x};
+//@het
+//@dung phong
 function spFlyBy(n){ // khối bao lao từ sau lưng vụt qua bên phải rồi mất hút. Tính đường bay thật: tiếng phát ra ở đâu, mất bao lâu tới tai thì cao độ tự dâng lên rồi tụt xuống (hiệu ứng Doppler)
   const S=KIT_SR,C=340,B=17,T0=-.32,m=n+S*.3|0,src=new Float32Array(m),roar=noiseArr(m),low=gust(m,38);
   mixIn(src,filt(roar,'low',4200,.6),.16);for(const[f,q,g]of[[150,3,2.6],[268,4.5,3.1],[455,5,2.8],[790,5,2.0],[1390,4.5,1.2],[2600,3.5,.55]])mixIn(src,filt(filt(noiseArr(m),'band',f,q),'band',f*1.03,q*.6),g); // thân bao rẽ gió hú lên: các dải ồn hẹp, lệch nhau nên nghe ra cao độ tụt mà không thành nốt
@@ -24,7 +29,7 @@ function spFlyBy(n){ // khối bao lao từ sau lưng vụt qua bên phải rồ
   return o;
 }
 function makeLaunch(){
-  const S=KIT_SR,n=SPL.LEN*S|0,A=SPL.LEAD,out=new Float32Array(n*2),fly=SPL.fly||spFlyBy(n);SPL.fly=null;
+  const S=KIT_SR,n=SPL.LEN*S|0,A=SPL.LEAD,out=new Float32Array(n*2),fly=spFlyBy(n);
   // khí nén nổ: sóng áp suất hình chữ N như tiếng nổ siêu thanh (bật lên, tụt xuống, bật lại), thân nổ trầm và nhịp siêu trầm, dùng chung cho hai tai
   const blast=new Float32Array(n),N=.034*S|0,nw=new Float32Array(n);for(let i=0;i<N;i++)nw[i]=1-2*i/N;
   mixIn(blast,filt(nw,'low',1900,.6),1.15);const c=noiseArr(n);mixIn(blast,filt(decay(c,.0045),'high',900,.7),.9);mixIn(blast,filt(decay(c,.006),'high',700,.7),.55,.034);
@@ -42,7 +47,8 @@ function makeLaunch(){
   let m=0;const i0=A*S|0,i1=(A+.25)*S|0;for(let i=i0;i<i1;i++)m+=out[i]**2+out[n+i]**2;m=Math.sqrt(m/(i1-i0)/2);for(let i=0;i<out.length;i++)out[i]=Math.tanh(out[i]/m*.66); // chỉnh theo độ to trung bình, để lần dựng nào cũng to như nhau, và ép nhẹ cho dày tiếng
   const f=S*.12;for(let i=0;i<out.length;i++)out[i]*=.98*Math.min(1,(n-i%n)/f);return out;
 }
-MAKERS.launch={hit:makeLaunch};later('punch',()=>{if(!hasKept(sndKey('launch:go')))SPL.fly=spFlyBy(SPL.LEN*KIT_SR|0)},2);laterSounds('punch',['launch:go'],2); // chia làm hai lượt để hình không giật
+//@het
+baker('launch','toan tieng gio phong',makeLaunch);laterSounds('punch',['launch:go'],4);
 function spLaunch(){ // trả về fade() để tắt giữa chừng. Đi thẳng ra đường tiếng đấm, không qua bộ nén, cho khỏi bẹp tiếng nổ
   if(!live())return null;const b=takes('launch:go')[0],first=isFirst(),g=ac.createGain(),w=ac.createGain(),t=ac.currentTime+.003,v=first?1.3:.92;g.gain.value=v;w.gain.value=.20;g.connect(first?firstMix:hits);if(!first){g.connect(w);w.connect(hall)}
   for(const c of[0,1]){const s=ac.createBufferSource(),p=ac.createStereoPanner?ac.createStereoPanner():ac.createGain();s.buffer=b;if(p.pan)p.pan.value=c?.9:-.9;s.connect(p);p.connect(g);s.start(t,c*SPL.LEN,SPL.LEN)}

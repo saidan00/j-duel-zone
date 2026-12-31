@@ -1,6 +1,7 @@
 /* ───── Tiếng của Infernal Arrow ─────
    Ba đoạn dựng sẵn, mỗi đoạn hai kênh trái phải: charge (nhen lửa và nén, chạy song song với hình từ giây 0, có tiếng xé khung của cảnh cắt, lặng đi ngay trước lúc phóng), shot (phóng, mũi tên vụt đi), blast (nổ, rồi tàn lửa).
    Mốc giờ đọc thẳng từ IA nên khớp với hình */
+//@dung cunglua
 const IA={IGN:.62,FULL:1.62,CORE:2.26,DRAWN:3.06,CUT:3.10,HUSH:4.15,GO:4.37,HIT:4.83,BACK:5.0,CLR:2.15,OUT:4.71,LATE:2.15,ev:0,seed:1,hand:[],snd:[]}; // tàn lửa đầu tiên, lửa quấn kín cẳng tay, chạm đầu ngón trái nhen lõi, kéo hết sợi lửa và mũi tên nên hình, cắt sang cảnh bóng người, hết cảnh cắt và lặng đi, phóng, trúng, lùi bao xa, khói tan (từ lúc trúng), hết (từ lúc trúng), chữ K.O dập xuống muộn hơn thường lệ
 const iaPow=t=>.12*ease(t,IA.IGN-.25,IA.IGN)+.38*ease(t,IA.IGN,IA.FULL)+.50*ease(t,IA.CORE-.1,IA.CUT+.3); // 0 tới 1
 const IA_SND={LEN:{charge:IA.GO+.06,shot:.95,blast:4.7},GAIN:{charge:.80,shot:1.15,blast:1.46},HALL:{charge:.10,shot:.18,blast:.30},LOUD:{charge:.20,shot:.40,blast:.50},WIN:{charge:[3.1,4.1],shot:[0,.25],blast:[0,.7]},same:{}};
@@ -42,5 +43,7 @@ function iaBuild(id){ // tên đoạn và số kênh; kênh trái đo độ to, 
   const k=id.slice(0,-1),c=+id.slice(-1),n=wsLen(IA_SND.LEN[k]),o=IA_MAKE[k](c,n),M=IA_SND.same;if(!M['g'+k]){const[a,b]=IA_SND.WIN[k].map(wsLen);let m=0;for(let i=a;i<b;i++)m+=o[i]*o[i];M['g'+k]=IA_SND.LOUD[k]/Math.sqrt(m/(b-a))}
   const g=M['g'+k],f=KIT_SR*(k==='charge'?.008:k==='shot'?.25:.5);for(let i=0;i<n;i++)o[i]=Math.tanh(o[i]*g*1.06)*.97*Math.min(1,(n-i)/f);return o;
 }
-MAKERS.inferno={hit:iaBuild,ears:true};
-laterSounds('inferno',['charge','shot','blast'].flatMap(k=>['inferno:'+k+0,'inferno:'+k+1]),5);
+const iaPair=k=>[iaBuild(k+0),iaBuild(k+1)];
+//@het
+baker('inferno','toan tieng nen goc gio khi cunglua',iaPair);EARS.inferno=k=>[k];
+laterSounds('inferno',['charge','shot','blast'].map(k=>'inferno:'+k),10);

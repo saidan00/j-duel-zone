@@ -36,6 +36,8 @@ function finalHit(ang,y){ // nổ bao mà không cần tay chạm
   const c={kind:'straight',K:KINDS.straight,power:3,final:true,ang,y,dent:.19},w=surface(ang,y),f=[0,.12,-.99];pushBag(c,w,f,2.2,1);onHit(w,f,3,c,{pose:{pos:w}});
 }
 const takeHands=()=>{for(const h of hands){h.from=clonePose(h.pose);h.phase='fin';h.queue=h.smear=null}},freeHands=()=>{for(const h of hands){h.cmd??={kind:'straight',K:KINDS.straight,power:1,speed:1};h.from=clonePose(h.pose);h.phase='back';h.t=0}};
+//@dung toan
 const ease=(x,a=0,b=1)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
+//@het
 const overlay=fn=>{gl.disable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.bindVertexArray(bgVAO);fn();gl.drawArrays(gl.TRIANGLES,0,3);gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST)}; // một lượt vẽ phủ kín màn hình
 

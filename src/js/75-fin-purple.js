@@ -54,11 +54,12 @@ void main(){
   o=r;
 }`;
 const hpP=program(BG_VS,HP_FS);
-function hpHands(){return HP.hand||(HP.hand={
-  open:makeHand([[16,20,10],[20,24,12],[22,28,14],[18,24,12]],[[.082,-.016,-.055],[.160,-.034,.020],[.212,-.050,.098]]),
-  hold:makeHand([[4,88,62],[12,28,16],[17,34,20],[12,28,16]],[[.082,-.016,-.055],[.150,-.084,.058],[.114,-.140,.178]],1), // ngón cái ghìm móng ngón trỏ
-  flick:makeHand([[-8,6,4],[12,28,16],[17,34,20],[12,28,16]],[[.082,-.016,-.055],[.160,-.060,.026],[.190,-.096,.112]])})}
-later('purple',()=>{hpHands()},8);
+const HP_SET={
+  open:[[[16,20,10],[20,24,12],[22,28,14],[18,24,12]],[[.082,-.016,-.055],[.160,-.034,.020],[.212,-.050,.098]]],
+  hold:[[[4,88,62],[12,28,16],[17,34,20],[12,28,16]],[[.082,-.016,-.055],[.150,-.084,.058],[.114,-.140,.178]],1], // ngón cái ghìm móng ngón trỏ
+  flick:[[[-8,6,4],[12,28,16],[17,34,20],[12,28,16]],[[.082,-.016,-.055],[.160,-.060,.026],[.190,-.096,.112]]]};
+function hpHands(k){const H=HP.hand||(HP.hand={});for(const n of k?[k]:Object.keys(HP_SET))H[n]||=makeHand(...HP_SET[n]);return H}
+for(const n in HP_SET)later('purple',()=>{hpHands(n)},3);
 function hpPose(s){ // s=-1 tay trái, 1 tay phải: ngửa lòng bàn tay nâng cầu, chụm vào giữa, rồi tay phải duỗi ra kết ấn
   const d=2.2,hh=view.tan*d,hw=hh*view.aR,t=fin.t,up=ease(t,s<0?.04:.50,s<0?.34:.92),m=ease(t,HP.JOIN,HP.PU),k=ease(t,HP.PU-.02,HP.PU+.26),g=t-HP.GO,out=ease(g,HP.HOLD+.06,HP.HOLD+HP.OUT),q=.003+.008*m*(1-k)+(g>0&&g<HP.HOLD?.012:0),n=j=>Math.sin(t*j+s*2)*q;
   let pos=[s*lerp(Math.min(.64,hw*.60),.17,m),lerp(-.46,-.52,m)*hh,5-d-.12*m],f=[-s*lerp(.10,.30,m),lerp(.44,.60,m),-.86],u=[s*.14,-.86,-.46];

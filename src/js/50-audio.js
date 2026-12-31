@@ -35,6 +35,7 @@ function burst(type,f0,f1,q,vol,a,d,pan=0,delay=0){
 }
 const live=()=>opts.sound&&ac&&ac.state==='running';
 /* Bộ tiếng đấm và tiếng nổ: tính sẵn thành sóng âm lúc rảnh, khi đấm chỉ việc phát nên không trễ */
+//@dung tieng
 const KIT_SR=44100;
 const noiseArr=n=>{const a=new Float32Array(n);for(let i=0;i<n;i++)a[i]=Math.random()*2-1;return a};
 function filt(x,type,f0,q=.7,f1=f0,sweep=0){ // bộ lọc 2 cực; f0→f1 trong sweep giây
@@ -49,25 +50,35 @@ const mixIn=(o,x,g,at=0)=>{const s=at*KIT_SR|0;for(let i=0;i<x.length&&i+s<o.len
 const finish=(o,drive,pk=.98)=>{let m=0;for(const v of o)m=Math.max(m,Math.abs(v));let k=0;for(let i=0;i<o.length;i++){o[i]=Math.tanh(o[i]/m*drive);k=Math.max(k,Math.abs(o[i]))}
   const n=o.length,f=KIT_SR*.03;for(let i=0;i<n;i++)o[i]*=pk/k*Math.min(1,(n-i)/f);return o};
 const boom=(n,f0,f1,bend,tau)=>{const y=new Float32Array(n);let ph=0;for(let i=0;i<n;i++){const t=i/KIT_SR;ph+=2*Math.PI*(f1+(f0-f1)*Math.exp(-t/bend))/KIT_SR;y[i]=Math.sin(ph)*Math.exp(-t/tau)*Math.min(1,t/.001)}return y};
+//@het
 /* Bộ Refined style: trộn từ ba tiếng đấm trên Pixabay (Pixabay Content License), đã cắt gọn, đổi cao độ và lọc bớt dải siêu trầm.
    a: "Punch" của soraatwod, b: "Hard Punch SFX" của DRAGON-STUDIO, c: "Power Punch" của Universfield */
+//@dung goc
 const PACK_SRC={
   a:'@b64 hit-a.adpcm@',
   b:'@b64 hit-b.adpcm@',
   c:'@b64 hit-c.adpcm@'
 };
+//@het
 /* Tiếng nhúng sẵn được nén ADPCM (mỗi mẫu 4 bit) và game tự giải nén. Không dùng AAC/MP3 với decodeAudioData:
    có máy chạy Edge thiếu bộ giải mã AAC nên tiếng im lặng. Bước nhảy: 7·1,1^i, nửa byte thấp đi trước */
+//@dung nen
 const STEP=Array.from({length:89},(_,i)=>Math.round(7*Math.pow(1.1,i))),STEP_ADJ=[-1,-1,-1,-1,2,4,6,8];
 function unpack(b64){
   const b=atob(b64),x=new Float32Array(b.length*2);let p=0,i=0;
   for(let k=0;k<x.length;k++){const c=b.charCodeAt(k>>1)>>(k&1?4:0)&15,m=c&7;p=clamp(p+(c&8?-1:1)*STEP[i]*(m+.5)/4,-32768,32767);i=clamp(i+STEP_ADJ[m],0,88);x[k]=p/32768}return x;
 }
+//@het
 const UP_FIR=Array.from({length:12},(_,j)=>{const t=j+.5;return Math.sin(Math.PI*t)/(Math.PI*t)*(.5+.5*Math.cos(Math.PI*t/12))}); // bộ lọc nội suy, để tiếng 22 kHz không bị rè khi phát
 const up2x=x=>{const n=x.length,y=new Float32Array(n*2);for(let i=0;i<n;i++){let s=0;for(let j=0;j<12;j++)s+=UP_FIR[j]*((x[i-j]||0)+(x[i+1+j]||0));y[2*i]=x[i];y[2*i+1]=s}return y};
 const toBuf=x=>{const b=new(window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,1,KIT_SR).createBuffer(1,x.length,KIT_SR);b.getChannelData(0).set(x);return b}; // không cần chờ người chơi chạm
+//@dung goc
 const PACK={};for(const k in PACK_SRC)PACK[k]=unpack(PACK_SRC[k]);
+//@het
+//@dung tieng
 const pitch=(x,rate)=>{const y=new Float32Array(x.length/rate|0);for(let i=0;i<y.length;i++){const p=i*rate,j=p|0,f=p-j;y[i]=x[j]+((x[j+1]||0)-x[j])*f}return y};
+//@het
+//@dung bo
 function makeMix(k){
   const n=k.len*KIT_SR|0,f=KIT_SR*.05,o=new Float32Array(n),t=rnd(.97,1.03);for(const[id,rate,g]of k.mix)mixIn(o,pitch(PACK[id],rate*t*rnd(.985,1.015)),g*rnd(.9,1.1));
   mixIn(o,filt(o,'high',1700,.7),k.air);const y=filt(o,'high',k.cut,.8);for(let i=0;i<n;i++)y[i]*=Math.min(1,(n-i)/f);return finish(y,k.drive);
@@ -89,16 +100,21 @@ function makeKiBlast(){ // nổ kiểu tung chưởng: tia rít tụt xuống, �
   for(const[at,v]of[[.24,.8],[.43,.6],[.70,.42]]){const m=S*.5|0;mixIn(o,boom(m,150,48,.05,.13),v*1.6,at);mixIn(o,decay(filt(noiseArr(m),'low',2400,.8,300,.2),.09),v*2,at)} // nổ dây chuyền
   return finish(o,2.6,1);
 }
+const kitSound=k=>k==='blast'?makeKiBlast():makeMix(MIXES[k]);
+//@het
 /* Mỗi bộ âm thanh dựng khi cần: mỗi tiếng ba bản khác nhau để đấm dồn không bị lặp */
-const MAKERS={refined:{hit:k=>makeMix(MIXES[k]),blast:makeKiBlast}};
-const SND_KIT={raw:{},buf:{}};
-const sndKey=(id,n=(SND_KIT.raw[id]||[]).length)=>'snd:'+id+'#'+n; // tên trong kho của bản thứ n
-function sndKept(id){ // tiếng này lấy từ kho được không. Tiếng tách hai tai (MAKERS[..].ears, đuôi 0 và 1) dùng chung nhiều lớp nên phải lấy đủ cặp
-  if(!hasKept(sndKey(id)))return false;if(!MAKERS[id.split(':')[0]].ears)return true;const twin=id.slice(0,-1)+(1-id.slice(-1));if(SND_KIT.raw[twin]?SND_KIT.raw[twin].kept:hasKept(sndKey(twin)))return true;vault.got.delete(sndKey(id));return false}
-function makeSound(id){const[kit,k]=id.split(':'),m=MAKERS[kit],old=sndKept(id),x=kept(sndKey(id),()=>k==='blast'?m.blast():m.hit(k)),r=SND_KIT.raw[id]=SND_KIT.raw[id]||[];r.push(x);r.kept=old}
-const laterSounds=(id,l,w)=>{for(const s of l)later(id,()=>{makeSound(s)},w)}; // id: finisher hay thế cần tới, l: tên các tiếng, lặp lại tên là thêm một bản khác
-function queueKit(kit){if(MAKERS[kit]&&!MAKERS[kit].queued){MAKERS[kit].queued=true;laterSounds('',[...Object.keys(MIXES).flatMap(k=>[k,k,k]),'blast'].map(k=>kit+':'+k))}bgJobs()}
-function takes(id){if(!SND_KIT.raw[id])makeSound(id);const r=SND_KIT.raw[id],l=SND_KIT.buf[id]=SND_KIT.buf[id]||[];
+baker('refined','toan tieng nen goc bo',kitSound);
+const SND_KIT={raw:{},buf:{},queued:{},n:{}};
+/* id là 'bộ:tên', bộ là tên đã khai bằng baker(). Gọi lại cùng id là thêm một bản khác.
+   Tiếng tách hai tai (EARS): hàm dựng trả về cả cặp [trái, phải] vì hai tai dùng chung nhiều lớp; id không có đuôi 0 hay 1, cất ra thành 'bộ:tên0' và 'bộ:tên1'. EARS[bộ](tên): các tham số cho hàm dựng */
+const EARS={};
+function makeSound(id,n=0){ // n: bản thứ mấy
+  const[kit,k]=id.split(':'),R=SND_KIT.raw;
+  if(EARS[kit]){if(!R[id+0])kept(kit,EARS[kit](k)).forEach((x,c)=>R[id+c]=[x]);return}
+  const x=kept(kit,[k],n);(R[id]=R[id]||[]).push(x)}
+const laterSounds=(id,l,w)=>{for(const s of l){const n=SND_KIT.n[s]=(SND_KIT.n[s]??-1)+1;later(id,()=>{makeSound(s,n)},w,true)}}; // id: finisher hay thế cần tới, l: tên các tiếng, lặp lại tên là thêm một bản khác
+function queueKit(kit){if(BAKES[kit]&&!SND_KIT.queued[kit]){SND_KIT.queued[kit]=true;laterSounds('',[...Object.keys(MIXES).flatMap(k=>[k,k,k]),'blast'].map(k=>kit+':'+k))}bgJobs()}
+function takes(id){if(!SND_KIT.raw[id])makeSound(EARS[id.split(':')[0]]?id.slice(0,-1):id);const r=SND_KIT.raw[id],l=SND_KIT.buf[id]=SND_KIT.buf[id]||[];
   while(l.length<r.length){const a=r[l.length],b=ac.createBuffer(1,a.length,KIT_SR);b.getChannelData(0).set(a);l.push(b)}return l}
 let lastPick=-1;
 function playKit(k,gain,wet,rate=1,pan=0,delay=0){

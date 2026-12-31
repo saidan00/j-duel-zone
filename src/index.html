@@ -100,12 +100,12 @@
   $('loadGo').textContent=lang==='en'?'Play now':'Chơi luôn';say(false);
   const painted=new Promise(ok=>{requestAnimationFrame(()=>setTimeout(ok));setTimeout(ok,250)}); // tab đang ẩn thì không có khung hình nào, đừng đợi mãi
   painted.then(()=>{
-    let a=0x811c9dc5,b=5381;for(let i=0;i<code.length;i++){const c=code.charCodeAt(i);a=Math.imul(a^c,16777619);b=Math.imul(b,33)+c|0} // dấu của bản game này
-    const V=window.VAULT={ver:(a>>>0).toString(36)+(b>>>0).toString(36),got:new Map(),db:null};
+    const V=window.VAULT={got:new Map(),db:null,code,t0:performance.now()}; // code: 12-store.js cắt từ đây ra các khối mã dựng hình và tiếng
     const opened=new Promise(ok=>{try{
-      const r=indexedDB.open('punchbag-kept',1);r.onupgradeneeded=()=>r.result.createObjectStore('kept');r.onerror=r.onblocked=ok;
-      r.onsuccess=()=>{const d=r.result,lo=V.ver+'|',hi=lo+'\uffff',t=d.transaction('kept'),s=t.objectStore('kept'),K=s.getAllKeys(IDBKeyRange.bound(lo,hi)),X=s.getAll(IDBKeyRange.bound(lo,hi));V.db=d;t.onerror=t.onabort=ok;
-        t.oncomplete=()=>{K.result.forEach((k,i)=>V.got.set(k.slice(lo.length),X.result[i]));ok();const w=d.transaction('kept','readwrite').objectStore('kept');w.delete(IDBKeyRange.upperBound(lo,true));w.delete(IDBKeyRange.lowerBound(hi,true))}} // bỏ những gì cất từ bản game cũ
+      const r=indexedDB.open('punchbag-kept',2);r.onerror=r.onblocked=ok;
+      r.onupgradeneeded=()=>{const d=r.result;for(const n of[...d.objectStoreNames])d.deleteObjectStore(n);d.createObjectStore('baked')}; // kho kiểu cũ (gắn với cả bản game) thì bỏ
+      r.onsuccess=()=>{const d=r.result,t=d.transaction('baked'),s=t.objectStore('baked'),K=s.getAllKeys(),X=s.getAll();V.db=d;d.onversionchange=()=>{V.db=null;d.close()};t.onerror=t.onabort=ok;
+        t.oncomplete=()=>{K.result.forEach((k,i)=>V.got.set(k,X.result[i]));ok()}}
     }catch{ok()}});
     return Promise.race([opened,new Promise(ok=>setTimeout(ok,2500))]).then(()=>say(!V.got.size));
   }).then(()=>{const s=document.createElement('script');s.textContent=code;el.remove();document.body.append(s)});

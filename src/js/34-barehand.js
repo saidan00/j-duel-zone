@@ -1,9 +1,12 @@
 /* ───────── Bàn tay trần ─────────
    x = phía ngón cái, y = mu bàn tay, z = hướng ngón tay. Dùng chung cho Hyperblast, Hollow Purple, Thunder Spear, Sixty-Four Strikes, Spirit Weaving và Bare Knuckle */
+//@dung tay
 const PALM=[[.094,.112,.42,.225,.0360],[.032,.130,.13,.255,.0370],[-.033,.122,-.15,.235,.0350],[-.091,.097,-.46,.180,.0305]]; // [gốc x, gốc z, độ xoè, dài, bán kính] từ ngón trỏ tới ngón út
 const WRIST=[0,-.002,-.245],WRIST_R=.077,FIST_WRIST_R=.0829; // tâm và bán kính khớp cổ tay (nắm đấm thì cổ tay dày hơn), cẳng tay nối vào đây nên cổ tay gập hướng nào cũng liền
+//@het
 /* Bàn tay trần nắn được từng ngón: F = độ gập ba đốt của bốn ngón (độ), T = ba khớp ngón cái, close = ngón cái gập trước lòng bàn tay tới đâu (0 móng quay ra ngoài, 1 móng quay ra trước), S = độ xoè của từng ngón (0 là khép thẳng), arm = [cổ tay ngửa ra sau bao nhiêu radian, cẳng tay dài bao nhiêu] (không có thì cổ tay thẳng, ngắn). Trả về lưới cùng vị trí móng và nếp gập để shader vẽ */
-function makeHand(F,T,close=0,S=[1,1,1,1],arm=null){
+//@dung tay
+function handShape(F,T,close,S,arm){ // khung xương, móng, nếp gập (N, J, w0, w1) và hàm khối sdf
   const N={p:[],d:[],n:[],w:Array(5).fill(.0205)},J={p:[],d:[]},B=PALM.map(([x,z,s,l,r],i)=>{
     let a=0,p=[x,.006,z],d,n;const h=norm([s*S[i]*.68,0,1]),P=[p];
     [.44,.32,.23].forEach((k,q)=>{const a0=a;a+=F[i][q]*Math.PI/180;const m=(a0+a)/2;J.p.push(...p,r);J.d.push(h[0]*Math.cos(m),-Math.sin(m),h[2]*Math.cos(m));
@@ -23,8 +26,12 @@ function makeHand(F,T,close=0,S=[1,1,1,1],arm=null){
     if(arm)return smin(h,cap(x,y,z,w0,w1,.070,.072),.055);
     return smin(h,cap(x/1.12,y/.95,z,[0,-.002,-.13],WRIST,.074,WRIST_R),.045);
   };
-  return{mesh:netMesh('hand'+JSON.stringify([F,T,close,S,arm]),sdf,arm?[-.24,-.30,Math.min(-.20,w1[2]-.09)]:[-.24,-.30,-.38],arm?[.29,Math.max(.12,w1[1]+.09),.42]:[.29,.12,.42],.0115,arm?.007:.012),N,J,w0,w1};
+  return{sdf,N,J,w0,w1};
 }
+function handData(F,T,close,S,arm){const{sdf,w1}=handShape(F,T,close,S,arm);return netData(sdf,arm?[-.24,-.30,Math.min(-.20,w1[2]-.09)]:[-.24,-.30,-.38],arm?[.29,Math.max(.12,w1[1]+.09),.42]:[.29,.12,.42],.0115,arm?.007:.012)}
+//@het
+baker('hand','toan luoi tay',handData);
+function makeHand(F,T,close=0,S=[1,1,1,1],arm=null){const a=[F,T,close,S,arm],{N,J,w0,w1}=handShape(...a);return{mesh:keptMesh('hand',a),N,J,w0,w1}}
 function drawHand(o,H,M){gl.uniform1i(o.uKind,5);gl.uniform3fv(o.uNp,H.N.p);gl.uniform3fv(o.uNd,H.N.d);gl.uniform3fv(o.uNn,H.N.n);gl.uniform1fv(o.uNw,H.N.w);gl.uniform4fv(o.uJp,H.J.p);gl.uniform3fv(o.uJd,H.J.d);gl.uniformMatrix4fv(o.uM,false,M);draw(H.mesh)}
 
 
