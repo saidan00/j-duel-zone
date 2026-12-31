@@ -82,10 +82,10 @@ function wvSign(h){ // tay đang ở thế nào
   if(typeof K.sign[2]==='function')return K.sign[2](h); // thế tay đổi dần theo thời gian
   return h.t<K.back*.12?K.sign[1]:h.t<K.back*.62?K.sign[2]:'relax';
 }
-function wvArm(o,h,M,grip){ // cánh tay nối vào bàn tay M. bend: cổ tay gập nhẹ, cẳng tay đi chéo ra ngoài; nắm đấm (grip 1) thì cổ tay thẳng
-  const f=h.pose.f,w=handAt(M,WRIST),bend=h.bend=lerp(h.bend??1,1-grip,.3);bareArm(o,M,add(w,mix3(add(mul(f,-.56),[h.s*.05,-.12,.08]),[h.s*.24,-.52,.30],bend*.6)),[h.s*.66,-1.80,3.75]);
+function wvArm(o,h,M,grip,wr=lerp(WRIST_R,FIST_WRIST_R,grip),rest=null){ // cánh tay nối vào bàn tay M, wr: bán kính cổ tay, rest: khuỷu cách cổ tay bao xa lúc nghỉ. bend: cổ tay gập nhẹ, cẳng tay đi chéo ra ngoài; nắm đấm (grip 1) thì cổ tay thẳng
+  const f=h.pose.f,w=handAt(M,WRIST),bend=h.bend=lerp(h.bend??1,1-grip,.3);bareArm(o,M,add(w,mix3(add(mul(f,-.56),[h.s*.05,-.12,.08]),rest||[h.s*.24,-.52,.30],rest?bend:bend*.6)),[h.s*.66,-1.80,3.75],null,null,WRIST,CUFF,wr);
 }
-function wvReach(o,h){const M=wvFist(h),w=handAt(M,WRIST);bareArm(o,M,sub(w,mul(h.pose.f,.66)),sub(w,mul(h.pose.f,3.2)))} // cánh tay duỗi thẳng ra sau nắm đấm
+function wvReach(o,h){const M=wvFist(h),w=handAt(M,WRIST);bareArm(o,M,sub(w,mul(h.pose.f,.66)),sub(w,mul(h.pose.f,3.2)),null,null,WRIST,CUFF,FIST_WRIST_R)} // cánh tay duỗi thẳng ra sau nắm đấm
 function wvSmear(o,h,s){ // vệt nhoè của cú kết, s: thế đang vẽ
   if(!h.smear)return;gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);h.smear.pts.forEach((q,i)=>{gl.uniform1f(o.uAlpha,h.smear.a*(.42-.07*i));s.fist(o,h,q)});gl.disable(gl.BLEND);gl.uniform1f(o.uAlpha,1);
 }

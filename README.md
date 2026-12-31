@@ -58,7 +58,7 @@ Mở https://saidan00.github.io/j-punching-bag/ là chơi. Muốn mất mạng v
 Nút cạnh Cài đặt mở bảng chọn thế, game nhớ lựa chọn cho lần sau. Đang diễn finisher thì chưa đổi được.
 
 - **Boxing** (mặc định): đeo găng, bốn kiểu đấm.
-- **Bare Knuckle**: nắm đấm trần, không găng, tay và thế thủ như Spirit Weaving nhưng nắm lại. Đòn, lực, tiếng và phím y như Boxing.
+- **Bare Knuckle**: nắm đấm trần tạc riêng, không găng, thế thủ gọn hai bên bao. Đòn, lực, tiếng và phím y như Boxing.
 - **Spirit Weaving**: tay trần kết ấn, phép bay từ tay tới bao, mỗi phép để lại một kiểu dấu.
 
 | Phép | Ra đòn | Dấu trên bao | Bấm vào bao ở đâu |
@@ -72,13 +72,14 @@ Dấu cộng dồn tới khi bao nổ, bao mới thả xuống lại lành. Fini
 
 Mỗi thế là một khối `addStance({...})`, mẫu và giải thích ở `src/js/36-stance.js`, ví dụ ở `src/js/37-stance-boxing.js` (đấm chạm bao), `src/js/38-stance-weaving.js` (phóng từ xa) và `src/js/37-stance-knuckle.js` (mượn đòn của Boxing, tay của Spirit Weaving). Tám ô bấm giữ nguyên phím, thế quyết định mỗi ô ra đòn gì. Dấu trên bao nằm ở `src/js/32-damage.js`.
 
-Tay trần ở mọi thế và mọi finisher dùng chung một bộ dựng trong `src/js/34-barehand.js`: `makeHand` nắn bàn tay, `bareArm` nối cẳng tay có cơ và tay áo (`CUFF`: tay áo dài tới đâu). Chỉnh độ to khoẻ ở `PALM`, `WRIST_R` và `armShape` là đổi hết mọi nơi.
+Tay trần ở mọi thế và mọi finisher dùng chung một bộ dựng trong `src/js/34-barehand.js`: `makeHand` nắn bàn tay, `bareArm` nối cẳng tay có cơ và tay áo (`CUFF`: tay áo dài tới đâu). Chỉnh độ to khoẻ ở `PALM`, `WRIST_R` và `armShape` là đổi hết mọi nơi. Nắm đấm là lưới tạc sẵn (`src/data/fist.mesh`, 150 KB): sửa dáng ở `tools/fist.mjs`, chạy `node tools/fist.mjs` rồi `node build.mjs`. Ánh sáng trên da nằm ở hàm `skin` trong `src/js/20-webgl.js`, vị trí hai tay lúc thủ của Bare Knuckle ở `KN_IDLE`.
 
 ## File
 
 - `index.html`: toàn bộ game (WebGL2, âm thanh tổng hợp bằng Web Audio, không dùng thư viện). File này được ghép từ `src/`, đừng sửa thẳng vào đây
 - `src/`: mã nguồn. `index.html` là khung trang, `style.css` là giao diện, `js/` ghép theo số đầu tên file, `data/` là hình và tiếng nhúng vào game
 - `build.mjs`: ghép `src/` thành `index.html`. Sửa xong thì chạy `node build.mjs` (chỉ cần Node, không cài thêm gì), rồi commit cả `src/` lẫn `index.html`
+- `tools/fist.mjs`: tạc nắm đấm trần và ghi ra `src/data/fist.mesh`, chỉ cần chạy khi đổi dáng tay
 - `sw.js`, `manifest.webmanifest`, `icon-*.png`: chỉ dùng khi cài lên điện thoại
 - `icon.svg`: bản gốc của logo. Đổi logo thì xuất lại ba cỡ PNG và tăng số `?v=` trong `manifest.webmanifest` và `src/js/90-loop.js`, để máy đã cài nhận icon mới
 

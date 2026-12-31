@@ -21,6 +21,11 @@ vec3 shade(vec3 alb,vec3 n,vec3 v,float rough,float spec,float ao){
   float fr=spec+(1.-spec)*pow(1.-max(dot(n,v),0.),5.)*(1.-rough*.75);
   return alb*(diffuse(n)+ambient(n))*ao+env(reflect(-v,n),rough)*fr*ao;
 }
+vec3 skin(vec3 alb,vec3 n,vec3 v,float rough,float ao){ // da: sáng ấm phía đèn chính, ngả tím nhạt phía khuất, khe sâu bị che khỏi đèn chính nên tối hẳn. Số khớp theo ảnh mẫu
+  float a=max((dot(n,normalize(vec3(-.42,.68,.6)))-.117)/.883,0.)*.95*smoothstep(-.05,.70,ao),b=max((dot(n,normalize(vec3(.85,.1,.35)))-.117)/.883,0.)*.28,s=mix(.23,1.,ao),f=.015+.985*pow(1.-max(dot(n,v),0.),5.)*(1.-rough*.75);
+  vec3 l=a*vec3(1.01,.98,1.02)+b*vec3(.33,.63,.82)+mix(vec3(.23,.26,.43),vec3(.64,.60,.73),n.y*.5+.5);
+  return alb*l*pow(vec3(s),vec3(1.04,1.11,1.04))+env(reflect(-v,n),rough)*f*s;
+}
 vec3 tone(vec3 c){c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);return pow(clamp(c,0.,1.),vec3(1./2.2));}
 `;
 const NOISE=`float h1(float n){return fract(sin(n*127.1+.7)*43758.5453);}
@@ -162,9 +167,9 @@ void main(){
   }else if(uKind==6){ // hạt tơ vàng ở đầu ngón, cắt mảng như dây
     float f=dot(n,v); c=mix(vec3(.05,.018,.0),mix(vec3(.95,.42,.02),vec3(1.7,1.45,.95),smoothstep(.80,.86,f)),smoothstep(.40,.48,f));
   }else if(uKind==7){ // cẳng tay trần, cùng màu da với bàn tay
-    c=shade(mix(vec3(.66,.30,.18),vec3(.74,.30,.21),smoothstep(.1,-.8,vLN.y)),n,v,.55,.030,vA);
+    c=skin(mix(vec3(.66,.28,.17),vec3(.68,.29,.19),smoothstep(.1,-.8,vLN.y)),n,v,.58,vA);
   }else if(uKind==5){ // tay trần nắn được: móng theo vị trí từng ngón. Da mượt, lưng ngón không kẻ nếp, khớp chỉ ửng hồng nhẹ; phía lòng ngón còn nếp mờ
-    vec3 a=mix(vec3(.66,.30,.18),vec3(.74,.30,.21),smoothstep(.1,-.8,vLN.y)); float j=0.,k=0.,nail=0.;
+    vec3 a=mix(vec3(.66,.28,.17),vec3(.68,.29,.19),smoothstep(.1,-.8,vLN.y)); float j=0.,k=0.,nail=0.;
     for(int i=0;i<12;i++){ vec3 q=vL-uJp[i].xyz; float s=dot(q,uJd[i])/uJp[i].w,on=1.-smoothstep(1.15,1.6,length(q)/uJp[i].w); k=max(k,exp(-s*s*3.5)*on); j=max(j,exp(-s*s*90.)*on); }
     float in1=1.-smoothstep(-.55,-.05,vLN.y); a=mix(a,a*vec3(1.04,.92,.90),k*.35*(1.-in1)); j*=.30*in1;
     for(int i=0;i<5;i++){ vec3 q=vL-uNp[i]; float s=dot(q,uNd[i]),w=length(q-uNd[i]*s-uNn[i]*dot(q,uNn[i])); nail=max(nail,smoothstep(1.12,.90,length(vec2(w/.0205,(s-.002)/.026)))*smoothstep(.35,.65,dot(vLN,uNn[i]))*step(0.,dot(q,uNn[i]))*step(dot(q,uNn[i]),.055)); } // chỉ phía có móng, kẻo màu móng in cả lên lòng bàn tay khi ngón cái gập sát vào
@@ -172,7 +177,7 @@ void main(){
     j=max(j,.75*pm*smoothstep(.0052,.0014,abs(length(q*vec2(1.,.82))-.098))*step(q.x,.0)*step(vL.z,.075)*smoothstep(-.145,-.105,vL.z));
     j=max(j,.70*pm*smoothstep(.0050,.0014,abs(vL.z-.060-.9*vL.x*vL.x+.20*vL.x))*smoothstep(-.115,-.09,vL.x)*smoothstep(.075,.045,vL.x));
     a=mix(a,vec3(.90,.58,.50),nail*.85); a*=1.-.34*j;
-    c=shade(a,n,v,mix(.55,.34,nail),.030,mix(.40,1.,vA));
+    c=skin(a,n,v,mix(.58,.34,nail),vA);
   }else{ // kim loại
     c=vec3(.80,.80,.86)*env(reflect(-v,n),.12)*.75+vec3(.05);
   }
