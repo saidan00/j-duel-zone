@@ -64,7 +64,7 @@ So inside `step()`, `surface()`, `bag.pos`, `project()` and `view.VP` still hold
 | `src/js/05-actions.js` | `ACTIONS` (8 punch slots, 3 finisher slots, stance key), `opts`, `binds` |
 | `src/js/10-lang.js` | `LANG` (vi, en), `tr()`, `applyLang()` |
 | `src/js/15-math.js` | Vectors as arrays, 3x3 and 4x4 matrices |
-| `src/js/20-webgl.js` | GL context, bag/hand/background shaders, `program`, `mesh`, `grid`, `netMesh`, SDF helpers |
+| `src/js/20-webgl.js` | GL context, bag/hand/background shaders, `program`, `mesh`, `grid`, `netMesh`, `netData`, SDF helpers |
 | `src/js/25-view.js` | Camera (`view`), `project`, `pxPerUnit` |
 | `src/js/30-bag.js` | Bag physics, `bag`, `ko`, `dents`, `surface` |
 | `src/js/32-damage.js` | Persistent marks on the bag (`MARK`, `hurtBag`), pierced hole (`punchHole`) |
@@ -78,7 +78,7 @@ So inside `step()`, `surface()`, `bag.pos`, `project()` and `view.VP` still hold
 | `src/js/55-photo.js`, `src/js/60-input.js` | Photo on the bag; buttons, keys, touch, settings toggles |
 | `src/js/65-render.js` | `render()`, chain, `gloveMat`, `armTube` |
 | `src/js/70-finisher.js` | `addFinisher`, `fin`, shared finisher helpers. **Header comment documents every finisher hook** |
-| `src/js/71-fin-straight.js` … `src/js/79-fin-orbital.js` | Finishers (section 3) |
+| `src/js/71-fin-straight.js` … `src/js/79-fin-serpent.js` | Finishers (section 3) |
 | `src/js/80-settings.js` | `FIN_IMG` thumbnails, finisher cards, preview button |
 | `src/js/82-guide.js` | In-game Guide dialog; reads `STANCE_LIST` and `stance.moves` |
 | `src/js/90-loop.js` | `tick`, `warmUp`, adaptive resolution, startup |
@@ -169,6 +169,7 @@ Seconds on `fin.t`; "playable" counts from the button press. **[measured]**, Box
 | `spear` | `src/js/77-fin-spear.js` | 3.7 | 4.0 | 8.3 | Baked hand, piercing, looping sound |
 | `palms` | `src/js/78-fin-palms.js` | 6.8 | 7.9 | 9.9 | Two-handed choreography, moving camera, hit scheduling, brush text |
 | `orbital` | `src/js/79-fin-orbital.js` plus `-dust`, `-forest`, `-sound` files | 5.5 | 8.6 | 10.2 | **Most complete modern reference**: fixed camera, bag crush, launch, environment, particles, pre-rendered stereo sound, skip per phase |
+| `serpent` | `src/js/79-fin-serpent.js` plus `-dragon`, `-hands`, `-stage`, `-sound` files | 14.0 | 17.2 | 17.8 | Hands that morph finger by finger, liquid that refracts the scene, a creature moving along a curve, splash explosions, water on the lens |
 
 `punch` is about .7 s longer when its voice line plays (`LINE_LEN` 3.0 instead of 2.3).
 
@@ -306,12 +307,14 @@ A pose is `{pos, f, u}`: position, forward (finger/knuckle) direction, up (back 
 |---|---|---|
 | Stance hands via `pose(h)` | The player's own gloves or fists act | `src/js/76-fin-blaze.js` |
 | `makeHand(F,T,close,S,arm)` | **Default** for open hands and signs; build several variants and swap between them | `hpHands`, `osHands`, `pmHands`, `WV_SIGNS` |
+| `aqDrawHands(o,H,glow,…)` with `AQ_SEALS`-style poses | Fingers that must **move continuously**, two hands touching or interlocking | `src/js/79-fin-serpent-hands.js` |
 | `bakedHand(...)` from `tools/hands.mjs` | Shapes with fingers pressed together that `makeHand` cannot model | `bareFist`, `tsHand` |
 
 - Hand space: x = thumb side, y = back of the hand, z = finger direction. `F` = 3 bend angles in degrees for each of 4 fingers, `T` = 3 thumb joints, `S` = finger spread.
 - `arm=[wrist bend in radians, length]` models a bent wrist and returns `w0`; attach the forearm there (`osHands`, `pmHands`). Without it attach at `WRIST`.
 - Always draw the forearm with `bareArm()` and the hand with `drawHand()`. Skin and sleeves then match everywhere.
-- A hand mesh cannot morph. Smooth finger motion means several pre-built meshes switched by time (`PM_SET`, the `grip1..3` steps of `WV_SIGNS`).
+- A `makeHand` mesh cannot morph: several pre-built meshes are switched by time (`PM_SET`, the `grip1..3` steps of `WV_SIGNS`). For continuous motion use the `serpent` rig: one mesh, bones from `aqBones(pose)`, and a vertex shader that pulls the skin back onto the hand's SDF. Interpolate the pose (`F`, `S`, `T`), not the mesh. The hand shape exists twice, in `aqSDF` (JS) and `palm`/`skinD` (GLSL): change both.
+- The poses in `AQ_SEALS` were solved offline for contact and no interpenetration; hand-edited values will clip through the other hand.
 - `makeHand` took 44 to 80 ms per mesh on a desktop **[measured]**. Build during idle time (section 6).
 
 ### Moving the bag
@@ -350,9 +353,14 @@ Leave each draw hook with: depth test on, blending off, texture unit 0 active, d
 | World point → CSS pixels | `project(p)`, y down; `pxPerUnit(z)` | 2D text and dots |
 | Noise in GLSL | `NOISE` (`h1 h2 vn fb`); `OS_N3` (`n3`, `bil`) with the 3D noise texture on unit 4 | |
 | Environment | Half-resolution target, then composite | `osTarget`+`osScene`, `spTarget`+`spSky` |
-| Refraction, radial blur | Copy the frame, redraw distorted | `osBendAir` + `OS_POST` |
+| Refraction, radial blur | Copy the frame with `osGrab()` (unit 6), redraw distorted | `osBendAir` + `OS_POST`, `aqPost` |
+| Liquid: jets, droplets, ropes | `aqTarget()` once per frame, then `aqFluid(()=>aqBlob(a,b,r0,r1,foam),alpha,light,z)`; blobs that touch merge | `aqStreams`, `aqSpray` |
+| Water explosion, mist | `aqBurst(at,R,seconds,seed,{…})`; `aqPuffs(()=>aqPuff(p,r,alpha,white,seed))` | `drawFront`, `aqMist` in `src/js/79-fin-serpent.js` |
+| Put a full-screen layer at a depth | `aqLayer(z,fn)`: nearer objects hide it | `aqFluid`, `aqBurst` |
+| Long body along a path | `adCurve(points).on(distance)`, spine table on unit 7 | `adPose`, `adDraw` |
 | Impact star, dots, sand | `stars.push`, `FX.push`, `hurtSand` | `src/js/45-fx.js`, `src/js/77-fin-spear.js` |
 | Light on skin | `o.uGlow` (position, strength), `o.uGlowC`. Negative red cools skin instead of whitening it (`TS_SKIN`, `PM_SKIN`) | |
+| Darken hands for a night scene | `uDim` in `OBJ_FS`, 0 by default; **reset it to 0** after drawing | `draw3D` in `src/js/79-fin-serpent.js` |
 
 Particles: compute position from `fin.t` and an index hash (`osHash`) instead of storing them. No arrays to clean up, and skip works.
 
@@ -363,15 +371,15 @@ Particles: compute position from `fin.t` and an index hash (`osHash`) instead of
 | 0, 1, 3 | Leather grain, photo decal, damage map | Bound once. **Never bind anything else here** |
 | 2 | Impact star atlas, `palms` seal | Rebound before each use |
 | 4 | 3D noise `SP.tex` | Call `spTarget()` first; it creates and binds it |
-| 5 | Half-resolution scene (`SP.map` or `OSK.map`) | Rebound each frame |
-| 6, 7 | Frame copy, forest image | Rebound before use |
+| 5 | Half-resolution scene (`SP.map`, `OSK.map` or `AQF.map`) | Rebound each frame |
+| 6, 7 | Frame copy; forest image or dragon spine table | Rebound before use |
 | 8 to 15 | Free (WebGL2 guarantees at least 16) | |
 
 ### Performance conventions
 
 - Heavy ray-marching renders at half resolution or less: longest side capped at 760 (`spTarget`) or 800 (`osTarget`), 520 on touch.
 - Static scenery is drawn once into a texture (`osForest`, `pmSeal`), then only sampled.
-- Build meshes, textures and sounds in **staggered `setTimeout`s**, one item each. Existing jobs occupy roughly 300 to 2900 ms after load; start new ones after that.
+- Build meshes, textures and sounds in **staggered `setTimeout`s**, one item each. Existing jobs occupy roughly 300 to 3700 ms after load, and `serpent` sounds continue for some seconds; start new ones after that.
 - Also call the builder in `start()` as a fallback, for a player who triggers it early (`osHands`, `pmHands` in their `start()`).
 - `adapt()` lowers `view.q` on slow devices, so never cache pixel sizes; read `glc.width` each frame.
 - `warm()` must put `fin.t` and flags where every shader runs. If one frame cannot cover all of them, pick a time where most do and give the rest dummy data (`palms`).
@@ -418,6 +426,8 @@ setTimeout(()=>{KIT_JOBS.push(/* 'orb:…' ids */);if(!kitBusy)idleKit()},2300);
 ```
 
 - `takes()` builds the sound **synchronously** if the idle queue has not reached it. One `orbital` channel took 56 ms **[measured]**, so always queue ahead.
+- Long clips can be built in small steps: write the maker as a generator with `yield` between layers and step it from `setTimeout` (`aqMake`, `aqIdle`). `serpent` does this for about 2 × 18 s of audio.
+- `osPlay(k,at,K,id)` plays any clip set that has `LEN`, `GAIN` and `HALL` (`AQ_SND`).
 - Stereo is two mono buffers panned left and right (`osPlay`) or one array holding both halves (`spLaunch`, `pmAwake`).
 - `fin.t` can fall behind audio on slow frames, because `raw` is capped at .05. Long charge sounds should resync: `osPlay` returns `lag(fin.t)`, and `orbital` restarts the clip when it drifts more than .07 s.
 - Derive sound from the same tables as the picture: `osTurn`, `OS.PULSE` and `OS.GRIND` feed both.
@@ -472,7 +482,7 @@ Use these; do not write another version.
 |---|---|---|
 | Numbers | `clamp lerp rnd ease` | `src/js/00-core.js`, `src/js/70-finisher.js` |
 | Vectors, matrices | `add sub mul dot cross len norm mix3 m3v m3tv m3m mat rotAxis tilt` | `src/js/15-math.js` |
-| GL | `program mesh draw grid netMesh overlay bgVAO ballMesh armMesh` | `src/js/20-webgl.js`, `src/js/70-finisher.js` |
+| GL | `program mesh draw grid netMesh netData overlay bgVAO ballMesh armMesh` | `src/js/20-webgl.js`, `src/js/70-finisher.js` |
 | SDF | `smin ell cap root` | `src/js/20-webgl.js` |
 | Projection | `project pxPerUnit spPx surface handAt` | `src/js/25-view.js`, `src/js/72-fin-punch-sky.js`, `src/js/30-bag.js`, `src/js/34-barehand.js` |
 | Hands | `makeHand drawHand bareArm bareFist gloveMat clonePose blendPose idlePose bez` | `src/js/34-barehand.js`, `src/js/35-hands.js`, `src/js/65-render.js` |
@@ -493,7 +503,7 @@ Duplicates already in the code; use the first and do not add a third: `spPx` = `
 |---|---|
 | File | `src/js/79-fin-<name>.js`; helpers `79-fin-<name>-<part>.js`. Stances `src/js/39-stance-<name>.js` |
 | Order | Finishers must sort before `80-settings.js`, stances before `60-input.js`. `-` sorts before `.`, so `79-fin-x-part.js` loads before `79-fin-x.js` |
-| Prefix | Two or three letters: `OS_*` constants, `OS` state object, `osThing` functions. Taken: `SP SPL KI HP BC TS PM OS OSL OSK OW OC WV WS KN CUT` |
+| Prefix | Two or three letters: `OS_*` constants, `OS` state object, `osThing` functions. Taken: `SP SPL KI HP BC TS PM OS OSL OSK OW OC WV WS KN CUT AQ AQF AD` |
 | Language | Code comments, README and commit messages are Vietnamese; finisher and stance names are English |
 | Style | Dense lines, no trailing formatter. Match the neighbouring files |
 
@@ -628,7 +638,7 @@ A new persistent bag mark needs three edits: an id in `MARK`, a branch in the `h
 | Editing `index.html` | Overwritten by the next build |
 | Changing `PALM`, `BAG_FS`, `OBJ_FS`, `koEnd` or `knockOut` for one feature | Affects every stance and finisher. Prefer a hook or a new option |
 
-Known limitations: hand meshes cannot morph; stances have no enter/exit hook; `finPic('random')` shows four fixed thumbnails; `body.cut` hides the HUD but does not disable it; the bag's damage map is 1024x1024 and shared by all stances.
+Known limitations: `makeHand` meshes cannot morph; stances have no enter/exit hook; `finPic('random')` shows four fixed thumbnails; `body.cut` hides the HUD but does not disable it; the bag's damage map is 1024x1024 and shared by all stances.
 
 ## 15. Testing and Validation Checklist
 

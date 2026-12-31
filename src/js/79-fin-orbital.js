@@ -246,11 +246,14 @@ function osBall(){ // quả cầu
   const t=fin.t;if(t<OS.IGN||t>OS.OFF+.12)return;const O=osOrb(t),c=spPx(O.p),r=O.r*c[2],k=3.4*r,u=osOrbP.u;if(r<.5)return;gl.disable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.useProgram(osOrbP.p);gl.bindVertexArray(bgVAO);gl.uniform1i(u.uN,4);
   gl.uniform4f(u.uQ,c[0]/glc.width*2-1,c[1]/glc.height*2-1,k/glc.width*2,k/glc.height*2);gl.uniform4f(u.uC,c[0],c[1],r,osPower(t));gl.uniform4f(u.uK,osTurn(t)*6.2831853,osWild(t),t<OS.HIT?osPulse(t):.45+.3*Math.sin(t*90)+.5*osBeat(osG(t))[0],(1-ease(t,OS.OFF,OS.OFF+.10))**2);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST);
 }
+function osGrab(){ // chép khung hình đang có trên màn hình vào ảnh OS.tex, cắm ở ô 6
+  const w=glc.width,h=glc.height;gl.activeTexture(gl.TEXTURE6);if(!OS.tex)OS.tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,OS.tex);if(OS.w!==w||OS.h!==h){OS.w=w;OS.h=h;gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB8,w,h,0,gl.RGB,gl.UNSIGNED_BYTE,null);for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v)}
+  gl.copyTexSubImage2D(gl.TEXTURE_2D,0,0,0,0,0,w,h);gl.activeTexture(gl.TEXTURE0);
+}
 function osBendAir(){ // chép khung hình vừa vẽ, vẽ lại có khúc xạ và nhoè
   const t=fin.t,g=osG(t),f=osF(t),b=t-OS.BOOM,S=osFrameSize(),w=glc.width,h=glc.height,orb=t>OS.IGN&&t<OS.OFF,A=t>=OS.OFF&&f<.9?[.10+3.0*(1-Math.exp(-f*3.6)),.075*(1-ease(f,.3,.8))]:g>0&&g<1?[.08+2.3*(1-Math.exp(-g*3.1)),.060*(1-ease(g,.3,.9))]:[0,0],B=b>0&&b<1.1?[2.6*(1-Math.exp(-b*2.4)),.045*(1-ease(b,.3,1))]:[0,0];
   const thrust=ease(t,OS.GO,OS.HIT)*(1-ease(t,OS.HIT,OS.HIT+.06)),bl=REDUCED?0:Math.max(.10*thrust,f>0?.17*Math.exp(-f/.13):0,b>.22?.07*Math.exp(-Math.abs(b-.32)/.10):0);if(!orb&&!A[1]&&!B[1]&&bl<.001)return;
-  gl.activeTexture(gl.TEXTURE6);if(!OS.tex)OS.tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,OS.tex);if(OS.w!==w||OS.h!==h){OS.w=w;OS.h=h;gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB8,w,h,0,gl.RGB,gl.UNSIGNED_BYTE,null);for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v)}
-  gl.copyTexSubImage2D(gl.TEXTURE_2D,0,0,0,0,0,w,h);gl.activeTexture(gl.TEXTURE0);
+  osGrab();
   const u=osPostP.u,O=osOrb(Math.min(t,OS.OFF)),o=spPx(O.p),hit=spPx(osSpot()),far=spPx(add(view.cam,mul(OS.D,1e3))),c=f>0?far:hit;gl.disable(gl.DEPTH_TEST);gl.useProgram(osPostP.p);gl.bindVertexArray(bgVAO);gl.uniform1i(u.uSc,6);gl.uniform2f(u.uRes,w,h);gl.uniform1f(u.uT,t);
   gl.uniform4f(u.uO,o[0],o[1],O.r*o[2],orb?osPower(t)*(.40+.45*osWild(t))*(1-.75*ease(t,OS.GO,OS.HIT)):0);gl.uniform4f(u.uR1,hit[0],hit[1],A[0]*S,A[1]*S);gl.uniform4f(u.uR2,far[0],far[1],B[0]*S,B[1]*S);gl.uniform4f(u.uBl,c[0],c[1],bl,S);gl.drawArrays(gl.TRIANGLES,0,3);gl.enable(gl.DEPTH_TEST);
 }

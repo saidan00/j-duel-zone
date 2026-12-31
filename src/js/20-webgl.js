@@ -162,7 +162,7 @@ precision highp float;
 in vec3 aP,aN; in float aA; uniform mat4 uVP,uM; out vec3 vW,vN,vL,vLN; out float vA;
 void main(){vec4 w=uM*vec4(aP,1);vW=w.xyz;vN=mat3(uM)*aN;vL=aP;vLN=aN;vA=aA;gl_Position=uVP*w;}`;
 const OBJ_FS=LIGHT+`
-in vec3 vW,vN,vL,vLN; in float vA; uniform vec3 uCam; uniform float uAlpha; uniform int uKind; uniform mat4 uM; uniform vec4 uGlow,uJp[12]; uniform vec3 uGlowC,uNp[5],uNd[5],uNn[5],uJd[12]; uniform float uNw[5]; uniform sampler2D uGrain;
+in vec3 vW,vN,vL,vLN; in float vA; uniform vec3 uCam; uniform float uAlpha; uniform int uKind; uniform mat4 uM; uniform vec4 uGlow,uJp[12]; uniform vec3 uGlowC,uDim,uNp[5],uNd[5],uNn[5],uJd[12]; uniform float uNw[5]; uniform sampler2D uGrain;
 void main(){
   vec3 n=normalize(vN),v=normalize(uCam-vW),c;
   if(uKind==0){ // găng
@@ -195,6 +195,7 @@ void main(){
   }else{ // kim loại
     c=vec3(.80,.80,.86)*env(reflect(-v,n),.12)*.75+vec3(.05);
   }
+  c*=1.-uDim; // tối đi theo màu của cảnh (đêm, dưới nước), để yên là 0
   if(uGlow.w>0.){vec3 l=uGlow.xyz-vW; float d=length(l); c+=uGlowC*uGlow.w*(.25+.75*max(dot(n,l/d),0.))/(.35+3.2*d*d)*(uKind==1?.35:1.)*.62;}
   o=vec4(tone(c)*uAlpha,uAlpha);
 }`;
@@ -293,7 +294,8 @@ const gloveSDF=(()=>{
     return d+.007*Math.exp(-(((z+.175)/.022)**2))+.003*Math.exp(-(((z+.315)/.020)**2));
   };
 })();
-function netMesh(sdf,mn,mx,c,e=.003){ // e: tầm lấy pháp tuyến, lớn thì chỗ gập đổ bóng mềm hơn
+const netMesh=(...a)=>{const d=netData(...a);return mesh(d.P,d.N,d.I,d.A)};
+function netData(sdf,mn,mx,c,e=.003){ // trả về lưới còn ở dạng mảng số: P điểm, N pháp tuyến, A bóng khe, I tam giác. e: tầm lấy pháp tuyến, lớn thì chỗ gập đổ bóng mềm hơn
   const n=mn.map((a,i)=>Math.ceil((mx[i]-a)/c)+1),[nx,ny,nz]=n;
   const F=new Float32Array(nx*ny*nz),ID=new Int32Array(nx*ny*nz).fill(-1),at=(x,y,z)=>x+nx*(y+ny*z);
   const S=4,far=c*S*1.6; // chia khối 4x4x4: khối nào nằm xa bề mặt thì khỏi tính từng điểm
@@ -319,7 +321,7 @@ function netMesh(sdf,mn,mx,c,e=.003){ // e: tầm lấy pháp tuyến, lớn th�
     if(s!==F[at(x,y+1,z)]<0)quad(g(1,0,1),g(0,0,1),g(0,0,0),g(1,0,0));
     if(s!==F[at(x,y,z+1)]<0)quad(g(1,1,0),g(0,1,0),g(0,0,0),g(1,0,0));
   }
-  return mesh(P,N,I,A);
+  return{P,N,I,A};
 }
 const gloveMesh=netMesh(gloveSDF,[-.27,-.24,-.41],[.29,.24,.34],.0125);
 
