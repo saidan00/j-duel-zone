@@ -7,14 +7,15 @@ const AD={LEN:33,way:null,run:null,head:[],jaw:null,tex:null,N:150,rows:20,TUA:8
 const AD_WAY=[[1.5,-8.5,-6.4],[1.35,-4.6,-5.0],[1.2,-1.9,-4.3],[1.3,.7,-4.2],[.5,2.7,-4.0],[-1.5,3.3,-4.0],[-3.5,2.2,-4.4],[-3.9,.2,-5.2],[-2.0,-.85,-6.0],[1.0,-.6,-6.6],[3.7,.3,-6.2],[4.6,2.0,-5.2],[3.6,2.75,-3.9],[2.0,1.05,-2.3], // trồi khỏi mặt hồ, vòng một vòng lớn sau lưng bao, đầu vươn ra bên phải bao
   [1.35,1.30,.4],[.45,1.50,3.0],[0,1.75,5.6],[0,2.2,9],[0,3.2,18],[0,6,60]], // rồi bay thẳng về phía mình, lướt ngay trên đầu ra sau lưng
   AD_RUN=[[0,4.4,56],[0,2.9,34],[0,1.9,18],[0,1.30,10.5],[-.04,.98,5],[-.30,.60,3.3],[.20,.30,1.9],[0,.13,.55],[.02,.10,-3.0],[.02,.4,-9]]; // từ ngay sau lưng mình phóng thẳng theo hướng nhìn, đâm vào bao
-const adX=()=>clamp(view.tan*view.aR*9/5.6,.40,1); // màn hình dọc thì vòng cuộn hẹp lại, đầu rồng ngẩng lên phía trên bao
+const adX=()=>clamp(view.tan*view.aR*9/5.6,.40,1); // màn hình dọc thì vòng cuộn hẹp lại, đầu rồng ngẩng cao hẳn lên trên bao
 function adCurve(K){ // nối các điểm bằng Catmull-Rom rồi chia thành quãng đều nhau. mark: mỗi điểm nằm ở quãng nào
   const P=[],at=(i,t)=>{const a=K[Math.max(0,i-1)],b=K[i],c=K[i+1],d=K[Math.min(K.length-1,i+2)];return[0,1,2].map(j=>.5*(2*b[j]+(c[j]-a[j])*t+(2*a[j]-5*b[j]+4*c[j]-d[j])*t*t+(3*b[j]-a[j]-3*c[j]+d[j])*t*t*t))};
   const S=[0],Q=[at(0,0)],mark=[0];for(let i=0;i<K.length-1;i++){for(let k=1;k<=24;k++){const p=at(i,k/24);S.push(S[S.length-1]+len(sub(p,Q[Q.length-1])));Q.push(p)}mark.push(S[S.length-1])}
   const L=S[S.length-1],n=Math.ceil(L/.05);for(let i=0,j=0;i<=n;i++){const s=L*i/n;while(j<S.length-2&&S[j+1]<s)j++;P.push(mix3(Q[j],Q[j+1],clamp((s-S[j])/(S[j+1]-S[j]||1),0,1)))}
   const T0=norm(sub(P[0],P[1]));return{L,mark,on:s=>{if(s<0)return add(P[0],mul(T0,-s));const x=clamp(s/L,0,1)*n,i=Math.min(n-1,x|0);return mix3(P[i],P[i+1],x-i)}};
 }
-const adWay=()=>{const X=adX();if(!AD.way||Math.abs(AD.way.X-X)>.01){const v=(1-X)/.6,up=[[.30,2.5,-2.7],[.34,2.2,.4],[.18,1.9,3.0]];AD.way=adCurve(AD_WAY.map((p,i)=>{const q=i>13?p:[p[0]*X,p[1]+(i>2?.9*v:0),p[2]];return i>12&&i<16?mix3(q,up[i-13],v):q}));AD.way.X=X}return AD.way},adOn=s=>adWay().on(s),adRun=()=>AD.run||(AD.run=adCurve(AD_RUN));
+const adTall=()=>(1-adX())/.6; // 0: màn hình ngang, 1: điện thoại cầm dọc
+const adWay=()=>{const X=adX();if(!AD.way||Math.abs(AD.way.X-X)>.01){const v=adTall(),up=[[.85,3.0,-1.8],[.5,2.5,.6],[.18,1.9,3.0]];AD.way=adCurve(AD_WAY.map((p,i)=>{const q=i>13?p:[p[0]*X,p[1]+(i>2?1.2*v:0),p[2]];return i>12&&i<16?mix3(q,up[i-13],v):q}));AD.way.X=X}return AD.way},adOn=s=>adWay().on(s),adRun=()=>AD.run||(AD.run=adCurve(AD_RUN));
 const adRad=s=>s<0?.30:(.44+.38*ease(s,.2,7)-.20*ease(s,13,24)-.54*ease(s,23,AD.LEN))*(1+.05*Math.sin(s*1.9)); // to nhỏ dọc thân, tính từ cổ xuống đuôi
 
 /* ── Đầu rồng ── x đối xứng, y lên trên, z hướng mõm, đầu dài chừng 1 đơn vị */

@@ -1,5 +1,5 @@
 /* ───── Aqua Serpent: hai tay trần kết ba mươi ấn trong ba giây, càng lúc càng nhanh; nước từ mặt hồ bị hút lên, xoắn quanh tay rồi tụ thành hình rồng; con rồng nước khổng lồ trồi lên sau lưng bao, cuộn mình gầm vang, vọt qua đầu mình rồi quành lại đâm thẳng vào bao ─────
-   Máy quay đứng yên từ đầu tới cuối, chỉ rung. Mọi mốc giờ là giây theo fin.t. Kết ấn chiếm chừng một phần tư cả đòn và không được cắt bớt ấn nào */
+   Máy quay đứng yên từ đầu tới cuối, chỉ rung; riêng màn hình dọc thì lùi ra và ngước lên từ lúc rồng trồi lên tới lúc rồng bay qua (aqPull). Mọi mốc giờ là giây theo fin.t. Kết ấn chiếm chừng một phần tư cả đòn và không được cắt bớt ấn nào */
 const AQ={SEQ:['rat','ox','tiger','hare','dragon','serpent','horse','ram','monkey','bird','dog','boar','bird','ram','tiger','monkey','horse','hare','dog','ox','serpent','bird','dragon','boar','tiger','ram','rat','horse','dragon','serpent'],at:[],mv:[], // thứ tự các ấn: đủ mười hai con giáp rồi lặp lại nhanh dần, giây ấn khép lại, mất bao lâu để chuyển sang
   FIRST:.50,ev:0,seed:1,from:null,snd:[],keys:null,X:0,small:null,drops:0,ko:false,C:null,F:null,prev:[]};
 {let t=AQ.FIRST;const n=AQ.SEQ.length;for(let i=0;i<n;i++){const g=i?.056+.100*Math.pow(1-(i-1)/(n-2),1.6):.34;if(i)t+=g;AQ.at.push(t);AQ.mv.push(Math.min(.20,g*.66))}}
@@ -40,8 +40,11 @@ function aqHand(t){ // hai tay ở giây t: [{s, M, p, el, sh}]
   return[-1,1].map((s,j)=>{const a=A[j],b=B[j],R=aqSpin(aqQ(a),aqQ(b),e),k=lerp(a.k,b.k,e),jit=(t>AQ.PART&&t<AQ.HIT?.003+.006*ease(t,AQ.PART,AQ.EYES):.0012+.0030*pw)*(late?0:1),p=add(mix3(a.p,b.p,e),[s*gap*mid*k+s*kick+Math.sin(t*61+s)*jit*.6+.006*Math.sin(t*1.7+s),-.03*gap*mid+Math.sin(t*73+s*2)*jit*.6+.008*Math.sin(t*2.1),gap*mid*.5+Math.sin(t*53)*jit*.4]);
     const fe=q=>late?1:curve(clamp((x-.045*q)/(1-.135),0,1)),loose=seal&&i>2?.30*mid:0,rel=AQ_OPEN; // các ngón gập lần lượt; giữa đường các ngón hé ra để không vướng tay kia
     const F=a.F.map((f,q)=>f.map((v,n)=>lerp(lerp(v,b.F[q][n],fe(q)),rel.F[q][n],loose))),S=a.S.map((v,q)=>lerp(v,b.S[q],fe(q))),T=a.T.map((v,n)=>norm(mix3(norm(mix3(v,b.T[n],fe(1))),rel.T[n],loose))),c=lerp(a.c,b.c,e),M=mat(mul(R.slice(0,3),s*k),mul(R.slice(3,6),k),mul(R.slice(6,9),k),p);
-    const w0=handAt(M,AQ_WR.o),E=mix3(a.e,b.e,e),d=norm(sub(E,w0)),w=norm(m3tv([...M.slice(0,3),...M.slice(4,7),...M.slice(8,11)].map(v=>v/k),d));return{s,M,k,p:{F,S,T,c,w},el:add(w0,mul(d,1.05*k)),sh:[s*.72,-1.95,5.5]}});
+    const w0=handAt(M,AQ_WR.o),E=mix3(a.e,b.e,e),d=norm(sub(E,w0)),w=norm(m3tv([...M.slice(0,3),...M.slice(4,7),...M.slice(8,11)].map(v=>v/k),d));const g=aqPull(t),ca=Math.cos(AQ_CAM.tilt*g),sa=Math.sin(AQ_CAM.tilt*g),rot=v=>[v[0],v[1]*ca-v[2]*sa,v[1]*sa+v[2]*ca],go=v=>add(rot(sub(v,[0,0,5])),[0,0,5+AQ_CAM.back*g]); // hai tay đi theo máy quay
+    return{s,M:g?mat(rot(M.slice(0,3)),rot(M.slice(4,7)),rot(M.slice(8,11)),go(p)):M,k,p:{F,S,T,c,w},el:go(add(w0,mul(d,1.05*k))),sh:go([s*.72,-1.95,5.5])}});
 }
+const AQ_CAM={back:2.6,tilt:.18}; // màn hình dọc: bao che gần hết con rồng, nên lúc rồng trồi lên máy quay lùi ra và ngước lên, bao nhỏ lại và tụt xuống dưới
+const aqPull=t=>adTall()*ease(t,AQ.SINK,AQ.RISE+.50)*(1-ease(t,AQ.PASS+.05,AQ.RUSH-.06));
 const aqTip=(h,c)=>{const b=aqBones(h.p).P[c*4+3];return handAt(h.M,b)};
 
 /* ── Rồng nhỏ mới tụ, rồi rồng lớn ── */
@@ -55,7 +58,7 @@ function aqSerpent(t){ // con rồng đang ở đâu lúc này: chưa có thì n
     return{s,t,way:adRun().on,k:.72,hk:1.22,mane:.62,thin:lerp(.80,1.15,ease(t,AQ.HIT-.04,AQ.HIT+.10)),len:30,wob:.55,a:1-ease(t,AQ.HIT+.10,AQ.HIT+.34),look:0,jaw:.95,lit:.35,eye:.8,lake:-AQ_G,headless:t>AQ.HIT+.015,cut:t>AQ.HIT?(s-V[7])/.72:0,run:clamp((t-AQ.RUSH)/(AQ.HIT-AQ.RUSH)*1.3,.02,1),roll:Math.PI*(1-.40*ease(t,AQ.BY-.02,AQ.HIT)),big:true}}
   const s0=W[2],H=W[13],up=clamp((t-AQ.RISE)/(AQ.UP-AQ.RISE),0,1),rear=ease(t,AQ.REAR,AQ.GO-.04),fly=t>AQ.GO?t-AQ.GO:0,r=clamp((t-AQ.ROAR)/.62,0,1),roar=ease(t,AQ.ROAR-.05,AQ.ROAR+.10)*(1-ease(t,AQ.ROAR+.62,AQ.SLAM+.05)),P=AQ.PASS-AQ.GO,dP=W[16]-H;
   let s=lerp(s0,H,1-Math.pow(1-up,1.75))+.22*Math.sin((t-AQ.UP)*1.6)*ease(t,AQ.UP-.2,AQ.UP+.3)*(1-rear)-1.15*rear*(1-ease(t,AQ.GO,AQ.GO+.10));if(fly)s+=fly<P?dP*Math.pow(fly/P,1.9):dP+dP*1.9/P*(fly-P); // bay về phía mình, càng lúc càng nhanh
-  return{s,t,k:1,a:1,look:.62*ease(t,AQ.UP-.45,AQ.UP)*(1-ease(t,AQ.GO-.02,AQ.GO+.10)),aim:[-2.3*adX(),-.7,3.4],jaw:.20+.80*roar+.65*ease(t,AQ.GO-.06,AQ.GO+.08),lit:.05+.22*roar+.22*rear,eye:ease(t,AQ.RISE+.45,AQ.RISE+.9)*(.85+.35*roar+.4*rear),off:[0,.05*Math.sin(t*2.2)+.30*rear*(1-ease(fly,0,P)),-.55*rear*(1-ease(fly,0,.2))+.10*roar*Math.sin(t*46)*.3],wob:1-.4*ease(t,AQ.GO,AQ.GO+.1),hk:.9+.45*adX(),lake:-AQ_G,tail:lerp(40,26,ease(t,AQ.GO,AQ.PASS+.2)),big:true};
+  return{s,t,k:1,a:1,look:.62*ease(t,AQ.UP-.45,AQ.UP)*(1-ease(t,AQ.GO-.02,AQ.GO+.10)),aim:[-2.3*adX()+adTall(),-.7,3.4],jaw:.20+.80*roar+.65*ease(t,AQ.GO-.06,AQ.GO+.08),lit:.05+.22*roar+.22*rear,eye:ease(t,AQ.RISE+.45,AQ.RISE+.9)*(.85+.35*roar+.4*rear),off:[0,.05*Math.sin(t*2.2)+.30*rear*(1-ease(fly,0,P)),-.55*rear*(1-ease(fly,0,.2))+.10*roar*Math.sin(t*46)*.3],wob:1-.4*ease(t,AQ.GO,AQ.GO+.1),hk:.9+.45*adX()+.35*adTall(),lake:-AQ_G,tail:lerp(40,26,ease(t,AQ.GO,AQ.PASS+.2)),big:true};
 }
 
 /* ── Nước ── vị trí tính thẳng từ thời gian nên tua hay khựng đều đúng */
@@ -140,7 +143,7 @@ addFinisher({id:'serpent',name:'Aqua Serpent',lead:0,hud:false,
   start(){aqHandMesh();adMeshes();osBagMesh();Object.assign(AQ,{ev:0,seed:rnd(1,9),from:null,snd:[],ko:false,D:null});AD.pts=null;game.slow=.35;game.kzTo=0;takeHands()},
   skip(){const t=fin.t,to=t<AQ.PART-.1?AQ.PART-.02:t<AQ.RISE-.15?AQ.RISE-.05:t<AQ.GO-.12?AQ.GO-.05:t<AQ.RUSH-.15?AQ.RUSH-.05:0;if(!to)return;aqHush(.06);while(AQ.ev<AQ_EV.length&&AQ_EV[AQ.ev][0]<to)AQ.ev++;fin.t=to;if(to<AQ.PART)aqCue('seals',to)}, // bấm nữa thì tua tới đoạn kế tiếp
   pose(h){const e=ease(fin.t,0,.16);h.pose.pos=add(h.from.pos,[0,-1.4*e,.1*e])},
-  cam(){game.heat*=1-ease(fin.t,0,.5)},
+  cam(){game.heat*=1-ease(fin.t,0,.5);const g=aqPull(fin.t);view.cam[2]+=AQ_CAM.back*g;view.pitch-=AQ_CAM.tilt*g},
   step(raw){
     const t=fin.t;while(AQ.ev<AQ_EV.length&&t>=AQ_EV[AQ.ev][0])AQ_EV[AQ.ev++][1]();const q=aqSerpent(t);AQ.D=q?adPose(q):null;
     if(t<AQ.PART-.2&&AQ.snd[0]&&Math.abs(AQ.snd[0].lag(t))>.045){aqHush(.03);aqCue('seals',t)} // máy khựng làm hình chậm hơn tiếng thì chỉnh lại cho khớp từng ấn
@@ -151,6 +154,7 @@ addFinisher({id:'serpent',name:'Aqua Serpent',lead:0,hud:false,
   },
   lamp(){const t=fin.t;if(t>AQ.HIT+.4)return null;const p=aqLight(t),b=t>AQ.RISE;return{at:p?[p[0],p[1],p[2]-1.0,(t<AQ.PART?.10+.35*aqPow(t)*(1+aqTick(t)):.50)]:b?[.8,1.7,-1.4,.75*ease(t,AQ.RISE,AQ.UP)]:[.9,-1.2,-1.6,.9*ease(t,AQ.SINK,AQ.RISE)],c:[.10,.62,.95]}},
   crush(){const f=fin.t-AQ.HIT;if(!AQ.from||f<0||f>.6)return null;const r=Math.exp(-f/.16);return{v:[...AQ.C,.46*(1-Math.exp(-(f+.01)/.012))*r+.03,...AQ.F,.40,.62*r,f*6,.12*Math.exp(-f/.12),r,.4*Math.sin(f*14)*r,.3*r,0,2.4],mesh:osBagMesh()}},
+  get rope(){return aqPull(fin.t)?7:4.6}, // máy quay ngước lên thì dây xích phải dài thêm cho khỏi hở đầu
   sand:false,
   covers:()=>aqCovers(fin.t),
   drawBack(){aqScene();aqFluid(()=>aqStreams(false),1,[0,0,0])},

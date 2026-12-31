@@ -144,6 +144,7 @@ Contract of the object passed to `addFinisher`. Only `id`, `name` and `start` ar
 | `sand:false` | `render` | Bag bursts without sand and dust (`orbital`) |
 | `covers()` | `render`, before `drawBack` | Return true when `drawBack` paints every pixel opaquely this frame: the gym background is then not drawn (`serpent`) |
 | `struck()` | `onHit` | `finalPunch()` has landed; the finisher takes over and calls `knockOut()` itself (`punch`) |
+| `rope` | `render`, chain above the hook | Height the chain reaches, 4.6 by default. Raise it while the camera looks up, or the chain's end shows (`serpent`) |
 | `progs` | `isReady`, startup | Array of **every** program the finisher draws with, borrowed ones included (`serpent` lists `osLineP`). Required if it uses any |
 | `ready()` | `isReady` | Optional: returns `false` while non-shader assets are still loading; calling it must start the load. Polled on the loading screen until `true`, and asked again at trigger time (it may turn `false` again, e.g. after a rotation; no second warm-up) |
 | `warm()` | `warmOne`, once, on the loading screen (or while idle if the player skipped it) | Set state so a dry `render()` runs every shader. Return a function that puts back anything changed other than `fin.cur` and `fin.t` |
@@ -464,6 +465,7 @@ World units: the bag hangs at the origin, radius `BR` .42, height `BH` 2.5, fron
 | Finisher | Camera behaviour |
 |---|---|
 | `orbital` | Fixed; `cam()` only removes the red background tint (`game.heat`) |
+| `serpent` | Fixed in landscape. In portrait (`adTall()` 0 to 1) it steps back 2.6 and tilts up .18 while the big dragon is behind the bag (`aqPull`), otherwise the bag hides it; `aqHand` moves the hands along |
 | `kame`, `purple`, `rush` | No `cam()`, only `kzTo` pushes |
 | `blaze` | Vertical -.26 to +.42, sideways up to .16, roll up to about .11 |
 | `spear` | Leans in up to .34, shifts left up to .34, slight roll |
@@ -651,6 +653,7 @@ A new persistent bag mark needs three edits: an id in `MARK`, a branch in the `h
 | Leaving blending on or a framebuffer bound | Later passes and the next frame break |
 | Bag farther than 30 units | Clipped. Scale it as in `osPlace` |
 | A colour channel of exactly `1.` in shader constants used with `mix()` | On Metal one shader lost its blue channel; `OS_FX` uses .97 to .99 instead (see its comment) |
+| Subject placed behind the bag | In portrait the bag covers about 40% of the width. Put the subject above the bag and pull the camera back (`aqPull`) |
 | Fixed x positions for hands | Off screen on portrait phones. Use `hw`/`hh` |
 | Building meshes or sounds on the first frame | Visible hitch. Queue with `later` and call the builder in `start()` as fallback |
 | Editing `index.html` | Overwritten by the next build |

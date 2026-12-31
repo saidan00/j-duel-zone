@@ -45,7 +45,7 @@ function render(){
   gl.uniform1i(o.uKind,2);const links=[],pv=[0,HALF+CHAIN+bag.lift,0],up=norm(sub(pv,bag.top)),sw=add(bag.top,add(mul(up,SWIVEL*.6),m3v(bag.T,[0,SWIVEL*.4,0]))),slack=Math.sqrt(bag.y)*.22;
   const fly=bag.fly,gone=fly&&ko.on;if(fly)sw.splice(0,3,...add(bag.pos,m3v(bag.M,[0,HALF+SWIVEL,0]))); // bao đứt xích: bốn dây ngắn bay theo bao, khúc xích trên còn treo lủng lẳng
   if(F.links&&fly)F.links(links,pv,sw,gone);else{if(!gone&&!(fly&&fly.far<.9))for(let i=0;i<4;i++){const a=Math.PI/4+i*Math.PI/2;chain(add(bag.pos,m3v(bag.M,[Math.sin(a)*(BR-.07),HALF,Math.cos(a)*(BR-.07)])),sw,slack*.4*Math.cos(a),links)}
-  if(fly)chain(pv,add(pv,[.16*Math.sin(game.time*7),-.80,.30*Math.cos(game.time*6)]),0,links);else chain(sw,pv,slack,links)}chain(pv,[0,4.6+bag.lift,0],0,links);
+  if(fly)chain(pv,add(pv,[.16*Math.sin(game.time*7),-.80,.30*Math.cos(game.time*6)]),0,links);else chain(sw,pv,slack,links)}chain(pv,[0,(fin.cur&&fin.cur.rope||4.6)+bag.lift,0],0,links);
   gl.bindVertexArray(linkMesh.vao);for(const m of links){gl.uniformMatrix4fv(o.uM,false,m);gl.drawElements(gl.TRIANGLES,linkMesh.n,gl.UNSIGNED_INT,0)}
   const ball=(p,r)=>{gl.uniformMatrix4fv(o.uM,false,mat([r,0,0],[0,r,0],[0,0,r],p));draw(ballMesh)};if(!gone)ball(sw,.034);
   if(F.drawMid){F.drawMid();gl.useProgram(objP.p)}

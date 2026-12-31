@@ -14,6 +14,7 @@
      lamp()       đèn màu đặt gần bao, trả về {at: [x, y, z, độ sáng], c: màu}
      crush()      bao đang bị ép méo: trả về {v: 16 số cho uCr trong BAG_VS, mesh: lưới bao mịn}, không méo thì null
      links(out,pv,sw,gone)  tự xếp mắt xích khi bao đã rời chỗ treo (bag.fly): pv chỗ treo, sw khớp nối trên đầu bao, gone bao đã nổ
+     rope         (không bắt buộc) dây xích vươn cao tới đâu, mặc định 4.6; máy quay ngước lên thì cho dài thêm
      sand:false   bao nổ mà không tung cát và bụi
      struck()     cú đấm của finalPunch() vừa chạm bao: đòn tự lo phần sau (rồi tự gọi knockOut()), không có thì bao nổ tại chỗ
      progs        mọi shader mà đòn này dùng (mảng program). Chưa dịch xong thì đòn chưa ra được, người chơi thấy lời nhắn đang tải
