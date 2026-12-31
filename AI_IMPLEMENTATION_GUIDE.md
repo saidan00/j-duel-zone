@@ -529,7 +529,7 @@ Duplicates already in the code; use the first and do not add a third: `spPx` = `
 | Thing | Convention |
 |---|---|
 | File | `src/js/79-fin-<name>.js`; helpers `79-fin-<name>-<part>.js`. Stances `src/js/39-stance-<name>.js` |
-| Order | Finishers must sort before `80-settings.js`, stances before `60-input.js`. `-` sorts before `.`, so `79-fin-x-part.js` loads before `79-fin-x.js`. A finisher that uses another one's constants **at load time** must sort after it: `79b-fin-inferno*` needs `OS_N3` and `osLineP` from `79-fin-orbital*` |
+| Order | Finishers must sort before `80-settings.js`, stances before `60-input.js`. `-` sorts before `.`, so `79-fin-x-part.js` loads before `79-fin-x.js`. A finisher that uses another one's constants **at load time** must sort after it: `79b-fin-inferno*` needs `OS_N3` and `osLineP` from `79-fin-orbital*`, and calls `pmMixN` from `78-fin-palms.js` |
 | Prefix | Two or three letters: `OS_*` constants, `OS` state object, `osThing` functions. Taken: `SP SPL KI HP BC TS PM OS OSL OSK OW OC WV WS KN CUT AQ AQF AD IA IAF IC` |
 | Language | Code comments, README and commit messages are Vietnamese; finisher and stance names are English |
 | Style | Dense lines, no trailing formatter. Match the neighbouring files |
@@ -667,7 +667,7 @@ A new persistent bag mark needs three edits: an id in `MARK`, a branch in the `h
 | Editing `index.html` | Overwritten by the next build |
 | Changing `PALM`, `BAG_FS`, `OBJ_FS`, `koEnd` or `knockOut` for one feature | Affects every stance and finisher. Prefer a hook or a new option |
 
-Known limitations: `makeHand` meshes cannot morph; stances have no enter/exit hook; `finPic('random')` shows four fixed thumbnails; `body.cut` hides the HUD but does not disable it; the bag's damage map is 1024x1024 and shared by all stances.
+Known limitations: `makeHand` meshes cannot morph (change pose by building a few in-between meshes and swapping them while the hand moves: `iaHandR`, `pmHands`); stances have no enter/exit hook; `finPic('random')` shows four fixed thumbnails; `body.cut` hides the HUD but does not disable it; the bag's damage map is 1024x1024 and shared by all stances.
 
 ## 15. Testing and Validation Checklist
 

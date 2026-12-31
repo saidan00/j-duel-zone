@@ -1,10 +1,13 @@
-/* ───── Infernal Arrow: tay phải kết ấn tích lửa xong thì tay trái mới vươn ra ngay trước mặt, trỏ và giữa xoè thành chữ V, ngón cái chỉ chếch xuống; tay phải đưa tới sau đầu ngón trái rồi nắm ngọn lửa kéo lùi ra sau như kéo dây cung tới khi khuất khỏi khung hình. Lửa ôm quanh bàn tay trái chụm thành hình mũi tên, tay phải đâm tới, khối lửa lao thẳng vào bao và nổ thành biển lửa ─────
+/* ───── Infernal Arrow: tay phải kết ấn tích lửa xong thì tay trái mới vươn ra ngay trước mặt, trỏ và giữa xoè thành chữ V, ngón cái chỉ chếch xuống; tay phải đưa tới sau đầu ngón trái rồi trỏ và giữa duỗi thẳng, ngón cái ép vào kẹp ngọn lửa, kéo lùi ra sau như kéo dây cung tới khi khuất khỏi khung hình. Lửa ôm quanh bàn tay trái chụm thành hình mũi tên, tay phải đâm tới, khối lửa lao thẳng vào bao và nổ thành biển lửa ─────
    Mọi mốc giờ là giây theo fin.t, tiếng ở tệp -sound đọc cùng các mốc này (xem IA) */
 const iaUp=t=>ease(t,.05,.46),iaOut=t=>ease(t,IA.GO+.09,IA.GO+.36);
 const IA_L=[[[2,4,3],[1,4,3],[80,98,60],[82,98,60]],[[.082,-.016,-.055],[.168,-.040,-.004],[.258,-.058,.034]],[.58,-1.15,.30,.35]], // trái: trỏ và giữa tách thành chữ V hẹp, khoảng 20 độ trên màn hình, ngón cái duỗi ra
-  IA_R=[[[0,3,2],[1,4,2],[80,98,60],[82,98,60]],[[.082,-.016,-.055],[.106,-.092,.006],[.030,-.128,.060]],[.62,-1.15,.45,.40]]; // phải: trỏ và giữa tách rời thành chữ V hẹp
-const iaMesh=i=>IA.hand[i]||(IA.hand[i]=makeHand(...(i?IA_R:IA_L).slice(0,2),i?1:.3,(i?IA_R:IA_L)[2],[i?.10:.04,.13]));
-[0,1].forEach(i=>later('inferno',()=>{iaMesh(i)},3));
+  IA_R=[[[0,3,2],[1,4,2],[80,98,60],[82,98,60]],[[.082,-.016,-.055],[.106,-.092,.006],[.030,-.128,.060]],[0,.06,.45,.40]], // phải: trỏ và giữa duỗi thẳng, chụm sát vào nhau
+  IA_G=[[[3,4,3],[4,5,3],[80,98,60],[82,98,60]],[[.082,-.016,-.055],[.104,-.072,.042],[.066,-.062,.146]],[0,.06,.45,.40]],IA_PIN=[.063,-.020,.345],IA_GN=3; // phải lúc nắm dây lửa: trỏ và giữa vẫn duỗi thẳng, ngón cái ép vào thân hai ngón; chỗ dây lửa ra khỏi đầu ngón; số nấc từ dáng kết ấn tới dáng nắm
+const iaGrab=t=>ease(t,IA.CORE-.30,IA.CORE-.02)*(1-ease(t,IA.GO-.05,IA.GO+.05)),iaTipR=t=>mix3([.060,0,.36],IA_PIN,iaGrab(t)); // nắm mấy phần, buông ra lúc phóng; chỗ lửa bám trên tay phải
+const iaMesh=i=>IA.hand[i]||(IA.hand[i]=i?makeHand(...pmMixN(IA_R,IA_G,(i-1)/IA_GN).slice(0,2),1,pmMixN(IA_R,IA_G,(i-1)/IA_GN)[2],[.10,.13]):makeHand(IA_L[0],IA_L[1],.3,IA_L[2],[.04,.13])); // 0: trái, còn lại: phải từng nấc
+const iaHandR=t=>iaMesh(1+Math.round(iaGrab(t)*IA_GN));
+for(let i=0;i<=IA_GN+1;i++)later('inferno',()=>{iaMesh(i)},3);
 const IA_E=[0,.22,BR]; // chỗ trúng, đứng yên để tay ngắm không bị rung theo bao
 const IA_TILT=[Math.cos(Math.PI/5),Math.sin(Math.PI/5)],iaTilt=v=>[v[0]*IA_TILT[0]-v[1]*IA_TILT[1],v[0]*IA_TILT[1]+v[1]*IA_TILT[0],v[2]]; // xoay bàn tay trái lên 36 độ quanh hướng nhìn, ngón cái chỉ 4 giờ
 function iaLeft(t){ // tay phải tích lửa xong thì tay trái mới vươn ra ngay trước mặt, duỗi thẳng về phía bao
@@ -14,9 +17,9 @@ function iaLeft(t){ // tay phải tích lửa xong thì tay trái mới vươn r
 }
 function iaRight(t){ // kết ấn trước ngực, đưa tới sau đầu ngón trái, kéo sợi lửa lùi ra sau như kéo dây cung tới khi khuất khỏi khung hình, đâm tới
   const at=(d,x,m,y,f,u)=>{const hh=view.tan*d,hw=hh*view.aR;return{pos:[Math.min(m,hw*x),hh*y,5-d],f:norm(f),u:norm(u)}},mx=(A,B,e)=>({pos:mix3(A.pos,B.pos,e),f:norm(mix3(A.f,B.f,e)),u:norm(mix3(A.u,B.u,e))});
-  const l=iaLeft(clamp(t,IA.CORE,IA.GO)),tip=add(l.pos,mul(l.f,.36)),w=iaPow(t),o=iaOut(t),A=at(2.05,.46,.34,-.42,[-.08,.98,-.18],[.92,.10,.40]),B=at(2.05,.44,.32,-.38,[-.20,.95,-.24],[.86,.05,-.50]);
-  const C={pos:add(tip,[.24,-.12,.33]),f:norm([-.42,.30,-.86]),u:norm([.42,.90,.05])},h1=view.tan*.95,D={pos:[.36,-h1-.42,5-.95],u:norm([.42,.90,.05])};D.f=norm(sub(tip,D.pos));
-  let p=mx(A,B,ease(t,IA.IGN,IA.FULL));p=mx(p,C,ease(t,IA.FULL,IA.CORE));p=mx(p,D,ease(t,IA.CORE+.06,IA.DRAWN));
+  const l=iaLeft(clamp(t,IA.CORE,IA.GO)),tip=add(l.pos,mul(l.f,.36)),w=iaPow(t),o=iaOut(t),A=at(2.05,.46,.34,-.42,[-.10,.97,-.20],[.50,.05,-.86]),B=at(2.05,.44,.32,-.38,[-.20,.95,-.24],[.60,.05,-.80]);
+  const C={pos:tip,f:norm([-.42,.30,-.86]),u:norm([.80,.52,-.21])},h1=view.tan*.95,D={pos:[.36,-h1-.42,5-.95],u:C.u};D.f=norm(sub(tip,D.pos));C.pos=add(tip,sub(tip,handAt(iaM(1,C),IA_PIN))); // đầu ngón phải chạm đúng chỗ lửa ở đầu ngón trái
+  let p=mx(A,B,ease(t,IA.IGN,IA.FULL));p=mx(p,C,ease(t,IA.FULL,IA.CORE));p=mx(p,D,ease(t,IA.CORE+.06,IA.DRAWN+.16));
   const e=Math.pow(clamp((t-IA.GO+.05)/.12,0,1),1.7),F={pos:add(tip,[.24,-.12,.10]),f:norm([-.16,.16,-1]),u:norm([.42,.90,.05])};p=mx(p,F,e);
   const hh=view.tan*2.05,q=(.0012+.0060*w)*(t<IA.GO?1:0);p.pos=add(p.pos,[Math.sin(t*91+2)*q+.35*o,Math.sin(t*79)*q-1.9*hh*(1-iaUp(t-.08))-2.2*hh*o,Math.sin(t*67)*q+.5*o]);return p;
 }
@@ -41,8 +44,8 @@ function iaBox(p,r){const m=r+iaSize()*.09,b=IAF.box||(IAF.box=[1e9,1e9,-1e9,-1e
 function iaFlames(t){ // khai các nguồn lửa của lúc này
   const b=t-IA.HIT;
   if(b<0){
-    const r=iaRight(t),M=iaM(1,r),H=IA.hand[1],w=handAt(M,H.w0),el=iaElbow(1,w,r),palm=handAt(M,[.0,-.075,.05]),ft=handAt(M,[.02,0,.36]),on=ease(t,IA.IGN+.10,IA.FULL-.15),fl=.92+.08*Math.sin(t*23),off=1-ease(t,IA.CORE+.12,IA.DRAWN-.14),join=ease(t,IA.CORE-.25,IA.CORE);
-    iaSrc(w,mix3(w,el,.40),.045,.030,ease(t,IA.IGN+.45,IA.FULL)*off*.48*(1-.6*ease(t,IA.CORE-.2,IA.CORE+.3)),.42);iaSrc(palm,handAt(M,[.03,-.04,.16]),.055+.055*on,.040+.030*on,on*fl*off*(1-.72*join),.40);const grip=ease(t,IA.CORE-.1,IA.CORE+.2);iaSrc(ft,handAt(M,[.02,0,.26]),.030+.026*grip,.030+.016*grip,ease(t,IA.IGN,IA.IGN+.3)*(.8+.2*grip)*(1-ease(t,IA.DRAWN-.12,IA.DRAWN)),.45); // tay phải nắm lấy lửa
+    const r=iaRight(t),M=iaM(1,r),H=IA.hand[1],w=handAt(M,H.w0),el=iaElbow(1,w,r),palm=handAt(M,[.0,-.075,.05]),ft=handAt(M,iaTipR(t)),on=ease(t,IA.IGN+.10,IA.FULL-.15),fl=.92+.08*Math.sin(t*23),off=1-ease(t,IA.CORE+.12,IA.DRAWN-.14),join=ease(t,IA.CORE-.25,IA.CORE);
+    iaSrc(w,mix3(w,el,.40),.045,.030,ease(t,IA.IGN+.45,IA.FULL)*off*.48*(1-.6*ease(t,IA.CORE-.2,IA.CORE+.3)),.42);iaSrc(palm,handAt(M,[.03,-.04,.16]),.055+.055*on,.040+.030*on,on*fl*off*(1-.72*join),.40);const grip=ease(t,IA.CORE-.1,IA.CORE+.2);iaSrc(ft,add(ft,mul(sub(w,ft),.28-.18*grip)),.030-.006*grip,.030-.010*grip,ease(t,IA.IGN,IA.IGN+.3)*(.8-.25*grip)*(1-ease(t,IA.DRAWN-.12,IA.DRAWN)),.45); // lửa ở chỗ ba ngón nắm nhỏ lại cho khỏi che ngón tay
     iaWrap(add(w,mul(sub(w,el),.12)),mix3(w,el,.46),.080,.088,ease(t,IA.IGN+.30,IA.FULL)*off*.92,1.15,6+4*on,ease(t,IA.IGN+.30,IA.FULL+.2)*1.1); // tay lùi khỏi khung hình thì thôi vẽ
     if(t>IA.CORE-.30){const A=iaArrow(t),mid=mix3(A.a,A.b,.45),c=ease(t,IA.CORE-.1,IA.CORE+.35),g=t-IA.GO;
       if(g<0){const F=iaM(-1,iaLeft(t));for(const p of IA_TIPS){const q=handAt(F,p);iaSrc(q,add(q,[0,.02,0]),.034+.014*c,.026,c*fl*.85,.42)} // mỗi đầu ngón trái một ngọn lửa
@@ -72,7 +75,7 @@ function iaShaft(){ // khối lửa hình mũi tên, vẽ trước khi vẽ tay 
   gl.enable(gl.SCISSOR_TEST);gl.scissor(x0,y0,x1-x0,y1-y0);overlay(()=>{gl.useProgram(iaArrowP.p);gl.uniform1i(u.uN,4);gl.uniform3f(u.uA,a[0],a[1],R);gl.uniform3f(u.uB,b[0],b[1],1+ease(t,IA.GO,IA.GO+.05));gl.uniform4f(u.uS,A.h,t,on,(1-A.m)*(.7+.3*Math.sin(t*47)))});gl.disable(gl.SCISSOR_TEST);
 }
 function iaRope(){ // dải lửa nối tay phải với khối lửa, vẽ trước mặt tay trái
-  const t=fin.t,v=ease(t,IA.CORE-.16,IA.CORE+.10)*(1-ease(t,IA.GO-.05,IA.GO+.03));if(!IA.dry&&v<=.01)return;const A=iaArrow(t),a=spPx(handAt(iaM(1,iaRight(t)),[.02,-.01,.33])),b=spPx(A.a),u=iaRopeP.u,g=.45+.55*ease(t,IA.CORE,IA.DRAWN),fl=1+.07*Math.sin(t*37),ra=Math.max(2,.034*a[2]*g*fl),rb=Math.max(3,.062*b[2]*g*fl),m=Math.max(ra,rb*2)*3,x0=Math.max(0,Math.min(a[0],b[0])-m|0),y0=Math.max(0,Math.min(a[1],b[1])-m|0),x1=Math.min(glc.width,Math.max(a[0],b[0])+m),y1=Math.min(glc.height,Math.max(a[1],b[1])+m);if(x1<=x0||y1<=y0)return;
+  const t=fin.t,v=ease(t,IA.CORE-.16,IA.CORE+.10)*(1-ease(t,IA.GO-.05,IA.GO+.03));if(!IA.dry&&v<=.01)return;const A=iaArrow(t),a=spPx(handAt(iaM(1,iaRight(t)),iaTipR(t))),b=spPx(A.a),u=iaRopeP.u,g=.45+.55*ease(t,IA.CORE,IA.DRAWN),fl=1+.07*Math.sin(t*37),ra=Math.max(2,.034*a[2]*g*fl),rb=Math.max(3,.062*b[2]*g*fl),m=Math.max(ra,rb*2)*3,x0=Math.max(0,Math.min(a[0],b[0])-m|0),y0=Math.max(0,Math.min(a[1],b[1])-m|0),x1=Math.min(glc.width,Math.max(a[0],b[0])+m),y1=Math.min(glc.height,Math.max(a[1],b[1])+m);if(x1<=x0||y1<=y0)return;
   gl.enable(gl.SCISSOR_TEST);gl.scissor(x0,y0,x1-x0,y1-y0);overlay(()=>{gl.useProgram(iaRopeP.p);gl.uniform1i(u.uN,4);gl.uniform3f(u.uA,a[0],a[1],ra);gl.uniform3f(u.uB,b[0],b[1],rb);gl.uniform4f(u.uS,A.h,t,IA.dry?1:v,iaSize())});gl.disable(gl.SCISSOR_TEST);
 }
 
@@ -81,7 +84,7 @@ const IC={red:[.80,.10,.02],org:[1,.36,.05],gold:[1,.70,.20],wht:[1,.93,.74]};
 function iaSparks(){
   const t=fin.t,b=t-IA.HIT,w=iaPow(t);
   if(b<0){
-    const r=iaRight(t),M=iaM(1,r),ft=handAt(M,[.02,0,.36]),palm=handAt(M,[0,-.07,.06]),l=iaLeft(Math.min(t,IA.GO)),A=iaArrow(t),hh=view.tan*2.2,on=ease(t,IA.IGN-.25,IA.IGN+.25)*(1-ease(t,IA.GO,IA.GO+.1));
+    const r=iaRight(t),M=iaM(1,r),ft=handAt(M,iaTipR(t)),palm=handAt(M,[0,-.07,.06]),l=iaLeft(Math.min(t,IA.GO)),A=iaArrow(t),hh=view.tan*2.2,on=ease(t,IA.IGN-.25,IA.IGN+.25)*(1-ease(t,IA.GO,IA.GO+.1));
     for(let i=0,n=34+70*w|0;i<n&&on>0;i++){const T=.9+.9*osHash(i),x=(t+osHash(i*3)*7)/T,k=Math.floor(x),e=x-k;if(t-e*T<IA.IGN-.25)continue;const h=j=>osHash(i*5.3+k*1.9+j*17),o=h(0)<.62||t<IA.CORE?palm:l.pos,a=h(1)*6.283,R=(.10+.34*h(2)),at=q=>[o[0]+Math.cos(a+q*2.2)*R*(.5+q),o[1]-.10+Math.sin(a)*.12+(.18+.55*h(3))*q*hh,o[2]+Math.sin(a+q*2.2)*R*.7+.05];const c=at(e),d=at(Math.max(0,e-.05)),al=on*Math.min(1,e*6)*(1-e)**.7*(.55+.45*Math.sin(t*(11+9*h(4))+i));osSeg(spPx(d),spPx(c),.0012,.0026+.0042*h(5)**2,h(6)<.45?IC.gold:IC.org,al,.8,.25)} // tàn lửa bay lên quanh hai tay
     const g=ease(t,IA.IGN-.30,IA.IGN)*(1-ease(t,IA.FULL-.2,IA.FULL+.1));for(let i=0;i<46&&g>0;i++){const T=.45+.25*osHash(i),x=(t+osHash(i*7)*5)/T,k=Math.floor(x),e=x-k,h=j=>osHash(i*3.1+k*2.7+j*11),a0=h(1)*6.283,R=.10+.26*h(2),at=q=>{const m=(1-q)**1.4,a=a0+q*3.4;return spPx([ft[0]+Math.cos(a)*R*m,ft[1]+(h(3)-.3)*.30*m,ft[2]+Math.sin(a)*R*m])};osSeg(at(Math.max(0,e-.14)),at(e),.0006,.0034,h(4)<.4?IC.gold:IC.org,g*Math.min(1,e*4)*.9,.7,.2)} // năng lượng tụ quanh đầu ngón phải
     const cv=ease(t,IA.CORE-.15,IA.CORE+.15)*(1-ease(t,IA.HUSH-.10,IA.HUSH+.03));for(let i=0;i<72&&cv>0;i++){const T=lerp(.55,.30,w)*(.7+.6*osHash(i)),x=(t+osHash(i*3+4)*9)/T,k=Math.floor(x),e=x-k,h=j=>osHash(i*7.3+k*1.7+j*31),c=mix3(A.a,A.b,h(6)*.8),a0=h(1)*6.283,R=.12+.40*h(2),at=q=>{const m=(1-q)**1.3,a=a0+q*(1.4+1.6*w);return spPx([c[0]+Math.cos(a)*R*m,c[1]+Math.sin(a)*R*m,c[2]+(h(3)-.3)*.6*m])};let q=at(Math.max(0,e-.18));for(const s of[.145,.11,.075,.04,0]){const p=at(Math.max(0,e-s));osSeg(q,p,.0008+.002*(.2-s)*5,.0010+.002*(.26-s)*5,h(5)<.4?IC.gold:h(5)<.85?IC.org:IC.wht,cv*(1-.55*A.m)*Math.min(1,e*4)*.9,.75,.2);q=p}} // lửa bị hút vào thân mũi tên
@@ -117,7 +120,7 @@ const IA_EV=[ // [giây, việc cần làm]
 ];
 addFinisher({id:'inferno',name:'Infernal Arrow',hud:false,sand:false,
   get hands(){return fin.t<.20}, // tay của thế đang dùng tụt xuống, tay trần đưa lên
-  start(){iaMesh(0);iaMesh(1);Object.assign(IA,{ev:0,seed:rnd(1,9),snd:[]});game.slow=.35;game.kzTo=0;takeHands()},
+  start(){for(let i=0;i<=IA_GN+1;i++)iaMesh(i);Object.assign(IA,{ev:0,seed:rnd(1,9),snd:[]});game.slow=.35;game.kzTo=0;takeHands()},
   skip(){if(fin.t>=IA.GO-.12)return;iaHush(.05);IA.ev=IA_EV.findIndex(e=>e[0]===IA.GO);fin.t=IA.GO-.07}, // tua tới ngay trước lúc phóng
   pose(h){const e=ease(fin.t,0,.20);h.pose.pos=add(h.from.pos,[0,-1.3*e,.1*e])},
   cam(){game.heat*=1-ease(fin.t,0,.5)},
@@ -134,7 +137,7 @@ addFinisher({id:'inferno',name:'Infernal Arrow',hud:false,sand:false,
   drawMid(){const t=fin.t;if(t>=IA.GO)iaFire();if(t<IA.HIT||IA.dry)iaShaft();if(IA.dry)iaRope();if(t>=IA.HIT)osLines(iaSparks)},
   draw3D(o){
     const t=fin.t;if(t<.03||t>IA.GO+.40)return;const l=iaLight(t),n=.42*iaNight(t);gl.uniform3f(o.uDim,n,n*1.08,n*1.12);
-    for(const s of[-1,1]){if(s<0&&t<IA.FULL-.02)continue;const p=s<0?iaLeft(t):iaRight(t),M=iaM(s,p),H=iaMesh(s<0?0:1),w=handAt(M,H.w0),el=iaElbow(s,w,p);gl.uniform4f(o.uGlow,l.p[0],l.p[1],l.p[2]+(s<0?.12:.06),(s<0?.95:.75)*l.v);bareArm(o,M,el,add(el,mul(norm(add(sub(el,w),[s*.2,-.3,.5])),1.5)),[.95,.27,.03],[1,.30,.05],H.w0,CUFF_MID);gl.uniform3f(o.uGlowC,.95,.27,.03);drawHand(o,H,M)}
+    for(const s of[-1,1]){if(s<0&&t<IA.FULL-.02)continue;const p=s<0?iaLeft(t):iaRight(t),M=iaM(s,p),H=s<0?iaMesh(0):iaHandR(t),w=handAt(M,H.w0),el=iaElbow(s,w,p);gl.uniform4f(o.uGlow,l.p[0],l.p[1],l.p[2]+(s<0?.12:.06),(s<0?.95:.75)*l.v);bareArm(o,M,el,add(el,mul(norm(add(sub(el,w),[s*.2,-.3,.5])),1.5)),[.95,.27,.03],[1,.30,.05],H.w0,CUFF_MID);gl.uniform3f(o.uGlowC,.95,.27,.03);drawHand(o,H,M)}
     gl.uniform4f(o.uGlow,0,0,0,0);gl.uniform3f(o.uDim,0,0,0);
   },
   drawFront(){const t=fin.t;if(t<IA.GO)iaFire();if(t<IA.HIT){iaRope();osLines(iaSparks)}else iaPass(2);iaHeat()},
