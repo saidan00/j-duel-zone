@@ -1,8 +1,8 @@
-/* ───── Aqua Serpent: hai tay trần kết hai mươi hai ấn, càng lúc càng nhanh; nước từ mặt hồ bị hút lên, xoắn quanh tay rồi tụ thành hình rồng; con rồng nước khổng lồ trồi lên sau lưng bao, cuộn mình gầm vang, vọt qua đầu mình rồi quành lại đâm thẳng vào bao ─────
-   Máy quay đứng yên từ đầu tới cuối, chỉ rung. Mọi mốc giờ là giây theo fin.t. Kết ấn chiếm hai phần năm cả đòn và không được cắt bớt ấn nào */
+/* ───── Aqua Serpent: hai tay trần kết ba mươi ấn trong ba giây, càng lúc càng nhanh; nước từ mặt hồ bị hút lên, xoắn quanh tay rồi tụ thành hình rồng; con rồng nước khổng lồ trồi lên sau lưng bao, cuộn mình gầm vang, vọt qua đầu mình rồi quành lại đâm thẳng vào bao ─────
+   Máy quay đứng yên từ đầu tới cuối, chỉ rung. Mọi mốc giờ là giây theo fin.t. Kết ấn chiếm chừng một phần tư cả đòn và không được cắt bớt ấn nào */
 const AQ={SEQ:['rat','ox','tiger','hare','dragon','serpent','horse','ram','monkey','bird','dog','boar','bird','ram','tiger','monkey','horse','hare','dog','ox','serpent','bird','dragon','boar','tiger','ram','rat','horse','dragon','serpent'],at:[],mv:[], // thứ tự các ấn: đủ mười hai con giáp rồi lặp lại nhanh dần, giây ấn khép lại, mất bao lâu để chuyển sang
   FIRST:.50,ev:0,seed:1,from:null,snd:[],keys:null,X:0,small:null,drops:0,ko:false,C:null,F:null,prev:[]};
-{let t=AQ.FIRST;const n=AQ.SEQ.length;for(let i=0;i<n;i++){const g=i?.112+.200*Math.pow(1-(i-1)/(n-2),1.6):.34;if(i)t+=g;AQ.at.push(t);AQ.mv.push(Math.min(.20,g*.66))}}
+{let t=AQ.FIRST;const n=AQ.SEQ.length;for(let i=0;i<n;i++){const g=i?.056+.100*Math.pow(1-(i-1)/(n-2),1.6):.34;if(i)t+=g;AQ.at.push(t);AQ.mv.push(Math.min(.20,g*.66))}}
 AQ.LAST=AQ.at[AQ.at.length-1];AQ.PART=AQ.LAST+.24; // ấn cuối ghì lại một nhịp rồi hai tay tách ra
 AQ.MASS=AQ.PART+.55;AQ.SHAPE=AQ.PART+1.05;AQ.EYES=AQ.PART+1.50;AQ.DIVE=AQ.PART+2.05;AQ.SINK=AQ.DIVE+.30; // khối nước tụ lại, thành hình rồng, mắt sáng, lao xuống hồ, chạm mặt hồ
 AQ.RISE=AQ.SINK+.34;AQ.UP=AQ.RISE+1.42;AQ.ROAR=AQ.UP-.18;AQ.SLAM=AQ.UP+.72;AQ.REAR=AQ.SLAM+.12;AQ.GO=AQ.REAR+.30;AQ.PASS=AQ.GO+.42;AQ.GONEBY=AQ.PASS+.62;AQ.RUSH=AQ.GONEBY+.26;AQ.BY=AQ.RUSH+.20;AQ.HIT=AQ.BY+.36; // ... rồi bay về phía mình, đầu lướt qua trên đầu, đuôi khuất hẳn, lặng một nhịp, từ sau lưng phóng tới, đầu vượt qua mình, đâm vào bao
@@ -10,7 +10,7 @@ AQ.BOOM=AQ.HIT+.44;AQ.GONE=AQ.HIT+.62;AQ.LATE=.70;AQ.OUT=AQ.HIT+3.88; // khối 
 const AQ_E=[1.2,-AQ_G,-4.35],aqE=()=>[AQ_E[0]*adX(),AQ_E[1],AQ_E[2]],AQ_D=norm([.030,.085,-1]),AQ_Y=.12; // chỗ rồng trồi lên, hướng bao bay, chỗ trúng trên bao
 const aqN=(t=fin.t)=>{let i=0;while(i<AQ.at.length&&AQ.at[i]<=t)i++;return i}; // đã khép được mấy ấn
 const aqPow=t=>{const i=aqN(t),n=AQ.at.length,a=i?AQ.at[i-1]:0,b=i<n?AQ.at[i]:AQ.PART,k=(i+clamp((t-a)/(b-a),0,1))/(n+1);return t<AQ.PART?.80*Math.pow(clamp(k,0,1),1.5):Math.min(1,.80+.20*ease(t,AQ.PART,AQ.DIVE))}; // năng lượng 0..1, lên theo từng ấn
-const aqTick=t=>{const i=aqN(t);return i&&t<AQ.PART+.3?Math.exp(-(t-AQ.at[i-1])*13):0}; // vừa khép ấn xong: 1 rồi tắt nhanh
+const aqTick=t=>{const i=aqN(t);return i&&t<AQ.PART+.3?Math.exp(-(t-AQ.at[i-1])*26):0}; // vừa khép ấn xong: 1 rồi tắt nhanh
 
 /* ── Hai tay ── mỗi mốc là tư thế trong cảnh của cả hai tay; giữa hai mốc thì cổ tay xoay theo cung ngắn nhất, ngón trỏ đi trước, ngón út theo sau */
 const aqMir=h=>({...h,p:[-h.p[0],h.p[1],h.p[2]],f:[-h.f[0],h.f[1],h.f[2]],u:[-h.u[0],h.u[1],h.u[2]]});
@@ -36,7 +36,7 @@ function aqSpin(A,B,e){ // xoay từ A tới B theo cung ngắn nhất
 function aqHand(t){ // hai tay ở giây t: [{s, M, p, el, sh}]
   const K=aqKeys();let i=1;while(i<K.length-1&&K[i][0]-K[i][1]*0<=t)i++;let[T1,m,B,gap]=K[i];const A=K[i-1][2],x=clamp((t-(T1-m))/m,0,1),late=t>=K[K.length-1][0],seal=i>=2&&i<2+AQ.SEQ.length,pw=aqPow(t);
   const curve=v=>{v=clamp(v,0,1);return seal?v*v*v*(v*(v*6-15)+10):v*v*(3-2*v)},e=late?1:curve(x),mid=Math.sin(Math.PI*e);
-  const last=K[i-1],dt=t-last[0],kick=i>2&&i<=3+AQ.SEQ.length&&x<=0?Math.exp(-dt*26)*Math.sin(dt*70)*.010:0; // khép ấn xong hai tay còn dội nhẹ vào nhau
+  const last=K[i-1],dt=t-last[0],kick=i>2&&i<=3+AQ.SEQ.length&&x<=0?Math.exp(-dt*52)*Math.sin(dt*140)*.010:0; // khép ấn xong hai tay còn dội nhẹ vào nhau
   return[-1,1].map((s,j)=>{const a=A[j],b=B[j],R=aqSpin(aqQ(a),aqQ(b),e),k=lerp(a.k,b.k,e),jit=(t>AQ.PART&&t<AQ.HIT?.003+.006*ease(t,AQ.PART,AQ.EYES):.0012+.0030*pw)*(late?0:1),p=add(mix3(a.p,b.p,e),[s*gap*mid*k+s*kick+Math.sin(t*61+s)*jit*.6+.006*Math.sin(t*1.7+s),-.03*gap*mid+Math.sin(t*73+s*2)*jit*.6+.008*Math.sin(t*2.1),gap*mid*.5+Math.sin(t*53)*jit*.4]);
     const fe=q=>late?1:curve(clamp((x-.045*q)/(1-.135),0,1)),loose=seal&&i>2?.30*mid:0,rel=AQ_OPEN; // các ngón gập lần lượt; giữa đường các ngón hé ra để không vướng tay kia
     const F=a.F.map((f,q)=>f.map((v,n)=>lerp(lerp(v,b.F[q][n],fe(q)),rel.F[q][n],loose))),S=a.S.map((v,q)=>lerp(v,b.S[q],fe(q))),T=a.T.map((v,n)=>norm(mix3(norm(mix3(v,b.T[n],fe(1))),rel.T[n],loose))),c=lerp(a.c,b.c,e),M=mat(mul(R.slice(0,3),s*k),mul(R.slice(3,6),k),mul(R.slice(6,9),k),p);
@@ -95,7 +95,7 @@ function aqSpray(){ // lúc bao bị đâm: nước văng ra mọi phía, nhiề
 }
 function aqMistLines(){ // bụi nước nhỏ li ti: nét sáng mảnh
   const t=fin.t,pw=aqPow(t);
-  if(t<AQ.PART+.25){const k=aqTick(t),i0=aqN(t),q=i0?t-AQ.at[i0-1]:1;if(i0>1&&q<.22){const c=[0,-.46*view.tan*2.12,2.95],P=spPx(c);for(let i=0,n=8+26*pw|0;i<n;i++){const h=j=>aqH(i*3.9+i0*7.7+j*29),a=h(0)*6.283,v=.9+2.1*h(1),at=s=>{const r=.17+v*s*(1-1.6*s);return[P[0]+Math.cos(a)*r*P[2],P[1]+(Math.sin(a)*r*.8-1.1*s*s)*P[2],P[2]]};osSeg(at(Math.max(0,q-.035)),at(q),.0007,.0036+.003*h(2),h(3)<.5?OC.ice:OC.cya,(1-q/.22)*.95,.8,.2)}}} // khép ấn: tia nước li ti toé ra
+  if(t<AQ.PART+.25){const k=aqTick(t),i0=aqN(t),q=i0?(t-AQ.at[i0-1])*2:1;if(i0>1&&q<.22){const c=[0,-.46*view.tan*2.12,2.95],P=spPx(c);for(let i=0,n=8+26*pw|0;i<n;i++){const h=j=>aqH(i*3.9+i0*7.7+j*29),a=h(0)*6.283,v=.9+2.1*h(1),at=s=>{const r=.17+v*s*(1-1.6*s);return[P[0]+Math.cos(a)*r*P[2],P[1]+(Math.sin(a)*r*.8-1.1*s*s)*P[2],P[2]]};osSeg(at(Math.max(0,q-.035)),at(q),.0007,.0036+.003*h(2),h(3)<.5?OC.ice:OC.cya,(1-q/.22)*.95,.8,.2)}}} // khép ấn: tia nước li ti toé ra
   if(t>AQ.PART&&t<AQ.EYES+.2){const C=aqMassAt(),on=ease(t,AQ.PART,AQ.PART+.3)*(1-ease(t,AQ.EYES-.1,AQ.EYES+.2));for(let i=0;i<150;i++){const T=.45+.35*aqH(i),x=(t+aqH(i*3)*5)/T,k=Math.floor(x),e=x-k,h=j=>aqH(i*7.3+k*1.7+j*31),r0=1.0+2.6*h(0),a0=h(1)*6.283,z0=(h(2)-.4)*3.2,at=q=>{const m=Math.pow(1-q,1.3),r=.12+r0*m,a=a0+2.4*q*q;return spPx([C[0]+Math.cos(a)*r,C[1]+Math.sin(a)*r*.8,C[2]+z0*m])};osSeg(at(Math.max(0,e-.07)),at(e),.0006,.0026+.0026*h(3),h(4)<.5?OC.ice:OC.cya,on*Math.min(1,e*3)*(1-ease(e,.9,1))*.55,.6,.3)}}
   const g=ease(t,AQ.RUSH,AQ.RUSH+.12)*(1-ease(t,AQ.HIT+.05,AQ.HIT+.22));if(g>0){const D=[0,AQ_Y,.3];for(let i=0;i<70;i++){const T=.10+.10*aqH(i),x=(t+aqH(i*5)*3)/T,k=Math.floor(x),e=x-k,h=j=>aqH(i*6.1+k*2.9+j*13),a=h(0)*6.283,r=.55+1.7*h(1),at=q=>{const m=1-q;return[Math.cos(a)*r*(.22+.78*m),D[1]+Math.sin(a)*r*(.22+.78*m)*.8,lerp(4.4,.2,q)]},p=at(e),b=at(Math.max(0,e-.20));if(b[2]>4.5)continue;osSeg(spPx(b),spPx(p),.0006,.0030+.004*h(2),h(3)<.5?OC.ice:OC.cya,g*(1-e)*Math.min(1,r*.8)*.70,.7,.4)}} // gió nước rít từ sau lưng tới bao
   for(const[T0,n,o,R]of[[AQ.HIT,360,[0,AQ_Y,.5],1],[AQ.BOOM,480,[0,-.1,-.8],1.2]]){const q=t-T0;if(q>0&&q<1.5)for(let i=0;i<n;i++){const h=j=>aqH(i*5.1+T0+j*19),life=.25+1.1*h(0)**1.4;if(q>life)continue;const a=h(1)*6.283,v=(6+20*h(2)**1.5)*R,p=osThrow(o,.020+.02*h(3),q,[Math.cos(a)*v,Math.sin(a)*v*.9+2,(h(4)-.2)*v*.7],3.4,3.0);if(p)osSeg(p[0],p[1],.001,.006+.008*h(5),h(6)<.7?OC.ice:OC.cya,(1-(q/life)**2)*.9,.4,.5)}}
@@ -143,7 +143,7 @@ addFinisher({id:'serpent',name:'Aqua Serpent',lead:0,hud:false,
   cam(){game.heat*=1-ease(fin.t,0,.5)},
   step(raw){
     const t=fin.t;while(AQ.ev<AQ_EV.length&&t>=AQ_EV[AQ.ev][0])AQ_EV[AQ.ev++][1]();const q=aqSerpent(t);AQ.D=q?adPose(q):null;
-    if(t<AQ.PART-.2&&AQ.snd[0]&&Math.abs(AQ.snd[0].lag(t))>.07){aqHush(.03);aqCue('seals',t)} // máy khựng làm hình chậm hơn tiếng thì chỉnh lại cho khớp từng ấn
+    if(t<AQ.PART-.2&&AQ.snd[0]&&Math.abs(AQ.snd[0].lag(t))>.045){aqHush(.03);aqCue('seals',t)} // máy khựng làm hình chậm hơn tiếng thì chỉnh lại cho khớp từng ấn
     if(t<AQ.HIT){const k=Math.exp(-raw*5);for(let i=0;i<2;i++){bag.w1[i]*=k;bag.w2[i]*=k;bag.a1[i]*=k;bag.a2[i]*=k}bag.twv*=k;bag.tw*=k;const w=aqPow(t);if(!REDUCED){bag.w2[0]+=Math.sin(t*2.6)*.5*w*raw*(t>AQ.PART?4:1);if(t>AQ.RISE)bag.w1[1]+=.9*raw*Math.sin(t*3.1)}
       if(opts.shake)game.quake=Math.max(game.quake,.035*aqTick(t)*(.4+w)+(t>AQ.PART?.05*w:0)+.20*ease(t,AQ.SINK,AQ.RISE)*(1-ease(t,AQ.RISE,AQ.RISE+.1))+(t>AQ.RISE&&t<AQ.UP?.12:0)+.22*ease(t,AQ.GO,AQ.PASS)*(1-ease(t,AQ.PASS+.3,AQ.GONEBY))+.10*ease(t,AQ.GONEBY,AQ.RUSH)+.34*ease(t,AQ.RUSH,AQ.HIT));return}
     if(!AQ.ko)aqBag(t);if(opts.shake&&t<AQ.HIT+1.2)game.quake=Math.max(game.quake,.55*Math.exp(-(t-AQ.HIT)*2.6));

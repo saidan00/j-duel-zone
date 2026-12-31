@@ -21,14 +21,14 @@ function aqGrowl(n,T,f0,deep){ // tiếng gầm: chất lỏng bị ép qua cổ
 const AQ_MAKE={ // mỗi yield là một chỗ nghỉ: dựng rải ra nhiều lượt ngắn để hình không giật
   *seals(c,n){
     const o=new Float32Array(n),S=KIT_SR,Q=AQ.at.length,end=AQ.PART+.10,cut=t=>t<end?1:Math.exp(-(t-end)/.07),pw=t=>aqPow(Math.min(t,AQ.PART-.001))/.80; // 0..1 theo từng ấn
-    for(let i=0;i<Q;i++){if(i%4===3)yield;const T=AQ.at[i],m=AQ.mv[i],p=i/(Q-1),key=AQ.SEQ[i].charCodeAt(0)+AQ.SEQ[i].length*7,tone=.88+.26*((key*37%19)/19),side=i%2?.55:-.55,L=i===Q-1;
+    for(let i=0;i<Q;i++){if(i%4===3)yield;const T=AQ.at[i],m=AQ.mv[i],p=i/(Q-1),gap=(AQ.at[i+1]??AQ.PART)-T,key=AQ.SEQ[i].charCodeAt(0)+AQ.SEQ[i].length*7,tone=.88+.26*((key*37%19)/19),side=i%2?.55:-.55,L=i===Q-1;
       const a=wsLen(m+.09),sw=filtBy(noiseArr(a),'band',t=>(850+3100*Math.sin(Math.PI*clamp(t/(m+.05),0,1))**1.5)*tone,1.15),e=t=>{const q=clamp(t/(m+.03),0,1);return Math.sin(Math.PI*q**1.35)**2};yield;mixIn(o,wsShape(sw,e),(.62+.20*p)*aqSide(c,side)*1.5,Math.max(0,T-m)); // hai tay lướt qua không khí
       const cl=wsLen(m+.05);yield;mixIn(o,wsShape(filt(noiseArr(cl),'high',4300,.7),(f=>t=>Math.sin(Math.PI*clamp(t/(m+.02),0,1))*f(t))(flutter(95,.85))),.13*aqSide(c,-side)*1.5,Math.max(0,T-m)); // vải tay áo sột soạt
-      for(let k=0;k<5;k++)mixIn(o,decay(filt(noiseArr(wsLen(.02)),'band',rnd(2600,4600)*tone,1.6),.0016),(.34+.12*p)*aqSide(c,k%2?.4:-.4),T-m*(.42-.085*k)+aqH(i*7+k)*.006); // từng ngón gập vào chỗ
+      for(let k=0,N=m>.075?5:3;k<N;k++)mixIn(o,decay(filt(noiseArr(wsLen(.02)),'band',rnd(2600,4600)*tone,1.6),.0016),(.34+.12*p)*aqSide(c,k%2?.4:-.4),T-m*(.42-.34*k/(N-1))+aqH(i*7+k)*.006*Math.min(1,m/.1)); // từng ngón gập vào chỗ
       mixIn(o,aqSame('tap'+i,()=>{const z=new Float32Array(wsLen(.16)),w=noiseArr(z.length);mixIn(z,decay(filt(w,'high',2100*tone,.8),.0026),1.5);mixIn(z,decay(filt(w,'band',1350*tone,1.1),.0085),1.5);mixIn(z,decay(filt(w,'band',520*tone,1.0),.016),.8);mixIn(z,boom(z.length,190*tone,95,.012,.024),.42);return z}),.80+.30*p+(L?.45:0),T); // khép ấn: chạm gọn, giòn
-      if(i>1)mixIn(o,aqSame('sub'+i,()=>boom(wsLen(.42),88,41,.045,.09)),.10+.30*p+(L?.35:0),T); // năng lượng đập một nhịp theo mỗi ấn
-      if(i>1){const x=(aqH(i*3.1)-.5)*1.5;aqPlip(o,T+.055+.02*aqH(i),760+1100*aqH(i*5.3),(.07+.16*p)*aqSide(c,x)*1.6);if(p>.45)aqPlip(o,T+.055+AQ.mv[Math.min(Q-1,i+1)]*.45,1200+1300*aqH(i*8.7),(.05+.10*p)*aqSide(c,-x)*1.6)}} // giọt nước rơi theo nhịp ấn
-    yield;yield;bubbles(o,150,()=>lerp(AQ.at[2],AQ.PART+.05,Math.random()**.55),230,1000,.055); // sủi bọt khe khẽ, càng về sau càng dày
+      if(i>1)mixIn(o,aqSame('sub'+i,()=>boom(wsLen(.42),88,41,.045*Math.min(1,gap/.112),.09*Math.min(1,gap/.112))),.10+.30*p+(L?.35:0),T); // năng lượng đập một nhịp theo mỗi ấn, ấn càng dày thì nhịp càng ngắn cho khỏi dính vào nhau
+      if(i>1){const x=(aqH(i*3.1)-.5)*1.5;aqPlip(o,T+Math.min(.055,gap*.5)+.12*gap*aqH(i),760+1100*aqH(i*5.3),(.07+.16*p)*aqSide(c,x)*1.6);if(p>.45&&i%2)aqPlip(o,T+gap*.85,1200+1300*aqH(i*8.7),(.05+.10*p)*aqSide(c,-x)*1.6)}} // giọt nước rơi theo nhịp ấn
+    yield;yield;bubbles(o,80,()=>lerp(AQ.at[2],AQ.PART+.05,Math.random()**.55),230,1000,.055); // sủi bọt khe khẽ, càng về sau càng dày
     const hum=new Float32Array(n);let a=0;for(let i=0;i<n;i++){const t=i/S,p=pw(t);a+=2*Math.PI*(43+24*p)/S;hum[i]=(Math.sin(a)+.50*Math.sin(2.004*a+c*.6)+.22*Math.sin(3.01*a+c)+.09*Math.sin(5.02*a))*(.018*ease(t,.3,1)+.165*p**1.35)*(1+.16*Math.sin(t*(20+14*p)))*(1+.45*aqTick(t))*cut(t)}mixIn(o,hum,1); // tiếng ù trầm lớn dần
     const s1=t=>.5+.5*Math.cos(t*(4+5*pw(t))+c*Math.PI);yield;mixIn(o,wsShape(filtBy(noiseArr(n),'band',t=>420+900*pw(t)+500*s1(t),1.3),t=>(.25+.75*s1(t))*.55*clamp((pw(t)-.35)/.65,0,1)**1.8*cut(t)),1.5); // nước bắt đầu xoay quanh tay
     yield;yield;mixIn(o,wsShape(filt(noiseArr(n),'low',130,.8),t=>.9*pw(t)**2*cut(t)),1.3);return o;

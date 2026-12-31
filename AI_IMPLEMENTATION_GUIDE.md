@@ -174,7 +174,7 @@ Seconds on `fin.t`; "playable" counts from the button press. **[measured]**, Box
 | `spear` | `src/js/77-fin-spear.js` | 3.7 | 4.0 | 8.3 | Baked hand, piercing, looping sound |
 | `palms` | `src/js/78-fin-palms.js` | 6.8 | 7.9 | 9.9 | Two-handed choreography, moving camera, hit scheduling, brush text |
 | `orbital` | `src/js/79-fin-orbital.js` plus `-dust`, `-forest`, `-sound` files | 5.5 | 8.6 | 10.2 | **Most complete modern reference**: fixed camera, bag crush, launch, environment, particles, pre-rendered stereo sound, skip per phase |
-| `serpent` | `src/js/79-fin-serpent.js` plus `-dragon`, `-hands`, `-stage`, `-sound` files | 14.0 | 17.2 | 17.8 | Hands that morph finger by finger, liquid that refracts the scene, a creature moving along a curve, splash explosions, water on the lens |
+| `serpent` | `src/js/79-fin-serpent.js` plus `-dragon`, `-hands`, `-stage`, `-sound` files | 11.2 | 14.5 | 15.0 | Hands that morph finger by finger, liquid that refracts the scene, a creature moving along a curve, splash explosions, water on the lens |
 
 `punch` is about .7 s longer when its voice line plays (`LINE_LEN` 3.0 instead of 2.3).
 
@@ -443,7 +443,7 @@ laterSounds('orbital',[/* 'orb:…' ids */],5);               // built on the lo
 
 - `takes()` builds the sound **synchronously** if the job queue has not reached it. One `orbital` channel took 56 ms **[measured]**, so always queue ahead.
 - If a sound is split into left and right clips (names ending in 0 and 1) that share layers, set `ears:true` on its maker, so the pair is always read from the store together.
-- Long clips can be built in small steps: write the maker as a generator with `yield` between layers and step it from a `later` job that returns `true` until it is done (`aqMake`). `serpent` does this for about 2 × 18 s of audio.
+- Long clips can be built in small steps: write the maker as a generator with `yield` between layers and step it from a `later` job that returns `true` until it is done (`aqMake`). Sounds tied to a dense run of beats must scale with the gap between beats (`gap` in `aqMake`), otherwise tails pile up. `serpent` does this for about 2 × 15 s of audio.
 - `osPlay(k,at,K,id)` plays any clip set that has `LEN`, `GAIN` and `HALL` (`AQ_SND`).
 - Stereo is two mono buffers panned left and right (`osPlay`) or one array holding both halves (`spLaunch`, `pmAwake`).
 - `fin.t` can fall behind audio on slow frames, because `raw` is capped at .05. Long charge sounds should resync: `osPlay` returns `lag(fin.t)`, and `orbital` restarts the clip when it drifts more than .07 s.
