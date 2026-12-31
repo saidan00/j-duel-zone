@@ -341,6 +341,8 @@ sunburst background (skipped while `covers()` is true) → drawBack → [clear d
 2D canvas on top: FX dots, words, K.O. → draw2D
 ```
 
+Outside finishers and K.O. the sunburst is drawn late (`drawGym(true)`, at the far depth) so pixels hidden by the bag and hands are skipped. It must be painted before the first blended layer: `render()` calls `gymNow()` before the impact stars, smears, spells (`K.cast`, `busy()`) or else after the hands. If you add a blended pass there, call `gymNow()` first.
+
 ### GL state contract **[measured for every finisher]**
 
 Leave each draw hook with: depth test on, blending off, texture unit 0 active, default framebuffer bound, full viewport. After `drawMid` the renderer restores `objP`; after `draw3D` it does **not**, so if you switch programs there, end with `gl.useProgram(objP.p)`.
@@ -398,6 +400,7 @@ Particles: compute position from `fin.t` and an index hash (`osHash`) instead of
 - Also call the builder in `start()` as a fallback, for a player who triggers it early (`osHands`, `pmHands` in their `start()`).
 - `adapt()` lowers `view.q` on slow devices (1, .78, .61, .47), so never cache pixel sizes; read `glc.width` each frame.
 - `adapt()` (`src/js/90-loop.js`) gets the uncapped frame time; the simulation keeps the .05 s cap. It compares like with like: idle windows of 50 frames, and each whole `game.busy` run keyed by its finisher, judged when it ends, so quality never changes mid-finisher. A step that does not help is followed by one more (vsync rounds frame times up, so one step can be too small); if neither helps, the original quality is restored and measured again. If the time is unchanged the browser is throttling, and that time is remembered in `perf.lock`. The scene that forced a step can raise it again after a long smooth stretch, with the wait multiplied by eight each time that fails.
+- A step down is considered above `SLOW` (18 ms); below `SMOOTH` (17.5 ms) counts as smooth. Portrait costs more than landscape (the bag and hands cover about 30% of the pixels instead of 11%), so `turnPerf()` keeps `view.q` and its measurements per orientation and swaps them on rotation.
 - After a one-off stall (compiling, mesh building), set `perf.skip=Math.max(perf.skip,5)` so those frames are not measured.
 - `warm()` must put `fin.t` and flags where every shader runs. If one frame cannot cover all of them, pick a time where most do and give the rest dummy data (`palms`). It runs in the middle of a live game, right before the real `render()` overwrites the canvas, so it must undo its changes (`keep(obj,'a','b')` returns the undo function) and must not replace meshes that are already built (`serpent`).
 

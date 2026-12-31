@@ -3,17 +3,25 @@ let prev=performance.now(),acc=0;
 // Máy yếu thì hạ độ phân giải. Đo thời gian khung thật và so cùng loại cảnh với nhau (key: null là lúc rảnh, còn lại là đòn kết liễu); không bao giờ đổi cỡ giữa lúc diễn đòn.
 // Hạ mà không nhanh hơn thì hạ thêm một nấc (vsync làm tròn nhịp nên một nấc có khi chưa đủ); vẫn không thì trả lại rồi đo lần nữa: vẫn chậm y vậy là trình duyệt tự khoá nhịp (nhớ vào lock), chậm hơn hẳn là do cảnh vừa nặng lên nên hạ tiếp.
 // Loại cảnh đã khiến phải hạ mà chạy mượt đủ lâu thì nâng lại một nấc; nâng xong lại phải hạ thì lần sau chờ lâu gấp tám.
+// Khung trên SLOW giây là đã thấy khựng (màn hình 60 Hz: rớt chừng một khung trong mười hai). Dưới SMOOTH là coi như mượt.
+// Màn hình dọc nặng hơn màn hình ngang (bao và tay to hơn), nên mỗi hướng nhớ mức phân giải và số đo riêng, xem turnPerf().
+const SLOW=.018,SMOOTH=.0175;
 const perf={skip:40,n:0,sum:0,top:0,top2:0,key:null,busy:false,trial:null,lock:new Map,why:null,calm:0,wait:1,up:false};
 function setQ(q){view.q=q;perf.skip=Math.max(perf.skip,5);perf.calm=0;resize()}
 function judge(key,avg){ // avg: thời gian khung trung bình của một cửa sổ đo
   const T=perf.trial,q=view.q;
   if(T&&T.key===key){perf.trial=null;
     if(T.back){if(avg>T.b*1.1)setQ(T.q*.78);else perf.lock.set(key,avg);return}
-    if(avg>=T.a*.9){const more=!T.deep&&q>.5;perf.trial=more?{...T,deep:true}:{...T,back:true,b:avg};setQ(more?q*.78:T.q);return}}
+    if(avg>=T.a*.9&&avg>=SMOOTH){const more=!T.deep&&q>.5;perf.trial=more?{...T,deep:true}:{...T,back:true,b:avg};setQ(more?q*.78:T.q);return}}
   if(key&&perf.trial&&!perf.trial.key)return; // phép thử lúc rảnh dở dang thì xong nó đã (lúc rảnh sớm muộn cũng quay lại)
-  if(avg>.022&&q>.5&&avg>1.2*Math.max(perf.lock.get(null)||0,perf.lock.get(key)||0)){
+  if(avg>SLOW&&q>.5&&avg>1.2*Math.max(perf.lock.get(null)||0,perf.lock.get(key)||0)){
     if(perf.up){perf.wait*=8;perf.up=false}perf.why=key;perf.trial={key,q:perf.trial?perf.trial.q:q,a:avg};setQ(q*.78)} // phép thử dở dang của cảnh khác thì giữ mức gốc của nó
-  else if(key===perf.why){if(q===1||avg>=.0185)perf.calm=0;else if(++perf.calm>=perf.wait*(key?3:18)){perf.up=true;perf.trial=null;setQ(Math.min(1,q/.78))}}
+  else if(key===perf.why){if(q===1||avg>=SMOOTH)perf.calm=0;else if(++perf.calm>=perf.wait*(key?3:18)){perf.up=true;perf.trial=null;setQ(Math.min(1,q/.78))}}
+}
+const isTall=()=>innerHeight>innerWidth;let wasTall=isTall();const qBy=new Map;
+function turnPerf(){ // vừa xoay máy: cất mức của hướng cũ, lấy lại mức của hướng mới (lần đầu thì từ 1), bỏ cửa sổ đang đo dở
+  if(isTall()===wasTall)return;const{lock,why,calm,wait,up,trial}=perf;qBy.set(wasTall,{q:trial?trial.q:view.q,lock,why,calm,wait,up});wasTall=isTall();
+  const{q,...s}=qBy.get(wasTall)||{q:1,lock:new Map,why:null,calm:0,wait:1,up:false};Object.assign(perf,s,{n:0,sum:0,top:0,top2:0,trial:null,skip:Math.max(perf.skip,20)});view.q=q;
 }
 function adapt(dt){ // cửa sổ lúc rảnh dài 50 khung; cả lượt diễn đòn là một cửa sổ, xét khi diễn xong
   if(game.busy!==perf.busy||!game.busy&&perf.n>=50){
@@ -54,7 +62,7 @@ function tick(now){
   warmNext(now);render();drawFx(raw);
 }
 glc.addEventListener('webglcontextlost',e=>{e.preventDefault();location.reload()});
-addEventListener('resize',resize);
+addEventListener('resize',()=>{turnPerf();resize()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)store.set('best',game.best);prev=performance.now()});
 
 // vẽ nháp trước khung đầu: thế đang dùng, bao vỡ và dấu hư chỉ hiện lúc đấm hay K.O, để lần đầu không bị khựng
