@@ -176,7 +176,7 @@ Seconds on `fin.t`; "playable" counts from the button press. **[measured]**, Box
 | `palms` | `src/js/78-fin-palms.js` | 6.8 | 7.9 | 9.9 | Two-handed choreography, moving camera, hit scheduling, brush text |
 | `orbital` | `src/js/79-fin-orbital.js` plus `-dust`, `-forest`, `-sound` files | 5.5 | 8.6 | 10.2 | **Most complete modern reference**: fixed camera, bag crush, launch, environment, particles, pre-rendered stereo sound, skip per phase |
 | `serpent` | `src/js/79-fin-serpent.js` plus `-dragon`, `-hands`, `-stage`, `-sound` files | 11.2 | 14.5 | 15.0 | Hands that morph finger by finger, liquid that refracts the scene, a creature moving along a curve, splash explosions, water on the lens |
-| `inferno` | `src/js/79b-fin-inferno.js` plus `-stage`, `-sound` files | 3.8 | 7.3 | 8.8 | Fire on moving limbs, a flame projectile seen from behind the hand, ray-marched fireball turning into smoke, poses as pure functions of time, cheap (8.6 ms a frame on an integrated GPU where `orbital` takes 21) |
+| `inferno` | `src/js/79b-fin-inferno.js` plus `-stage`, `-tableau`, `-sound` files | 4.8 | 9.5 | 11.1 | Fire on moving limbs, a flame projectile seen from behind the hand, ray-marched fireball turning into smoke, poses as pure functions of time, a cut-in shot with a full 3D figure (`-tableau`), camera that steps back and carries the hands, cheap (about 8 ms a frame on an integrated GPU where `orbital` takes 21) |
 
 `punch` is about .7 s longer when its voice line plays (`LINE_LEN` 3.0 instead of 2.3).
 
@@ -369,6 +369,7 @@ Leave each draw hook with: depth test on, blending off, texture unit 0 active, d
 | Fire on arms, objects, debris | Each frame declare emitters: `iaSrc(a,b,r0,r1,strength,rise)` between two world points, `iaWrap(a,b,r0,r1,strength,turns,speed,to)` for flames coiling round a limb. One pass draws all of them (limits: 12 and 3), scissored to their box. Lower `rise` = taller tongues | `iaFlames`, `IA_FIRE` in `src/js/79b-fin-inferno.js` |
 | Fireball, rolling smoke | `IA_BLAST`: ridged noise makes the lobes; lobes cool to smoke first, the cracks stay red | `iaFire` |
 | Flame shaped like an arrowhead | Pass base and tip from `spPx`. The outline is drawn in screen space, in units of its half-width, so it keeps its shape when the axis points away from the camera. `iaShaft` runs in `drawMid`, so the hands cover it. `iaRope` draws the thick flame band pulled out of it, in front of the hands | `iaShaft`, `IA_ARROW`, `iaRope` |
+| Anime cut-in shot | A band with torn edges in `drawFront`: background pass, then flames, then a 3D figure drawn with its own matrix after `gl.clear(DEPTH_BUFFER_BIT)`, then a pass with the frame, embers and white flash. The figure is `netMesh` parts from an SDF plus the finisher's own hand meshes, painted black with a rim light. `uCel` 1 on `IA_ARROW` and `IA_ROPE` turns the same flames into flat cel colours. While the shot covers the screen (`iaCovered`), skip the scene below | `iaTableau` in `src/js/79b-fin-inferno-tableau.js`, `src/js/72-fin-punch.js` |
 | Put a full-screen layer at a depth | `aqLayer(z,fn)`: nearer objects hide it | `aqFluid`, `aqBurst` |
 | Long body along a path | `adCurve(points).on(distance)`, spine table on unit 7 | `adPose`, `adDraw` |
 | Impact star, dots, sand | `stars.push`, `FX.push`, `hurtSand` | `src/js/45-fx.js`, `src/js/77-fin-spear.js` |
@@ -464,7 +465,7 @@ laterSounds('orbital',[/* 'orb:…' ids */],5);               // built on the lo
 
 World units: the bag hangs at the origin, radius `BR` .42, height `BH` 2.5, front surface at z = +.42. The camera sits at `[0,0,5]` looking down -z. y is up. `surface(ang,y)` gives a point on the bag; `ang` 0 faces the player.
 
-- The view is **always first person**. No finisher orbits, leaves the player's head, or shows the player's body. The only cut-ins are the two full-screen shots of `punch`, drawn over the scene.
+- The view is **always first person**. No finisher orbits, leaves the player's head, or shows the player's body. The only cut-ins are the two full-screen shots of `punch` and the archer silhouette of `inferno`, both drawn over the scene in a torn-paper band. Add one only when the user asks for it.
 - `view.cam`, `view.roll` and `view.pitch` are rebuilt every frame. In `cam()` **add** offsets; nothing accumulates.
 - `view.pitch` > 0 looks down. `view.cam[2]` smaller means closer to the bag.
 - For kicks use the shared springs, not `cam()`: `game.kzTo` (target push, negative = toward the bag), `game.kv` (impulse), `game.quake`, `quake(v,px)` (also shakes the HUD), `game.flash`. All but the flash are ignored when `opts.shake` is off.
@@ -472,7 +473,8 @@ World units: the bag hangs at the origin, radius `BR` .42, height `BH` 2.5, fron
 
 | Finisher | Camera behaviour |
 |---|---|
-| `orbital`, `inferno` | Fixed; `cam()` only removes the red background tint (`game.heat`) |
+| `orbital` | Fixed; `cam()` only removes the red background tint (`game.heat`) |
+| `inferno` | Steps back 5 (`IA.BACK`) and down .75 while charging, so the arrow has room to fly, stays almost still during the flight, rushes in with the blast, then holds until the smoke is gone and the torn bag is in plain view (`IA.CLR`) before it returns to its place. The K.O. waits for that move (`IA.LATE` 2.15), so an event gives `game.slow` back early, because `koEnd` would only do it after `late`. `iaBack(t)` is added to `view.cam` in `cam()` **and** to every hand position. `rope:9`, or the end of the chain shows |
 | `serpent` | Fixed in landscape. In portrait (`adTall()` 0 to 1) it steps back 2.6 and tilts up .18 while the big dragon is behind the bag (`aqPull`), otherwise the bag hides it; `aqHand` moves the hands along |
 | `kame`, `purple`, `rush` | No `cam()`, only `kzTo` pushes |
 | `blaze` | Vertical -.26 to +.42, sideways up to .16, roll up to about .11 |

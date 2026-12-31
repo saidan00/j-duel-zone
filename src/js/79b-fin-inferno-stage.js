@@ -21,7 +21,7 @@ void main(){
 }`;
 /* Mũi tên lửa: không có thân hay ngạnh rõ ràng, chỉ là khối lửa phình ở đầu ngón tay, vót dần thành mũi nhọn; phía sau xoè thành hai lưỡi lửa ôm hai bên bàn tay */
 const IA_ARROW=`#version 300 es
-precision highp float; out vec4 o; uniform vec3 uA,uB; uniform vec4 uS; uniform sampler2D uN; // uA: gốc lửa (pixel), nửa bề ngang; uB: mũi nhọn, 1 là đang chụm, 2 là đang bay (đuôi lửa liền khối); uS: nóng, giây, còn lại, chùm sáng ở lõi
+precision highp float; out vec4 o; uniform vec3 uA,uB; uniform vec4 uS; uniform float uCel; uniform sampler2D uN; // uCel: 1 là tô mảng màu phẳng có viền như tranh anime; uA: gốc lửa (pixel), nửa bề ngang; uB: mũi nhọn, 1 là đang chụm, 2 là đang bay (đuôi lửa liền khối); uS: nóng, giây, còn lại, chùm sáng ở lõi
 ${OS_N3}
 ${IA_HEAT}
 void main(){
@@ -32,18 +32,20 @@ void main(){
   float al=smoothstep(0.,mix(.02,.10,k),h),cell=(1.-abs(c*2.4))*.34-abs(f)*.55; vec3 col=burn(max(.27,clamp(h/z,0.,1.35)*.50+.22+(cell*1.2-.13)*k+uS.x*.15+fl*.12-.09*smoothstep(.22,-.25,u))); // đỏ ở viền, cam rồi vàng ở trong, lốm đốm như lửa thật
   col=mix(col,vec3(1.,.97,.86),smoothstep(.55,.0,y/(W+.02))*smoothstep(.10,.55,u)*step(u,1.)*uS.x*.50);
   float g=exp(-max(-h,0.)*2.6)*smoothstep(2.4,1.2,max(length(q-vec2(clamp(q.x,0.,D/R),0.)),0.)); vec3 gl=vec3(.98,.25,.03)*g*.42*(.5+.5*uS.x); float s=length(P-mix(uA.xy,uB.xy,.4))/R; gl+=vec3(1.,.78,.42)*uS.w*exp(-s*s*5.)*1.5; // quầng và lõi vừa nhen
+  if(uCel>.5){ float H=h+max(0.,.9-abs(q.y)*1.6)*k*.5-.25*smoothstep(.0,1.2,b); col=mix(vec3(.10,.004,.004),vec3(.80,.075,.012),smoothstep(.05,.07,h)); col=mix(col,vec3(1.,.36,.03),smoothstep(.26,.285,H)); col=mix(col,vec3(1.,.74,.20),smoothstep(.60,.63,H)); col=mix(col,vec3(1.,.97,.84),smoothstep(1.02,1.05,H)); al=smoothstep(0.,.02,h); gl*=.55; }
   o=vec4(mix(gl,col,al),clamp(al*.96+gl.r*.25,0.,1.))*uS.z;
 }`;
 /* Dải lửa bị tay phải nắm kéo ra: hẹp ở tay, loe dần rồi tan vào khối lửa, thớ lửa chạy dọc theo dải */
 const IA_ROPE=`#version 300 es
-precision highp float; out vec4 o; uniform vec3 uA,uB; uniform vec4 uS; uniform sampler2D uN; // uA: chỗ tay nắm (pixel), nửa bề ngang; uB: gốc khối lửa, nửa bề ngang; uS: nóng, giây, còn lại, cỡ khung
+precision highp float; out vec4 o; uniform vec3 uA,uB; uniform vec4 uS; uniform float uCel; uniform sampler2D uN; // uCel: 1 như mũi tên, xuống tới -1 là vệt lửa sau tên, đầu kia tan dần; uA: chỗ tay nắm (pixel), nửa bề ngang; uB: gốc khối lửa, nửa bề ngang; uS: nóng, giây, còn lại, cỡ khung
 ${OS_N3}
 ${IA_HEAT}
 void main(){
   vec2 d=uB.xy-uA.xy,w=gl_FragCoord.xy-uA.xy; float D=max(length(d),1.),t=uS.y; vec2 e=d/D; float X=dot(w,e),Y=dot(w,vec2(-e.y,e.x)),u=X/D,k=clamp(u,0.,1.),W=mix(uA.z,uB.z,k*k)*(1.+.9*smoothstep(.72,1.,k)),x=X/uS.w,y=Y/W;
   float a=n3(vec3(x*5.+t*2.2,y*.55+2.,t*.9))-.5,c=n3(vec3(x*11.+t*5.,y*1.5+a*1.5,t*1.6+6.))-.5,f=n3(vec3(x*24.+t*10.,y*3.4+c*1.2,t*2.6+3.))-.5; // nhiễu chảy từ khối lửa về phía tay
-  float q=abs(y+a*.55+c*.25),h=1.-q+(c*1.05+f*.70),fade=smoothstep(1.06,.80,u)*smoothstep(-.05,.03,u),al=smoothstep(.02,.26,h);
+  float q=abs(y+a*.55+c*.25),h=1.-q+(c*1.05+f*.70),fade=smoothstep(1.06,.80,u)*smoothstep(-.05,.03+.60*max(-uCel,0.),u),al=smoothstep(.02,.26,h);
   vec3 col=burn(max(.27,.24+clamp(h,0.,1.3)*.50+f*.45-abs(c)*.35+uS.x*.14)); float g=exp(-max(abs(y)-.6,0.)*1.7)*smoothstep(3.,1.6,abs(y))*.34;
+  if(uCel>.5){ col=mix(vec3(.10,.004,.004),vec3(.88,.10,.015),smoothstep(.16,.20,h)); col=mix(col,vec3(1.,.50,.06),smoothstep(.48,.52,h)); col=mix(col,vec3(1.,.93,.66),smoothstep(.86,.90,h)); al=smoothstep(.02,.05,h); }
   o=vec4(mix(vec3(.98,.24,.03)*g,col,al),max(al*.93,g*.3))*uS.z*fade;
 }`;
 /* Vụ nổ dò theo tia: lõi trắng, lửa cuộn vàng cam đỏ thẫm, nguội dần thành khói đen dày đùn lên cao */

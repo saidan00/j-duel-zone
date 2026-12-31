@@ -1,9 +1,9 @@
 /* ───── Tiếng của Infernal Arrow ─────
-   Ba đoạn dựng sẵn, mỗi đoạn hai kênh trái phải: charge (nhen lửa và nén, chạy song song với hình từ giây 0, lặng đi ngay trước lúc phóng), shot (phóng, mũi tên vụt đi), blast (nổ, rồi tàn lửa).
+   Ba đoạn dựng sẵn, mỗi đoạn hai kênh trái phải: charge (nhen lửa và nén, chạy song song với hình từ giây 0, có tiếng xé khung của cảnh cắt, lặng đi ngay trước lúc phóng), shot (phóng, mũi tên vụt đi), blast (nổ, rồi tàn lửa).
    Mốc giờ đọc thẳng từ IA nên khớp với hình */
-const IA={IGN:.62,FULL:1.62,CORE:2.26,DRAWN:3.06,HUSH:3.44,GO:3.60,HIT:3.80,OUT:3.46,LATE:.90,ev:0,seed:1,hand:[],snd:[]}; // tàn lửa đầu tiên, lửa quấn kín cẳng tay, chạm đầu ngón trái nhen lõi, kéo hết sợi lửa và mũi tên nên hình, lặng, phóng, trúng, tan hết (từ lúc trúng), chữ K.O dập xuống muộn hơn thường lệ
-const iaPow=t=>.12*ease(t,IA.IGN-.25,IA.IGN)+.38*ease(t,IA.IGN,IA.FULL)+.50*ease(t,IA.CORE-.1,IA.HUSH); // 0 tới 1
-const IA_SND={LEN:{charge:IA.GO+.06,shot:.95,blast:4.7},GAIN:{charge:.80,shot:1.15,blast:1.46},HALL:{charge:.10,shot:.18,blast:.30},LOUD:{charge:.20,shot:.40,blast:.50},WIN:{charge:[2.5,3.4],shot:[0,.25],blast:[0,.7]},same:{}};
+const IA={IGN:.62,FULL:1.62,CORE:2.26,DRAWN:3.06,CUT:3.10,HUSH:4.15,GO:4.37,HIT:4.83,BACK:5.0,CLR:2.15,OUT:4.71,LATE:2.15,ev:0,seed:1,hand:[],snd:[]}; // tàn lửa đầu tiên, lửa quấn kín cẳng tay, chạm đầu ngón trái nhen lõi, kéo hết sợi lửa và mũi tên nên hình, cắt sang cảnh bóng người, hết cảnh cắt và lặng đi, phóng, trúng, lùi bao xa, khói tan (từ lúc trúng), hết (từ lúc trúng), chữ K.O dập xuống muộn hơn thường lệ
+const iaPow=t=>.12*ease(t,IA.IGN-.25,IA.IGN)+.38*ease(t,IA.IGN,IA.FULL)+.50*ease(t,IA.CORE-.1,IA.CUT+.3); // 0 tới 1
+const IA_SND={LEN:{charge:IA.GO+.06,shot:.95,blast:4.7},GAIN:{charge:.80,shot:1.15,blast:1.46},HALL:{charge:.10,shot:.18,blast:.30},LOUD:{charge:.20,shot:.40,blast:.50},WIN:{charge:[3.1,4.1],shot:[0,.25],blast:[0,.7]},same:{}};
 const iaSame=(k,f)=>IA_SND.same[k]||(IA_SND.same[k]=f()); // phần trầm giống hệt ở hai tai thì mới chắc
 const IA_MAKE={
   charge(c,n){
@@ -17,14 +17,15 @@ const IA_MAKE={
     let a=0;const h=new Float32Array(n);for(let i=0;i<n;i++){const t=i/S,k=q(t);if(!k||t>IA.HUSH+.1)continue;a+=2*Math.PI*190*Math.pow(2,3.7*k**1.25)*(1+.010*Math.sin(t*41)+.018*(f1(t)-.7))*(c?1.004:.996)/S;h[i]=(Math.sin(a)+.45*Math.sin(2.01*a+c)+.22*Math.sin(3.02*a))*.17*k**1.5*(.7+.3*f2(t))*cut(t)}mixIn(o,h,1); // rít cao dần, chập chờn như sắp vỡ
     mixIn(o,wsShape(filtBy(noiseArr(n),'band',t=>190*Math.pow(2,3.7*q(t)**1.25),9),t=>q(t)**1.4*cut(t)),1.8);
     mixIn(o,wsShape(filtBy(noiseArr(n),'band',t=>500+4200*clamp((t-IA.CORE)/(IA.DRAWN-IA.CORE),0,1)**2,2.2),t=>t<IA.CORE+.05||t>IA.DRAWN?0:Math.sin(Math.PI*(t-IA.CORE-.05)/(IA.DRAWN-IA.CORE-.05))*f2(t)),.75); // kéo căng sợi lửa
+    {const m=wsLen(.6),z=filtBy(noiseArr(m),'band',t=>520*Math.pow(8,Math.min(1,t/.16)),1);mixIn(o,wsShape(z,hump(.012,.10)),2.4,IA.CUT);mixIn(o,iaSame('cut',()=>boom(m,150,40,.045,.20)),1.1,IA.CUT)} // khung tranh xé ngang
     mixIn(o,wsShape(filt(noiseArr(n),'band',5200,8),t=>t<IA.HUSH?0:.05),1);return o; // gần như im bặt
   },
   shot(c,n){
     const o=new Float32Array(n),T=IA.HIT-IA.GO;
     mixIn(o,iaSame('crack',()=>{const z=new Float32Array(n),w=noiseArr(n);mixIn(z,filt(osWave(n,.020),'low',2400,.6),1.2);mixIn(z,filt(decay(w,.006),'high',1500,.7),2.0);mixIn(z,filt(decay(w,.030),'band',900,.7),1.9);mixIn(z,boom(n,210,44,.035,.13),1.9);mixIn(z,pitch(PACK.b,.70),1.0);return z}),1); // khí nén bật tung
-    mixIn(o,wsShape(filtBy(noiseArr(n),'band',t=>480+3300*Math.exp(-t/.13),.8),t=>Math.min(1,t/.006)*Math.exp(-t/.20)),3.6);mixIn(o,wsShape(filtBy(noiseArr(n),'low',t=>300+900*Math.exp(-t/.16),.9),t=>Math.min(1,t/.012)*Math.exp(-t/.26)),2.4); // mũi tên vụt đi, cao độ tụt xuống
-    let a=0;const h=new Float32Array(n);for(let i=0;i<n;i++){const t=i/KIT_SR;a+=2*Math.PI*(t<.05?1150:1150*Math.pow(.42,Math.min(1,(t-.05)/.16)))*(c?1.006:.994)/KIT_SR;h[i]=(Math.sin(a)+.4*Math.sin(2*a))*.16*Math.min(1,t/.01)*Math.exp(-t/.10)}mixIn(o,h,1);
-    const z=new Float32Array(n);crackle(z,34,()=>.02+T*1.6*Math.random(),1.2);mixIn(o,z,1);return o;
+    mixIn(o,wsShape(filtBy(noiseArr(n),'band',t=>480+3300*Math.exp(-t/(T*.62)),.8),t=>Math.min(1,t/.006)*Math.exp(-t/(T*.75))),3.6);mixIn(o,wsShape(filtBy(noiseArr(n),'low',t=>300+900*Math.exp(-t/(T*.7)),.9),t=>Math.min(1,t/.012)*Math.exp(-t/(T*.8))),2.4); // mũi tên vụt đi, cao độ tụt xuống
+    let a=0;const h=new Float32Array(n);for(let i=0;i<n;i++){const t=i/KIT_SR;a+=2*Math.PI*(t<.05?1150:1150*Math.pow(.42,Math.min(1,(t-.05)/(T*.8))))*(c?1.006:.994)/KIT_SR;h[i]=(Math.sin(a)+.4*Math.sin(2*a))*.16*Math.min(1,t/.01)*Math.exp(-t/(T*.42))}mixIn(o,h,1);
+    const z=new Float32Array(n);crackle(z,46,()=>.02+T*1.3*Math.random(),1.2);mixIn(o,z,1);return o;
   },
   blast(c,n){
     const o=new Float32Array(n),f1=flutter(15,.5),f2=flutter(37,.4),f3=flutter(6,.45);
