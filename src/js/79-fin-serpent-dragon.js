@@ -1,10 +1,9 @@
-/* ───── Aqua Serpent, phần con rồng: một dòng nước cuộn mang hình rồng ─────
-   Thân là bó thớ nước dài, trơn bóng, chảy dọc mình và xoắn nhẹ, cuộn mãi về phía đuôi; đầu sáng hơn, gai và bờm là những ngọn nước vuốt ngược; vài tua nước tách khỏi thân rồi cuốn ra ngoài.
-   Cả dòng chạy theo một đường cong (AD_WAY, rồi AD_RUN): đầu ở đâu trên đường thì thân nằm nối phía sau đúng quãng đó, nên trồi lên, cuộn vòng, lao đi đều liền một mạch */
+/* ───── Aqua Serpent, phần con rồng: thân là một ống nước dài trượt theo đường bay, đầu tạc bằng khối SDF, hàm dưới há ra được, bờm, râu và mào là dải nước ─────
+   Cả con rồng chạy theo một đường cong duy nhất (AD_WAY): đầu ở đâu trên đường thì thân nằm nối phía sau đúng quãng đó, nên trồi lên, cuộn vòng, vồ tới đều liền một mạch */
 /* Dùng chung cho cả đòn, đặt ở tệp nạp đầu tiên: độ sâu mặt hồ, hướng trăng, bảng màu nước */
 const AQ_G=1.62,AQ_MOON=norm([.16,.235,-1]);
 const AQ_COL=`const vec3 DEEP=vec3(.004,.030,.085),NAVY=vec3(.010,.120,.205),BLU=vec3(.022,.355,.530),CYA=vec3(.200,.760,.930),ICE=vec3(.780,.950,.985);`; // không để kênh nào đúng bằng 1, xem ghi chú ở OS_FX
-const AD={LEN:33,way:null,head:[],jaw:null,tex:null,N:150,rows:20,TUA:8,d:null,eye:[.188,.150,.115]};
+const AD={LEN:33,way:null,run:null,head:[],jaw:null,tex:null,N:150,rows:20,TUA:8,d:null,eye:[.188,.150,.115]};
 const AD_WAY=[[1.5,-8.5,-6.4],[1.35,-4.6,-5.0],[1.2,-1.9,-4.3],[1.3,.7,-4.2],[.5,2.7,-4.0],[-1.5,3.3,-4.0],[-3.5,2.2,-4.4],[-3.9,.2,-5.2],[-2.0,-.85,-6.0],[1.0,-.6,-6.6],[3.7,.3,-6.2],[4.6,2.0,-5.2],[3.6,2.75,-3.9],[2.0,1.05,-2.3], // trồi khỏi mặt hồ, vòng một vòng lớn sau lưng bao, đầu vươn ra bên phải bao
   [1.35,1.30,.4],[.45,1.50,3.0],[0,1.75,5.6],[0,2.2,9],[0,3.2,18],[0,6,60]], // rồi bay thẳng về phía mình, lướt ngay trên đầu ra sau lưng
   AD_RUN=[[0,4.4,56],[0,2.9,34],[0,1.9,18],[0,1.30,10.5],[-.04,.98,5],[-.30,.60,3.3],[.20,.30,1.9],[0,.13,.55],[.02,.10,-3.0],[.02,.4,-9]]; // từ ngay sau lưng mình phóng thẳng theo hướng nhìn, đâm vào bao
@@ -44,52 +43,45 @@ function adHalf(sdf,mn,mx,c,e){ // đầu rồng đối xứng nên chỉ dựng
 }
 function adMeshes(i){ // dựng dần: bốn khúc của đầu trên (gối lên nhau hai ô lưới), hàm dưới, ống thân
   const c=.0165;[[0,38],[36,20],[54,20],[72,41]].forEach(([q,k],j)=>{if((i==null||i===j)&&!AD.head[j])AD.head[j]=adHalf(AD_TOP,[-.66,-.32,-1.10+q*c],[.66,.78,-1.10+(q+k)*c],c,.007)});if((i==null||i===4)&&!AD.jaw)AD.jaw=adHalf(AD_LOW,[-.32,-.37,-.28],[.32,.19,.64],.0145,.006);
-  if((i==null||i===5)&&!AD.tube){AD.tube=grid(300,56,(u,v)=>[[u,v,0],[0,0,1]]);AD.thin=grid(60,12,(u,v)=>[[u,v,0],[0,0,1]])}
+  if((i==null||i===5)&&!AD.tube){AD.tube=grid(AD.N-1,30,(u,v)=>[[u,v,0],[0,0,1]]);AD.thin=grid(47,8,(u,v)=>[[u,v,0],[0,0,1]]);AD.fin=grid(AD.N*2-1,5,(u,v)=>[[u,v,1],[0,0,1]]);AD.veil=grid(AD.N-1,7,(u,v)=>[[u,v,2],[0,0,1]])}
 }
-/* Thớ nước: nhiễu kéo rất dài theo dòng chảy, đỉnh tròn, khe sắc, ba cỡ chồng nhau. Lưới phồng lên theo thớ lớn, mặt cong và màu tính thêm thớ nhỏ, cùng một hàm nên khớp nhau */
-const AD_FLOW=`uniform float uTm; uniform highp sampler2D uN;
-${OS_N3}
-vec2 spin(vec2 c,float a){ float x=cos(a),y=sin(a); return vec2(c.x*x-c.y*y,c.x*y+c.y*x); }
-vec2 lane(vec2 c,float s){ return spin(c,s*.30-uTm*.45+(n3(vec3(s*.16-uTm*.35,2.7,uTm*.12))-.5)*2.2); } // cả bó thớ xoắn dần dọc thân
-float bulk(vec2 c,float s){ return bil(vec3(c*1.15+3.,s*.085-uTm*.42))*.72+n3(vec3(c*1.9+8.,s*.17-uTm*.70))*.42; } // bó lớn
-float silk(vec2 c,float s){ return bil(vec3(c*2.7+1.,s*.11-uTm*.55))*.50+bil(vec3(c*6.1+5.,s*.17-uTm*.85))*.32+bil(vec3(c*13.+2.,s*.26-uTm*1.25))*.18; } // sợi nhỏ`;
 const AD_VS=`#version 300 es
-precision highp float; precision highp sampler2D; in vec3 aP,aN; in float aA; uniform mat4 uVP,uM; uniform sampler2D uW; uniform highp int uKind,uRow; uniform vec2 uL; // uKind: 0 đầu và hàm, 1 thân, 2 tua nước. uW: bảng xương sống, mỗi hàng một dải: (tâm, bán kính), (phía lưng, quãng đường); uL: số đốt, phồng theo thớ mấy phần
-out vec3 vW,vN,vL,vA,vT; out vec4 vS; out vec2 vC; // vA, vT: chiều quanh thân, chiều về đuôi; vS: quãng dọc thân, bán kính, -, bóng khe; vC: hướng quanh thân
-${AD_FLOW}
-vec4 rd(float u,int k){ float x=clamp(u,0.,1.)*(uL.x-1.),i=floor(x); ivec2 a=ivec2(int(i)*2+k,uRow),b=ivec2(int(min(i+1.,uL.x-1.))*2+k,uRow); return mix(texelFetch(uW,a,0),texelFetch(uW,b,0),x-i); }
-vec4 C; vec3 T,U,X; float S;
-void bone(float u){ float e=.7/(uL.x-1.); C=rd(u,0); vec4 h=rd(u,1); S=h.w; T=normalize(rd(u+e,0).xyz-rd(u-e,0).xyz); U=normalize(h.xyz-T*dot(h.xyz,T)); X=cross(U,T); }
-vec3 skin(float a){ vec2 c=vec2(cos(a),sin(a)); float r=C.w,h=bulk(lane(c,S),S); return C.xyz+(X*c.x+U*c.y)*r*mix(1.,.62+.62*h,uL.y)*(1.+.05*sin(S*1.4-uTm*3.4)); }
+precision highp float; precision highp sampler2D; in vec3 aP,aN; in float aA; uniform mat4 uVP,uM; uniform sampler2D uW; uniform highp int uKind,uRow; uniform vec4 uL; uniform float uTm; // uW: bảng xương sống, mỗi hàng một dải: (tâm, bán kính), (phía lưng, quãng đường); uL: số đốt, đuôi vuốt nhọn, dài mào, dài màn nước
+out vec3 vW,vN,vL; out vec4 vS; // vS: quãng dọc thân, góc quanh thân, bán kính, bóng khe
+vec4 rd(float u,int k){ float x=u*(uL.x-1.),i=floor(x); ivec2 a=ivec2(int(i)*2+k,uRow),b=ivec2(int(min(i+1.,uL.x-1.))*2+k,uRow); return mix(texelFetch(uW,a,0),texelFetch(uW,b,0),x-i); }
 void main(){
-  if(uKind==0){ float back=smoothstep(.45,-.75,aP.z); vec3 j=vec3(n3(vec3(aP.xy*1.7,aP.z*1.6+uTm*1.1)),n3(vec3(aP.xy*1.7+7.,aP.z*1.6+uTm*1.1)),n3(vec3(aP.xy*1.7+3.,aP.z*1.6+uTm*1.1)))-.5; vec3 p=aP+j*.13*back; // nước đầu rồng gợn nhẹ, gai và sừng phất về sau
-    vec4 w=uM*vec4(p,1); vW=w.xyz; vN=normalize(mat3(uM)*aN); vL=aP; vC=normalize(vec2(abs(aP.x)+.03,aP.y-.04)); vS=vec4(-aP.z*3.,length(uM[0].xyz),0.,aA); vA=normalize(mat3(uM)*vec3(-vC.y*sign(aP.x+1e-5),vC.x,0.)); vT=normalize(mat3(uM)*vec3(0,0,-1)); gl_Position=uVP*w; return; }
-  float a=aP.y*6.2831853,du=(aP.x>.99?-1.:1.)*.5/(uL.x-1.); bone(aP.x); vec3 c0=C.xyz,t=T; vA=-X*sin(a)+U*cos(a); vT=t; vS=vec4(S,C.w,0.,1.); vC=vec2(cos(a),sin(a)); vec3 p=skin(a),q=skin(a+.06); bone(aP.x+du); vec3 m=skin(a),n=cross(q-p,m-p); n=length(n)>1e-9?normalize(n):normalize(p-c0+1e-5); if(dot(n,p-c0)<0.)n=-n;
+  if(uKind==0){ vec4 w=uM*vec4(aP,1); vW=w.xyz; vN=normalize(mat3(uM)*aN); vL=aP; vS=vec4(0,0,length(uM[0].xyz),aA); gl_Position=uVP*w; return; }
+  float e=.5/(uL.x-1.); vec4 c=rd(aP.x,0),h=rd(aP.x,1); vec3 T=normalize(rd(min(aP.x+e,1.),0).xyz-rd(max(aP.x-e,0.),0).xyz),U=normalize(h.xyz-T*dot(h.xyz,T)),X=cross(U,T); float r=c.w,s=h.w; vec3 p,n;
+  if(aP.z<.5){ float a=aP.y*6.2831853; n=X*cos(a)+U*sin(a); p=c.xyz+n*r*(1.+.05*sin(s*2.6-uTm*5.+a*2.)); vS=vec4(s,a,r,1.); }
+  else if(aP.z<1.5){ float k=aP.y,tooth=abs(fract(s*1.15)-.5)*2.,ht=uL.z*(.30+.85*pow(1.-tooth,1.3))*smoothstep(0.,.10,r)*r; p=c.xyz+U*(r*.88+ht*k)+T*ht*k*k*1.05+X*sin(s*3.-uTm*7.+k*2.)*.10*ht*k; n=X; vS=vec4(s,k,r,tooth); }
+  else{ float k=aP.y,ht=uL.w*(.45+.75*fract(sin(floor(s*1.7)*12.9)*43758.5)); p=c.xyz+vec3(0.,-r*.72-ht*k-ht*k*k*.6,0.)+X*sin(s*4.+k*2.-uTm*4.)*.10*r+T*k*k*ht*.35; n=normalize(X+T*.4*sin(s*7.+uTm*3.)); vS=vec4(s,k,r,ht); }
   vW=p; vN=n; vL=p; gl_Position=uVP*vec4(p,1);
 }`;
 const AD_FS=`#version 300 es
-precision highp float; precision highp int; in vec3 vW,vN,vL,vA,vT; in vec4 vS; in vec2 vC; out vec4 o; uniform vec2 uRes; uniform vec3 uCam; uniform mat3 uAx; uniform highp int uKind; uniform float uA,uLit; uniform vec4 uCl; uniform sampler2D uSc; // uA: đã thành hình mấy phần; uLit: sáng thêm; uCl: dưới độ cao này thì chìm trong hồ, khúc thân đã đâm vào bao thì tan rồi, đuôi tan từ quãng nào
-${AD_FLOW}
-const vec3 DEEP=vec3(.006,.085,.150),MID=vec3(.024,.300,.450),LITE=vec3(.300,.740,.860),ICE=vec3(.800,.960,.985),MOON=vec3(${AQ_MOON.map(v=>v.toFixed(4))});
+precision highp float; precision highp int; in vec3 vW,vN,vL; in vec4 vS; out vec4 o; uniform vec2 uRes; uniform vec3 uCam; uniform mat3 uAx; uniform highp int uKind; uniform float uTm,uA,uLit; uniform vec4 uCl; uniform sampler2D uN,uSc; // uA: đã thành hình mấy phần; uLit: loé sáng từ trong ra; uCl: dưới độ cao này thì chìm trong hồ, khúc thân đã đâm vào bao thì tan rồi, đuôi tan từ quãng nào
+${OS_N3}
+${AQ_COL}
 void main(){
-  if(vW.y<uCl.x||uKind==1&&vS.x<uCl.y)discard; vec3 d=vW-uCam,v=-normalize(d),n=normalize(vN),A=normalize(vA),B=normalize(vT); float dist=length(d),s=vS.x,al=1.; if(dot(n,v)<0.)n=-n; vec2 c=normalize(vC),c1=spin(c,.035); float h,ha,hs,k=uKind==0?1.:.0;
-  if(uKind==0){ vec2 q=c*1.25; float z=s*1.25-uTm*.55; h=silk(q,z*2.4); ha=silk(c1*1.25,z*2.4); hs=silk(q,z*2.4+.25); }
-  else{ float y=uKind==2?.42:1.; vec2 q=lane(c,s)*y,q1=lane(c1,s)*y; float z=uKind==2?s*1.3:s; h=silk(q,z); ha=silk(q1,z); hs=silk(q,z+.12); }
-  n=normalize(n-A*(ha-h)/.035*(uKind==0?.20:uKind==2?.55:.34)-B*(hs-h)*.9); float rip=uKind==2?.5:n3(vec3(c*22.,s*1.3-uTm*3.)); n=normalize(n+A*(rip-.5)*.16);
-  float nv=max(dot(n,v),0.),e=1.-nv,top=n.y*.5+.5,bk=pow(max(dot(-v,MOON),0.),3.); vec3 K=normalize(vec3(-.42,.78,.46)); float df=max(dot(n,K),0.),t=smoothstep(.10,.62,h);
-  vec3 col=mix(DEEP,MID,t); col=mix(col,LITE,smoothstep(.42,.86,h+.16*(rip-.5))*(.30+.55*top)); if(uKind==0){ float ao=vS.w*vS.w; col=mix(mix(MID*.62,LITE,.18+.62*t),ICE,smoothstep(.45,.9,h)*(.25+.45*top)); col*=mix(vec3(.10,.22,.34),vec3(1.),ao); } else if(uKind==2)col=mix(col,LITE,.38);
-  vec2 nn=vec2(dot(n,uAx[0]),dot(n,uAx[1])); vec3 bg=texture(uSc,gl_FragCoord.xy/uRes-nn*.05*vec2(uRes.y/uRes.x,1.)*min(1.6,7./dist)).rgb; // nước trong: cảnh phía sau hiện mờ và cong đi
-  col=col*(.46+.62*df+.24*top)+bg*vec3(.35,.80,.95)*.26*(1.-t*.6); col+=mix(MID,LITE,.5)*(bk*.30*(1.-t*.5)+pow(e,2.6)*(.26+.30*top)); col+=LITE*uLit*.10;
-  float g1=pow(max(dot(n,normalize(v+K)),0.),120.),g2=pow(max(dot(n,normalize(v+MOON)),0.),64.),g3=pow(max(dot(n,normalize(v+normalize(vec3(.7,.45,.55)))),0.),70.); col+=ICE*(smoothstep(.10,.42,g1)*.95+g2*.70+g3*.50)*(uKind==0?vS.w:1.); // vệt bóng loáng chạy dọc thớ nước
-  float fl=smoothstep(.70,.84,n3(vec3(c*17.+4.,s*1.9-uTm*4.))*.6+n3(vec3(c*7.,s*.6-uTm*2.))*.4+.10*h); col=mix(col,ICE*(.55+.45*top),fl*.65);
-  al*=smoothstep(.35,1.05,dist)*smoothstep(uCl.z,uCl.z-5.,uKind==1?s+4.*(h-.4):0.); if(uA<1.){ float m=n3(vW*2.6+vec3(0.,-uTm*1.6,0.))*.6+n3(vW*7.3+vec3(0.,-uTm*3.,0.))*.4; al*=smoothstep(.0,.12,uA*1.22-m); } if(al<.02)discard;
-  col=mix(col,vec3(.030,.110,.150),(1.-exp(-max(dist-6.,0.)*.030))*.5); o=vec4(max(col,0.)*al,al);
+  if(vW.y<uCl.x||uKind>0&&uKind<4&&vS.x<uCl.y)discard; vec3 d=vW-uCam,v=-normalize(d),n=normalize(vN); float dist=length(d); if(dot(n,v)<0.)n=-n; float T=uTm,s=vS.x,r=vS.z; vec3 c; float foam=0.,al=1.,ln=0.,wet=.6; vec3 g0=n;
+  if(uKind==2||uKind==3){ // mào lưng và màn nước rủ: dải mỏng, mép xé theo thớ
+    float k=vS.y,st=uKind==2?n3(vec3(s*7.,k*2.2-T*3.,3.)):n3(vec3(s*9.,k*1.3-T*4.2,7.)),st2=uKind==2?n3(vec3(s*17.,k*4.-T*5.,1.)):n3(vec3(s*23.,k*3.-T*7.,2.)),m=st*.62+st2*.38; al=uKind==2?smoothstep(.0,.16,1.02-k-.55*m*k):smoothstep(.0,.42,m*1.15-.28-k*.55)*.72*smoothstep(0.,.12,k); if(al<.03)discard; foam=uKind==2?smoothstep(.52,.95,k+.35*(m-.5)):smoothstep(.42,.72,m+.25*k)*.9; n=normalize(n+uAx[1]*(st-.5)*1.2); }
+  else if(uKind==0){ vec3 q=vL; vec2 w=normalize(q.xy-vec2(0.,.05)+1e-4); float z1=n3(vec3(w*2.6,q.z*2.6+T*2.4)),z2=n3(vec3(q.xy*13.,q.z*4.6+T*3.6)),z3=n3(vec3(q.xy*27.,q.z*8.+T*5.)); vec3 f=vec3(z1,z2,z3)-.5; n=normalize(n+f*vec3(.55,.55,.40)); wet=z2*.6+z3*.4; foam=smoothstep(.55,.70,z1*.30+z2*.42+z3*.28+.10*smoothstep(.1,-.7,q.z))*.95; foam=max(foam,smoothstep(-.62,-1.05,vL.z)*.7); }
+  else{ // thân: vảy xếp lợp hai bên lưng, bụng có khoang ngang, thớ nước chảy về đuôi
+    float a=vS.y,up=sin(a),q=s+T*.0,w=clamp(r*3.,.3,1.); if(uKind==1){ vec2 k=vec2(s*3.1,a*13./6.2831853); k.x+=.5*mod(floor(k.y),2.); vec2 f=fract(k)-vec2(.5,.5); float e=length(vec2(f.x*.95+.18*(1.-4.*f.y*f.y)*.5,f.y)),sc=smoothstep(.40,.50,e)*smoothstep(-.55,-.10,up); ln=sc*.8*w; vec3 X=normalize(cross(n,uAx[1])); n=normalize(n+X*f.x*.55*smoothstep(-.55,-.10,up)*w+cross(X,n)*f.y*.40*smoothstep(-.55,-.10,up)*w); float pl=abs(fract(s*2.2)-.5)*2.; ln=max(ln,smoothstep(.80,.95,pl)*smoothstep(-.60,-.85,up)*.8); }
+    float z1=n3(vec3(cos(a)*2.1,sin(a)*2.1,s*1.5+T*3.6)),z2=n3(vec3(cos(a)*5.,sin(a)*5.,s*3.1+T*6.2)),z3=n3(vec3(cos(a)*11.,sin(a)*11.,s*4.2+T*8.)); n=normalize(n+(vec3(z1,z2,z3)-.5)*.62); float z4=n3(vec3(cos(a)*7.,sin(a)*7.,s*.9+T*5.)); foam=smoothstep(.55,.72,z1*.32+z2*.26+z3*.18+z4*.24+(uKind==1?.09*abs(cos(a)):.12)); }
+  float nv=max(dot(n,v),0.),th=(uKind==2||uKind==3?.16:nv*1.5)*min(r*(uKind==0?.55:1.),1.2)*1.6; vec2 nn=vec2(dot(n,uAx[0]),dot(n,uAx[1])),uv=gl_FragCoord.xy/uRes; vec3 bg=texture(uSc,uv-nn*(.018+.045*min(th,1.))*vec2(uRes.y/uRes.x,1.)*min(1.6,7./dist)).rgb;
+  float bk=pow(max(dot(-v,vec3(${AQ_MOON.map(v=>v.toFixed(4))})),0.),5.),e=1.-nv,top=n.y*.5+.5; c=bg*exp(-th*vec3(1.75,.62,.52)); const vec3 TEAL=vec3(.050,.262,.325),LOW=vec3(.008,.050,.070),UP=vec3(.022,.135,.170); c+=mix(LOW,UP,.25+.45*top)*(1.-exp(-th*2.6))*.80+TEAL*(1.-exp(-th*1.3))*(.16+.75*bk+.42*top); // màu lấy theo nước hồ: dày thì sẫm lại, trăng rọi từ phía sau thì trong và sáng
+  const vec3 RIM=vec3(.300,.700,.800); c+=RIM*pow(e,3.0)*(.20+.45*bk); c=mix(c,vec3(.42,.72,.84),min(.03+.97*pow(e,4.5),1.)*smoothstep(-.3,.7,n.y)*.75); c*=1.-.30*ln; c+=RIM*ln*(.03+.16*e+.16*uLit)*top; c+=(TEAL*.7+RIM*.32)*uLit*(.18+pow(e,1.5)); if(uKind==0){ float ao=vS.w*vS.w; c*=mix(vec3(.10,.17,.26),vec3(1.),ao); c+=vec3(.55,.86,.92)*smoothstep(.55,.95,vS.w)*pow(top,3.)*(.10+.55*smoothstep(.45,.62,wet)); }
+  c=mix(vec3(dot(c,vec3(.22,.60,.18))),c,uKind==0?.80:.88); // bớt gắt cho bằng nước hồ
+  float s1=smoothstep(.925,.960,dot(n,normalize(v+normalize(vec3(-.35,.85,.35))))),s2=pow(max(dot(n,normalize(v+vec3(${AQ_MOON.map(v=>v.toFixed(4))}))),0.),60.); c+=vec3(.90,.97,.985)*(s1*.80*smoothstep(.40,.58,wet)+s2*.9); c=mix(c,vec3(.72,.91,.96)*(.42+.62*top),foam*(uKind==2||uKind==3?.85:.74));
+  c=mix(c,vec3(.018,.070,.125),(1.-exp(-max(dist-6.,0.)*.030))*.55); if(uA<1.){ float m=n3(vW*3.1+vec3(0.,-T*1.6,0.))*.6+n3(vW*8.3+vec3(0.,-T*3.,0.))*.4,k=uA*1.25-m; if(k<0.)discard; c=mix(c,vec3(.75,.94,.97),smoothstep(.14,.0,k)); } // đang tụ lại thì loang ra từng mảng, mép sủi bọt
+  al*=smoothstep(.35,1.05,dist); if(uKind>0&&uKind<4)al*=smoothstep(uCl.z,uCl.z-5.,s); o=vec4(max(c,0.)*al,al);
 }`;
 const adP=program(AD_VS,AD_FS);
-/* Mắt vàng, con ngươi dọc, quầng rất nhẹ */
+/* Mắt: hai khối nước phát sáng, con ngươi dọc, quầng sáng và vệt sáng kéo ngang */
 const adEyeP=program(STAR_VS.replace('uniform vec4 uQ;','uniform vec4 uQ; uniform float uZ;').replace('uQ.zw,0,1)','uQ.zw,uZ,1)'),`#version 300 es
 precision highp float; in vec2 vP; out vec4 o; uniform vec4 uK; // sáng, giờ, cỡ lõi, góc
-void main(){ float l=length(vP),c=cos(uK.w),s=sin(uK.w); vec2 q=vec2(c*vP.x-s*vP.y,s*vP.x+c*vP.y); float core=exp(-pow(length(q*vec2(1.,1.35))/uK.z,2.)*1.4),slit=exp(-pow(q.x/(uK.z*.20),2.))*smoothstep(uK.z*1.05,uK.z*.4,abs(q.y)),g=exp(-l*7.5)*.42+exp(-abs(q.y)*34.)*exp(-abs(q.x)*3.4)*.5; vec3 k=mix(vec3(.80,.42,.03),vec3(.985,.93,.42),smoothstep(.25,.85,core))*core*1.35; k*=1.-.80*slit*smoothstep(.35,.8,core); o=vec4((k+vec3(.60,.40,.06)*g*.7)*uK.x*smoothstep(1.,.75,l),core*uK.x*.9); }`);
+void main(){ float l=length(vP),c=cos(uK.w),s=sin(uK.w); vec2 q=vec2(c*vP.x-s*vP.y,s*vP.x+c*vP.y); float core=exp(-pow(length(q*vec2(1.,1.35))/uK.z,2.)*1.4),slit=exp(-pow(q.x/(uK.z*.20),2.))*smoothstep(uK.z*1.05,uK.z*.4,abs(q.y)),g=exp(-l*7.5)*.42+exp(-abs(q.y)*34.)*exp(-abs(q.x)*3.4)*.5; vec3 k=mix(vec3(.16,.66,.82),vec3(.86,.985,.99),smoothstep(.25,.95,core))*core*1.35; k*=1.-.80*slit*smoothstep(.35,.8,core); o=vec4((k+vec3(.14,.52,.66)*g)*uK.x*smoothstep(1.,.75,l),core*uK.x*.9); }`);
 function adRow(row,P,n){ // ghi một dải xương sống vào bảng: P(i) trả về {p, r, u, s}
   const d=AD.d;for(let i=0;i<n;i++){const q=P(i),k=(row*AD.N*2+i*2)*4;d[k]=q.p[0];d[k+1]=q.p[1];d[k+2]=q.p[2];d[k+3]=q.r;d[k+4]=q.u[0];d[k+5]=q.u[1];d[k+6]=q.u[2];d[k+7]=q.s}
 }
@@ -105,20 +97,21 @@ function adDraw(D,back=false){ // vẽ con rồng đã tính ở D. Cần gọi 
   for(let i=0;i<6;i++){const e=1-ease(i,0,6);p[i]=mix3(p[i],add(hb,mul(f,-i*.16*R)),e)}
   adRow(0,i=>{const T=norm(sub(p[Math.max(0,i-1)],p[Math.min(N-1,i+1)]));let v=sub(U,mul(T,dot(U,T)));const cv=sub(add(p[Math.max(0,i-3)],p[Math.min(N-1,i+3)]),mul(p[i],2));v=add(v,add([0,.05,0],mul(cv,-1.1/R)));U=norm(sub(v,mul(T,dot(v,T))));const s=L*Math.pow(i/(N-1),1.12);return{p:p[i],r:adRad(s*AD.LEN/L)*R*(q.thin||1)*(i<3?.86+.05*i:1),u:U,s}},N);
   const root=v=>handAt(M,v),n=48; // râu dài và bờm: đầu gắn vào mặt, phần sau trôi theo thân
-  const strand=(row,a,dir,Ln,r,w,ph)=>{const A=root(a),d0=norm(add(add(mul(x,dir[0]),mul(u,dir[1])),mul(f,dir[2])));adRow(row,i=>{const e=i/(n-1),s=e*Ln*k,b=at(s*.9/R),c=add(A,mul(d0,s*(1-.45*e))),m=ease(e,.05,1)*.62,z=add(mix3(c,add(b,add(mul(x,dir[0]*.55*k),mul(u,(dir[1]*.6+.1)*k))),m),add(mul(x,w*k*e*Math.sin(e*7-t*6+ph)),mul(u,w*k*e*Math.cos(e*6-t*5+ph*1.7))));return{p:z,r:r*k*Math.pow(1-e,.82),u,s:s*2+ph}},n)};
-  strand(1,[.075,.06,.66],[.62,-.18,-.35],1.55,.024,.12,0);strand(2,[-.075,.06,.66],[-.62,-.18,-.35],1.55,.024,.12,2.2);
-  [[.15,.22,-.26,.42,.62],[-.15,.22,-.26,-.42,.62],[0,.29,-.24,0,.95],[.24,.05,-.26,.85,.22],[-.24,.05,-.26,-.85,.22],[.20,-.10,-.22,.66,-.46],[-.20,-.10,-.22,-.66,-.46],[.10,.30,-.05,.22,.95],[-.10,.30,-.05,-.22,.95]].forEach((m,i)=>strand(3+i,m.slice(0,3),[m[3],m[4],-1.25],(.84+.22*Math.sin(i*2.1+1))*(q.mane||1),.072*(q.mane?.8:1),.040,i*1.3)); // bờm: những ngọn nước nhọn vuốt ngược
+  const strand=(row,a,dir,Ln,r,w,ph)=>{const A=root(a),d0=norm(add(add(mul(x,dir[0]),mul(u,dir[1])),mul(f,dir[2])));adRow(row,i=>{const e=i/(n-1),s=e*Ln*k,b=at(s*.9/R),c=add(A,mul(d0,s*(1-.45*e))),m=ease(e,.05,1)*.62,z=add(mix3(c,add(b,add(mul(x,dir[0]*.55*k),mul(u,(dir[1]*.6+.1)*k))),m),add(mul(x,w*k*e*Math.sin(e*7-t*6+ph)),mul(u,w*k*e*Math.cos(e*6-t*5+ph*1.7))));return{p:z,r:r*k*Math.pow(1-e,.7)*Math.min(1,.55+e*4),u,s:s*2+ph}},n)};
+  strand(1,[.075,.06,.66],[.62,-.18,-.35],1.75,.030,.14,0);strand(2,[-.075,.06,.66],[-.62,-.18,-.35],1.75,.030,.14,2.2);
+  [[.16,.20,-.30,.45,.55],[-.16,.20,-.30,-.45,.55],[0,.27,-.30,0,.85],[.25,.02,-.28,.85,.12],[-.25,.02,-.28,-.85,.12],[.20,-.10,-.24,.62,-.40],[-.20,-.10,-.24,-.62,-.40]].forEach((m,i)=>strand(3+i,m.slice(0,3),[m[3],m[4],-1],(1.15+.25*Math.sin(i*2.1))*(q.mane||1),.105,.085,i*1.3));
   if(q.run)for(let j=0;j<AD.TUA;j++){const h=i=>osHash(j*7.3+i*17),a0=j/AD.TUA*6.283+h(0)*.5,rr=1.15+.75*h(1);adRow(12+j,i=>{const e=i/(n-1)*q.run,z=lerp(4.9,.40,e),a=a0+e*3.4-t*2.6,r=rr*(1-.76*e**1.2);return{p:[Math.cos(a)*r,Math.sin(a)*r*.82+lerp(.08,AQ_Y,e),z],r:(.022+.050*h(2)**2)*(1-.45*e)*Math.min(1,(1-i/(n-1))*4+.02),u:[0,1,0],s:e*7-t*9}},n)} // những dòng nước xoắn ào từ sau lưng, lướt quanh mình rồi dồn cả vào bao
-  else if(!q.dry)for(let j=0;j<AD.TUA;j++){const s0=5+j*3.1+.6*Math.sin(j*2.3),i0=Math.round((N-1)*Math.pow(clamp(s0/L,0,1),.893)),a=p[Math.min(N-1,i0)],b=p[Math.min(N-1,i0+3)],T=norm(sub(b,a)),w=j*2.4+t*.5,X=norm(cross([.1,1,.2],T)),Y=cross(T,X),o=add(mul(X,Math.cos(w)),mul(Y,Math.sin(w))),y=cross(T,o),l=(2.2+.9*Math.sin(j*1.7))*R,r=adRad(s0)*R;
-    adRow(12+j,i=>{const e=i/(n-1),g=e*2.6+.5*Math.sin(t*2+j);return{p:add(add(a,mul(T,l*(e-.25*e*e))),add(mul(o,r*.38+l*.42*Math.sin(g*.9)*e),mul(y,l*.26*(1-Math.cos(g))*e))),r:r*.34*Math.pow(1-e,.8),u,s:e*5+j}},n)} // tua nước tách khỏi thân rồi cuốn ra ngoài
   gl.activeTexture(gl.TEXTURE7);if(!AD.tex){AD.tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,AD.tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,N*2,AD.rows,0,gl.RGBA,gl.FLOAT,null);for(const a of[gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,a,gl.NEAREST)}
   gl.bindTexture(gl.TEXTURE_2D,AD.tex);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,N*2,AD.rows,gl.RGBA,gl.FLOAT,AD.d);gl.activeTexture(gl.TEXTURE0);
-  const c=adP.u,kind=(n,row,l,b)=>{gl.uniform1i(c.uKind,n);gl.uniform1i(c.uRow,row);gl.uniform2f(c.uL,l,b)};gl.useProgram(adP.p);gl.enable(gl.DEPTH_TEST);gl.uniformMatrix4fv(c.uVP,false,view.VP);gl.uniform1i(c.uW,7);gl.uniform1i(c.uN,4);gl.uniform1i(c.uSc,6);gl.uniform2f(c.uRes,glc.width,glc.height);gl.uniform3fv(c.uCam,view.cam);gl.uniformMatrix3fv(c.uAx,false,view.axes.flat());gl.uniform1f(c.uTm,t);gl.uniform1f(c.uA,q.a??1);gl.uniform1f(c.uLit,q.lit||0);gl.uniform4f(c.uCl,q.lake??-99,q.cut||0,q.tail??99,0);
-  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);if(!q.headless){const a=-(q.jaw||0)*.72,cs=Math.cos(a),sn=Math.sin(a),J=m3m([...M.slice(0,3),...M.slice(4,7),...M.slice(8,11)],[1,0,0,0,cs,-sn,0,sn,cs]);kind(0,0,N,0);gl.uniformMatrix4fv(c.uM,false,M);AD.head.forEach(draw);gl.uniformMatrix4fv(c.uM,false,mat(J.slice(0,3),J.slice(3,6),J.slice(6,9),handAt(M,[0,-.085,-.06])));draw(AD.jaw)}
-  kind(1,0,N,1);draw(AD.tube);for(let i=q.headless?12:1;i<(q.dry?12:12+AD.TUA);i++){if(i>11&&!q.run&&q.cut&&5+(i-12)*3.1<q.cut+1)continue;kind(2,i,n,.35);draw(AD.thin)}gl.disable(gl.BLEND);
+  const c=adP.u;gl.useProgram(adP.p);gl.enable(gl.DEPTH_TEST);gl.uniformMatrix4fv(c.uVP,false,view.VP);gl.uniform1i(c.uW,7);gl.uniform1i(c.uN,4);gl.uniform1i(c.uSc,6);gl.uniform2f(c.uRes,glc.width,glc.height);gl.uniform3fv(c.uCam,view.cam);gl.uniformMatrix3fv(c.uAx,false,view.axes.flat());gl.uniform1f(c.uTm,t);gl.uniform1f(c.uA,q.a??1);gl.uniform1f(c.uLit,q.lit||0);gl.uniform4f(c.uCl,q.lake??-99,q.cut||0,q.tail??99,0);
+  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+  const kind=(n,row,l)=>{gl.uniform1i(c.uKind,n);gl.uniform1i(c.uRow,row);if(l)gl.uniform4f(c.uL,...l)};
+  if(!q.headless){kind(0,0,[N,0,0,0]);gl.uniformMatrix4fv(c.uM,false,M);AD.head.forEach(draw);const a=-(q.jaw||0)*.72,cs=Math.cos(a),sn=Math.sin(a),J=[1,0,0,0,cs,-sn,0,sn,cs],MJ=m3m([...M.slice(0,3),...M.slice(4,7),...M.slice(8,11)],J);gl.uniformMatrix4fv(c.uM,false,mat(MJ.slice(0,3),MJ.slice(3,6),MJ.slice(6,9),handAt(M,[0,-.085,-.06])));draw(AD.jaw)}
+  kind(1,0,[N,0,0,0]);draw(AD.tube);kind(4,0,[48,0,0,0]);for(let i=q.headless?12:1;i<(q.run?12+AD.TUA:10);i++)if(i<10||i>11){gl.uniform1i(c.uRow,i);draw(AD.thin)}
+  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);kind(2,0,[N,0,1.25,0]);draw(AD.fin);if(!q.dry){kind(3,0,[N,0,0,.95*R]);draw(AD.veil)}gl.depthMask(true);gl.disable(gl.BLEND);
 }
 function adEyes(D,v){ // v: sáng cỡ nào
   if(v<=0)return;const{M,k,f}=D;gl.enable(gl.DEPTH_TEST);gl.depthMask(false);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.useProgram(adEyeP.p);gl.bindVertexArray(bgVAO);
-  for(const s of[-1,1]){const p=handAt(M,[s*AD.eye[0],AD.eye[1],AD.eye[2]]),out=norm([0,1,2].map(i=>M[i]*s*.80+M[4+i]*.22+M[8+i]*.55)),to=norm(sub(view.cam,p)),vis=ease(dot(out,to),-.12,.28);if(vis<=0||p[2]>view.cam[2]-.3)continue;const c=spPx(p),r=.42*k*c[2]*(.7+.3*v),m=view.VP,z=Math.min(p[2]+.45*k,view.cam[2]-.2);gl.uniform1f(adEyeP.u.uZ,(m[10]*z+m[14])/(m[11]*z+m[15]));gl.uniform4f(adEyeP.u.uQ,c[0]/glc.width*2-1,c[1]/glc.height*2-1,r/glc.width*2,r/glc.height*2);gl.uniform4f(adEyeP.u.uK,v*vis*.62,fin.t,.120,s*.35);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}
+  for(const s of[-1,1]){const p=handAt(M,[s*AD.eye[0],AD.eye[1],AD.eye[2]]),out=norm([0,1,2].map(i=>M[i]*s*.80+M[4+i]*.22+M[8+i]*.55)),to=norm(sub(view.cam,p)),vis=ease(dot(out,to),-.12,.28);if(vis<=0||p[2]>view.cam[2]-.3)continue;const c=spPx(p),r=.42*k*c[2]*(.7+.3*v),m=view.VP,z=Math.min(p[2]+.45*k,view.cam[2]-.2);gl.uniform1f(adEyeP.u.uZ,(m[10]*z+m[14])/(m[11]*z+m[15]));gl.uniform4f(adEyeP.u.uQ,c[0]/glc.width*2-1,c[1]/glc.height*2-1,r/glc.width*2,r/glc.height*2);gl.uniform4f(adEyeP.u.uK,v*vis,fin.t,.150,s*.35);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}
   gl.disable(gl.BLEND);gl.depthMask(true);gl.enable(gl.DEPTH_TEST);
 }
