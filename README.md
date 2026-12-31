@@ -27,7 +27,7 @@ Trong Cài đặt, chọn nút 1, 2 hoặc 3 rồi chọn finisher cho nút đó
 - **Godspeed Barrage**: hàng chục nắm đấm trút xuống, có đếm số cú.
 - **Hollow Purple**: hai tay trần nâng cầu xanh 蒼 và cầu đỏ 赫, cuộn vào nhau thành cầu tím 茈, rồi búng ngón tay phóng đi. Có câu hô tiếng Nhật, giọng dựng bằng máy.
 - **Blazing Cyclone**: thu người lấy đà, găng phải bốc cháy rồi móc ngược, cuốn bao bay lên giữa lốc lửa xoáy và nổ tung trên đỉnh. Có câu hô 「火龍昇天拳」 (Karyū shōten-ken), chữ cuối ngân dài và dâng lực, giọng dựng bằng máy. Tắt được cả chữ lẫn tiếng hô trong Cài đặt.
-- **Thunder Spear**: tay trần duỗi thẳng năm ngón, sét xanh dương bọc quanh tay, rít như ngàn con chim, đâm xuyên bao ra tận sau lưng rồi rút từ từ. Bao không nổ mà thủng một lỗ nhìn xuyên qua được, cát chảy ra.
+- **Thunder Spear**: tay trần duỗi thẳng, năm ngón ép sát như mũi giáo, sét xanh dương bọc quanh tay, rít như ngàn con chim, đâm xuyên bao ra tận sau lưng rồi rút từ từ. Bao không nổ mà thủng một lỗ nhìn xuyên qua được, cát chảy ra.
 - **Sixty-Four Strikes**: hai tay trần vào thế, trận bát quái xanh lục sáng lên dưới sàn kèm tiếng khai trận (trống dồn, phách và chuông đồng bung ra, gió lướt đi), rồi 64 đòn trái phải luân phiên càng lúc càng nhanh. Hai kỹ thuật xen nhau bất ngờ: chưởng (các ngón duỗi thẳng khép kín, ngón cái áp dọc mép lòng bàn tay, toé rộng) và điểm chỉ (ngón trỏ và ngón giữa đâm thẳng, tia mảnh và sắc). Mỗi đòn thắp một trong 64 quẻ ở vành ngoài và điểm sáng một huyệt trên bao. Số đếm 1 tới 64 và các hàng chữ gọi đòn (二掌 tới 六十四掌) đều viết bằng nét bút lông. Đòn cuối là một chưởng đẩy thẳng: sóng xung kích quét ngang màn hình, bao đứt xích bay tít ra xa rồi nổ giữa không trung.
 - **Straight Punch**: không có cảnh diễn.
 - **Ngẫu nhiên**: mỗi lần một trong bảy đòn có cảnh diễn, không lặp đòn vừa ra.
@@ -72,14 +72,14 @@ Dấu cộng dồn tới khi bao nổ, bao mới thả xuống lại lành. Fini
 
 Mỗi thế là một khối `addStance({...})`, mẫu và giải thích ở `src/js/36-stance.js`, ví dụ ở `src/js/37-stance-boxing.js` (đấm chạm bao), `src/js/38-stance-weaving.js` (phóng từ xa) và `src/js/37-stance-knuckle.js` (mượn đòn của Boxing, tay của Spirit Weaving). Tám ô bấm giữ nguyên phím, thế quyết định mỗi ô ra đòn gì. Dấu trên bao nằm ở `src/js/32-damage.js`.
 
-Tay trần ở mọi thế và mọi finisher dùng chung một bộ dựng trong `src/js/34-barehand.js`: `makeHand` nắn bàn tay, `bareArm` nối cẳng tay có cơ và tay áo (`CUFF`: tay áo dài tới đâu). Chỉnh độ to khoẻ ở `PALM`, `WRIST_R` và `armShape` là đổi hết mọi nơi. Nắm đấm là lưới tạc sẵn (`src/data/fist.mesh`, 150 KB): sửa dáng ở `tools/fist.mjs`, chạy `node tools/fist.mjs` rồi `node build.mjs`. Ánh sáng trên da nằm ở hàm `skin` trong `src/js/20-webgl.js`, vị trí hai tay lúc thủ của Bare Knuckle ở `KN_IDLE`.
+Tay trần ở mọi thế và mọi finisher dùng chung một bộ dựng trong `src/js/34-barehand.js`: `makeHand` nắn bàn tay, `bareArm` nối cẳng tay có cơ và tay áo (`CUFF`: tay áo dài tới đâu). Chỉnh độ to khoẻ ở `PALM`, `WRIST_R` và `armShape` là đổi hết mọi nơi. Nắm đấm và bàn tay của Thunder Spear là lưới tạc sẵn (`src/data/fist.mesh`, `spear.mesh`, mỗi tệp khoảng 150 KB): sửa dáng ở `tools/hands.mjs`, chạy `node tools/hands.mjs` rồi `node build.mjs`. Ánh sáng trên da nằm ở hàm `skin` trong `src/js/20-webgl.js`, vị trí hai tay lúc thủ của Bare Knuckle ở `KN_IDLE`.
 
 ## File
 
 - `index.html`: toàn bộ game (WebGL2, âm thanh tổng hợp bằng Web Audio, không dùng thư viện). File này được ghép từ `src/`, đừng sửa thẳng vào đây
 - `src/`: mã nguồn. `index.html` là khung trang, `style.css` là giao diện, `js/` ghép theo số đầu tên file, `data/` là hình và tiếng nhúng vào game
 - `build.mjs`: ghép `src/` thành `index.html`. Sửa xong thì chạy `node build.mjs` (chỉ cần Node, không cài thêm gì), rồi commit cả `src/` lẫn `index.html`
-- `tools/fist.mjs`: tạc nắm đấm trần và ghi ra `src/data/fist.mesh`, chỉ cần chạy khi đổi dáng tay
+- `tools/hands.mjs`: tạc nắm đấm trần và bàn tay mũi giáo, ghi ra `src/data/*.mesh`, chỉ cần chạy khi đổi dáng tay
 - `sw.js`, `manifest.webmanifest`, `icon-*.png`: chỉ dùng khi cài lên điện thoại
 - `icon.svg`: bản gốc của logo. Đổi logo thì xuất lại ba cỡ PNG và tăng số `?v=` trong `manifest.webmanifest` và `src/js/90-loop.js`, để máy đã cài nhận icon mới
 

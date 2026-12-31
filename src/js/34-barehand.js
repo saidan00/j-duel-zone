@@ -4,7 +4,7 @@ const PALM=[[.094,.112,.42,.225,.0360],[.032,.130,.13,.255,.0370],[-.033,.122,-.
 const WRIST=[0,-.002,-.245],WRIST_R=.077,FIST_WRIST_R=.0829; // tâm và bán kính khớp cổ tay (nắm đấm thì cổ tay dày hơn), cẳng tay nối vào đây nên cổ tay gập hướng nào cũng liền
 /* Bàn tay trần nắn được từng ngón: F = độ gập ba đốt của bốn ngón (độ), T = ba khớp ngón cái, close = ngón cái gập trước lòng bàn tay tới đâu (0 móng quay ra ngoài, 1 móng quay ra trước), S = độ xoè của từng ngón (0 là khép thẳng), arm = [cổ tay ngửa ra sau bao nhiêu radian, cẳng tay dài bao nhiêu] (không có thì cổ tay thẳng, ngắn). Trả về lưới cùng vị trí móng và nếp gập để shader vẽ */
 function makeHand(F,T,close=0,S=[1,1,1,1],arm=null){
-  const N={p:[],d:[],n:[]},J={p:[],d:[]},B=PALM.map(([x,z,s,l,r],i)=>{
+  const N={p:[],d:[],n:[],w:Array(5).fill(.0205)},J={p:[],d:[]},B=PALM.map(([x,z,s,l,r],i)=>{
     let a=0,p=[x,.006,z],d,n;const h=norm([s*S[i]*.68,0,1]),P=[p];
     [.44,.32,.23].forEach((k,q)=>{const a0=a;a+=F[i][q]*Math.PI/180;const m=(a0+a)/2;J.p.push(...p,r);J.d.push(h[0]*Math.cos(m),-Math.sin(m),h[2]*Math.cos(m));
       d=[h[0]*Math.cos(a),-Math.sin(a),h[2]*Math.cos(a)];n=[h[0]*Math.sin(a),Math.cos(a),h[2]*Math.sin(a)];p=add(p,mul(d,l*k));P.push(p)});
@@ -25,18 +25,18 @@ function makeHand(F,T,close=0,S=[1,1,1,1],arm=null){
   };
   return{mesh:netMesh(sdf,arm?[-.24,-.30,Math.min(-.20,w1[2]-.09)]:[-.24,-.30,-.38],arm?[.29,Math.max(.12,w1[1]+.09),.42]:[.29,.12,.42],.0115,arm?.007:.012),N,J,w0,w1};
 }
-function drawHand(o,H,M){gl.uniform1i(o.uKind,5);gl.uniform3fv(o.uNp,H.N.p);gl.uniform3fv(o.uNd,H.N.d);gl.uniform3fv(o.uNn,H.N.n);gl.uniform4fv(o.uJp,H.J.p);gl.uniform3fv(o.uJd,H.J.d);gl.uniformMatrix4fv(o.uM,false,M);draw(H.mesh)}
+function drawHand(o,H,M){gl.uniform1i(o.uKind,5);gl.uniform3fv(o.uNp,H.N.p);gl.uniform3fv(o.uNd,H.N.d);gl.uniform3fv(o.uNn,H.N.n);gl.uniform1fv(o.uNw,H.N.w);gl.uniform4fv(o.uJp,H.J.p);gl.uniform3fv(o.uJd,H.J.d);gl.uniformMatrix4fv(o.uM,false,M);draw(H.mesh)}
 
 
-/* Nắm đấm trần: lưới tạc sẵn bằng tools/fist.mjs. Đọc theo đúng thứ tự tệp đó ghi: số điểm và số ô, khớp ngón và móng ngón cái, vị trí, pháp tuyến gói bát diện, bóng khe, chỉ số ghi theo độ lệch */
-let fistHand=null;const FIST_MESH='@b64 fist.mesh@';
-function bareFist(){
-  if(fistHand)return fistHand;const b=Uint8Array.from(atob(FIST_MESH),c=>c.charCodeAt(0)).buffer,[n,q]=new Uint32Array(b,0,2),j=new Float32Array(b,8,93),p=new Int16Array(b,380,n*3),e=new Int16Array(b,380+n*6,n*2),a=new Uint8Array(b,380+n*10,n),x=new Uint8Array(b,380+n*11),I=[],N=[];
-  for(let i=0;i<n;i++){let u=e[i*2]/32767,v=e[i*2+1]/32767;const w=1-Math.abs(u)-Math.abs(v),t=Math.max(-w,0);u+=u<0?t:-t;v+=v<0?t:-t;N.push(...norm([u,v,w]))}
+/* Bàn tay tạc sẵn bằng tools/hands.mjs. Đọc theo đúng thứ tự tệp đó ghi: số điểm và số ô, khớp ngón và móng, vị trí, pháp tuyến gói bát diện, bóng khe, chỉ số ghi theo độ lệch */
+function bakedHand(s){
+  const b=Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer,[n,q]=new Uint32Array(b,0,2),j=new Float32Array(b,8,134),p=new Int16Array(b,544,n*3),e=new Int16Array(b,544+n*6,n*2),a=new Uint8Array(b,544+n*10,n),x=new Uint8Array(b,544+n*11),I=[],V=[];
+  for(let i=0;i<n;i++){let u=e[i*2]/32767,v=e[i*2+1]/32767;const w=1-Math.abs(u)-Math.abs(v),t=Math.max(-w,0);u+=u<0?t:-t;v+=v<0?t:-t;V.push(...norm([u,v,w]))}
   for(let i=0,k=0,l=0;i<q;i++){const o=[0,0,0,0].map(()=>{let v=0,s=0,c;do{c=x[k++];v|=(c&127)<<s;s+=7}while(c>127);return l+=v&1?-(v+1)/2:v/2});I.push(o[0],o[1],o[2],o[0],o[2],o[3])}
-  const J={p:[],d:[]};for(let i=0;i<84;i+=7){J.p.push(...j.slice(i,i+4));J.d.push(...j.slice(i+4,i+7))}const nail=k=>[...Array(12).fill(9),...j.slice(84+k*3,87+k*3)]; // bốn móng kia đã cuộn vào trong, để ra xa cho khỏi vẽ
-  return fistHand={mesh:mesh(Float32Array.from(p,v=>v/80000),N,I,Float32Array.from(a,v=>v/255)),N:{p:nail(0),d:nail(1),n:nail(2)},J};
+  const J={p:[],d:[]},N={p:[],d:[],n:[],w:[]};for(let i=0;i<84;i+=7){J.p.push(...j.slice(i,i+4));J.d.push(...j.slice(i+4,i+7))}for(let i=84;i<134;i+=10){N.p.push(...j.slice(i,i+3));N.d.push(...j.slice(i+3,i+6));N.n.push(...j.slice(i+6,i+9));N.w.push(j[i+9])}
+  return{mesh:mesh(Float32Array.from(p,v=>v/80000),V,I,Float32Array.from(a,v=>v/255)),N,J};
 }
+let fistHand=null;const bareFist=()=>fistHand||(fistHand=bakedHand('@b64 fist.mesh@'));
 
 /* Cẳng tay có cơ, và tay áo ôm theo khối cơ đó. Cả hai tiện theo cùng một biên dạng: x phía ngón cái, y phía mu bàn tay (tính theo bán kính cổ tay), z từ cổ tay (0) tới khuỷu (1) */
 const armShape=(u,a,soft=1)=>{ // a: góc quanh cẳng tay. soft: cơ hằn rõ tới đâu, qua lớp vải thì mờ đi

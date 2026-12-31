@@ -1,4 +1,4 @@
-/* ───── Bare Knuckle: nắm đấm trần, không găng. Đòn, đường tay, lực, tiếng và ô bấm lấy nguyên của Boxing; cánh tay lấy của Spirit Weaving, nắm đấm tạc riêng (tools/fist.mjs) ───── */
+/* ───── Bare Knuckle: nắm đấm trần, không găng. Đòn, đường tay, lực, tiếng và ô bấm lấy nguyên của Boxing; cánh tay lấy của Spirit Weaving, nắm đấm tạc riêng (tools/hands.mjs) ───── */
 const KN_IDLE=[ // tay trái, tay phải: x, x tối đa theo bề ngang màn hình, y theo bề cao, z, hướng đấm, mu bàn tay, khuỷu cách cổ tay bao xa. Hướng x dương là ra phía ngoài
   [.501,.681,-.624,2.828,[-.263,.699,-.665],[.483,.523,.702],[.232,-.491,.266]],
   [.489,.674,-.514,2.772,[-.249,.766,-.593],[.564,.517,.644],[.173,-.423,.244]]
