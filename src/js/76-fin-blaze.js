@@ -56,7 +56,7 @@ function bcPass(pass){
 }
 /* Câu hô "Karyū .. shōtenKEEEN" (火龍昇天拳, rồng lửa bay lên trời): giọng tự dựng, chữ KEN ngân dài và dâng lực tới cuối, thời gian trong file trùng với fin.t */
 const BC_VOICE='@b64 voice-blaze.adpcm@';
-setTimeout(()=>{BC.voice=toBuf(up2x(unpack(BC_VOICE)))},900);
+later('blaze',()=>{BC.voice=toBuf(up2x(unpack(BC_VOICE)))});
 const bcCue=fn=>{if(live())BC.cues.push(cueSound(fn))};
 function bcSlam(v){ // mỗi tiếng hô một cú dập: loé, rung, giật máy quay, tiếng trầm
   game.flash=Math.max(game.flash,.5*v);game.kzTo=-.20-.14*v;game.kv-=1.6*v;if(opts.shake)game.quake=Math.max(game.quake,.60*v);bcCue(()=>{tone('sine',118,34,.004,.80*v,.34+.2*v);burst('lowpass',1500,120,.8,.75*v,.004,.26)});

@@ -23,7 +23,7 @@ function makeHand(F,T,close=0,S=[1,1,1,1],arm=null){
     if(arm)return smin(h,cap(x,y,z,w0,w1,.070,.072),.055);
     return smin(h,cap(x/1.12,y/.95,z,[0,-.002,-.13],WRIST,.074,WRIST_R),.045);
   };
-  return{mesh:netMesh(sdf,arm?[-.24,-.30,Math.min(-.20,w1[2]-.09)]:[-.24,-.30,-.38],arm?[.29,Math.max(.12,w1[1]+.09),.42]:[.29,.12,.42],.0115,arm?.007:.012),N,J,w0,w1};
+  return{mesh:netMesh('hand'+JSON.stringify([F,T,close,S,arm]),sdf,arm?[-.24,-.30,Math.min(-.20,w1[2]-.09)]:[-.24,-.30,-.38],arm?[.29,Math.max(.12,w1[1]+.09),.42]:[.29,.12,.42],.0115,arm?.007:.012),N,J,w0,w1};
 }
 function drawHand(o,H,M){gl.uniform1i(o.uKind,5);gl.uniform3fv(o.uNp,H.N.p);gl.uniform3fv(o.uNd,H.N.d);gl.uniform3fv(o.uNn,H.N.n);gl.uniform1fv(o.uNw,H.N.w);gl.uniform4fv(o.uJp,H.J.p);gl.uniform3fv(o.uJd,H.J.d);gl.uniformMatrix4fv(o.uM,false,M);draw(H.mesh)}
 

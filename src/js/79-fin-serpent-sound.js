@@ -93,9 +93,8 @@ function*aqMake(id){ // kênh trái đo độ to rồi kênh phải dùng lại 
   yield;const g=M['g'+k],f=KIT_SR*(k==='hit'?.35:k==='rush'?.004:.10);for(let i=0;i<n;i++)o[i]=Math.tanh(o[i]*g*1.06)*.97*Math.min(1,(n-i)/f);return o;
 }
 const AQ_GEN={},aqBuild=id=>{const g=AQ_GEN[id]=AQ_GEN[id]||aqMake(id);let r;do r=g.next();while(!r.done);return r.value}; // cần ngay thì dựng nốt phần còn lại trong một lượt
-MAKERS.aqua={hit:aqBuild};
-function aqIdle(l){ // mỗi lượt làm chừng 10 mili giây rồi nhường cho hình
-  const t=performance.now();while(l.length&&performance.now()-t<10){const id=l[0],key='aqua:'+id;if(SND_KIT.raw[key]){l.shift();continue}const r=(AQ_GEN[id]=AQ_GEN[id]||aqMake(id)).next();if(r.done){SND_KIT.raw[key]=[r.value];l.shift()}}if(l.length)setTimeout(aqIdle,16,l);
-}
-setTimeout(aqIdle,3300,['seals','gather','rise','pass','rush','hit'].flatMap(k=>[k+0,k+1]));
+MAKERS.aqua={hit:aqBuild,ears:true};
+for(const id of['seals','gather','rise','pass','rush','hit'].flatMap(k=>[k+0,k+1])){const s='aqua:'+id;later('serpent',()=>{ // mỗi lượt làm chừng 10 mili giây rồi nhường cho hình
+  if(SND_KIT.raw[s])return;if(sndKept(s)){makeSound(s);return}const t=performance.now(),g=AQ_GEN[id]=AQ_GEN[id]||aqMake(id);
+  while(performance.now()-t<10){const r=g.next();if(r.done){SND_KIT.raw[s]=[stash(sndKey(s),r.value)];return}}return true},8)}
 const aqCue=(k,at=0)=>{const c=osPlay(k,at,AQ_SND,'aqua:');if(c)AQ.snd.push(c)},aqHush=d=>{for(const c of AQ.snd)c.fade(d);AQ.snd=[]};

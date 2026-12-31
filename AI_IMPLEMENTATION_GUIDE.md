@@ -34,7 +34,7 @@ Task shortcuts:
 - **All JS files share one scope.** There are no modules, imports or exports. Consequences:
   - Every top-level name must be unique across the whole project. That is why each feature uses a prefix (section 11).
   - Code that runs **at load** can only use `const`/`let` values from files that sort earlier. Code inside functions can use anything.
-  - One syntax error or duplicate `const` stops the entire game from loading. A shader error is thrown later, when the program finishes compiling (section 6): in a core program the game never draws its first frame, in a finisher or stance program that one stays "loading" for ever.
+  - One syntax error or duplicate `const` stops the entire game from loading. A shader error is thrown later, when the program finishes compiling (section 6): in a core program the loading screen never ends, in a finisher or stance program that one stays "loading" for ever.
 - Finishers and stances are plain objects registered with `addFinisher({...})` and `addStance({...})`. The menus, buttons, random pick, preview and skip read the registries, so they need no edits.
 - **Any finisher works with any stance.** [measured] All 9 finishers were run in all 3 stances and ended cleanly.
 
@@ -59,10 +59,11 @@ So inside `step()`, `surface()`, `bag.pos`, `project()` and `view.VP` still hold
 | Path | Role |
 |---|---|
 | `build.mjs` | `node build.mjs` writes `index.html`; `node build.mjs --check` only compares |
-| `src/index.html`, `src/style.css` | Page shell, settings dialog, HUD styles |
+| `src/index.html`, `src/style.css` | Page shell, loading screen and the small boot script (paints it, opens the store, then runs the game code), settings dialog, HUD styles |
 | `src/js/00-core.js` | `$`, `clamp`, `lerp`, `rnd`, `REDUCED`, `store` (localStorage, prefix `punchbag.`) |
 | `src/js/05-actions.js` | `ACTIONS` (8 punch slots, 3 finisher slots, stance key), `opts`, `binds` |
 | `src/js/10-lang.js` | `LANG` (vi, en), `tr()`, `applyLang()` |
+| `src/js/12-store.js` | Build once, keep in IndexedDB: `kept`, `stash`; startup job queue: `later`, `bgJobs`; `boot.on` (loading screen is up) |
 | `src/js/15-math.js` | Vectors as arrays, 3x3 and 4x4 matrices |
 | `src/js/20-webgl.js` | GL context, bag/hand/background shaders, `program`, `mesh`, `grid`, `netMesh`, `netData`, SDF helpers |
 | `src/js/25-view.js` | Camera (`view`), `project`, `pxPerUnit` |
@@ -81,7 +82,7 @@ So inside `step()`, `surface()`, `bag.pos`, `project()` and `view.VP` still hold
 | `src/js/71-fin-straight.js` … `src/js/79-fin-serpent.js` | Finishers (section 3) |
 | `src/js/80-settings.js` | `FIN_IMG` thumbnails, finisher cards, preview button |
 | `src/js/82-guide.js` | In-game Guide dialog; reads `STANCE_LIST` and `stance.moves` |
-| `src/js/90-loop.js` | `tick`, `warmCore`/`warmNext`, adaptive resolution, startup |
+| `src/js/90-loop.js` | `tick`, `warmCore`/`warmOne`/`warmNext`, adaptive resolution, startup (`loadStep`, `enterGame`) |
 | `src/data/` | `fin-*.jpg` thumbnails, `*.adpcm` audio, `*.mesh` baked hands |
 | `tools/hands.mjs` | Bakes `src/data/fist.mesh` and `src/data/spear.mesh` |
 | `README.md` | Vietnamese player and developer docs; lists every finisher and stance |
@@ -143,8 +144,8 @@ Contract of the object passed to `addFinisher`. Only `id`, `name` and `start` ar
 | `sand:false` | `render` | Bag bursts without sand and dust (`orbital`) |
 | `struck()` | `onHit` | `finalPunch()` has landed; the finisher takes over and calls `knockOut()` itself (`punch`) |
 | `progs` | `isReady`, startup | Array of **every** program the finisher draws with, borrowed ones included (`serpent` lists `osLineP`). Required if it uses any |
-| `ready()` | `isReady` | Optional: returns `false` while non-shader assets are still loading; calling it must start the load. Polled after the first frame until `true`, and asked again at trigger time (it may turn `false` again, e.g. after a rotation; no second warm-up) |
-| `warm()` | `warmNext`, once, while idle | Set state so a dry `render()` runs every shader. Return a function that puts back anything changed other than `fin.cur` and `fin.t` |
+| `ready()` | `isReady` | Optional: returns `false` while non-shader assets are still loading; calling it must start the load. Polled on the loading screen until `true`, and asked again at trigger time (it may turn `false` again, e.g. after a rotation; no second warm-up) |
+| `warm()` | `warmOne`, once, on the loading screen (or while idle if the player skipped it) | Set state so a dry `render()` runs every shader. Return a function that puts back anything changed other than `fin.cur` and `fin.t` |
 
 ### Four ways to end the bag
 
@@ -381,11 +382,14 @@ Particles: compute position from `fin.t` and an index hash (`osHash`) instead of
 
 ### Performance conventions
 
-- **Shaders compile in the background.** `program(vs,fs)` only records the source and returns a handle `{p,u,ready}`; `p` is `null` and `u` is empty until `ready`. Never call `gl.getUniformLocation`, `getAttribLocation` or `LINK_STATUS` on a handle at load: attribute slots are fixed by name (`aP aN aA aC aR` = 0 to 4). The first frame waits only for the core programs plus the current stance's `progs` (`loadProgs` at the end of `src/js/90-loop.js`; add to that list any new shader drawn outside finishers). The rest are queued with `queueProgs`, the three assigned finishers first, using `KHR_parallel_shader_compile`, or one at a time while idle without it.
+- **Shaders compile in the background.** `program(vs,fs)` only records the source and returns a handle `{p,u,ready}`; `p` is `null` and `u` is empty until `ready`. Never call `gl.getUniformLocation`, `getAttribLocation` or `LINK_STATUS` on a handle at load: attribute slots are fixed by name (`aP aN aA aC aR` = 0 to 4). All are queued at startup with `queueProgs`: `core` first (in `src/js/90-loop.js`; add to it any new shader drawn outside finishers), then the three assigned finishers, then the rest, using `KHR_parallel_shader_compile`, or one at a time without it.
+- **Loading screen.** `loadStep` runs `JOBS`, waits for the shaders, dry-runs every `warm()`, then calls `enterGame`. After 4 s, once `core` is ready, a "Play now" button lets the player in; the rest continues in the background (`bgJobs`, `warmNext`). `boot.on` is true while the screen is up: no `tick`, no keys. The bar and the bag move with CSS `transform` only, so they keep moving while the page is busy.
+- **Shader cache.** Chrome keeps compiled shaders between visits, but often drops slow ones that were only polled with `COMPLETION_STATUS_KHR`. The slowest program (`aqHandP`) is therefore declared with `program(vs,fs,true)`: it is sent last and `validateProgram` makes the GPU wait for it, after which the whole batch is cached. **[measured]** Repeat visits, RTX 3060: 1 s with it, 3 to 5 s without. Calling it for every program serialises them and doubles the first load. Until `JOBS` is empty (or 8 s have passed) `pumpProgs` asks the GPU nothing, because any query would block the page too. If you add a program slower than `aqHandP`, move the flag to it.
 - `isReady(x)` (all `progs` ready and `ready()` true) gates `unleash`, the random pick, the preview button and stance switching. A program missing from `progs` can still be uncompiled when the finisher runs, and then draws nothing.
 - Heavy ray-marching renders at half resolution or less: longest side capped at 760 (`spTarget`), 800 (`osTarget`) or 960 (`aqTarget`), 520, 520 and 560 on touch. Multiply every cap by `view.q`, so the target shrinks with the canvas.
 - Static scenery is drawn once into a texture (`pmSeal`), then only sampled. A static scene whose shader is expensive to compile is baked offline instead: the Orbital forest ships as two images per orientation in `src/data/forest-*` (lossy WebP colour, lossless grey PNG depth), decoded on demand by `osForestReady()` and merged on the GPU into one RGBA texture (alpha = `log2(z)/7`, units 8 and 9 used briefly). Re-bake with `tools/bake-forest.js` (paste into the browser console); the framing lives in `OW_IMG`.
-- Build meshes, textures and sounds in **staggered `setTimeout`s**, one item each. Existing jobs occupy roughly 300 to 3700 ms after load, and `serpent` sounds continue for some seconds; start new ones after that.
+- Build meshes, textures and sounds with **`later(id,fn,w)`** (`src/js/12-store.js`), one item per call; never with your own `setTimeout`. `id` is the finisher or stance that needs it (`''` = shared): it cannot be used until its jobs are done. Return `true` from `fn` to be called again (long work in 10 ms slices), `w` is its weight in the progress bar. For sounds use `laterSounds(id,['kit:name'],w)`.
+- **Anything slow and computed goes through `kept(key,make)`**, which stores typed arrays in IndexedDB and returns them on the next visit. `netMesh(key,…)`, `makeHand`, `adHalf` and `makeSound` already do it. The key must change with every input except the code itself: the store is tied to a hash of the whole game script, so any new build starts empty. If storage is blocked or full, everything is simply computed again.
 - Also call the builder in `start()` as a fallback, for a player who triggers it early (`osHands`, `pmHands` in their `start()`).
 - `adapt()` lowers `view.q` on slow devices (1, .78, .61, .47), so never cache pixel sizes; read `glc.width` each frame.
 - `adapt()` (`src/js/90-loop.js`) gets the uncapped frame time; the simulation keeps the .05 s cap. It compares like with like: idle windows of 50 frames, and each whole `game.busy` run keyed by its finisher, judged when it ends, so quality never changes mid-finisher. A step that does not help is followed by one more (vsync rounds frame times up, so one step can be too small); if neither helps, the original quality is restored and measured again. If the time is unchanged the browser is throttling, and that time is remembered in `perf.lock`. The scene that forced a step can raise it again after a long smooth stretch, with the wait multiplied by eight each time that fails.
@@ -420,7 +424,7 @@ light sound set ('first') → firstMix → own compressor → output
 
 | | Live synthesis | Pre-rendered buffers |
 |---|---|---|
-| How | `tone`/`burst` inside `cueSound` | `MAKERS.x={hit:k=>Float32Array}` + `KIT_JOBS.push('x:name')` + `takes('x:name')` |
+| How | `tone`/`burst` inside `cueSound` | `MAKERS.x={hit:k=>Float32Array}` + `laterSounds(id,['x:name'])` + `takes('x:name')` |
 | Used by | `kame`, `purple`, `blaze`, `spear`, accents in `palms` | `orbital`, `palms` seal and slaps, `punch` launch, weaving, K.O. slam |
 | Prefer for | Small accents, quick work | **Any main or layered sound**: filters, stereo, Doppler, exact sync |
 
@@ -430,11 +434,12 @@ Registration, from `src/js/79-fin-orbital-sound.js`:
 
 ```js
 MAKERS.orb={hit:osBuild};                                   // id 'orb:charge0' → osBuild('charge0')
-setTimeout(()=>{KIT_JOBS.push(/* 'orb:…' ids */);if(!kitBusy)idleKit()},2300);
+laterSounds('orbital',[/* 'orb:…' ids */],5);               // built on the loading screen, then read from the store
 ```
 
-- `takes()` builds the sound **synchronously** if the idle queue has not reached it. One `orbital` channel took 56 ms **[measured]**, so always queue ahead.
-- Long clips can be built in small steps: write the maker as a generator with `yield` between layers and step it from `setTimeout` (`aqMake`, `aqIdle`). `serpent` does this for about 2 × 18 s of audio.
+- `takes()` builds the sound **synchronously** if the job queue has not reached it. One `orbital` channel took 56 ms **[measured]**, so always queue ahead.
+- If a sound is split into left and right clips (names ending in 0 and 1) that share layers, set `ears:true` on its maker, so the pair is always read from the store together.
+- Long clips can be built in small steps: write the maker as a generator with `yield` between layers and step it from a `later` job that returns `true` until it is done (`aqMake`). `serpent` does this for about 2 × 18 s of audio.
 - `osPlay(k,at,K,id)` plays any clip set that has `LEN`, `GAIN` and `HALL` (`AQ_SND`).
 - Stereo is two mono buffers panned left and right (`osPlay`) or one array holding both halves (`spLaunch`, `pmAwake`).
 - `fin.t` can fall behind audio on slow frames, because `raw` is capped at .05. Long charge sounds should resync: `osPlay` returns `lag(fin.t)`, and `orbital` restarts the clip when it drifts more than .07 s.
@@ -559,7 +564,7 @@ ${NOISE}
 void main(){ vec2 q=(gl_FragCoord.xy-uC.xy)/uC.z; float g=exp(-dot(q,q)*.5); o=vec4(vec3(.02,.05,.14)+vec3(.1,.5,.98)*g,1.)*uS.x*uS.y; }`;
 const dmP=program(BG_VS,DM_FS);
 const dmHand=()=>DM.hand||(DM.hand=makeHand([[8,22,13],[9,25,15],[11,27,17],[15,25,15]],[[.082,-.018,-.055],[.160,-.050,.012],[.196,-.098,.088]]));
-setTimeout(dmHand,3000); // sculpt while idle, not on the first frame of the scene
+later('demo',()=>{dmHand()},3); // sculpt on the loading screen, not on the first frame of the scene; 'demo' is the finisher id
 const dmCue=fn=>{if(live())DM.cues.push(cueSound(fn))},dmHush=d=>{for(const c of DM.cues)c.fade(d);DM.cues=[]};
 const DM_EV=[ // [second, action], sorted
   [0,()=>dmCue(()=>burst('bandpass',300,2600,1.2,.5,DM.HIT*.9,.08))],
@@ -643,7 +648,7 @@ A new persistent bag mark needs three edits: an id in `MARK`, a branch in the `h
 | Bag farther than 30 units | Clipped. Scale it as in `osPlace` |
 | A colour channel of exactly `1.` in shader constants used with `mix()` | On Metal one shader lost its blue channel; `OS_FX` uses .97 to .99 instead (see its comment) |
 | Fixed x positions for hands | Off screen on portrait phones. Use `hw`/`hh` |
-| Building meshes or sounds on the first frame | Visible hitch. Queue during idle and call the builder in `start()` as fallback |
+| Building meshes or sounds on the first frame | Visible hitch. Queue with `later` and call the builder in `start()` as fallback |
 | Editing `index.html` | Overwritten by the next build |
 | Changing `PALM`, `BAG_FS`, `OBJ_FS`, `koEnd` or `knockOut` for one feature | Affects every stance and finisher. Prefer a hook or a new option |
 
@@ -677,7 +682,7 @@ There are no automated tests. Validate by building and running.
 - [ ] Guide dialog and key list open in both languages.
 - [ ] `rush`, `punch` and `blaze` look right with its hands.
 
-**Deterministic run.** Paste into the browser console of a local build. Wait a few seconds first, until `progQ.length===0`, or `unleash` refuses finishers that are still compiling. It stops the real loop and steps the game on a fake clock, so you can freeze any moment. Reload afterwards.
+**Deterministic run.** Paste into the browser console of a local build. Wait a few seconds first, until `boot.on` is `false`, or `unleash` refuses finishers that are still compiling. It stops the real loop and steps the game on a fake clock, so you can freeze any moment. Reload afterwards.
 
 ```js
 for(let i=requestAnimationFrame(()=>{}),n=9;n--&&i;i--)cancelAnimationFrame(i);

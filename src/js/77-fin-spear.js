@@ -87,18 +87,18 @@ function tsPass(pass){
     gl.uniform1f(u.uT,t);gl.uniform1f(u.uIm,REDUCED||im<0||im>=.10?0:im<.05?1:2);gl.uniform1i(u.uPass,pass)});
 }
 /* Tiếng rít: 28 con chim, mỗi con chíp liên hồi theo nhịp và cao độ riêng, thêm tia điện lách tách và tiếng rè 100 Hz. Dựng dần từng con lúc rảnh, thành một vòng lặp 2 giây */
-setTimeout(()=>{
-  const n=KIT_SR*2,ch=[new Float32Array(n),new Float32Array(n)];let left=28;
-  const bird=()=>{
+{ const n=KIT_SR*2,ch=[new Float32Array(n),new Float32Array(n)],KEY='snd:birds';let left=28;
+  const use=c=>{const b=new(window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,1,KIT_SR).createBuffer(2,n,KIT_SR);c.forEach((x,i)=>b.getChannelData(i).set(x));TS.birds=b};
+  later('spear',()=>{ // mỗi lượt một con
+    if(hasKept(KEY)){use(kept(KEY));return}
     const f=rnd(2500,6600),gap=rnd(.045,.10),pan=rnd(.1,.9),v=rnd(.5,1)*Math.sqrt(3200/f);
     for(let t=rnd(0,gap);t<2;t+=gap*rnd(.85,1.2)){if(Math.random()<.14)continue;const m=rnd(.020,.044)*KIT_SR|0,s=t*KIT_SR|0,f0=f*rnd(1.15,1.5),f1=f*rnd(.72,.95);let ph=0;
       for(let i=0;i<m;i++){const k=i/m,e=Math.sin(Math.PI*k),y=(Math.sin(ph)+.35*Math.sin(2*ph))*e*e*v,j=(s+i)%n;ph+=2*Math.PI*(f0+(f1-f0)*k)/KIT_SR;ch[0][j]+=y*(1-pan);ch[1][j]+=y*pan}}
-    if(--left>0){setTimeout(bird,12);return}
+    if(--left>0)return true;
     for(let i=0;i<220;i++){const s=Math.random()*n|0,m=rnd(.002,.010)*KIT_SR|0,v=rnd(1,4),pan=Math.random();let o=0;for(let j=0;j<m;j++){const w=Math.random()*2-1,y=(w-o)*Math.exp(-5*j/m)*v;o=w;ch[0][(s+j)%n]+=y*(1-pan);ch[1][(s+j)%n]+=y*pan}}
     let pk=0;for(const c of ch)for(let i=0;i<n;i++){c[i]=Math.tanh(c[i]*.30*(.74+.26*Math.tanh(4*Math.sin(2*Math.PI*100*i/KIT_SR))));pk=Math.max(pk,Math.abs(c[i]))}
-    const b=new(window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,1,KIT_SR).createBuffer(2,n,KIT_SR);ch.forEach((c,i)=>{const d=b.getChannelData(i);for(let j=0;j<n;j++)d[j]=c[j]*.9/pk});TS.birds=b;
-  };bird();
-},1300);
+    for(const c of ch)for(let i=0;i<n;i++)c[i]*=.9/pk;use(stash(KEY,ch));
+  })}
 const tsCue=fn=>{if(live())TS.cues.push(cueSound(fn))};
 function tsSing(...pts){ // cho đàn chim rít theo các mốc [giây, độ to, tốc độ phát]
   if(!TS.birds)return;const t=ac.currentTime,s=ac.createBufferSource(),g=ac.createGain();s.buffer=TS.birds;s.loop=true;s.connect(g);g.connect(bus());

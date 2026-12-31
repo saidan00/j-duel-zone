@@ -34,7 +34,7 @@ const swap={to:null,t:0},SWAP_DOWN=.14,SWAP_UP=.24;
 function pickStance(id){
   if(!STANCES[id]||id===(swap.to||stance.id))return;
   if(game.busy){toast(tr('stanceBusy'));return}
-  if(!isReady(STANCES[id])){queueProgs(STANCES[id].progs,true);toast(tr('stanceLoading'));return}
+  if(!isReady(STANCES[id])){hurry(STANCES[id]);toast(tr('stanceLoading'));return}
   opts.stance=id;saveOpts();audioOn();
   if(!swap.to){swap.t=0;for(const h of hands){h.from=clonePose(h.pose);h.phase='swap';h.t=0;h.queue=h.smear=null}if(live())burst('bandpass',1500,420,1.1,.30,.03,.12)}
   swap.to=id;syncStance();

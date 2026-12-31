@@ -225,7 +225,8 @@ void main(){
    Có KHR_parallel_shader_compile thì gửi đi hết một lượt rồi hỏi thăm, không chặn khung hình; không có thì mỗi lần dịch một cái, lúc rảnh.
    Chỉ số attribute gán sẵn bằng tên (aP 0, aN 1, aA 2, aC 3, aR 4) nên dựng lưới được cả khi shader chưa dịch xong */
 const PSC=gl.getExtension('KHR_parallel_shader_compile'),progQ=[],PROGS=[]; // PROGS: mọi program đã khai, để không cái nào bị bỏ quên không dịch
-function program(vs,fs){const P={vs,fs,h:null,sh:null,p:null,u:{},ready:false,failed:false,urgent:false};PROGS.push(P);return P}
+function program(vs,fs,slow=false){const P={vs,fs,slow, // slow: shader dịch mất vài giây, xem compileProg
+  h:null,sh:null,p:null,u:{},ready:false,failed:false,urgent:false};PROGS.push(P);return P}
 function compileProg(P){ // chỉ gửi đi, không hỏi trạng thái nên không phải đợi
   if(P.h)return;const p=P.h=gl.createProgram();
   P.sh=[[gl.VERTEX_SHADER,P.vs],[gl.FRAGMENT_SHADER,P.fs]].map(([t,s])=>{const h=gl.createShader(t);gl.shaderSource(h,s);gl.compileShader(h);gl.attachShader(p,h);return h});
@@ -242,23 +243,26 @@ function queueProgs(list,front){ // xếp vào hàng dịch; front: chen lên đ
   const add=list.filter(P=>!P.ready&&!P.failed);
   if(front)for(const P of add.slice().reverse()){const i=progQ.indexOf(P);if(i>=0)progQ.splice(i,1);progQ.unshift(P)}
   else for(const P of add)if(!progQ.includes(P))progQ.push(P);
-  if(PSC)add.forEach(compileProg);
+  if(PSC){add.sort((a,b)=>a.slow-b.slow).forEach(compileProg);if(boot.on)for(const P of add)if(P.slow)gl.validateProgram(P.h)} // xem chú thích ở pumpProgs
   clearTimeout(progT);progT=setTimeout(pumpProgs,0);
 }
+/* Để lần mở sau lấy được shader từ cache của Chrome: nếu chỉ gửi đi rồi hỏi thăm bằng COMPLETION_STATUS thì shader nào dịch lâu Chrome hay bỏ không cất, lần nào mở cũng dịch lại (đã đo: 3 tới 5 giây so với dưới 1 giây).
+   validateProgram cho shader slow, gửi sau cùng, bắt GPU đứng đợi tới khi dịch xong thì cả loạt được cất. Lúc đó hỏi gì GPU trang cũng phải đợi theo, nên khi loading thì lo xong JOBS đã rồi mới hỏi, quá 8 giây thì hỏi luôn */
 function pumpProgs(){
-  if(!progQ.length)return;progT=setTimeout(pumpProgs,PSC?30:progQ[0].urgent?0:120); // hẹn trước, lỗi dịch ném ra không làm đứng cả hàng
-  if(PSC){perf.skip=Math.max(perf.skip,5); // còn đang dịch thì khung hình chậm chưa nói lên máy yếu
+  if(!progQ.length)return;progT=setTimeout(pumpProgs,PSC?30:boot.on||progQ[0].urgent?0:120); // hẹn trước, lỗi dịch ném ra không làm đứng cả hàng
+  if(PSC){if(boot.on&&JOBS.length&&performance.now()-boot.t0<8000)return;perf.skip=Math.max(perf.skip,5); // còn đang dịch thì khung hình chậm chưa nói lên máy yếu
     for(const P of progQ.slice())if(gl.getProgramParameter(P.h,PSC.COMPLETION_STATUS_KHR)){progQ.splice(progQ.indexOf(P),1);finishProg(P)}return}
-  if(!progQ[0].urgent&&(game.busy||performance.now()-game.last<600))return; // không có extension: đang đánh thì đợi
+  if(!boot.on&&!progQ[0].urgent&&(game.busy||performance.now()-game.last<600))return; // không có extension: đang đánh thì đợi
   const P=progQ.shift();perf.skip=Math.max(perf.skip,5);compileProg(P);finishProg(P);
 }
-const loadProgs=list=>new Promise(done=>{for(const P of list)P.urgent=true;queueProgs(list,true);const wait=()=>list.every(P=>P.ready)?done():setTimeout(wait,8);wait()}); // cần cho khung đầu: urgent, không có extension cũng dịch luôn, không đợi lúc rảnh
-const isReady=o=>(o.progs||[]).every(P=>P.ready)&&(!o.ready||o.ready()); // thế hoặc finisher đã dùng được chưa: progs là shader riêng, ready() là thứ khác phải tải (ảnh)
+
+const isReady=o=>(o.progs||[]).every(P=>P.ready)&&!JOBS.some(j=>j.id===o.id)&&(!o.ready||o.ready()); // thế hoặc finisher đã dùng được chưa: progs là shader riêng, JOBS là lưới và tiếng đang dựng, ready() là thứ khác phải tải (ảnh)
+const hurry=o=>{queueProgs(o.progs||[],true);jobsFirst(o.id)}; // người chơi vừa bấm mà chưa xong: làm phần của nó trước
 function mesh(P,N,I,A){
   const vao=gl.createVertexArray();gl.bindVertexArray(vao);
-  const attr=(i,d,n)=>{gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(d),gl.STATIC_DRAW);gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,0,0)};
+  const attr=(i,d,n)=>{gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,f32(d),gl.STATIC_DRAW);gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,0,0)};
   attr(0,P,3);attr(1,N,3);if(A)attr(2,A,1);else gl.vertexAttrib1f(2,1);
-  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint32Array(I),gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,u32(I),gl.STATIC_DRAW);
   return{vao,n:I.length};
 }
 const draw=m=>{gl.bindVertexArray(m.vao);gl.drawElements(gl.TRIANGLES,m.n,gl.UNSIGNED_INT,0)};
@@ -318,7 +322,8 @@ const gloveSDF=(()=>{
     return d+.007*Math.exp(-(((z+.175)/.022)**2))+.003*Math.exp(-(((z+.315)/.020)**2));
   };
 })();
-const netMesh=(...a)=>{const d=netData(...a);return mesh(d.P,d.N,d.I,d.A)};
+
+const netMesh=(key,...a)=>{const d=kept('mesh:'+key,()=>{const d=netData(...a);return packMesh(d.P,d.N,d.I,d.A)});return mesh(d.P,d.N,d.I,d.A)}; // key: tên riêng của lưới trong kho
 function netData(sdf,mn,mx,c,e=.003){ // trả về lưới còn ở dạng mảng số: P điểm, N pháp tuyến, A bóng khe, I tam giác. e: tầm lấy pháp tuyến, lớn thì chỗ gập đổ bóng mềm hơn
   const n=mn.map((a,i)=>Math.ceil((mx[i]-a)/c)+1),[nx,ny,nz]=n;
   const F=new Float32Array(nx*ny*nz),ID=new Int32Array(nx*ny*nz).fill(-1),at=(x,y,z)=>x+nx*(y+ny*z);
@@ -347,7 +352,7 @@ function netData(sdf,mn,mx,c,e=.003){ // trả về lưới còn ở dạng mả
   }
   return{P,N,I,A};
 }
-const gloveMesh=netMesh(gloveSDF,[-.27,-.24,-.41],[.29,.24,.34],.0125);
+const gloveMesh=netMesh('glove',gloveSDF,[-.27,-.24,-.41],[.29,.24,.34],.0125);
 
 const bagP=program(BAG_VS,BAG_FS),objP=program(OBJ_VS,OBJ_FS),bgP=program(BG_VS,BG_FS),starP=program(STAR_VS,STAR_FS),shardP=program(SHARD_VS,BAG_FS),sandP=program(SAND_VS,SAND_FS),bgVAO=gl.createVertexArray();
 

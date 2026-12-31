@@ -170,4 +170,4 @@ addFinisher({id:'serpent',name:'Aqua Serpent',lead:0,hud:false,
   progs:[aqHandP,aqLakeP,adP,adEyeP,aqBlobP,aqWetP,aqPuffP,aqBurstP,aqLayP,aqPostP,osLineP],
   warm(){const a=keep(AQ,'seed','from','C','F','D'),b=keep(AQ_HAND,'m'),c=keep(AD,'jaw','head');AQ.seed=1;AQ_HAND.m||=ballMesh;AD.jaw||=ballMesh;AD.head=[0,1,2,3].map(i=>AD.head[i]||ballMesh);fin.t=AQ.HIT+.02;AQ.from={p:[0,0,0],R:[1,0,0,0,1,0,0,0,1],hit:[0,AQ_Y,BR]};AQ.C=[0,AQ_Y,BR];AQ.F=[0,0,-1];AQ.D=adPose({...aqSerpent(AQ.UP),headless:false});return()=>{a();b();c()}} // vẽ nháp chỉ cần chạy qua các shader, lưới chưa dựng thì tạm thế bằng quả cầu
 });
-[aqHandMesh,...[0,1,2,3,4,5].map(i=>()=>adMeshes(i)),osBagMesh].forEach((f,i)=>setTimeout(f,3000+i*70)); // dựng rải ra sau khi game đã chạy
+[aqHandMesh,...[0,1,2,3,4,5].map(i=>()=>adMeshes(i)),osBagMesh].forEach(f=>later('serpent',()=>{f()},6)); // dựng sẵn từng phần

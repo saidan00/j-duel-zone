@@ -70,7 +70,7 @@ Vào Cài đặt bấm **Tải ảnh lên**, kéo thả file vào trang, hoặc 
 
 ## Chơi trên điện thoại
 
-Mở https://saidan00.github.io/j-punching-bag/ là chơi. Muốn mất mạng vẫn chơi được thì mở một lần rồi chọn "Thêm vào màn hình chính" (nhờ `sw.js`).
+Mở https://saidan00.github.io/j-punching-bag/ là chơi. Lần đầu tải hơi lâu vì máy phải tự dựng hình và tiếng, xong thì lưu lại trong trình duyệt (khoảng 25 MB) nên lần sau vào gần như ngay. Muốn mất mạng vẫn chơi được thì mở một lần rồi chọn "Thêm vào màn hình chính" (nhờ `sw.js`).
 
 ## Thế đánh
 

@@ -67,8 +67,8 @@ function osBuild(id){ // id: tên đoạn và số kênh. Kênh trái đo độ 
   if(!c||!OS_SND.same['g'+k]){const a=k==='charge'?wsLen(2.0):0,b=k==='charge'?wsLen(2.7):wsLen(k==='boom'?.6:.35);let m=0;for(let i=a;i<b;i++)m+=o[i]*o[i];OS_SND.same['g'+k]=OS_SND.LOUD[k]/Math.sqrt(m/(b-a))}
   const g=OS_SND.same['g'+k],f=KIT_SR*(k==='boom'?1.1:k==='charge'?.008:.10);for(let i=0;i<n;i++)o[i]=Math.tanh(o[i]*g*1.06)*.97*Math.min(1,(n-i)/f);return o;
 }
-MAKERS.orb={hit:osBuild};
-setTimeout(()=>{KIT_JOBS.push(...['charge','hit','fly','boom'].flatMap(k=>['orb:'+k+0,'orb:'+k+1]));if(!kitBusy)idleKit()},2300);
+MAKERS.orb={hit:osBuild,ears:true};
+laterSounds('orbital',['charge','hit','fly','boom'].flatMap(k=>['orb:'+k+0,'orb:'+k+1]),5);
 function osPlay(k,at=0,K=OS_SND,id='orb:'){ // phát từ giây thứ at của đoạn. K, id: bộ đoạn của đòn khác cũng phát được. Trả về fade() để tắt giữa chừng và lag(): tiếng đang chạy trước hình bao nhiêu giây
   if(!live()||at>=K.LEN[k])return null;const b=[0,1].map(c=>takes(id+k+c)[0]),first=isFirst(),g=ac.createGain(),w=ac.createGain(),t=ac.currentTime+.003,v=K.GAIN[k]*(first?1.35:1);
   g.gain.setValueAtTime(at?.0001:v,t);if(at)g.gain.linearRampToValueAtTime(v,t+.02);w.gain.value=K.HALL[k];g.connect(first?firstMix:hits);if(!first){g.connect(w);w.connect(hall)}

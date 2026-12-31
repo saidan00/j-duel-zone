@@ -35,7 +35,7 @@ const WS_MAKE={
       [wsAir(.1,'band',5600,1700,1,.025,hump(.0008,.012)),2.4,T],[wsAir(.2,'high',3000,3000,.7,0,hump(.001,.025),flutter(300,.8)),.8,T],[pitch(PACK.a,.84),1.2,T],[boom(wsLen(.3),150,74,.025,.06),.7,T])} // giật mạnh: phựt, rồi bao dội
 };
 MAKERS.weave={hit:k=>WS_MAKE[k]()};
-setTimeout(()=>{KIT_JOBS.push(...Object.keys(WS_MAKE).flatMap(k=>(k.endsWith('2')?[k,k,k]:[k,k]).map(k=>'weave:'+k)));if(!kitBusy)idleKit()},1500);
+laterSounds('weaving',Object.keys(WS_MAKE).flatMap(k=>(k.endsWith('2')?[k,k,k]:[k,k]).map(k=>'weave:'+k)));
 const WS_GAIN={wind:[.16,.31,.68],water:[.24,.34,.70],fire:[.32,.44,.78],wire:[.14,.32,.52]},wsLast={}; // độ to của ba tiếng
 function wvSnd(kind,i,pan=0,p=1){ // p: độ mạnh, chỉ dùng cho tiếng trúng
   if(!live())return;const l=takes('weave:'+kind+i);let n=Math.random()*l.length|0;if(l.length>1&&n===wsLast[kind+i])n=(n+1)%l.length;wsLast[kind+i]=n;

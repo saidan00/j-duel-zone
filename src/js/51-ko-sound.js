@@ -14,7 +14,7 @@ function makeSlam(){
   mixIn(o,decay(filt(noiseArr(n),'band',260,.7),.11),1.0,H+.02); // chút dư âm trầm cho cú dập có sức nặng
   finish(o,1.9,.97);const f=.15*S;for(let i=0;i<n;i++)o[i]*=Math.min(1,(n-i)/f);return o;
 }
-MAKERS.ko={hit:makeSlam};setTimeout(()=>{KIT_JOBS.push('ko:slam');if(!kitBusy)idleKit()},900);
+MAKERS.ko={hit:makeSlam};laterSounds('',['ko:slam'],2);
 function koSlamSound(){
   if(!live())return;const s=ac.createBufferSource(),g=ac.createGain(),first=isFirst();s.buffer=takes('ko:slam')[0];g.gain.value=first?1.08:.84;s.connect(g);g.connect(first?firstMix:hits);
   if(!first){const w=ac.createGain();w.gain.value=.16;g.connect(w);w.connect(hall)}s.start(ac.currentTime+.002);

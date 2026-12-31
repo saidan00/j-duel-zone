@@ -91,10 +91,13 @@ function makeKiBlast(){ // nổ kiểu tung chưởng: tia rít tụt xuống, �
 }
 /* Mỗi bộ âm thanh dựng khi cần: mỗi tiếng ba bản khác nhau để đấm dồn không bị lặp */
 const MAKERS={refined:{hit:k=>makeMix(MIXES[k]),blast:makeKiBlast}};
-const SND_KIT={raw:{},buf:{}},KIT_JOBS=[];let kitBusy=false;
-function makeSound(id){const[kit,k]=id.split(':'),m=MAKERS[kit];(SND_KIT.raw[id]=SND_KIT.raw[id]||[]).push(k==='blast'?m.blast():m.hit(k))}
-function queueKit(kit){if(MAKERS[kit]&&!MAKERS[kit].queued){MAKERS[kit].queued=true;KIT_JOBS.push(...[...Object.keys(MIXES).flatMap(k=>[k,k,k]),'blast'].map(k=>kit+':'+k))}if(!kitBusy)idleKit()}
-function idleKit(){const id=KIT_JOBS.shift();if(kitBusy=!!id){makeSound(id);setTimeout(idleKit,30)}} // mỗi lần một tiếng, để hình không giật
+const SND_KIT={raw:{},buf:{}};
+const sndKey=(id,n=(SND_KIT.raw[id]||[]).length)=>'snd:'+id+'#'+n; // tên trong kho của bản thứ n
+function sndKept(id){ // tiếng này lấy từ kho được không. Tiếng tách hai tai (MAKERS[..].ears, đuôi 0 và 1) dùng chung nhiều lớp nên phải lấy đủ cặp
+  if(!hasKept(sndKey(id)))return false;if(!MAKERS[id.split(':')[0]].ears)return true;const twin=id.slice(0,-1)+(1-id.slice(-1));if(SND_KIT.raw[twin]?SND_KIT.raw[twin].kept:hasKept(sndKey(twin)))return true;vault.got.delete(sndKey(id));return false}
+function makeSound(id){const[kit,k]=id.split(':'),m=MAKERS[kit],old=sndKept(id),x=kept(sndKey(id),()=>k==='blast'?m.blast():m.hit(k)),r=SND_KIT.raw[id]=SND_KIT.raw[id]||[];r.push(x);r.kept=old}
+const laterSounds=(id,l,w)=>{for(const s of l)later(id,()=>{makeSound(s)},w)}; // id: finisher hay thế cần tới, l: tên các tiếng, lặp lại tên là thêm một bản khác
+function queueKit(kit){if(MAKERS[kit]&&!MAKERS[kit].queued){MAKERS[kit].queued=true;laterSounds('',[...Object.keys(MIXES).flatMap(k=>[k,k,k]),'blast'].map(k=>kit+':'+k))}bgJobs()}
 function takes(id){if(!SND_KIT.raw[id])makeSound(id);const r=SND_KIT.raw[id],l=SND_KIT.buf[id]=SND_KIT.buf[id]||[];
   while(l.length<r.length){const a=r[l.length],b=ac.createBuffer(1,a.length,KIT_SR);b.getChannelData(0).set(a);l.push(b)}return l}
 let lastPick=-1;
@@ -123,7 +126,7 @@ function koSound(wait=.15){if(!live())return;if(isFirst())firstKO();else{playKit
 const tone=(type,f0,f1,a,v,d)=>{const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+a+d);env(g,t,a,v,d);o.connect(g);g.connect(bus());o.start(t);o.stop(t+a+d+.05)};
 /* Câu thoại của Punch Seriously, nhúng sẵn trong file */
 const voice={buf:null};
-setTimeout(()=>{voice.buf=toBuf(up2x(unpack(VOICE)))},400);
+later('punch',()=>{voice.buf=toBuf(up2x(unpack(VOICE)))});
 function playVoice(){
   if(!live()||!voice.buf)return null;const s=ac.createBufferSource(),g=ac.createGain();s.buffer=voice.buf;s.connect(g);g.connect(bus());s.start(0);
   return{fade(t=.12){const n=ac.currentTime;g.gain.setValueAtTime(g.gain.value,n);g.gain.linearRampToValueAtTime(.0001,n+t);s.stop(n+t+.02)}};

@@ -29,7 +29,7 @@ function aqSDF(P,w){
 }
 const AQ_HAND={m:null,n:0};
 function aqHandMesh(){ // lưới dáng xoè, mỗi đỉnh nhớ toạ độ của nó theo hai xương gần nhất
-  if(AQ_HAND.m)return AQ_HAND.m;const{P,B}=aqBones(AQ_REST),{P:V,I}=netData(aqSDF(P,[0,0,-1]),[-.30,-.17,-.33],[.38,.13,.47],.0088,.004),n=V.length/3,L0=[],L1=[],W=[],ID=[],R=[],sm=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
+  if(AQ_HAND.m)return AQ_HAND.m;const d=kept('mesh:serpent-hand',()=>{const{P,B}=aqBones(AQ_REST),{P:V,I}=netData(aqSDF(P,[0,0,-1]),[-.30,-.17,-.33],[.38,.13,.47],.0088,.004),n=V.length/3,L0=[],L1=[],W=[],ID=[],R=[],sm=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
   const loc=(b,p)=>{const o=B[b*3],d=B[b*3+1],y=B[b*3+2],q=sub(p,o);return[dot(q,cross(y,d)),dot(q,y),dot(q,d)]};
   for(let i=0;i<n;i++){
     const p=[V[i*3],V[i*3+1],V[i*3+2]];let best=9,id=5,q=0,lat=0; // ngón nào gần nhất, đang ở đoạn thứ mấy của ngón đó
@@ -39,7 +39,8 @@ function aqHandMesh(){ // lưới dáng xoè, mỗi đỉnh nhớ toạ độ c�
     else if(id===4&&q>.05&&best<.05){const j=clamp(Math.round(q),1,2);b0=11+j;b1=12+j;w=sm(j-.26,j+.26,q);wp=1-sm(.05,.58,q)*(1-sm(.006,.034,best)*(1-sm(1.05,1.45,q)));q*=1-wp}else id=5;
     if(id<5&&wp>.985){id=5;b0=b1=16}if(id===5)q=0;
     L0.push(...loc(b0,p));L1.push(...loc(b1,p));W.push(b0,b1,w,Math.max(0,q));ID.push(id);R.push(...p,wp)}
-  const m=mesh(L0,L1,I,ID),l=4; /* chỗ của aR, gán sẵn trong compileProg */ gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(W),gl.STATIC_DRAW);gl.enableVertexAttribArray(3);gl.vertexAttribPointer(3,4,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(R),gl.STATIC_DRAW);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,4,gl.FLOAT,false,0,0);AQ_HAND.n=n;return AQ_HAND.m=m;
+  return{...packMesh(L0,L1,I,ID),W:f32(W),R:f32(R)}});
+  const m=mesh(d.P,d.N,d.I,d.A),l=4; /* chỗ của aR, gán sẵn trong compileProg */ gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,d.W,gl.STATIC_DRAW);gl.enableVertexAttribArray(3);gl.vertexAttribPointer(3,4,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,d.R,gl.STATIC_DRAW);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,4,gl.FLOAT,false,0,0);AQ_HAND.n=d.P.length/3;return AQ_HAND.m=m;
 }
 const aqHandP=program(`#version 300 es
 precision highp float; precision highp int;
@@ -68,7 +69,7 @@ void main(){
   float ao=0.; for(int i=0;i<3;i++){ float h=i==0?.02:i==1?.045:.09; vec3 q=p+n*h; ao+=clamp(min(fullD(q,uF,uW),fullD((uTo*vec4(q,1)).xyz,uG,uW2))/h,0.,1.)/3.; }
   ao=mix(ao,1.,smoothstep(-.02,.10,dot(p-vec3(0.,0.,-.12),uW))); // cổ tay: sáng bằng cẳng tay nối vào nó
   vec4 w=uM*vec4(p,1); vW=w.xyz; vN=mat3(uM)*n; vL=p; vLN=n; vA=ao; float wr=dot(p-vec3(0.,0.,-.12),uW); if(ID<5)wr=-1.; vF=1.-smoothstep(.05,.15,wr); gl_Position=uVP*w; gl_Position.z-=.0012*smoothstep(-.01,.04,wr)*gl_Position.w;
-}`,OBJ_FS.replace('in float vA;','in float vA,vF;').replace('o=vec4(tone(c)*uAlpha,uAlpha)','if(vF<.004)discard; o=vec4(tone(c),1)*uAlpha*vF').replace('float pm=','float pm=smoothstep(-.090,-.076,vL.y)*').replace('nail*.85','nail*.6')); // đường chỉ tay chỉ nằm trên lòng bàn tay, không in lên ngón đang gập
+}`,OBJ_FS.replace('in float vA;','in float vA,vF;').replace('o=vec4(tone(c)*uAlpha,uAlpha)','if(vF<.004)discard; o=vec4(tone(c),1)*uAlpha*vF').replace('float pm=','float pm=smoothstep(-.090,-.076,vL.y)*').replace('nail*.85','nail*.6'),true); // đường chỉ tay chỉ nằm trên lòng bàn tay, không in lên ngón đang gập
 const aqMat=(s,p,k)=>{const f=norm(p.f),u=norm(sub(p.u,mul(f,dot(p.u,f)))),x=mul(cross(u,f),s);return mat(mul(x,k),mul(u,k),mul(f,k),p.p)}; // p: chỗ đặt, f: hướng ngón, u: phía mu
 function aqTo(A,B){ // từ toạ độ bàn tay A sang toạ độ bàn tay B (hai ma trận vuông góc, phóng đều)
   const kb=dot([B[0],B[1],B[2]],[B[0],B[1],B[2]]),R=[0,1,2].map(i=>[B[i*4],B[i*4+1],B[i*4+2]]),d=[A[12]-B[12],A[13]-B[13],A[14]-B[14]],o=new Float32Array(16);

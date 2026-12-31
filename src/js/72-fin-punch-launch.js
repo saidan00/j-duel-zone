@@ -42,7 +42,7 @@ function makeLaunch(){
   let m=0;const i0=A*S|0,i1=(A+.25)*S|0;for(let i=i0;i<i1;i++)m+=out[i]**2+out[n+i]**2;m=Math.sqrt(m/(i1-i0)/2);for(let i=0;i<out.length;i++)out[i]=Math.tanh(out[i]/m*.66); // chỉnh theo độ to trung bình, để lần dựng nào cũng to như nhau, và ép nhẹ cho dày tiếng
   const f=S*.12;for(let i=0;i<out.length;i++)out[i]*=.98*Math.min(1,(n-i%n)/f);return out;
 }
-MAKERS.launch={hit:makeLaunch};setTimeout(()=>{SPL.fly=spFlyBy(SPL.LEN*KIT_SR|0);KIT_JOBS.push('launch:go');if(!kitBusy)setTimeout(idleKit,30)},1500); // chia làm hai lượt để hình không giật
+MAKERS.launch={hit:makeLaunch};later('punch',()=>{if(!hasKept(sndKey('launch:go')))SPL.fly=spFlyBy(SPL.LEN*KIT_SR|0)},2);laterSounds('punch',['launch:go'],2); // chia làm hai lượt để hình không giật
 function spLaunch(){ // trả về fade() để tắt giữa chừng. Đi thẳng ra đường tiếng đấm, không qua bộ nén, cho khỏi bẹp tiếng nổ
   if(!live())return null;const b=takes('launch:go')[0],first=isFirst(),g=ac.createGain(),w=ac.createGain(),t=ac.currentTime+.003,v=first?1.3:.92;g.gain.value=v;w.gain.value=.20;g.connect(first?firstMix:hits);if(!first){g.connect(w);w.connect(hall)}
   for(const c of[0,1]){const s=ac.createBufferSource(),p=ac.createStereoPanner?ac.createStereoPanner():ac.createGain();s.buffer=b;if(p.pan)p.pan.value=c?.9:-.9;s.connect(p);p.connect(g);s.start(t,c*SPL.LEN,SPL.LEN)}

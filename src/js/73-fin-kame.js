@@ -41,7 +41,7 @@ void main(){
   o=vec4(c,a);
 }`;
 let kiMesh=null;const kiHand=()=>kiMesh||(kiMesh=makeHand([[-3,9,12],[-3,9,12],[-3,9,12],[-3,9,12]],[[.082,-.016,-.055],[.158,-.022,.024],[.206,-.022,.106]])); // bàn tay xoè, các ngón hơi cong
-setTimeout(kiHand,800);
+later('kame',()=>{kiHand()},3);
 const kiP=program(BG_VS,KI_FS),beam={shot:false,ko:false,tap:0,cue:null,word:0};
 const KI_HIT=[0,.20]; // góc và độ cao chỗ chưởng trúng bao
 function kiPose(s){ // tư thế một bàn tay (s=1 là tay phải): từ dưới màn hình lên, gom bên hông phải, rồi chụm lại đẩy ra
@@ -58,7 +58,7 @@ function kiPass(pass,c,b,f){ // toạ độ tính theo pixel của canvas WebGL,
 }
 /* Tiếng hô "Ka-me-ha-me-haaa": giọng tự dựng, thời gian trong file trùng với fin.t */
 const KI_VOICE='@b64 voice-kame.adpcm@';let kiVoice=null;
-setTimeout(()=>{kiVoice=toBuf(unpack(KI_VOICE))},500);
+later('kame',()=>{kiVoice=toBuf(unpack(KI_VOICE))});
 function kiShout(from,dur){if(!kiVoice)return;const s=ac.createBufferSource(),g=ac.createGain();s.buffer=kiVoice;g.gain.value=1.05;s.connect(g);g.connect(bus());s.start(0,from,dur)}
 function kiCharge(){ // tiếng gom: rít dần lên, lách tách
   const T=KI_CH*.95;kiShout(0,KI_CH);tone('sawtooth',52,430,T,.26,.08);tone('sine',170,1500,T,.16,.08);tone('triangle',340,2900,T,.08,.06);burst('bandpass',260,3800,1.6,.80,T,.08);burst('lowpass',240,700,.8,.55,.25,T);

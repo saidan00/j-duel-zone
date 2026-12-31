@@ -38,11 +38,11 @@ const AD_LOW=(X,y,z)=>{const x=Math.abs(X);
   d=smin(d,smin(ell(x,y,z,0,.012,.18,.050,.022,.26),ell(x,y,z,0,.030,.42,.040,.016,.08),.05),.02); // lưỡi
   let t=adCone(x,y,z,[.078,.010,.515,.022],[.080,.100,.530,.013],[.074,.150,.510,.002]);for(const[zz,l]of[[.40,.066],[.30,.060],[.20,.054]])t=Math.min(t,adCone(x,y,z,[.088+.12*(.4-zz)*.5,.012,zz,.016],[.088+.12*(.4-zz)*.5,.012+l,zz,.002]));return Math.min(d,smin(d,t,.012));
 };
-function adHalf(sdf,mn,mx,c,e){ // đầu rồng đối xứng nên chỉ dựng nửa bên phải rồi soi gương, đỡ một nửa thời gian
-  const d=netData(sdf,[-2*c,mn[1],mn[2]],mx,c,e),n=d.P.length/3,P=[...d.P],N=[...d.N],I=[...d.I];for(let i=0;i<n;i++){P.push(-d.P[i*3],d.P[i*3+1],d.P[i*3+2]);N.push(-d.N[i*3],d.N[i*3+1],d.N[i*3+2])}for(const v of d.I)I.push(v+n);return mesh(P,N,I,[...d.A,...d.A]);
+function adHalf(key,sdf,mn,mx,c,e){const m=kept('mesh:dragon'+key,()=>{ // đầu rồng đối xứng nên chỉ dựng nửa bên phải rồi soi gương, đỡ một nửa thời gian
+  const d=netData(sdf,[-2*c,mn[1],mn[2]],mx,c,e),n=d.P.length/3,P=[...d.P],N=[...d.N],I=[...d.I];for(let i=0;i<n;i++){P.push(-d.P[i*3],d.P[i*3+1],d.P[i*3+2]);N.push(-d.N[i*3],d.N[i*3+1],d.N[i*3+2])}for(const v of d.I)I.push(v+n);return packMesh(P,N,I,[...d.A,...d.A])});return mesh(m.P,m.N,m.I,m.A);
 }
 function adMeshes(i){ // dựng dần: bốn khúc của đầu trên (gối lên nhau hai ô lưới), hàm dưới, ống thân
-  const c=.0165;[[0,38],[36,20],[54,20],[72,41]].forEach(([q,k],j)=>{if((i==null||i===j)&&!AD.head[j])AD.head[j]=adHalf(AD_TOP,[-.66,-.32,-1.10+q*c],[.66,.78,-1.10+(q+k)*c],c,.007)});if((i==null||i===4)&&!AD.jaw)AD.jaw=adHalf(AD_LOW,[-.32,-.37,-.28],[.32,.19,.64],.0145,.006);
+  const c=.0165;[[0,38],[36,20],[54,20],[72,41]].forEach(([q,k],j)=>{if((i==null||i===j)&&!AD.head[j])AD.head[j]=adHalf(j,AD_TOP,[-.66,-.32,-1.10+q*c],[.66,.78,-1.10+(q+k)*c],c,.007)});if((i==null||i===4)&&!AD.jaw)AD.jaw=adHalf('jaw',AD_LOW,[-.32,-.37,-.28],[.32,.19,.64],.0145,.006);
   if((i==null||i===5)&&!AD.tube){AD.tube=grid(AD.N-1,30,(u,v)=>[[u,v,0],[0,0,1]]);AD.thin=grid(47,8,(u,v)=>[[u,v,0],[0,0,1]]);AD.fin=grid(AD.N*2-1,5,(u,v)=>[[u,v,1],[0,0,1]]);AD.veil=grid(AD.N-1,7,(u,v)=>[[u,v,2],[0,0,1]])}
 }
 const AD_VS=`#version 300 es

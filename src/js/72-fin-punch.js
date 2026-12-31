@@ -117,7 +117,7 @@ const fistSDF=(()=>{
     return smin(d,t,.014)+.010*Math.exp(-(((z+.74)/.03)**2));
   };
 })();
-const fistMesh=netMesh(fistSDF,[-.50,-.52,-1.10],[.60,.42,.42],.024);
+const fistMesh=netMesh('punch-fist',fistSDF,[-.50,-.52,-1.10],[.60,.42,.42],.024);
 const LINE=[['お',.13],['前',.30],['は',.62],['も',1.12],['う',1.30],['死',1.76],['ん',1.98],['で',2.22],['い',2.40],['る',2.58]],LINE_LEN=3.0; // chữ và lúc hiện, khớp với giọng có sẵn
 const cut={done:false,line:true,a:LINE_LEN,k:0,scale:1,shi:0,said:0,flare:false,fist:false,src:null};
 const JP='900 $px "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Serif CJK JP","MS PMincho",serif';

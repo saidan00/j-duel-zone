@@ -141,7 +141,7 @@ function pmHands(k){
   const mk=i=>{if(PM.hand[i])return;const[F,T,S]=pmMixN(PM_OPEN,PM_TIPS,PM_SET[i][0]);PM.hand[i]=makeHand(F,T,PM_SET[i][0],S,[PM_SET[i][1],PM_ARM])};
   if(k!=null)return mk(k);PM_SET.forEach((_,i)=>mk(i));
 }
-PM_SET.forEach((_,i)=>setTimeout(()=>pmHands(i),1700+i*90));setTimeout(pmSeal,2000);
+PM_SET.forEach((_,i)=>later('palms',()=>{pmHands(i)},3));later('palms',()=>{pmSeal()});
 
 /* Máy quay chỉ cúi nhìn trận rồi chúi theo đòn, vẫn là mắt người chơi. Hai tay đặt theo máy quay này nên đi cùng đầu */
 function pmCam(t){
@@ -243,8 +243,8 @@ function pmSealSide(c){
 let pmLeft=null; // dựng kênh trái và kênh phải trong hai lượt rảnh khác nhau cho hình khỏi giật
 function pmSealSound(){const a=pmLeft||pmSealSide(0),b=pmSealSide(1),o=new Float32Array(a.length*2);o.set(a);o.set(b,a.length);pmLeft=null;return finish(o,1.7,.95)}
 MAKERS.palm={hit:k=>k==='seal'?pmSealSound():k==='poke'?wsMix(.15,1.8,[decay(filt(noiseArr(wsLen(.03)),'high',4200*rnd(.92,1.08),.8),.0022),2.4],[wsAir(.12,'band',7600,2600,1.6,.04,hump(.004,.012)),1.1],[pitch(PACK.a,rnd(1.72,1.88)),.85],[boom(wsLen(.09),300,150,.010,.016),.55]):wsMix(.22,1.7,[decay(filt(noiseArr(wsLen(.06)),'band',2300*rnd(.9,1.1),.8),.0065),2.2],[pitch(PACK.a,rnd(1.24,1.36)),1],[wsAir(.18,'band',4200,1100,1.1,.07,hump(.002,.026)),.7],[boom(wsLen(.16),200,92,.018,.034),.65])};
-setTimeout(()=>{pmLeft=pmSealSide(0)},1700);
-setTimeout(()=>{KIT_JOBS.push(...['seal','slap','slap','slap','slap','poke','poke','poke','poke'].map(k=>'palm:'+k));if(!kitBusy)idleKit()},1900);
+later('palms',()=>{if(!hasKept(sndKey('palm:seal')))pmLeft=pmSealSide(0)},3);
+laterSounds('palms',['seal','slap','slap','slap','slap','poke','poke','poke','poke'].map(k=>'palm:'+k));
 let pmLast=-1;
 function pmSlap(v,rate,pan,kind='slap'){
   if(!live())return;const l=takes('palm:'+kind);let n=Math.random()*l.length|0;if(l.length>1&&n===pmLast)n=(n+1)%l.length;pmLast=n;const first=isFirst(),s=ac.createBufferSource(),g=ac.createGain(),w=ac.createGain(),q=ac.createStereoPanner?ac.createStereoPanner():ac.createGain();

@@ -160,7 +160,7 @@ function osRope(raw){
 /* ── Bàn tay ── */
 const OS_FING=[[[8,22,13],[9,25,15],[11,27,17],[15,25,15]],[[.082,-.018,-.055],[.160,-.050,.012],[.196,-.098,.088]],[1.25,1.1,1.15,1.2]],OS_TH=[.30,.66,1.02]; // các ngón khum quanh quả cầu; cổ tay ngửa: lúc nâng cầu, giữa chừng, lúc đẩy tới
 const osHands=i=>{if(!OS.hands[i])OS.hands[i]=makeHand(OS_FING[0],OS_FING[1],.35,OS_FING[2],[OS_TH[i],.13]);return OS.hands[i]};
-OS_TH.forEach((_,i)=>setTimeout(()=>osHands(i),2500+i*120));setTimeout(osBagMesh,2900);
+OS_TH.forEach((_,i)=>later('orbital',()=>{osHands(i)},3));later('orbital',()=>{osBagMesh()});
 const osMix=(A,B,e)=>({pos:mix3(A.pos,B.pos,e),a:norm(mix3(A.a,B.a,e)),g:norm(mix3(A.g,B.g,e)),th:lerp(A.th,B.th,e)});
 function osFrame(p){const i=p.th<.48?0:p.th<.84?1:2,b=OS_TH[i],e=norm(sub(p.g,mul(p.a,dot(p.g,p.a))));return{i,f:add(mul(p.a,-Math.cos(b)),mul(e,Math.sin(b))),u:add(mul(p.a,Math.sin(b)),mul(e,Math.cos(b)))}}
 const osGrip=z=>lerp(1.18,1.0,clamp((z-.5)/2.2,0,1));

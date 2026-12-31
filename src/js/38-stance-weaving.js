@@ -21,7 +21,7 @@ const WV_GRIP={grip1:.25,grip2:.5,grip3:.75,fist:1,open1:.66,open2:.33}; // nắ
   for(const n in WV_GRIP)if(n!=='fist')WV_SIGNS[n]=mixN(WV_SIGNS[n[0]==='g'?'strum':'relax'],WV_SIGNS.fist,WV_GRIP[n]);
 }
 const wvHand=n=>WV.hand[n]||(WV.hand[n]=makeHand(WV_SIGNS[n][0],WV_SIGNS[n][1],0,WV_SIGNS[n][2]));
-{const todo=Object.keys(WV_SIGNS),next=()=>{const n=todo.shift();if(n){wvHand(n);setTimeout(next,70)}};setTimeout(next,600)} // dựng dần lúc rảnh, để lần đầu đổi thế không khựng
+for(const n in WV_SIGNS)later('weaving',()=>{wvHand(n)},2); // dựng sẵn, để lần đầu đổi thế không khựng
 
 const WV_VS=`#version 300 es
 uniform vec2 uRes; uniform vec4 uQ,uX; uniform float uR; out vec2 vQ,vC; // uQ: tâm và trục bay (pixel); uX: nới ra sau, trước, hai bên; uR: bán kính

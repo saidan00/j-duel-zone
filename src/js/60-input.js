@@ -45,6 +45,7 @@ function renderKeys(){
     b.onclick=()=>{waiting=waiting===a.id?null:a.id;renderKeys();$('#keys').children[KEY_ORDER.indexOf(a)].querySelector('button').focus()};d.append(s,b);return d}));ultNote();
 }
 addEventListener('keydown',e=>{
+  if(boot.on)return;
   if(waiting){
     e.preventDefault();e.stopImmediatePropagation();if(e.repeat)return;const id=waiting,i=KEY_ORDER.findIndex(a=>a.id===id);
     if(e.code!=='Escape'){

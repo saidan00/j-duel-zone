@@ -58,7 +58,7 @@ function hpHands(){return HP.hand||(HP.hand={
   open:makeHand([[16,20,10],[20,24,12],[22,28,14],[18,24,12]],[[.082,-.016,-.055],[.160,-.034,.020],[.212,-.050,.098]]),
   hold:makeHand([[4,88,62],[12,28,16],[17,34,20],[12,28,16]],[[.082,-.016,-.055],[.150,-.084,.058],[.114,-.140,.178]],1), // ngón cái ghìm móng ngón trỏ
   flick:makeHand([[-8,6,4],[12,28,16],[17,34,20],[12,28,16]],[[.082,-.016,-.055],[.160,-.060,.026],[.190,-.096,.112]])})}
-setTimeout(hpHands,900);
+later('purple',()=>{hpHands()},8);
 function hpPose(s){ // s=-1 tay trái, 1 tay phải: ngửa lòng bàn tay nâng cầu, chụm vào giữa, rồi tay phải duỗi ra kết ấn
   const d=2.2,hh=view.tan*d,hw=hh*view.aR,t=fin.t,up=ease(t,s<0?.04:.50,s<0?.34:.92),m=ease(t,HP.JOIN,HP.PU),k=ease(t,HP.PU-.02,HP.PU+.26),g=t-HP.GO,out=ease(g,HP.HOLD+.06,HP.HOLD+HP.OUT),q=.003+.008*m*(1-k)+(g>0&&g<HP.HOLD?.012:0),n=j=>Math.sin(t*j+s*2)*q;
   let pos=[s*lerp(Math.min(.64,hw*.60),.17,m),lerp(-.46,-.52,m)*hh,5-d-.12*m],f=[-s*lerp(.10,.30,m),lerp(.44,.60,m),-.86],u=[s*.14,-.86,-.46];
@@ -80,7 +80,7 @@ function hpPass(pass){
 }
 /* Câu hô "Ao, Aka, Kyoshiki: Murasaki": giọng tự dựng, thời gian trong file trùng với fin.t */
 const HP_VOICE='@b64 voice-purple.adpcm@';
-setTimeout(()=>{HP.voice=toBuf(up2x(unpack(HP_VOICE)))},700);
+later('purple',()=>{HP.voice=toBuf(up2x(unpack(HP_VOICE)))});
 const hpCue=fn=>{if(live())HP.cues.push(cueSound(fn))};
 const HP_EV=[ // [giây, việc cần làm]
   [0,()=>hpCue(()=>{tone('sine',46,62,2.7,.30,.10);tone('triangle',92,124,2.7,.07,.10);burst('lowpass',160,420,.8,.30,2.4,.3);if(HP.voice){const s=ac.createBufferSource(),g=ac.createGain();s.buffer=HP.voice;g.gain.value=1.15;s.connect(g);g.connect(bus());s.start(0)}})],

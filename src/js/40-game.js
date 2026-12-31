@@ -27,7 +27,7 @@ function unleash(slot){ // slot: nút finisher thứ mấy, đếm từ 0. Trả
   if(game.busy||swap.to)return;
   if(game.rage<100){toast(tr('rageLow',Math.floor(game.rage)));return}
   const f=pickFinisher(opts.fins[slot]);
-  if(!f||!isReady(f)){queueProgs(f?f.progs||[]:Object.values(FINISHERS).flatMap(x=>x.progs||[]),true);toast(tr('finLoading'));return} // chưa tải xong: không tốn thanh nộ
+  if(!f||!isReady(f)){if(f)hurry(f);toast(tr('finLoading'));return} // chưa tải xong: không tốn thanh nộ
   game.busy=true;let t=0;const n=f.lead??10,seq=n?stance.lead.slice(-n):[];
   seq.forEach((k,i)=>{game.script.push({t,fn:()=>throwPunch(i%2?Rt:L,k,{speed:1.45,power:.62,force:true})});t+=.1});
   t+=.12;game.script.push({t,fn:()=>startFinisher(f)});return true;

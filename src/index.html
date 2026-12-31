@@ -12,7 +12,14 @@
 /*@css*/
 </style>
 </head>
-<body data-input="keys">
+<body data-input="keys" class="loading">
+<div id="load">
+  <svg viewBox="0 0 80 150" aria-hidden="true"><path d="M40 2v20M40 22L24 38M40 22l16 16"/><rect x="18" y="38" width="44" height="106" rx="13"/><path class="band" d="M19 62h42M19 120h42"/></svg>
+  <b>j Punching Bag</b>
+  <div class="bar" id="loadBar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-labelledby="loadText"><i></i></div>
+  <p id="loadText" role="status"></p>
+  <button class="btn main" id="loadGo" hidden></button>
+</div>
 <canvas id="gl" data-ta="bag"></canvas>
 <canvas id="fx" aria-hidden="true"></canvas>
 
@@ -80,8 +87,27 @@
 <div id="toast" role="status"></div>
 <div id="drop" data-t="drop"></div>
 
-<script>
+<script type="text/plain" id="game">
 /*@js*/
+</script>
+<script>
+/* Chạy trước game: cho màn hình loading hiện lên đã, mở kho lưu (xem src/js/12-store.js), rồi mới chạy phần mã ở trên */
+(()=>{
+  const el=document.getElementById('game'),code=el.textContent,$=id=>document.getElementById(id);let lang;try{lang=JSON.parse(localStorage.getItem('punchbag.opts')).lang}catch{}
+  const say=first=>{$('loadText').textContent=lang==='en'?(first?'First load takes a little longer':'Loading'):(first?'Lần đầu tải hơi lâu, lần sau sẽ nhanh hơn':'Đang tải')};
+  $('loadGo').textContent=lang==='en'?'Play now':'Chơi luôn';say(false);
+  const painted=new Promise(ok=>{requestAnimationFrame(()=>setTimeout(ok));setTimeout(ok,250)}); // tab đang ẩn thì không có khung hình nào, đừng đợi mãi
+  painted.then(()=>{
+    let a=0x811c9dc5,b=5381;for(let i=0;i<code.length;i++){const c=code.charCodeAt(i);a=Math.imul(a^c,16777619);b=Math.imul(b,33)+c|0} // dấu của bản game này
+    const V=window.VAULT={ver:(a>>>0).toString(36)+(b>>>0).toString(36),got:new Map(),db:null};
+    const opened=new Promise(ok=>{try{
+      const r=indexedDB.open('punchbag-kept',1);r.onupgradeneeded=()=>r.result.createObjectStore('kept');r.onerror=r.onblocked=ok;
+      r.onsuccess=()=>{const d=r.result,lo=V.ver+'|',hi=lo+'\uffff',t=d.transaction('kept'),s=t.objectStore('kept'),K=s.getAllKeys(IDBKeyRange.bound(lo,hi)),X=s.getAll(IDBKeyRange.bound(lo,hi));V.db=d;t.onerror=t.onabort=ok;
+        t.oncomplete=()=>{K.result.forEach((k,i)=>V.got.set(k.slice(lo.length),X.result[i]));ok();const w=d.transaction('kept','readwrite').objectStore('kept');w.delete(IDBKeyRange.upperBound(lo,true));w.delete(IDBKeyRange.lowerBound(hi,true))}} // bỏ những gì cất từ bản game cũ
+    }catch{ok()}});
+    return Promise.race([opened,new Promise(ok=>setTimeout(ok,2500))]).then(()=>say(!V.got.size));
+  }).then(()=>{const s=document.createElement('script');s.textContent=code;el.remove();document.body.append(s)});
+})();
 </script>
 </body>
 </html>
