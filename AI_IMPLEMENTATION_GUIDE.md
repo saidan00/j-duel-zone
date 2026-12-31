@@ -8,7 +8,7 @@ Reference for AI agents adding or changing **Finishers**, **Stances** and relate
 
 ## Instructions for Future AI Agents
 
-1. **Read this file before implementing** any new Finisher, Stance, or related feature.
+1. **Read this file before implementing** any new Finisher, Stance, or related feature. Fix the cost of the idea first: [Designing for Performance](#designing-for-performance).
 2. **Start from the architecture and conventions documented here**, not from a fresh survey of the codebase.
 3. **Open the referenced source files when a detail matters.** Identifiers are greppable; line numbers are left out on purpose because they rot.
 4. **Reuse the shared systems in section 10.** Do not create a parallel helper, loop, audio graph, particle renderer or hand rig when one exists.
@@ -20,10 +20,111 @@ Task shortcuts:
 
 | Task | Read |
 |---|---|
-| New finisher | Sections 3, 5 to 8, 12, 14, 15 |
+| New finisher | [Designing for Performance](#designing-for-performance), sections 3, 5 to 8, 12, 14, 15 |
 | New stance or new punch type | Sections 4, 5, 9, 13, 14, 15 |
 | Only sound | Sections 7, 14 |
-| Only visuals or shaders | Sections 6, 8, 14 |
+| Only visuals or shaders | [Designing for Performance](#designing-for-performance), sections 6, 8, 14 |
+| Anything that adds a visual effect, a mesh or a sound | [Designing for Performance](#designing-for-performance) first, **before choosing the look** |
+
+---
+
+## Designing for Performance
+
+Players use weak laptops and phones. Two finishers once made the game unplayable for them: one shader added 46 s to the first load, and one dust cloud took half of every frame. Both were design choices, and repairing them cost far more than choosing differently would have. Decide the cost **before** you write the effect. How each mechanism works is in section 6, "Performance conventions".
+
+### Budget
+
+Reference machine: AMD integrated GPU, canvas 1904x985, `view.q` 1, antialiasing on. 60 fps leaves 16.7 ms a frame, and above 18 ms `adapt()` lowers the resolution.
+
+| Target for new work | Limit |
+|---|---|
+| Average over the whole finisher | 12 ms |
+| Slowest 5% of frames | 20 ms |
+| First load with the finisher assigned, empty shader cache | about 1 s longer at most |
+| Size added to `index.html` (about 2 MB today) | 100 KB; ask the user before going above |
+
+Measured on that machine at build `7526745`, whole finisher, milliseconds per frame:
+
+| Finisher | Average | Slowest 5% from | Average with antialiasing off |
+|---|---|---|---|
+| `none` (bag, hands, background, K.O.) | 5.6 | 7 | 2.6 |
+| `kame` | 7.0 | 11 | 4.3 |
+| `blaze` | 7.0 | 10 | 4.0 |
+| `rush` | 7.3 | 10 | 3.1 |
+| **`inferno`** | **8.1** | **14** | **6.1** |
+| `spear` | 8.2 | 19 | 6.4 |
+| `purple` | 8.9 | 13 | 6.2 |
+| `palms` | 11.6 | 16 | 9.4 |
+| `punch` | 12.9 | 23 | 10.0 |
+| `serpent` | 15.3 | 25 | 10.3 |
+| `orbital` | 17.1 | 27 | 13.4 |
+
+`inferno` is the proof that a rich scene fits: fire on both arms, a fireball with smoke, a cut-in shot with a 3D figure, half the cost of `orbital`. Take it as the model for cost. It clips every flame pass to its box, uses `covers()`, and skips the main scene while the cut-in covers it (`iaCovered`).
+
+`orbital`, `serpent` and `punch` are references for technique, **not for cost**: they are above the budget, and new work must not be.
+
+### What costs what
+
+Numbers in this section were measured on the reference machine. Almost all the time goes to the GPU, per pixel; the JavaScript of the heaviest finisher takes about 1 ms. So the question for every idea is: *how many pixels does it cover, how many times, and how much work is each?*
+
+| You want | Do | Avoid, and why |
+|---|---|---|
+| Dust, smoke, fire, explosion | Billboards or strokes; if it must be ray-marched, a small half-resolution box for a short time | A ray-marched volume over the whole screen: the `orbital` dust takes 8 of 19 ms |
+| A feeling of density | More strokes and small billboards (`osLines`, `aqPuffs`, `FX`): nearly free | Another full-screen layer. Merging liquid (`aqFluid`) is not a cheap particle: it costs by the size of its box |
+| Scenery | A picture baked offline with its depth, or one drawn once into a texture | A procedural scene shader: the forest took 46 to 49 s to compile, and still 24 s without its leaves |
+| Several screen effects (tint, vignette, flash, blur, distortion) | One pass that does them all | One pass each: three such passes cost 3.6 ms in `orbital` |
+| Distortion, refraction | `osGrab(box)` around the effect, once per frame | `osGrab()` of the whole frame several times: with antialiasing each copy must first resolve 4 samples per pixel |
+| Detailed bare hands | `makeHand` or `bakedHand` meshes | A vertex or pixel shader that searches the hand's SDF: `serpent` hands take 4 ms and compile for about 4 s. Only when the fingers must morph |
+| A close-up | Keep it short, and drop other layers meanwhile | Heavy material plus heavy background plus full-screen effect in the same second. The peak is what the player feels |
+
+### Rules for each frame
+
+1. **Never paint what is hidden.** If `drawBack` covers every pixel, implement `covers()` (saves about 2.5 ms, as in `serpent` and `inferno`). If the effect covers a part, clip to its box with `gl.scissor`. If an intensity is 0, skip the draw call instead of drawing it transparent.
+2. **Anything soft goes to a half-resolution target** (`osTarget`, `aqTarget`, `spTarget`), capped in pixels, lower on touch, multiplied by `view.q`. Keep thin lines and text at full resolution. Compare first: the `serpent` lake at low resolution gained 1 ms and lost its rain ripples, so it stayed full.
+3. **Ray marching:** intersect the bounds first and `discard` outside; stop at the scene's depth and when almost opaque; take long steps through empty space; start each ray at a jittered offset so fewer steps suffice; compute the lighting every second step. `OS_DUST` and `OS_BOOM` in `src/js/79-fin-orbital-dust.js` show these.
+4. **Spread the peaks.** Stagger explosion, distortion and camera move by a few tenths of a second, and end one layer before the next starts.
+5. **Use a real `return`, not a fade to zero,** when a layer is over, so the recovery phase costs nothing.
+6. **No per-frame allocation of big arrays, textures or framebuffers.** Create once, reuse, `bufferSubData`. No `readPixels`, `getUniformLocation` or `getError` in the game loop: they make the CPU wait for the GPU.
+7. **Portrait is the harder case.** The scene is drawn about 1.7 times larger, bag and hands cover 30% of the pixels instead of 11%, and most finishers cost 22 to 45% more. Do not add a layer only for portrait.
+8. **It must still read at `view.q` .47,** the lowest step: no detail thinner than about 2 pixels may carry meaning.
+9. **Offer no quality setting.** The user decided on automatic resolution plus the antialiasing switch only. Make the one version cheap enough.
+
+### Rules for loading
+
+1. **Compile time is a design limit.** What makes a shader slow to compile is noise or an SDF called many times inside nested loops, because Windows unrolls and inlines all of it. Prefer a noise texture (`n3`) to computed noise, one SDF call in one loop, and uniforms to several near-identical programs. Reuse existing programs (`osLineP`, `starP`, `aqFluid`) before writing one.
+2. Everything slow in JavaScript is a bake (`baker`, `kept`) queued with `later`, with the finisher's id. Never build on the first frame of a scene, and never leave it to the player's first press.
+3. Keep blocks (`//@dung`) small and free of game state, so that a later tuning change does not rebuild the player's whole store.
+4. List every program in `progs` and make `warm()` reach every shader, or the first use stutters.
+5. Prefer code to files: a sound is synthesised, a texture generated once. Ship a file only when computing it is slow, and compress it (lossy WebP for colour, lossless for depth).
+
+### Working order
+
+1. Write down the layers per phase, with the share of the screen each covers. If any moment has more than two full-screen passes besides the background, redesign.
+2. Look for an existing building block (section 6) for each layer.
+3. Build the timeline with the cheapest version of each layer. **Measure**, then spend what is left of the budget on the layer the player looks at.
+4. Over budget: find the expensive layer by switching layers off one at a time, not by guessing. Cut area first, then passes, then steps, and particle count last.
+5. After an optimisation compare the picture with the old one at the same `fin.t`, in motion too, and drop it if the gain is under about 1 ms, which is the noise of the measurement.
+6. Report the numbers to the user: average, slowest 5%, machine, and what was not tested.
+
+**Measuring.** Wait until all finishers are loaded, paste the first four lines of the deterministic run (section 15) and then this. The slowdown is in the GPU, so `tick()` alone tells nothing: `readPixels` makes the page wait until the frame is really finished.
+
+```js
+view.q=1;perf.skip=1e9;resize();                       // full resolution, automatic step-down off
+var px=new Uint8Array(4),cost=id=>{let a;
+  for(let i=0;i<2;i++){a=[];opts.fins[0]=id;setRage(100);unleash(0);   // the first run only warms up
+    while(game.busy){const s=performance.now();tick(clk+=50);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);a.push([performance.now()-s,fin.cur?fin.t:-1])}
+    run(20)}
+  a.sort((x,y)=>y[0]-x[0]);const ms=v=>+v.toFixed(1);
+  return{id,avg:ms(a.reduce((s,x)=>s+x[0],0)/a.length),p95:ms(a[a.length*.05|0][0]),worst:a.slice(0,4).map(x=>ms(x[0])+' ms at '+x[1].toFixed(2)).join(', ')}};
+cost('orbital')                                        // milliseconds per frame; -1 = after the finisher ended
+```
+
+- To price a layer, replace its hook and measure again: `var f=FINISHERS.orbital,old=f.drawFront;f.drawFront=()=>{};cost('orbital');f.drawFront=old`.
+- Check which GPU draws: `gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL)`. On a gaming GPU every finisher looks fast; on a laptop with two GPUs start Chrome on the integrated one with `--use-adapter-luid=<high>,<low>` (listed in `chrome://gpu`). "Basic Render Driver" or "SwiftShader" means hardware acceleration is off: then everything is slow (106 ms a frame for `punch`), and that is the player's browser setting, not your code.
+- One frame of about 40 ms at `-1` shows up in every finisher, `none` included. It is not yours; its cause is not known.
+- One measurement at a time, no other tab or test running. Repeat it; differences under 1 ms mean nothing.
+- Real play is capped by the screen: fps counters show 60 whether a frame takes 5 or 15 ms. Compare milliseconds.
+- For compile time use a fresh browser profile: Chrome keeps compiled shaders between visits and hides the problem.
 
 ---
 
@@ -700,6 +801,8 @@ There are no automated tests. Validate by building and running.
 - [ ] Checked in landscape, portrait 375x812, and with touch buttons visible.
 - [ ] Sound on (both sound sets) and off. Picture and sound align at charge, impact and explosion. Nothing keeps ringing after a skip.
 - [ ] Reduced motion and "shake" off are respected.
+- [ ] Inside the [budget](#budget), measured with `cost()` on an integrated GPU, antialiasing on. Numbers given to the user.
+- [ ] No full-screen pass runs while its effect is invisible, and the scene still reads at `view.q` .47.
 - [ ] Card and button show the thumbnail; name is English.
 
 **Stance**
@@ -735,5 +838,5 @@ grep -oE '`(src|tools)/[A-Za-z0-9_./-]+`' AI_IMPLEMENTATION_GUIDE.md | tr -d '`'
 
 - The encoder that produced the `*.adpcm` files is not in the repository. The format is described above `STEP` in `src/js/50-audio.js`.
 - How the original thumbnails were captured is not recorded beyond the comment on `FIN_IMG`.
-- No frame-rate budget is documented, and phones were not profiled for this guide. The caps in section 6 are what the code does, not a tested limit.
+- The [budget](#budget) is a target derived from one integrated GPU in a laptop. Real phones were never profiled, and the caps in section 6 are what the code does, not a tested limit.
 - The measured checks ran in one Chromium-based desktop browser. Safari, Firefox and real touch devices were not tested.
