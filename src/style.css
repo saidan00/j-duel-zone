@@ -312,6 +312,7 @@ h3{font-size:15px;font-weight:800;margin-bottom:6px}
 .opt input[type=checkbox]:checked::after{transform:translateX(20px)}
 .opt small{display:block;margin-top:1px;font-size:13px;line-height:1.35;color:var(--ink-2)}
 .opt .btn{flex:none;min-height:38px;font-size:14px}
+#acctIn span{display:flex;align-items:center;justify-content:center;gap:10px}#acctIn svg{width:20px;height:20px;flex:none}#acctIn b{font-weight:inherit}
 .opt .seg{flex:none}.opt .seg button{padding:0 12px}
 @media (max-width:420px){.keys{grid-template-columns:1fr}.opt:has(.seg){gap:10px}.opt .seg button{padding:0 8px;font-size:13px}}
 @media (max-width:340px){.opt .seg button{padding:0 5px;font-size:12px}}
