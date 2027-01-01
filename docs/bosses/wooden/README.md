@@ -12,6 +12,18 @@
 - Core in the chest and eyes glow gold; the armor cracks as its posture wears down.
 - Hit sound: dry, hollow wood.
 
+## New helmet (waiting for approval, not in the game)
+
+![Blueprint of Woodclad: front, back, left, right, and the new helmet](blueprint.webp)
+
+- One closed samurai helmet in place of a hat over a painted mask: no skin and no mouth showing.
+- The upper face plate is one piece with the helmet. The eye slits are the only opening, and they glow.
+- The red lower plate laps over it from ear to ear, with a gold rim, breathing slots and two raised fangs.
+- Flat gold horns from the sun on the brow, a laced neck guard in three plates, a laced throat guard in two.
+- The body is the one in the game, except that the red cords of the belly and shoulders run evenly all the way around.
+- `source/head.bake.ts` holds the shapes of the helmet, `source/blueprint.ts` the sheet. Redraw: `node docs/bosses/wooden/source/draw.mjs`.
+- Once approved: build it in `src/bosses/wooden/body.bake.ts` and `body.ts`, then redraw the avatar and the picture of the boss in the menu.
+
 ## Avatar
 
 <img src="avatar.webp" width="256" alt="Avatar of Woodclad">
