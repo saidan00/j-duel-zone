@@ -20,11 +20,12 @@ function stepLift(dt){ // kéo cổ bao rách lên, rồi thả bao mới xuốn
   if(!bag.move)return;
   if(bag.move>0){bag.lv+=24*dt;bag.lift=Math.min(LIFT,bag.lift+bag.lv*dt);return}
   bag.lv-=28*dt;bag.lift+=bag.lv*dt;
-  if(bag.lift<=0){bag.lift=bag.lv=bag.move=0;bag.vy=1.3;bag.y=.001;bag.w1[0]=.25;game.shake=Math.max(game.shake,.5);landSound();game.busy=false}
+  if(bag.lift<=0){bag.lift=bag.lv=bag.move=0;bag.vy=1.3;bag.y=.001;bag.w1[0]=.25;game.shake=Math.max(game.shake,.5);landSound();game.busy=false;duLand()}
 }
 const LIFT=4.2;
 function poseBag(){
   if(bag.fly){bag.T=bag.M=bag.fly.R;bag.pos=bag.fly.p;bag.top=add(bag.pos,m3v(bag.M,[0,HALF,0]));return}
+  if(duel.on){duPoseBag();return}
   const T1=tilt(bag.a1[0],bag.a1[1]);bag.T=tilt(bag.a2[0],bag.a2[1]);
   bag.top=add([0,HALF+CHAIN+bag.y+bag.lift,0],m3v(T1,[0,-CHAIN,0]));
   bag.pos=add(bag.top,m3v(bag.T,[0,-HALF,0]));

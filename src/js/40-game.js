@@ -11,12 +11,13 @@ function countHit(){
 }
 function onHit(w,f,p,c,h){
   countHit();
-  if(!game.busy)setRage(game.rage+(3.2+Math.min(game.combo,20)*.09)*(c.K.rage||1));
+  if(!game.busy&&!duel.on)setRage(game.rage+(3.2+Math.min(game.combo,20)*.09)*(c.K.rage||1));
   game.stop=c.final?.20:game.combo>6?.012+.012*p:.016+.022*p;game.shake=Math.min(1.6,game.shake+(c.final?1.5:.22*p));game.flash=Math.min(1,game.flash+(c.final?1:.24*p));
   game.lean=clamp(game.lean+f[0]*.5*p,-1,1);
   hitSound(c.kind,p,clamp(w[0]*1.4,-.8,.8));if(p>.8&&Math.random()<.6)chainSound(.25*p);
   if(navigator.vibrate&&document.body.dataset.input==='touch')navigator.vibrate(c.final?[140,30,90,30,160]:Math.round(10+14*p));
   spawnFx(w,p,c,add(h.pose.pos,mul(f,.10)));
+  if(duel.on&&!game.busy)duelHit(w,p,c,h);
   if(c.final){const f=fin.cur;f&&f.struck?f.struck():knockOut(c)}
 }
 function setRage(v){
@@ -25,6 +26,7 @@ function setRage(v){
 }
 function unleash(slot){ // slot: nút finisher thứ mấy, đếm từ 0. Trả về true nếu ra đòn
   if(game.busy||swap.to)return;
+  if(duel.on&&duel.state!=='finish'){toast(tr('duNoFin'));return}
   if(game.rage<100){toast(tr('rageLow',Math.floor(game.rage)));return}
   const f=pickFinisher(opts.fins[slot]);
   if(!f||!isReady(f)){if(f)hurry(f);toast(tr('finLoading'));return} // chưa tải xong: không tốn thanh nộ
@@ -51,13 +53,14 @@ function koEnd(d=0,y=.12){ // d: lùi lại bao nhiêu giây; y: chữ K.O nằm
     bag.lift=LIFT;bag.lv=0;bag.move=-1}});
 }
 function act(a){
-  audioOn();flashPad(a.id);if(a.sys){nextStance();return}
+  audioOn();flashPad(a.id);if(a.guard){if(duel.on)duGuard(true);return}if(a.sys){nextStance();return}
   if(a.fin!=null){if(!fin.cur)unleash(a.fin);else if(fin.t>.2&&fin.cur.skip)fin.cur.skip();return} // bấm lần nữa để bỏ qua cảnh diễn
+  if(duStuck())return;
   if(!game.busy&&!swap.to&&stance.moves[a.id])requestPunch(a.hand,stance.moves[a.id][0]);
 }
 let lastTap=Rt;
 function punchAt(x,y){ // bấm thẳng vào bao: đấm đúng chỗ đó
-  audioOn();if(game.busy||swap.to)return;
+  audioOn();if(game.busy||swap.to||duStuck())return;
   const c=project(bag.pos),k=pxPerUnit(BR),lx=(x-c[0])/k,ly=clamp((c[1]-y)/k,-1.05,1.05),ang=Math.asin(clamp(lx/BR,-.95,.95));
   const i=Math.abs(lx)>.12?(lx<0?L:Rt):1-lastTap;lastTap=i;
   const m=stance.aim(ang,ly);requestPunch(i,m.kind,{aim:{ang:m.ang,y:ly}});

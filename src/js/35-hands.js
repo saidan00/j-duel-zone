@@ -31,6 +31,7 @@ function stepHand(h,dt,time){
   if(h.phase==='idle'){h.pose=idle;return}
   if(h.phase==='swap'){swapPose(h,idle);return}
   if(h.phase==='fin'){if(fin.cur&&fin.cur.pose)fin.cur.pose(h);return}
+  if(h.phase==='guard'){duHand(h);return}
   const c=h.cmd,K=c.K,s=h.s;
   if(h.phase==='wind'){ // cú kết: thu tay về lấy đà rồi mới quất
     const p=Math.min(h.t/WIND,1),e=1-Math.pow(1-p,3);

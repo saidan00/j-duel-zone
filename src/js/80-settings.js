@@ -28,7 +28,7 @@ function renderFins(){ // hình trên ba nút, thẻ của nút đang chọn, s�
   for(const l of $('#fins').children){const i=l.querySelector('input');i.checked=i.value===opts.fins[finSlot];l.querySelector('span').textContent=finName(i.value);l.querySelector('b').textContent=opts.fins.map((f,k)=>f===i.value?k+1:'').join(' ').trim()}
   for(const f of FIN_LIST)if(f.options)$('#'+f.options).hidden=!opts.fins.some(id=>id===f.id||id==='random'&&f.random!==false);
 }
-$('#finTry').onclick=()=>{ // xem ngay finisher của nút đang chọn, không cần đầy thanh nộ, xong trả lại thanh nộ như cũ
+$('#finTry').onclick=()=>{if(duel.on){toast(tr('duNoFin'));return} // xem ngay finisher của nút đang chọn, không cần đầy thanh nộ, xong trả lại thanh nộ như cũ
   if(game.busy){toast(tr('finBusy'));return}dlg.close();audioOn();const keep=game.rage;setTimeout(()=>{if(game.busy)return;setRage(100);if(unleash(finSlot))game.keep=keep;else setRage(keep)},180);
 };
 

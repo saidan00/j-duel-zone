@@ -202,14 +202,15 @@ void main(){
 const BG_VS=`#version 300 es
 void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0,1);}`;
 const BG_FS=`#version 300 es
-precision highp float; out vec4 o; uniform vec2 uC,uRes; uniform float uRot,uHit,uRage,uWave;
+precision highp float; out vec4 o; uniform vec2 uC,uRes; uniform float uRot,uHit,uRage,uWave; uniform vec2 uDark; // uDark: sàn đấu tối tới đâu, tối sầm thêm lúc parry chuẩn
 void main(){
   vec2 d=gl_FragCoord.xy-uC; float r=length(d),m=min(uRes.x,uRes.y),a=atan(d.y,d.x)+uRot;
   float w=sin(a*17.)+.10+uHit*.35; float aa=17./max(r,1.)*1.1;
   float ray=smoothstep(-aa,aa,w);
   vec3 A=mix(vec3(.800,.798,.955),vec3(1.,.66,.60),uRage),B=mix(vec3(.918,.916,.992),vec3(1.,.90,.86),uRage);
-  vec3 c=mix(A,B,ray); c=mix(c,B,smoothstep(.55,.0,r/m)*.75);
-  c*=1.-.13*smoothstep(.45,1.15,r/m); c=mix(c,vec3(1),uHit*.35*smoothstep(1.,.0,r/m));
+  A=mix(A,mix(vec3(.060,.052,.150),vec3(.155,.018,.040),uRage),uDark.x);B=mix(B,mix(vec3(.115,.100,.265),vec3(.360,.050,.060),uRage),uDark.x);
+  vec3 c=mix(A,B,ray); c=mix(c,B*(1.+uDark.x*.9),smoothstep(.55,.0,r/m)*.75);
+  c*=1.-.13*smoothstep(.45,1.15,r/m); c=mix(c,mix(vec3(1),vec3(1.,.62,.36),uDark.x),uHit*.35*smoothstep(1.,.0,r/m)); c*=1.-.82*uDark.y;
   if(uWave>0.)c=mix(c,vec3(1),smoothstep(.13,.0,abs(r/m-uWave*1.7))*(1.-uWave));
   o=vec4(c,1);
 }`;

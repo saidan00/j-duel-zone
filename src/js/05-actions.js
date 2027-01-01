@@ -14,6 +14,7 @@ const ACTIONS=[
   {id:'rage', fin:0,key:'Space'},
   {id:'rage2',fin:1,key:'KeyG'},
   {id:'rage3',fin:2,key:'KeyH'},
+  {id:'guard',sys:true,guard:true,key:'KeyS'}, // đỡ và parry, chỉ dùng trong Đấu thử (41-duel.js)
   {id:'stance',sys:true,key:'KeyQ'} // chuyển sang thế kế tiếp
 ];
 const opts=Object.assign({sound:true,shake:!REDUCED,words:true,line:true,showPads:true,showUlt:true,kit:'refined',pads:'auto',lang:'vi',stance:'boxing',aa:true},store.get('opts',{}));

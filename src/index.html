@@ -30,9 +30,17 @@
 
 <div class="tools">
   <button class="tool" id="btnGuide" data-ta="guide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8.7a4 4 0 1 1 6.2 3.3c-1.5 1-2.2 1.7-2.2 3.2M12 19.4v.1"/></svg></button>
+  <button class="tool" id="btnDuel" data-ta="duel" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l11 11M20 4L9 15M6.5 20.5l3-3M17.5 20.5l-3-3M5.5 14.5l4 4M18.5 14.5l-4 4"/></svg></button>
   <button class="tool" id="btnStance" aria-haspopup="menu" aria-expanded="false" aria-controls="stances"><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg><kbd></kbd></button>
   <button class="tool" id="btnSet" data-ta="settings"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.7"/><circle cx="8" cy="17" r="2.7"/></svg></button>
   <div class="menu" id="stances" role="menu" data-ta="stances" hidden></div>
+</div>
+
+<div id="duel" hidden>
+  <div class="foe"><b data-t="duName"></b><div class="bar life"><i id="duLag"></i><i id="duHp"></i><u></u></div><div class="bar poise"><i id="duPost"></i></div></div>
+  <div class="mine" id="duMine"><div class="bar life"><i id="duMy"></i></div><div class="bar wind"><i id="duSt"></i></div></div>
+  <p id="duTip" role="status"></p>
+  <div id="duEnd" hidden></div>
 </div>
 
 <div id="pads"></div>

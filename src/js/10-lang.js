@@ -9,7 +9,9 @@ const LANG={
     bag:'Bao cát. Bấm vào bao để đấm',punches:'cú đấm',best:'Kỷ lục ×{0}',rageLow:'Đấm thêm cho đầy thanh nộ đã ({0}%)',
     pow:{straight:['BỐP!','BỤP!','CHÁT!'],hook:['BỐP!','BINH!','HỰ!'],upper:['HỰ!','BÙM!','BỐP!'],body:['BỤP!','HỰ!','BINH!'],wind:['VÙ!','XOẸT!','PHẬP!'],water:['ÀO!','TOÉ!','XOÀ!'],fire:['BÙNG!','ẦM!','PHỪNG!'],wire:['PHỰT!','GIẬT!','TÁCH!']},
     // đòn đấm và phím
-    hookL:'Hook trái',upL:'Uppercut trái',bodyL:'Đấm bụng trái',jab:'Jab (thẳng trái)',upR:'Uppercut phải',hookR:'Hook phải',cross:'Cross (thẳng phải)',bodyR:'Đấm bụng phải',rage:'Kết liễu 1',rage2:'Kết liễu 2',rage3:'Kết liễu 3',stance:'Đổi thế đánh',handL:'{0} trái',handR:'{0} phải',
+    hookL:'Hook trái',upL:'Uppercut trái',bodyL:'Đấm bụng trái',jab:'Jab (thẳng trái)',upR:'Uppercut phải',hookR:'Hook phải',cross:'Cross (thẳng phải)',bodyR:'Đấm bụng phải',rage:'Kết liễu 1',rage2:'Kết liễu 2',rage3:'Kết liễu 3',stance:'Đổi thế đánh',guard:'Đỡ',
+    duel:'Đấu thử (parry)',duName:'Võ sĩ giáp gỗ',duRound:'HIỆP {0}',duParry:'PARRY!',duPerfect:'CHUẨN!',duBreak:'PHÁ THẾ!',duTired:'HẾT SỨC',duPhase:'NỔI GIẬN!',duLose:'GỤC NGÃ',duAgain:'Bấm Đỡ hoặc đấm để đánh lại',duBusy:'Đợi xong đòn này đã nhé',duLoading:'Đấu thử đang tải, đợi chút nhé',duNoFin:'Đánh cạn máu đối thủ rồi mới kết liễu được',
+    duTipKeys:'Thấy chớp sáng thì bấm {0} (hoặc chuột phải) đúng lúc chạm để parry, giữ để đỡ',duTipTouch:'Thấy chớp sáng thì bấm Đỡ đúng lúc chạm để parry, giữ để đỡ',duFinKeys:'KẾT LIỄU: {0}',duFinTouch:'KẾT LIỄU!',handL:'{0} trái',handR:'{0} phải',
     keysTitle:'Gán phím',resetKeys:'Về phím mặc định',keyNone:'Chưa gán',keyWait:'Bấm phím…',keyChange:'Đổi phím {0}',keyBad:'Phím này không gán được, chọn phím khác nhé',keySwap:'Đã đổi chỗ với {0}',shiftL:'Shift trái',shiftR:'Shift phải',
     // thế đánh
     stances:'Chọn thế đánh',stanceNow:'Thế đánh: {0}',stanceBusy:'Đợi finisher xong đã nhé',stanceLoading:'Thế này đang tải, đợi chút nhé',stanceAbout:{boxing:'Đeo găng, bốn kiểu đấm',knuckle:'Nắm đấm trần, đòn như Boxing',weaving:'Tay trần kết ấn: gió, nước, lửa, tơ'},
@@ -37,7 +39,9 @@ const LANG={
     bag:'Punching bag. Click the bag to punch it',punches:'punches',best:'Best ×{0}',rageLow:'Keep punching to fill the rage bar ({0}%)',
     pow:{straight:['POW!','BAP!','SMACK!'],hook:['POW!','WHAM!','OOF!'],upper:['OOF!','BOOM!','POW!'],body:['THUD!','OOF!','BAM!'],wind:['WHOOSH!','SLASH!','ZIP!'],water:['SPLASH!','SWOOSH!','CRASH!'],fire:['BOOM!','FWOOM!','BLAZE!'],wire:['SNAP!','YANK!','TWANG!']},
     // punches and keys
-    hookL:'Left hook',upL:'Left uppercut',bodyL:'Left body shot',jab:'Jab (left)',upR:'Right uppercut',hookR:'Right hook',cross:'Cross (right)',bodyR:'Right body shot',rage:'Unleash 1',rage2:'Unleash 2',rage3:'Unleash 3',stance:'Switch stance',handL:'Left {0}',handR:'Right {0}',
+    hookL:'Left hook',upL:'Left uppercut',bodyL:'Left body shot',jab:'Jab (left)',upR:'Right uppercut',hookR:'Right hook',cross:'Cross (right)',bodyR:'Right body shot',rage:'Unleash 1',rage2:'Unleash 2',rage3:'Unleash 3',stance:'Switch stance',guard:'Guard',
+    duel:'Trial duel (parry)',duName:'Woodclad',duRound:'ROUND {0}',duParry:'PARRY!',duPerfect:'PERFECT!',duBreak:'BROKEN!',duTired:'WINDED',duPhase:'ENRAGED!',duLose:'DEFEATED',duAgain:'Guard or punch to try again',duBusy:'Wait for this move to end',duLoading:'The duel is still loading, try again in a moment',duNoFin:'Drain its health first, then finish it',
+    duTipKeys:'When you see the glint, press {0} (or right click) as it lands to parry, hold to block',duTipTouch:'When you see the glint, tap Guard as it lands to parry, hold to block',duFinKeys:'FINISH IT: {0}',duFinTouch:'FINISH IT!',handL:'Left {0}',handR:'Right {0}',
     keysTitle:'Key bindings',resetKeys:'Reset to default keys',keyNone:'Not set',keyWait:'Press a key…',keyChange:'Change key for {0}',keyBad:'That key can’t be used, pick another one',keySwap:'Swapped with {0}',shiftL:'Left Shift',shiftR:'Right Shift',
     // stances
     stances:'Choose a stance',stanceNow:'Stance: {0}',stanceBusy:'Wait for the finisher to end',stanceLoading:'This stance is still loading, try again in a moment',stanceAbout:{boxing:'Gloves on, four kinds of punches',knuckle:'Bare fists, same punches as Boxing',weaving:'Bare-hand seals: wind, water, fire, wire'},
