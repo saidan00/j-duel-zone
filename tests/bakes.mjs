@@ -1,7 +1,7 @@
 /* Đồ dựng sẵn có giống bản gốc từng bit không. Dùng: node tests/bakes.mjs [--a=git:<ref>] [--b=<thư mục>]   (không có --b thì tự dựng src/)
    Mở hai bản, đợi dựng xong, đọc mọi món trong kho IndexedDB 'punchbag-kept'/'baked' rồi so theo loại (khoá thì được phép khác vì dấu mã khác). Hai lượt:
    luồng phụ: trước mỗi món, Math.random của luồng phụ được gieo lại theo loại + tham số; còn so thêm từng món theo đúng loại + tham số
-   tại chỗ:   không cho tạo Worker, mọi thứ dựng ở luồng chính (gồm cả vài món bản thường không cất) */
+   tại chỗ:   không cho tạo Worker, mọi thứ dựng ở luồng chính (gồm cả vài món bản thường không cất). Math.random đứng yên một số, vì hai bản dựng theo thứ tự khác nhau */
 import {join} from 'node:path';
 import {ROOT,serve,open} from './lib.mjs';
 const opt=(k,d)=>process.argv.find(a=>a.startsWith('--'+k+'='))?.slice(k.length+3)??d;
@@ -14,7 +14,7 @@ function worker(){
 addEventListener('message',({data})=>{const s=JSON.stringify([data.kind,data.args]);a=0x811c9dc5;for(let i=0;i<s.length;i++)a=Math.imul(a^s.charCodeAt(i),16777619)})}\n`;
   const B=window.Blob,W=window.Worker;window.Blob=class extends B{constructor(p,o){super(o?.type==='text/javascript'?[seed,...p]:p,o)}};
   window.__sent=[];window.Worker=class extends W{
-    constructor(u){super(u);this.addEventListener('message',({data})=>__sent.push([this.last.kind+' '+JSON.stringify(this.last.args),data.err??__digest(data.v)]))} // đăng ký trước onmessage của game nên đọc được trước
+    constructor(u){super(String(u).startsWith('blob:')?u:URL.createObjectURL(new B([seed+`importScripts(${JSON.stringify(new URL(u,document.baseURI).href)})`],{type:'text/javascript'})));this.addEventListener('message',({data})=>__sent.push([this.last.kind+' '+JSON.stringify(this.last.args),data.err??__digest(data.v)]))} // đăng ký trước onmessage của game nên đọc được trước
     postMessage(m,t){this.last=m;super.postMessage(m,t)}
   };
 }
@@ -28,7 +28,7 @@ function digest(){
 const stored=()=>new Promise((ok,no)=>{const r=indexedDB.open('punchbag-kept',2);r.onerror=()=>no(r.error);r.onsuccess=()=>{const s=r.result.transaction('baked').objectStore('baked'),K=s.getAllKeys(),X=s.getAll();X.onsuccess=()=>ok(K.result.map((k,i)=>[k.split('|')[0],__digest(X.result[i])]))}});
 
 async function read(url,mode){
-  const errors=[],g=await open(url,{errors,init:`(${digest})();`+(mode==='main'?'window.Worker=undefined;':`(${worker})();`)});
+  const errors=[],g=await open(url,{errors,init:`(${digest})();`+(mode==='main'?'window.Worker=undefined;Math.random=()=>.37;':`(${worker})();`)});
   try{
     await g.p.waitForTimeout(1500); // đợt cất cuối
     return{items:(await g.p.evaluate(stored)).map(x=>x.join(' ')).sort(),sent:await g.p.evaluate(()=>(window.__sent||[]).map(x=>x.join(' ')).sort()),errors};

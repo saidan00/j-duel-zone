@@ -1,14 +1,14 @@
 # AI Implementation Guide
 
-Reference for AI agents adding or changing **Finishers**, **Stances** and related combat features in j Punching Bag. Read this first, then open only the source files it points you to.
+Reference for AI agents adding or changing **Finishers**, **Stances**, **bosses** and related combat features in j Punching Bag. Read this first, then open only the source files it points you to.
 
-- Baseline: commit `bdfb9a1` (2026-12-31) for the numbers below. Paths, identifiers, build and test steps were re-checked against `ac6f1e4`, which split the code into ES modules.
+- The numbers below were measured at commit `bdfb9a1` (2026-12-31) unless a line says otherwise. Paths, identifiers, build, packages, templates and test steps describe the code after refactor step R6 (2027-01-01).
 - **[measured]** = observed by running the game on a fake 60 fps clock (deterministic run, section 15). Everything else was read from the code.
 - Anything not verified is listed under [Unknowns](#unknowns). The source always wins over this file.
 
 ## Instructions for Future AI Agents
 
-1. **Read this file before implementing** any new Finisher, Stance, or related feature. Fix the cost of the idea first: [Designing for Performance](#designing-for-performance).
+1. **Read this file before implementing** any new Finisher, Stance, boss or related feature. Fix the cost of the idea first: [Designing for Performance](#designing-for-performance).
 2. **Start from the architecture and conventions documented here**, not from a fresh survey of the codebase.
 3. **Open the referenced source files when a detail matters.** Identifiers are greppable; line numbers are left out on purpose because they rot.
 4. **Reuse the shared systems in section 10.** Do not create a parallel helper, loop, audio graph, particle renderer or hand rig when one exists.
@@ -22,6 +22,7 @@ Task shortcuts:
 |---|---|
 | New finisher | [Designing for Performance](#designing-for-performance), sections 3, 5 to 8, 12, 14, 15 |
 | New stance or new punch type | Sections 4, 5, 9, 13, 14, 15 |
+| New boss | Sections 1, 6 (hits, targets, duel rules), 13b, 14, 15 |
 | Only sound | Sections 7, 14 |
 | Only visuals or shaders | [Designing for Performance](#designing-for-performance), sections 6, 8, 14 |
 | Anything that adds a visual effect, a mesh or a sound | [Designing for Performance](#designing-for-performance) first, **before choosing the look** |
@@ -41,7 +42,7 @@ Reference machine: AMD integrated GPU, canvas 1904x985, `view.q` 1, antialiasing
 | Average over the whole finisher | 12 ms |
 | Slowest 5% of frames | 20 ms |
 | First load with the finisher assigned, empty shader cache | about 1 s longer at most |
-| Size added to `index.html` (about 2 MB today) | 100 KB; ask the user before going above |
+| Size of its own package, compressed (`npm run build:dist` lists them; 1 to 135 KB today) | 100 KB; ask the user before going above |
 
 Measured on that machine at build `7526745`, whole finisher, milliseconds per frame:
 
@@ -96,6 +97,7 @@ Numbers in this section were measured on the reference machine. Almost all the t
 3. Keep `*.bake.ts` files small and free of game state, so that a later tuning change does not rebuild the player's whole store.
 4. List every program in `progs` and make `warm()` reach every shader, or the first use stutters.
 5. Prefer code to files: a sound is synthesised, a texture generated once. Ship a file only when computing it is slow, and compress it (lossy WebP for colour, lossless for depth).
+6. **A finisher, stance or boss loads on its own** (section 1). Keep it that way: never import one from the core, and move anything two of them need into `src/finishers/shared/`, `src/engine/` or `src/stances/`.
 
 ### Working order
 
@@ -131,17 +133,40 @@ cost('orbital')                                        // milliseconds per frame
 ## 1. Project Architecture Overview
 
 - Single-page browser game: WebGL2 for the scene, a 2D canvas for text and dots, Web Audio for sound. No framework, no runtime libraries. Vite, TypeScript and Playwright are dev tools only (`package.json`).
-- `build.mjs` builds `src/main.ts` with Vite (`vite.config.ts`, `tools/vite-game.ts`) into one unminified `<script>` in `index.html`, inlines `src/style.css`, and replaces `@b64 <file>@` with the base64 of `src/data/<file>`. It needs Node and one `npm install`.
-- **Every file in `src/` is an ES module.** `src/main.ts` imports `src/late.ts`, which lists every game module with `export * from` **in load order**. Consequences:
-  - A new file must get its line in `src/late.ts`, or it is never loaded. Exception: `*.bake.ts` files, which are imported where they are used.
+- **Every file in `src/` is an ES module.** There are two kinds, and they follow different rules:
+  - **Core**: everything listed in `src/late.ts` with `export * from`, **in load order**, plus what those files import. It holds the engine, the bag, Boxing, Straight Punch and the menus, and is always loaded.
+  - **Packages**: each finisher, each stance except Boxing, and each boss. They are declared in a `catalog.ts` (`src/finishers/`, `src/stances/`, `src/bosses/`) and loaded with `import()` when needed. They are **not** in `late.ts`.
+- **Packages** (`src/engine/packs.ts`). From the first moment `FINISHERS[id]` and `STANCES[id]` exist as cards holding what the catalog says (id, name, icon). When the package arrives, its `addFinisher({...})` or `addStance({...})` pours the rest **into the same object**, so references stay valid. `card.pack` is `null` once loaded.
+  - The loading screen waits only for the chosen stance and the three assigned finishers. The rest load one at a time after the game starts, while the player rests, boss first. With the browser's data saver on they load only when chosen.
+  - `isReady(x)` is false while the package is missing, and `hurry(x)` fetches it, so code that asks `isReady` first needs nothing more. Never read a hook or `moves` of a card without `isReady`.
+  - A failed load is retried. If the chosen stance cannot load, the game starts with Boxing, keeps the setting, and switches when the package arrives.
+  - A package imports core modules, `shared/` and `*.bake.ts` files directly. It may not be imported by the core, or its code lands in the core download. `rush` importing `kame` is the one cross-package import: it reuses the glow.
+- **Rules for core files:**
+  - A new core file must get its line in `src/late.ts`, or be imported by a file that is there.
   - Import directly from modules listed **above** yours. A direct import of a module listed below would pull it forward and change the load order.
   - A name from a module listed below comes from `late.ts` (`import {x} from '../late.ts'`) and may be used **only inside functions**, never at load.
-  - `tools/check.mjs` (part of `npm run check`) counts the names imported from `late.ts` and fails above `LATE_MAX`. Do not add any: place your file low enough in `late.ts`. If you remove some, lower `LATE_MAX`.
-  - Exported names must be unique across the project, because `late.ts` re-exports them all. That is why each feature uses a prefix (section 11).
-  - One syntax error stops the entire game from loading. A shader error is thrown later, when the program finishes compiling (section 6): in a core program the loading screen never ends, in a finisher or stance program that one stays "loading" for ever.
-  - Most game files start with `// @ts-nocheck`. Vite does not report a missing import there (it fails only when the line runs); `npm run check` does.
+  - `tools/check.mjs` (part of `npm run check`) counts the names imported from `late.ts` and fails above `LATE_MAX`. Do not add any. If you remove some, lower `LATE_MAX`.
+  - Exported names must be unique across the core, because `late.ts` re-exports them all. Packages keep the same prefixes (section 11), so names stay greppable.
+- **Types.** `src/core/`, `src/combat/`, `src/target/` and `src/bosses/` are checked strictly; `npm run check` rejects `// @ts-nocheck` there. Most other files still start with `// @ts-nocheck`: Vite does not report a missing import there (it fails only when the line runs), `npm run check` does.
+- One syntax error in the core stops the game from loading. A shader error is thrown later, when the program finishes compiling (section 6): in a core program the loading screen never ends, in a package that one stays "loading" for ever.
+
+**Builds** (`vite.config.ts`, `tools/vite-game.ts`). One source, two shapes:
+
+| Command | Result | Used for |
+|---|---|---|
+| `npm run dev` | Vite dev server, reloads on change | Working |
+| `npm run build:dist` | `dist/`: a small page, minified core, one file per package, pictures and the worker as separate files, all named by content hash | The public site, published by `.github/workflows/pages.yml` |
+| `node build.mjs` | `index.html` in the root: everything in one unminified page | Opening by double click (`file://`). Committed with `src/` |
+| `--mode test`, `--mode test-one` | The same two shapes plus `window.TG` | Tests |
+
+- `@b64 <file>@` in a string becomes the base64 of `src/data/<file>`, inside the code of its package. `@url <file>@` becomes an address: a separate file in `dist/`, a `data:` URL in the one-page build. Use `@url` for pictures, and load them with `fetch` or `<img>`.
+- `import()` must work in both shapes, so give it a plain string, never a computed path.
+- The page of `dist/` contains a small script that preloads the packages of the saved choice. It finds them by file name, so **the entry file of a finisher or stance must be named after its id**.
+- **Offline.** `dist/sw.js` comes from `tools/sw-dist.js`; the build fills in the file list. Each version has its own cache with exactly its own files, and the previous one is kept for tabs still open. It is registered after the game starts, so it does not compete with the first load. The root `sw.js` serves only the one-page build. Offline play is nice to have, not a requirement (the user's decision).
+- **Publishing.** The workflow checks and builds on every push to `main`, and deploys only when the repository's Pages source is "GitHub Actions". Until then Pages keeps serving the root `index.html`.
+
 - Finishers and stances are plain objects registered with `addFinisher({...})` and `addStance({...})`. The menus, buttons, random pick, preview and skip read the registries, so they need no edits.
-- **Any finisher works with any stance.** [measured] All 9 finishers were run in all 3 stances and ended cleanly.
+- **Any finisher works with any stance.** [measured] `npm run test:targets` and the picture scenes cover it.
 
 Main loop, `tick(now)` in `src/scenes/loop.ts`, in this exact order:
 
@@ -163,12 +188,14 @@ So inside `step()`, `surface()`, `bag.pos`, `project()` and `view.VP` still hold
 
 | Path | Role |
 |---|---|
-| `build.mjs` | `node build.mjs` writes `index.html`; `node build.mjs --check` only compares |
-| `package.json` | `npm run dev` (Vite dev server, reloads the page on change), `build` (= `node build.mjs`), `build:dist` (to `dist/`), `preview`, `check`, `test:unit`, `test`, `test:look` |
-| `vite.config.ts`, `tools/vite-game.ts` | One-page build and dev server; `--mode test` builds `src/test-hook.ts` instead of `src/main.ts` |
-| `tools/check.mjs` | Missing or wrong names in every file, the `late.ts` count, and the import rules of `src/combat/`, `*.bake.ts`, `src/finishers/` and `src/stances/` |
-| `tests/` | `compare.mjs` (frame-by-frame comparison), `scenes.mjs` (scenarios), `all.sh`, `targets.mjs`, `duel-play.mjs`, `scene-leak.mjs`, `sounds.mjs`, `rules-parity.mjs`, `bakes.mjs`, `worker-fail.mjs`, `load.mjs` (load time), `lib.mjs`, `hook.js`. What each one covers: section 15 |
-| `src/main.ts`, `src/late.ts` | Entry point; load order of all modules |
+| `build.mjs` | `node build.mjs` writes the one-page `index.html`; `node build.mjs --check` only compares |
+| `package.json` | `dev`, `build` (= `node build.mjs`), `build:dist` (to `dist/`), `preview` (serves `dist/`), `check`, `test:*` (section 15) |
+| `vite.config.ts`, `tools/vite-game.ts` | Both build shapes and the dev server (section 1) |
+| `tools/sw-dist.js`, `.github/workflows/pages.yml` | Service worker of `dist/`; checks and publishes the site |
+| `tools/check.mjs` | Missing or wrong names in every file, the `late.ts` count, strict folders, and the import rules of `src/combat/`, `*.bake.ts`, `src/finishers/` and `src/stances/` |
+| `tests/` | `compare.mjs` (frame-by-frame comparison), `scenes.mjs` (scenarios), `all.sh`, `targets.mjs`, `duel-play.mjs`, `scene-leak.mjs`, `sounds.mjs`, `rules-parity.mjs`, `bakes.mjs`, `worker-fail.mjs`, `packs.mjs` (packages and offline), `load.mjs` (load time and size), `lib.mjs`, `hook.js`. What each one covers: section 15 |
+| `src/main.ts`, `src/late.ts` | Entry point; load order of the core |
+| `src/engine/packs.ts`, `src/finishers/catalog.ts`, `src/stances/catalog.ts`, `src/bosses/catalog.ts` | Packages: loading and retry; the list of every finisher, stance and boss |
 | `src/test-hook.ts` | Same, plus `window.TG` for tests and the console |
 | `src/index.html`, `src/style.css` | Page shell, loading screen and the small boot script (paints it, opens the store, then runs the game code), settings dialog, HUD styles |
 | `src/core/base.ts` | `$`, `clamp`, `lerp`, `rnd`, `REDUCED`, `store.get/set` |
@@ -176,14 +203,16 @@ So inside `step()`, `surface()`, `bag.pos`, `project()` and `view.VP` still hold
 | `src/ui/actions.ts` | `ACTIONS` (8 punch slots, 3 finisher slots, stance key), `opts`, `binds` |
 | `src/core/lang.ts` | `LANG` (vi, en), `tr()`, `applyLang()` |
 | `src/engine/bake.ts` | Build once, keep in IndexedDB: `kept`; Web Workers that build (`crew`); startup job queue: `later`, `bgJobs`; `boot.on` (loading screen is up) |
-| `src/engine/bakes.ts`, `src/engine/bake-worker.ts`, `*.bake.ts` | Table of every baked kind and its builder; worker entry; the pure builders themselves |
+| `src/engine/bakes.ts`, `src/engine/bake-worker.ts`, `*.bake.ts` | Table of every baked kind and its builder (loaded on the page only if workers fail); worker entry; the pure builders themselves |
 | `src/core/math.ts` | Vectors as arrays, 3x3 and 4x4 matrices |
 | `src/engine/webgl.ts` | GL context, bag/hand/background shaders, `program`, `mesh`, `grid`, `keptMesh`, `netData`, SDF helpers |
-| `src/engine/view.ts` | Camera (`view`), `project`, `pxPerUnit` |
+| `src/engine/view.ts` | Camera (`view`), `project`, `pxPerUnit`, `spPx` |
+| `src/engine/lines.ts` | Stroke shader and its helpers: `osLineP`, `osSeg`, `osLines`, `osThrow` |
 | `src/target/target.ts` | What attacks may know about the opponent: `target`, `target.body`, `surface`, `hold` (types `Target`, `Body`, `Hold`) |
 | `src/target/bag.ts` | Pendulum body shared by the bag and the wooden boss (`pendulum`, `weigh`, `holdBag`), `bag`, `ko`, `dents`. Never import it from a finisher or stance |
 | `src/target/damage.ts` | Persistent marks on the bag (`MARK`, `hurtBag`), pierced hole (`punchHole`) |
 | `src/stances/barehand.ts` | Bare-hand rig: `makeHand`, `drawHand`, `bakedHand`, `bareArm` |
+| `src/stances/bare-fist.ts` | The bare fist (`bareFist`, `wvFist`, `wvArm`, `wvReach`, `wvSmear`), shared by Bare Knuckle, Spirit Weaving and the duel |
 | `src/stances/hands.ts` | Hand state machine, `throwPunch`, `land` |
 | `src/stances/stance.ts` | `addStance`, `KINDS`, `STANCES`, switching. **Header comment documents the stance and move fields** |
 | `src/stances/boxing.ts`, `src/stances/knuckle.ts`, `src/stances/weaving/weaving.ts` | The three stances |
@@ -197,14 +226,16 @@ So inside `step()`, `surface()`, `bag.pos`, `project()` and `view.VP` still hold
 | `src/target/bag-view.ts` | The bag as a `Target`: body, shatter, chain, dust |
 | `src/scenes/battle.ts` | `battle`, the event queue of the fight |
 | `src/finishers/finisher.ts` | `addFinisher`, `fin`, shared finisher helpers. **Header comment documents every finisher hook** |
-| `src/finishers/` | Finishers (section 3); large ones have their own folder |
+| `src/finishers/` | Finishers (section 3), one package each; large ones have their own folder |
+| `src/finishers/shared/` | What several finishers use: `targets.ts` (`spTarget`, `osTarget`, `osGrab`, `OS_N3`, `SKY`), `post.ts` (`osPostP`), `bag-mesh.ts` (`osBagMesh`), `play.ts` (`playTake`), `hud.ts` (`JP`, `rushSpot`) |
 | `src/ui/settings.ts` | `FIN_IMG` thumbnails, finisher cards, preview button |
 | `src/ui/guide.ts` | In-game Guide dialog; reads `STANCE_LIST` and `stance.moves` |
 | `src/scenes/loop.ts` | `tick`, `warmCore`/`warmOne`/`warmNext`, adaptive resolution, startup (`loadStep`, `enterGame`) |
-| `src/data/` | `fin-*.jpg` thumbnails, `*.adpcm` audio, `*.mesh` baked hands |
+| `src/data/` | `fin-*.jpg` thumbnails, `forest-*` scenery, `*.adpcm` audio, `*.mesh` baked hands |
 | `src/bosses/wooden/` | The duel: `state.ts` (`duel`), `duel.ts` (feeds the rules, per-frame step), `show.ts` (everything seen and heard), `guard.ts` (player's guarding hands), `body.ts`, `sound.ts` |
 | `src/combat/` | Pure rules, typed event queue and element table, with unit tests. `rules.ts` runs the duel; `elements.ts` is **not wired in yet** |
 | `tools/hands.mjs` | Bakes `src/data/fist.mesh` and `src/data/spear.mesh` |
+| `tools/bake-forest.mjs` | Renders `src/data/forest-*` again (section 6) |
 | `README.md` | Vietnamese player and developer docs; lists every finisher and stance |
 
 ## 3. Finisher Implementation Architecture
@@ -237,16 +268,14 @@ Schedule set by `defeat()` → `koEnd(late)`, in real seconds after `defeat()`; 
 
 ### Hooks
 
-Contract of the object passed to `addFinisher`. Only `id`, `name` and `start` are always needed.
+Contract of the object passed to `addFinisher`. Only `id` and `start` are always needed. `name`, `random:false` (keep out of the random pool) and `options` (id of an options block in `src/index.html`) belong in `src/finishers/catalog.ts`, because the menus need them before the package is loaded.
 
 | Hook | Called from | Notes |
 |---|---|---|
-| `id`, `name` | registry, `FIN_IMG[id]`, cards | `name` is always English and never translated |
+| `id` | registry, `FIN_IMG[id]`, file name | Same as in the catalog. The name there is always English and never translated |
 | `lead` | `unleash` | Lead-in punches, default 10. `0` starts at once (`palms`), `4` (`rush`) |
 | `hud:false` | `startFinisher` | Adds `body.cut`, which fades score, tools and pads (they stay clickable) |
 | `hands` | `render` | `false` hides the stance's hands. Usual form: `get hands(){return fin.t<.20}` |
-| `random:false` | `pickFinisher` | Keep out of the random pool (`none` only) |
-| `options` | `renderFins` | id of an options block in `src/index.html` |
 | `start()` | `startFinisher` | **Must reset all module state**, see pitfalls |
 | `step(raw)` | `tick` | Logic, events, bag placement, ending |
 | `skip()` | `act`, only when `fin.t>.2` | Player pressed a finisher button again |
@@ -473,7 +502,7 @@ Shared code never asks whether a boss fight is on. It talks to `target` (`src/ta
 | `solo` | The attack does its own sound, VFX and camera |
 | `tap` | One jolt of a series: pushes, does not score |
 
-A new opponent that swings like the bag starts from `{...pendulum, id, training, resolve, draw, heat}`; anything else implements `body`, `surface`, `take`, `hold`, `shatter`, `leave` and `renew` itself. `renew` must end with `game.busy=false` once the new one is in place.
+A new opponent that swings like the bag starts from `{...pendulum, id, training, pose:swingPose, resolve, draw, heat}` (template in section 13b); anything else implements `body`, `surface`, `take`, `hold`, `shatter`, `leave` and `renew` itself. `renew` must end with `game.busy=false` once the new one is in place.
 
 ### Duel rules and scenes
 
@@ -504,7 +533,7 @@ Leave each draw hook with: depth test on, blending off, texture unit 0 active, d
 | Need | Use | Example |
 |---|---|---|
 | Full-screen pass | `overlay(()=>{gl.useProgram(p.p); set uniforms})` + `program(BG_VS, FS)` | `kiPass`, `hpPass`; one shader with a `uPass` switch for back/mid/front |
-| Screen-space quad | `STAR_VS` (`uQ`) or `WV_VS` (oriented) | `osBall`, `wvQuad` |
+| Screen-space quad | `STAR_VS` (`uQ`) or `QUAD_VS` (oriented) | `osBall`, `wvQuad` |
 | Many streaks, sparks, droplets, arcs | `osLines(()=>osSeg(a,b,w0,w1,color,alpha,core,soft))`, up to 3200 instanced strokes per call | `osGather`, `osBlast`, `osEmbers` |
 | Ribbon trails | `pmRibs(()=>pmRibbon(points,width,alpha))` (green), `wvStrand` | `palms`, Wire |
 | World point → GL pixels | `spPx(p)` returns `[x, y, pixels per unit]`, y up | All newer finishers |
@@ -540,7 +569,7 @@ Particles: compute position from `fin.t` and an index hash (`osHash`) instead of
 ### Performance conventions
 
 - **Shaders compile in the background.** `program(vs,fs)` only records the source and returns a handle `{p,u,ready}`; `p` is `null` and `u` is empty until `ready`. Never call `gl.getUniformLocation`, `getAttribLocation` or `LINK_STATUS` on a handle at load: attribute slots are fixed by name (`aP aN aA aC aR` = 0 to 4). On the loading screen `queueProgs` sends `core` (in `src/scenes/loop.ts`; add to it any new shader drawn outside finishers), then those of the three assigned finishers. All others are compiled one at a time in the background afterwards. Without `KHR_parallel_shader_compile` every compile blocks the page, so then all of them are done on the loading screen.
-- **Loading screen.** It waits only for what the player can use at once (`need`): the current stance and the three assigned finishers, i.e. their shaders, `later` jobs and `warm()` dry-run. Everything else goes on after `enterGame` (`bgJobs`, `pumpProgs`, `warmNext`); a finisher that is not ready yet says so when triggered and jumps the queue (`hurry`). 4 s after the screen appears a "Play now" button shows, as soon as `core`, the gloves and the meshes of the current stance are ready. `boot.on` is true while the screen is up: no `tick`, no keys. The bar and the bag move with CSS `transform` only, so they keep moving while the page is busy. A dry-run can cost one long frame, so in the game `warmNext` waits for an open dialog or 2.5 s without a punch.
+- **Loading screen.** It waits only for what the player can use at once (`need`): the current stance and the three assigned finishers, i.e. their packages, shaders, `later` jobs and `warm()` dry-run. `plan()` in `loop.ts` recomputes that list whenever a package arrives. Everything else goes on after `enterGame` (`bgJobs`, `pumpProgs`, `warmNext`); a finisher that is not ready yet says so when triggered and jumps the queue (`hurry`). 4 s after the screen appears a "Play now" button shows, as soon as `core`, the gloves and the meshes of the current stance are ready. `boot.on` is true while the screen is up: no `tick`, no keys. The bar and the bag move with CSS `transform` only, so they keep moving while the page is busy. A dry-run can cost one long frame, so in the game `warmNext` waits for an open dialog or 2.5 s without a punch.
 - **Shader cache.** Chrome keeps some compiled shaders between visits, not reliably the slow ones. Send everything `need` wants in one batch: sending `core` alone first delayed entry by about 1.4 s **[measured]**. The slowest program (`aqHandP`) is declared with `program(vs,fs,true)` and goes last. Do not call `validateProgram` while loading: it blocks every other GPU query, and with it the button.
 - **[measured]** Entry on an AMD integrated GPU, default finishers: first visit about 3 s (was 10 s), repeat about 2 s; with the CPU slowed 4 times 3 to 4 s (was 37 s). With Spirit Weaving and the three heaviest finishers assigned, CPU slowed 4 times: 14 s, button at 4 s.
 - `isReady(x)` (all `progs` ready and `ready()` true) gates `unleash`, the random pick, the preview button and stance switching. A program missing from `progs` can still be uncompiled when the finisher runs, and then draws nothing.
@@ -549,14 +578,14 @@ Particles: compute position from `fin.t` and an index hash (`osHash`) instead of
 - **Do not shade pixels that cannot show anything.** `aqFluid` and `aqBurst` compute the screen box of their content and draw inside `gl.scissor`; outside it `AQF.map` is stale. Always disable `SCISSOR_TEST` afterwards. `aqBurst` also takes `cover` (0 to 1, how much the white mist hides it) and then uses a smaller part of the target and fewer steps.
 - **Antialiasing is the player's choice** (`opts.aa`, on by default; Settings reloads the page when it changes because WebGL fixes it at context creation). With 4x MSAA every full-screen pass and every `osGrab` costs much more on an integrated GPU, so keep the number of full-screen passes low and test both states.
 - The far-ridge shortcuts in `back()` of `AQ_LAKE` rely on the ridge heights (.030 to .180 far, below .124 near). Change `ridge()` or those numbers and you must change the thresholds too.
-- Static scenery is drawn once into a texture (`pmSeal`), then only sampled. A static scene whose shader is expensive to compile is baked offline instead: the Orbital forest ships as two images per orientation in `src/data/forest-*` (lossy WebP colour, lossless grey PNG depth), decoded on demand by `osForestReady()` and merged on the GPU into one RGBA texture (alpha = `log2(z)/7`, units 8 and 9 used briefly). `tools/bake-forest.js` (paste into the browser console) is the re-bake script, but it reads game names as globals, which the module build no longer has, and `OW_IMG` (the framing, in `src/finishers/orbital/forest.ts`) is not exported: it needs adapting before the next re-bake.
+- Static scenery is drawn once into a texture (`pmSeal`), then only sampled. A static scene whose shader is expensive to compile is baked offline instead: the Orbital forest ships as two images per orientation in `src/data/forest-*` (lossy WebP colour, lossless grey PNG depth), decoded on demand by `osForestReady()` and merged on the GPU into one RGBA texture (alpha = `log2(z)/7`, units 8 and 9 used briefly). `node tools/bake-forest.mjs` renders them again into `tests/.out/forest/`, and with `--write` into `src/data/`. **The result depends on the GPU:** on an RTX 3060 it is byte-identical to the shipped files, on an AMD integrated chip leaves and bark differ. Use `--write` only when a new forest is intended.
 - Build meshes, textures and sounds with **`later(id,fn,w)`** (`src/engine/bake.ts`), one item per call; never with your own `setTimeout`. `id` is the finisher or stance that needs it (`''` = shared): it cannot be used until its jobs are done. `w` is its weight in the progress bar. For sounds use `laterSounds(id,['kit:name'],w)`.
 - **Anything slow and computed is a bake**: a pure function that returns typed arrays (or objects/arrays of them), built in a Web Worker and kept in IndexedDB.
   1. Put the builder in a `*.bake.ts` file next to its feature. Such a file may import only other `*.bake.ts` files or `src/core/math.ts` (`npm run check` enforces it): no DOM, WebGL, audio context or game state.
   2. Declare it with one line in `src/engine/bakes.ts`: `kind:myData`, the function imported by name directly from its file.
   3. Get it with `kept('kind',args,n)`, or `keptMesh('kind',args)` for a mesh, inside a `later` job. `makeHand` and `laterSounds` already do this.
   - Shared builders: `src/core/num.bake.ts` (`clamp`, `lerp`, `rnd`, `ease`), `src/engine/mesh.bake.ts` (SDF helpers, `netData`), `src/stances/hand.bake.ts` (hands), `src/engine/sound.bake.ts` (filters, mixing), `src/engine/sample.bake.ts` (ADPCM, `PACK` samples), `src/stances/weaving/air.bake.ts` (air, `hump`, `bubbles`), `src/finishers/punch/wind.bake.ts` and `src/finishers/orbital/wave.bake.ts` (wind, pings), `src/finishers/orbital/hash.bake.ts` (hash).
-  - The worker is bundled on its own from `src/engine/bake-worker.ts` and embedded in the page as text. If workers are blocked or crash, everything is built on the main thread; `tests/worker-fail.mjs` covers both.
+  - The worker is bundled on its own from `src/engine/bake-worker.ts`: a separate file in `dist/`, embedded as text in the one-page build. If workers are blocked or crash, `bakes.ts` is loaded and everything is built on the main thread; `tests/worker-fail.mjs` covers both.
   - The key is a hash, computed at build time, of the builder's file and every file it imports, plus the function name and `args`. Changing one of those files rebuilds what uses it; changing anything else in the game rebuilds nothing. So game state (screen size, camera, flight path) must come in through `args` (`aqRushPath`), never be read inside. A comment in such a file counts as a change too. `tests/bakes.mjs` compares every item bit by bit with an earlier version.
   - If the item is not kept yet, `kept` stops the job (it throws `WAIT`) and the job runs again from the top later: call `kept` before changing any state, and do not wrap it in `try`. Outside a job it builds on the spot.
   - Without workers or storage everything is computed on the page, and the loading screen waits for all of it.
@@ -671,16 +700,19 @@ Use these; do not write another version.
 | Vectors, matrices | `add sub mul dot cross len norm mix3 m3v m3tv m3m mat rotAxis tilt` | `src/core/math.ts` |
 | GL | `program mesh draw grid keptMesh netData overlay bgVAO ballMesh armMesh` | `src/engine/webgl.ts`, `src/finishers/finisher.ts` |
 | SDF | `smin ell cap root` | `src/engine/webgl.ts` |
-| Projection | `project pxPerUnit spPx surface handAt` | `src/engine/view.ts`, `src/finishers/punch/sky.ts`, `src/target/target.ts`, `src/stances/barehand.ts` |
-| Hands | `makeHand drawHand bareArm bareFist gloveMat clonePose blendPose idlePose bez` | `src/stances/barehand.ts`, `src/stances/hands.ts`, `src/engine/render.ts` |
+| Projection | `project pxPerUnit spPx surface handAt` | `src/engine/view.ts`, `src/target/target.ts`, `src/stances/barehand.ts` |
+| Hands | `makeHand drawHand bareArm bareFist gloveMat clonePose blendPose idlePose bez` | `src/stances/barehand.ts`, `src/stances/bare-fist.ts`, `src/stances/hands.ts`, `src/engine/render.ts` |
+| Strokes | `osLineP osSeg osLines osThrow` | `src/engine/lines.ts` |
+| Half-resolution target, frame copy, post effect | `spTarget osTarget osGrab osPostP` | `src/finishers/shared/targets.ts`, `src/finishers/shared/post.ts` |
+| Pre-rendered sound | `playTake(k,at,K,id)` | `src/finishers/shared/play.ts` |
 | Finisher control | `takeHands freeHands finalHit finalPunch soloHit tapHit endFinisher`, `hold`, `defeat` | `src/finishers/finisher.ts`, `src/target/target.ts`, `src/scenes/battle.ts` |
 | Impact | `strike moveHit quake chainSound` | `src/scenes/battle.ts`, `src/stances/hands.ts`, `src/scenes/game.ts`, `src/engine/audio.ts` |
 | Chain | `linkAt chain osTaut` | `src/engine/render.ts`, `src/target/bag-view.ts`, `src/finishers/orbital/orbital.ts` |
-| Text | `bigText hpKanji JP pmGlyph` | `src/engine/fx.ts`, `src/finishers/purple.ts`, `src/finishers/punch/punch.ts`, `src/finishers/palms.ts` |
+| Text | `bigText hpKanji JP pmGlyph` | `src/engine/fx.ts`, `src/finishers/shared/hud.ts` for `JP`; `hpKanji` and `pmGlyph` still live in `purple.ts` and `palms.ts`: move one to `shared/` before a second finisher uses it |
 
 `game` fields a finisher may write: `slow` (time scale), `stop` (hit-stop seconds), `kzTo`, `kv`, `kz`, `quake`, `shake`, `flash`. For `quake`, `shake`, `flash` and `stop` prefer `Math.max(current, value)`, as existing code does. Leave `busy`, `rage`, `keep` and `script` to `src/scenes/game.ts`.
 
-Duplicates already in the code; use the first and do not add a third: `spPx` = `pmPx`, `wsShape` = `shape`, `pmMixN` = the local `mixN` in `src/stances/weaving/weaving.ts`. `osMix`/`pmMix` and `spTarget`/`osTarget` are near-copies tied to their own state.
+Near-copies already in the code, tied to their own state; do not add a third: `osMix`/`pmMix`, `spTarget`/`osTarget`, `wsShape`/`shape`. To blend nested arrays use `mixN` from `src/core/base.ts`.
 
 ## 11. Configuration and Asset Conventions
 
@@ -688,8 +720,8 @@ Duplicates already in the code; use the first and do not add a third: `spPx` = `
 
 | Thing | Convention |
 |---|---|
-| File | `src/finishers/<name>.ts`, or a folder `src/finishers/<name>/<name>.ts` with `<part>.ts` beside it. Stances `src/stances/<name>.ts` |
-| Order | Set by `src/late.ts`, not by file names. Finishers go above `./ui/settings.ts`, stances above `./ui/input.ts`. A file goes below everything it imports: `finishers/inferno/` takes `OS_N3` and `osLineP` from `finishers/orbital/` and `pmMixN` from `finishers/palms.ts`, so it is listed after them |
+| File | The entry file is named after the id: `src/finishers/<id>.ts`, or `src/finishers/<id>/<id>.ts` with `<part>.ts` beside it. Stances `src/stances/<id>.ts` or a folder, bosses `src/bosses/<name>/<id>.ts` |
+| Order | Menu order is the order in `catalog.ts`. Load order matters only in the core: `src/late.ts` |
 | Prefix | Two or three letters: `OS_*` constants, `OS` state object, `osThing` functions. Taken: `SP SPL KI HP BC TS PM OS OSL OSK OW OC WV WS KN CUT AQ AQF AD IA IAF IC` |
 | Language | Code comments, README and commit messages are Vietnamese; finisher and stance names are English |
 | Style | Dense lines, no trailing formatter. Match the neighbouring files |
@@ -700,7 +732,7 @@ Duplicates already in the code; use the first and do not add a third: `spPx` = `
 |---|---|
 | Timeline marks, contact height, speeds | Constants in the finisher's state object (`OS`, `TS`, `PM`) |
 | Player-facing text | `LANG` in `src/core/lang.ts`, both `vi` and `en` |
-| On/off choices such as voice lines | `opts` default in `src/ui/actions.ts`, checkbox in `src/index.html`, entry in the toggle list of `src/ui/input.ts`, `options` on the finisher, `LANG` text (see `line`, the voice and text of `punch`) |
+| On/off choices such as voice lines | `opts` default in `src/ui/actions.ts`, checkbox in `src/index.html`, entry in the toggle list of `src/ui/input.ts`, `options` in `src/finishers/catalog.ts`, `LANG` text (see `line`, the voice and text of `punch`) |
 | Hand proportions | `PALM`, `WRIST_R`, `armShape` in `src/stances/barehand.ts`. **Global**: changes every `makeHand` hand and every bare forearm |
 
 Hard-coded on purpose: visual tuning inside shaders, and the K.O. schedule in `koEnd()`.
@@ -709,16 +741,16 @@ Hard-coded on purpose: visual tuning inside shaders, and the K.O. schedule in `k
 
 | Asset | Format | Steps |
 |---|---|---|
-| Thumbnail | `src/data/fin-<id>.jpg`, 320x180 JPEG, about 16 to 27 KB, taken from the scene | Add `<id>:'data:image/jpeg;base64,@b64 fin-<id>.jpg@'` to `FIN_IMG` |
+| Thumbnail | `src/data/fin-<id>.jpg`, 320x180 JPEG, about 16 to 27 KB, taken from the scene | Add `<id>:'@url fin-<id>.jpg@'` to `FIN_IMG` |
 | Baked hand | `*.mesh`, about 150 KB each | Add a shape in `tools/hands.mjs`, run it, load with `bakedHand('@b64 x.mesh@')` |
 | Voice or sample | `*.adpcm` | Embed with `'@b64 x.adpcm@'` |
 
-`@b64` names may only contain letters, digits, `_`, `.` and `-`. Everything ends up in `index.html`, so keep assets small.
+`@b64` and `@url` names may only contain letters, digits, `_`, `.` and `-`. `@b64` data is part of the package that uses it, so the player downloads it only with that package. Everything also ends up in the one-page `index.html`.
 
 ## 12. Step-by-Step: Adding a New Finisher
 
 1. Pick a reference from the table in section 3. For a cinematic with bare hands start from `purple` (simple) or `orbital` (full).
-2. Create `src/finishers/<name>.ts` from the template below and add `export * from './finishers/<name>.ts';` to `src/late.ts`, just above `./ui/settings.ts`. Split shaders, sound or scenery into `src/finishers/<name>/<part>.ts` when large, each with its own line.
+2. Add a line to `src/finishers/catalog.ts` (`{ id: 'demo', name: 'Demo Finisher', load: () => import('./demo.ts') }`), then create `src/finishers/<id>.ts` from the template below. Split shaders, sound or scenery into `src/finishers/<id>/<part>.ts` when large; the entry imports them. Nothing goes into `late.ts`.
 3. Write the timeline constants first, then the `_EV` table, then pose functions of `t`, then drawing, then sound.
 4. Add the thumbnail and its `FIN_IMG` line in `src/ui/settings.ts`. A missing entry does not crash, the card is just blank.
 5. Update `README.md`: the finisher list and the count in the "Ngẫu nhiên" line.
@@ -727,7 +759,7 @@ Hard-coded on purpose: visual tuning inside shaders, and the K.O. schedule in `k
 
 Not needed: menu cards, random pool, skip key, preview button, Guide dialog, service worker. They pick it up automatically.
 
-Working template (run before the module split; with the imports below it passes `npm run check` and builds). It is `src/finishers/<name>.ts`:
+Working template, built and played on 2027-01-01. It is `src/finishers/demo.ts`:
 
 ```js
 // @ts-nocheck
@@ -735,7 +767,7 @@ import {add,mul,norm,sub} from '../core/math.ts';
 import {opts} from '../ui/actions.ts';
 import {later} from '../engine/bake.ts';
 import {BG_VS,BR,NOISE,gl,glc,program} from '../engine/webgl.ts';
-import {view} from '../engine/view.ts';
+import {spPx,view} from '../engine/view.ts';
 import {surface} from '../target/target.ts';
 import {WRIST,bareArm,drawHand,handAt,makeHand} from '../stances/barehand.ts';
 import {clonePose,hands,idlePose} from '../stances/hands.ts';
@@ -743,7 +775,6 @@ import {game} from '../scenes/game.ts';
 import {burst,cueSound,live} from '../engine/audio.ts';
 import {gloveMat} from '../engine/render.ts';
 import {addFinisher,ease,endFinisher,fin,finalHit,freeHands,overlay,takeHands} from './finisher.ts';
-import {spPx} from './punch/sky.ts';
 /* ───── Demo Finisher: one bare hand rises and charges, then the bag bursts ───── */
 const DM={HIT:1.20,OUT:.45,ev:0,cues:[],hand:null}; // seconds on fin.t; OUT counts from HIT
 const DM_FS=`#version 300 es
@@ -758,7 +789,7 @@ const DM_EV=[ // [second, action], sorted
   [0,()=>dmCue(()=>burst('bandpass',300,2600,1.2,.5,DM.HIT*.9,.08))],
   [DM.HIT,()=>{dmHush(.05);game.slow=1;finalHit(0,.10)}] // finalHit → strike → knockOut
 ];
-addFinisher({id:'demo',name:'Demo Finisher',hud:false,
+addFinisher({id:'demo',hud:false,
   get hands(){return fin.t<.20}, // the stance's hands drop away, then we draw our own
   start(){dmHand();Object.assign(DM,{ev:0,cues:[]});game.slow=.35;game.kzTo=.12;takeHands()},
   skip(){if(fin.t<DM.HIT-.10){dmHush(.05);DM.ev=DM_EV.findIndex(e=>e[0]===DM.HIT);fin.t=DM.HIT-.08}},
@@ -784,8 +815,8 @@ To launch the target instead of bursting it in place, replace `finalHit` with th
 
 ## 13. Step-by-Step: Adding a New Stance
 
-1. Contact stance: spread `STANCES.boxing`, as `src/stances/knuckle.ts` does. Ranged stance: follow `src/stances/weaving/weaving.ts`.
-2. Create `src/stances/<name>.ts` and add `export * from './stances/<name>.ts';` to `src/late.ts` just above `./ui/input.ts`, which restores the saved stance at load. There every module the template needs is already loaded, so nothing comes from `late.ts`. `stances/boxing.ts` stays first, so it stays the default.
+1. Contact stance: spread `STANCES.boxing`, as `src/stances/knuckle.ts` does (the card then keeps its own id; `name` and `icon` live only in the catalog). Ranged stance: follow `src/stances/weaving/weaving.ts`.
+2. Add a line to `src/stances/catalog.ts` with `id`, `name`, `icon` (24x24 path) and `load: () => import('./demo.ts')`, then create `src/stances/<id>.ts`. Boxing stays first and stays in the core: it is what the player holds until the chosen stance has loaded.
 3. Give every new move a unique `kinds` name, a `glyph`, and a `hit()` sound (or a `MIXES` entry).
 4. In `src/core/lang.ts`, for **both** `vi` and `en`: add `pow.<kind>` with **exactly three** different words, and `stanceAbout.<id>`.
 5. Fill all 8 `moves` slots, and make `aim()` return only kinds that appear in `moves`.
@@ -793,17 +824,17 @@ To launch the target instead of bursting it in place, replace `finalHit` with th
 
 Not needed: menu entry, key bindings, buttons, Guide page. They read `STANCE_LIST`.
 
-Working template (run before the module split; with the imports below it passes `npm run check` and builds). It reuses Boxing's moves and adds one:
+Working template, built and played on 2027-01-01. It reuses Boxing's moves and adds one. It is `src/stances/demo.ts`:
 
 ```js
 // @ts-nocheck
 import {add} from '../core/math.ts';
 import {hitSound} from '../engine/audio.ts';
-import {FIST_WRIST_R,bareFist,drawHand} from './barehand.ts';
+import {FIST_WRIST_R,drawHand} from './barehand.ts';
+import {bareFist,wvArm,wvFist,wvReach,wvSmear} from './bare-fist.ts';
 import {STANCES,addStance} from './stance.ts';
-import {wvArm,wvFist,wvReach,wvSmear} from './weaving/weaving.ts';
 /* ───── Demo Stance: Boxing's punches with bare fists, plus one new move, Palm ───── */
-addStance({...STANCES.boxing,id:'demo',name:'Demo Stance',icon:'M5 12h14M12 5v14',
+addStance({...STANCES.boxing,id:'demo',
   kinds:{ // only NEW kinds: Boxing's are already in KINDS
     palm:{out:.12,back:.24,V:4.0,ang:.10,y:.10,tone:.9,rage:1.1,glyph:'M12 20V6M7 11l5-5 5 5',
       contact:s=>({f:[-s*.20,.30,-.93],u:[s*.18,.90,.38]}),path:(s,a,b,power)=>[add(a,[s*.05,.02,.22*power]),add(b,[s*.08,-.12,.9])],
@@ -819,6 +850,41 @@ addStance({...STANCES.boxing,id:'demo',name:'Demo Stance',icon:'M5 12h14M12 5v14
 
 A new persistent bag mark needs three edits: an id in `MARK`, a branch in the `hurtP` shader (both in `src/target/damage.ts`), and, if it needs a new look, `BAG_FS` in `src/engine/webgl.ts`.
 
+## 13b. Step-by-Step: Adding a New Boss
+
+1. Add a line to `src/bosses/catalog.ts`: `demo: packed({ id: 'demo' }, () => import('./demo/demo.ts'))`. The id is also the id of the boss's scene. Until the package is loaded, `goTo('demo')` fetches it and returns `'duLoading'`, the message to show.
+2. Create the entry file from the template below. It calls `addScene` with the same id, which replaces that placeholder.
+3. Body: a shape that swings like the bag spreads `pendulum`; otherwise implement `body`, `surface`, `take`, `hold`, `shatter`, `leave`, `renew` and `pose` from `Target` (`src/target/target.ts`, every member is documented there).
+4. Fight: rules and numbers go into `src/combat/` as pure functions with unit tests, like `reduce` and `TUNING` in `rules.ts`. The boss file feeds actions in and passes the events on; a `show.ts` beside it does everything seen and heard. `src/bosses/wooden/` is the full example: guard, parry, posture, phases.
+5. React by the `effect` tag of the hit, never by the name of the attack. Use only `strike` events; finishers work without any change.
+6. Put every shader program in `progs` of an object and let `ready()` of the scene return a message until `isReady(thatObject)`, as `duel.ts` does.
+7. This folder is strictly typed. Run `npm run check`, then `npm run test:targets` and `npm run test:scene`, and add the boss to both tests.
+
+There is no boss menu yet (task N1): the button `#btnDuel` in `src/ui/input.ts` opens the scene `'duel'`. In the dev page, `(await import('/src/late.ts')).goTo('demo')` opens yours; call it again once the package has loaded.
+
+Working template, built and played on 2027-01-01: `src/bosses/demo/demo.ts`. It has a body, health and rounds, but does not attack:
+
+```ts
+import {gl} from '../../engine/webgl.ts';
+import {pendulum,swingPose,weigh} from '../../target/bag.ts';
+import {addScene} from '../../scenes/scene.ts';
+import {game,setRage} from '../../scenes/game.ts';
+import {steps} from '../../target/target.ts';
+import type {Target} from '../../target/target.ts';
+/* ───── Demo boss: a stack of balls that swings like the bag. Empty its health, then a finisher ends the round ───── */
+const DB={on:false,hp:100,hot:0,t:0};
+const dbTarget:Target={...pendulum,id:'demo',training:false,pose:swingPose, // training:false: hits do not fill the rage bar, this file does
+  resolve(hit){hit=weigh(hit);return{...hit,result:'hit',damage:hit.final?0:6*hit.power,posture:0,kill:!!hit.final}}, // compute only
+  react(e){DB.hp=Math.max(0,DB.hp-e.damage);DB.hot=e.effect==='burn'?1:.5;if(!DB.hp)setRage(100)}, // not called during a finisher
+  landed(){DB.hp=100;setRage(0)}, // the next one is in place: new round
+  heat:()=>DB.hot,
+  draw(){}, // own shader: see duDraw in bosses/wooden/body.ts. This demo borrows the object shader below
+  drawRig(o,F,ball){if(dbTarget.body.broken)return;gl.uniform1i(o.uKind,0);for(const[y,r]of[[-.55,.40],[.05,.36],[.62,.27]])ball(dbTarget.surface(0,y).map((v,i)=>i===2?v-.43:v),r)},
+};
+addScene({id:'demo',target:()=>dbTarget,dark:1,enter(){Object.assign(DB,{on:true,hp:100,hot:0,t:0})},exit(){DB.on=false}});
+steps.push((dt,raw)=>{if(!DB.on||document.querySelector('dialog[open]'))return;DB.t+=dt;DB.hot*=Math.exp(-raw*6);if(!game.busy){/* attack patterns go here, see section 6 */}});
+```
+
 ## 14. Common Pitfalls and Things to Avoid
 
 | Mistake | Result |
@@ -828,9 +894,13 @@ A new persistent bag mark needs three edits: an id in `MARK`, a branch in the `h
 | Ending later than 2.97 + `late` s after `defeat()` | The player can already punch while your finisher still owns the hands |
 | Ending `sand:false` finishers before 2.42 + `late` s | Sand and dust suddenly appear, because `render()` falls back to the default |
 | Not resetting state in `start()` | Values from the previous run leak in; `warm()` only runs once, and may run before or never for a given finisher |
-| Two exports with one name | `late.ts` cannot re-export it; `npm run check` fails (`tsc`) |
-| A shader error | The loading screen never ends, or that finisher or stance stays "loading" (section 1) |
-| New file not listed in `src/late.ts` | Never loaded |
+| Two exports with one name in the core | `late.ts` cannot re-export it; `npm run check` fails (`tsc`) |
+| A shader error | The loading screen never ends, or that finisher, stance or boss stays "loading" (section 1) |
+| New core file not listed in `src/late.ts`, new package not listed in its `catalog.ts` | Never loaded |
+| A core file importing a package | It works, but the whole package moves into the first download. Check the sizes printed by `npm run build:dist` |
+| `name`, `icon`, `random` or `options` in the package instead of the catalog | Menus do not see it until the package is loaded; spreading `STANCES.boxing` without the catalog copies Boxing's name |
+| Reading hooks or `moves` of a card that is not loaded | `undefined`. Ask `isReady(x)` first |
+| Entry file not named after its id | Works, but is not preloaded, so the first load is slower |
 | Load-time use of a name from a module listed later | `ReferenceError` at load. Move the use into a function, or move your line down in `late.ts` |
 | Direct import of a module listed later | Load order silently changes |
 | Missing import in a `// @ts-nocheck` file | Builds fine, `ReferenceError` when the line runs. `npm run check` finds it |
@@ -865,6 +935,8 @@ Run `npm install` once. The browser tests need an installed Chrome.
 | `npm run test:targets` | Every finisher and stance against a dummy target and the wooden boss. Run it after touching an attack or a target |
 | `npm run test:play` | Six bots play the original duel and the new one; health, timing, pose and effects must match on every frame. An intended rule change breaks it: update the bots or the reference in the same commit |
 | `npm run test:scene` | 20 mode switches without leaked state, and old saves still load |
+| `npm run test:packs` | A package that fails once or for good, coming back online, offline play of `dist/`, and an update while a tab is open. Builds both versions |
+| `node tests/worker-fail.mjs` | Web Workers blocked or crashing |
 | `npm run test:sounds` | Sound on (every other test is silent): the same sounds are played as in the original |
 | `npm run test:rules`, `test:bakes` | Rules against the original prototype; baked items bit by bit |
 
@@ -888,7 +960,9 @@ npx vite build --mode test --outDir tests/.out/new             # new finisher or
 node tests/compare.mjs fin-demo --a=tests/.out/new --save
 ```
 
-`--a=git:<ref>` works only for commits from before the module split (later builds expose no globals for `tests/hook.js`). For load time, `node tests/load.mjs` after `npm run build:dist`.
+`--a=git:<ref>` works only for commits from before the module split (later builds expose no globals for `tests/hook.js`). For load time and download size, `node tests/load.mjs` after `npm run build:dist`.
+
+Every browser test takes a build folder, so it can also run on the one-page shape: `npx vite build --mode test-one --outDir tests/.out/build1`, then for example `node tests/compare.mjs --b=tests/.out/build1 fin-orbital duel`. Do that after touching `tools/vite-game.ts`, `packs.ts`, `@url` files or the worker.
 
 **Always**
 

@@ -70,7 +70,7 @@ export function game({test=false,one=false}={}):Plugin{
   const files=new Map<string,Uint8Array>();let dev=false;
   return{
     name:'punching-bag',enforce:'pre',
-    config(_,{command}){dev=command==='serve';return{base:'./',build:{rolldownOptions:{input:{main:resolve(SRC,test?'test-hook.ts':'main.ts')},treeshake:false,
+    config(_,{command}){dev=command==='serve';return{base:'./',build:{rolldownOptions:{checks:{emptyImportMeta:!one},input:{main:resolve(SRC,test?'test-hook.ts':'main.ts')},treeshake:false,
       output:one?{format:'iife',strict:true,codeSplitting:false}:{format:'es',strict:true,entryFileNames:'assets/[name]-[hash].js',chunkFileNames:'assets/[name]-[hash].js'}},minify:!one,modulePreload:false}}},
     resolveId:id=>id===BAKE?'\0'+BAKE:undefined,
     async load(id){

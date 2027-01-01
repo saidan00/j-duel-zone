@@ -2,7 +2,8 @@
    So số lần phát và độ dài từng mẩu, không so dạng sóng (tests/bakes.mjs lo phần đó) */
 import {serve,open,freeze} from './lib.mjs';import {SCENES} from './scenes.mjs';
 const[sa,sb]=await Promise.all([serve('git:2ad4e69'),serve(process.argv[2]||'tests/.out/build')]);let bad=0;const q=['duel','fin-spear','fin-punch','stance-weaving','fin-blaze','fin-orbital','fin-palms','fin-inferno','fin-rush','fin-kame','fin-purple','fin-serpent'];
-const init=()=>{window.__snd=[];for(const C of[AudioBufferSourceNode,OscillatorNode]){const s=C.prototype.start;C.prototype.start=function(...a){__snd.push(this.buffer?'b'+this.buffer.length:'o'+Math.round(this.frequency.value));return s.apply(this,a)}}};
+const init=()=>{window.__snd=[];Object.defineProperty(BaseAudioContext.prototype,'currentTime',{get:()=>performance.now()/1000}); // nhạc trận đấu đi theo đồng hồ tiếng: cho nó theo đồng hồ giả của freeze()
+  for(const C of[AudioBufferSourceNode,OscillatorNode]){const s=C.prototype.start;C.prototype.start=function(...a){__snd.push(this.buffer?'b'+this.buffer.length:'o'+Math.round(this.frequency.value));return s.apply(this,a)}}};
 await Promise.all([0,1].map(async()=>{const errors=[],o={w:200,h:120,init,opts:{sound:true}},[a,b]=await Promise.all([open(sa.url,o),open(sb.url,{...o,errors})]);await Promise.all([freeze(a.p),freeze(b.p)]);
   for(const x of[a,b])await x.p.evaluate(()=>{TT.shot=()=>{};TG.act(TG.ACTIONS.find(a=>a.id==='guard'))}); // mở tiếng
   await new Promise(r=>setTimeout(r,500));

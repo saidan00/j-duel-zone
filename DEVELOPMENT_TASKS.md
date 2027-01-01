@@ -54,12 +54,12 @@ Chia nhỏ từ [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md). Lý do và thiết k
 - [x] **Chốt:** đổi qua lại hai chế độ 20 lần không rò trạng thái
 
 ### R6. Khoá kiểu, tải theo nhu cầu, tài liệu
-- [ ] R6.1 Bật kiểm kiểu chặt cho `core`, `combat`, `target`, `bosses`
-- [ ] R6.2 Tách mỗi finisher, stance, boss thành gói tải riêng
-- [ ] R6.3 Sửa `sw.js` để chơi được khi mất mạng với nhiều tệp
-- [ ] R6.4 Cách đăng trang mới (**cần chủ kho mã đổi một mục trong Pages**)
-- [ ] R6.6 Sửa `tools/bake-forest.js` (công cụ dựng ảnh rừng): còn đọc tên toàn cục nên hỏng từ khi tách mô-đun
-- [ ] R6.5 Viết lại `AI_IMPLEMENTATION_GUIDE.md` và `README.md`
+- [x] R6.1 Bật kiểm kiểu chặt cho `core`, `combat`, `target`, `bosses`
+- [x] R6.2 Tách mỗi finisher, stance, boss thành gói tải riêng
+- [x] R6.3 Sửa `sw.js` để chơi được khi mất mạng với nhiều tệp
+- [ ] R6.4 Cách đăng trang mới: luồng `.github/workflows/pages.yml` đã có, còn đợi đưa lên `main` và **chủ kho mã chọn Settings → Pages → Source: GitHub Actions**
+- [x] R6.6 Sửa `tools/bake-forest.js` (công cụ dựng ảnh rừng)
+- [x] R6.5 Viết lại `AI_IMPLEMENTATION_GUIDE.md` và `README.md`
 - [ ] **Chốt, bạn chơi thử:** game y như cũ, lần mở đầu tải ít hơn 2,1 MB
 
 ## Phần 2. Nội dung

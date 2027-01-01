@@ -6,7 +6,7 @@ Dự án phi thương mại, do [saidan00](https://github.com/saidan00) và Clau
 
 Chơi ngay: https://saidan00.github.io/j-punching-bag/
 
-Hoặc mở `index.html` bằng Chrome, Edge, Firefox hoặc Safari là chơi, không cần mạng, không cần cài gì. Cả game nằm trong đúng một file này.
+Hoặc mở `index.html` bằng Chrome, Edge, Firefox hoặc Safari là chơi, không cần mạng, không cần cài gì. Cả game nằm trong đúng một file này. Trang công khai sẽ dùng bản chia nhỏ: lần đầu chỉ tải phần cần để chơi ngay, các đòn còn lại tải dần lúc đang chơi.
 
 ## Cách chơi
 
@@ -54,7 +54,7 @@ Trong Cài đặt, chọn nút 1, 2 hoặc 3 rồi chọn finisher cho nút đó
 
 Tên finisher luôn là tiếng Anh, dù đang chọn ngôn ngữ nào.
 
-Muốn thêm đòn mới: thêm một file `src/finishers/<tên>.ts` có khối `addFinisher({...})` theo mẫu trong `src/finishers/finisher.ts`, khai file đó trong `src/late.ts` (trước `ui/settings.ts`), rồi thêm ảnh vào `src/data` và `FIN_IMG` (`src/ui/settings.ts`). Finisher không thuộc về thế nào, thế nào cũng dùng được.
+Muốn thêm đòn mới: khai một dòng trong `src/finishers/catalog.ts`, viết `src/finishers/<id>.ts` có khối `addFinisher({...})` (mẫu chạy được ở mục 12 của `AI_IMPLEMENTATION_GUIDE.md`), rồi thêm ảnh vào `src/data` và `FIN_IMG` (`src/ui/settings.ts`). Mỗi đòn là một gói tải riêng. Finisher không thuộc về thế nào, thế nào cũng dùng được.
 
 ## Ngôn ngữ
 
@@ -74,7 +74,7 @@ Vào Cài đặt bấm **Tải ảnh lên**, kéo thả file vào trang, hoặc 
 
 ## Chơi trên điện thoại
 
-Mở https://saidan00.github.io/j-punching-bag/ là chơi. Lần đầu tải hơi lâu vì máy phải tự dựng hình và tiếng, xong thì lưu lại trong trình duyệt (khoảng 25 MB) nên lần sau vào gần như ngay. Muốn mất mạng vẫn chơi được thì mở một lần rồi chọn "Thêm vào màn hình chính" (nhờ `sw.js`).
+Mở https://saidan00.github.io/j-punching-bag/ là chơi. Lần đầu tải hơi lâu vì máy phải tự dựng hình và tiếng, xong thì lưu lại trong trình duyệt (khoảng 25 MB) nên lần sau vào gần như ngay. Mở một lần, đợi vài giây là những lần sau mất mạng vẫn chơi được (nhờ `sw.js`); tiện hơn nữa thì chọn "Thêm vào màn hình chính".
 
 ## Thế đánh
 
@@ -93,26 +93,28 @@ Nút cạnh Cài đặt mở bảng chọn thế, game nhớ lựa chọn cho l�
 
 Dấu cộng dồn tới khi bao nổ, bao mới thả xuống lại lành. Finisher nào cũng dùng được ở cả ba thế; đòn đấm bằng găng thì ở Bare Knuckle và Spirit Weaving là nắm tay trần.
 
-Mỗi thế là một khối `addStance({...})`, mẫu và giải thích ở `src/stances/stance.ts`, ví dụ ở `src/stances/boxing.ts` (đấm chạm bao), `src/stances/weaving/weaving.ts` (phóng từ xa) và `src/stances/knuckle.ts` (mượn đòn của Boxing, tay của Spirit Weaving). Tám ô bấm giữ nguyên phím, thế quyết định mỗi ô ra đòn gì. Dấu trên bao nằm ở `src/target/damage.ts`.
+Mỗi thế khai tên và hình trong `src/stances/catalog.ts`, phần còn lại là một khối `addStance({...})`, mẫu và giải thích ở `src/stances/stance.ts`, ví dụ ở `src/stances/boxing.ts` (đấm chạm bao), `src/stances/weaving/weaving.ts` (phóng từ xa) và `src/stances/knuckle.ts` (mượn đòn của Boxing, tay của Spirit Weaving). Tám ô bấm giữ nguyên phím, thế quyết định mỗi ô ra đòn gì. Dấu trên bao nằm ở `src/target/damage.ts`.
 
 Tay trần ở mọi thế và mọi finisher dùng chung một bộ dựng trong `src/stances/barehand.ts`: `makeHand` nắn bàn tay, `bareArm` nối cẳng tay có cơ và tay áo (`CUFF`: tay áo dài tới đâu). Chỉnh độ to khoẻ ở `PALM`, `WRIST_R` và `armShape` là đổi hết mọi nơi. Nắm đấm và bàn tay của Thunder Spear là lưới tạc sẵn (`src/data/fist.mesh`, `spear.mesh`, mỗi tệp khoảng 150 KB): sửa dáng ở `tools/hands.mjs`, chạy `node tools/hands.mjs` rồi `node build.mjs`. Ánh sáng trên da nằm ở hàm `skin` trong `src/engine/webgl.ts`, vị trí hai tay lúc thủ của Bare Knuckle ở `KN_IDLE`.
 
 ## File
 
 - `index.html`: toàn bộ game (WebGL2, âm thanh tổng hợp bằng Web Audio, không dùng thư viện). File này được ghép từ `src/`, đừng sửa thẳng vào đây
-- `src/`: mã nguồn. `index.html` là khung trang, `style.css` là giao diện, `data/` là hình và tiếng nhúng vào game. Phần còn lại là các mô-đun TypeScript, gom theo thư mục (`core/`, `engine/`, `target/`, `stances/`, `finishers/`, `bosses/`, `scenes/`, `ui/`); `late.ts` quy định thứ tự nạp. `combat/` có luật đấu thuần và bảng hệ, chưa nối vào game
-- `build.mjs`: dựng `src/` thành `index.html` bằng Vite. Cần Node và chạy `npm install` một lần. Sửa xong thì chạy `node build.mjs`, rồi commit cả `src/` lẫn `index.html`
-- `npm run dev`: chạy thử khi đang sửa, đổi gì trong `src/` là trang tự tải lại. `npm run build:dist`: dựng riêng ra `dist/`
-- `npm run check`: kiểm nhanh tên thiếu, nhập sai. `npm run test:unit`: kiểm luật trong `src/combat/`. `npm test`: so từng khung hình với bản gốc (cần Chrome); chỉ vài kịch bản thì `npm test -- fin-kame duel`. Các bài khác (mục tiêu giả, robot chơi trận, đổi màn) xem mục 15 trong `AI_IMPLEMENTATION_GUIDE.md`
+- `src/`: mã nguồn. `index.html` là khung trang, `style.css` là giao diện, `data/` là hình và tiếng nhúng vào game. Phần còn lại là các mô-đun TypeScript, gom theo thư mục (`core/`, `engine/`, `target/`, `stances/`, `finishers/`, `bosses/`, `scenes/`, `ui/`); `late.ts` quy định thứ tự nạp của phần chính, ba tệp `catalog.ts` khai các gói tải riêng (finisher, thế đánh, boss). `combat/` có luật đấu thuần (đang dùng) và bảng hệ (chưa nối vào game)
+- `build.mjs`: dựng `src/` thành một tệp `index.html` bằng Vite, mở bằng cách bấm đúp. Cần Node và chạy `npm install` một lần. Sửa xong thì chạy `node build.mjs`, rồi commit cả `src/` lẫn `index.html`
+- `npm run dev`: chạy thử khi đang sửa, đổi gì trong `src/` là trang tự tải lại. `npm run build:dist`: dựng bản nhiều tệp ra `dist/`, xem thử bằng `npm run preview`
+- `npm run check`: kiểm nhanh tên thiếu, nhập sai. `npm run test:unit`: kiểm luật trong `src/combat/`. `npm test`: so từng khung hình với bản gốc (cần Chrome); chỉ vài kịch bản thì `npm test -- fin-kame duel`. Các bài khác (mục tiêu giả, robot chơi trận, đổi màn, gói tải riêng) xem mục 15 trong `AI_IMPLEMENTATION_GUIDE.md`
+- `.github/workflows/pages.yml`: mỗi lần `main` đổi thì kiểm mã, dựng `dist/` rồi đăng lên trang công khai. Chỉ đăng khi chủ kho mã đã chọn **Settings → Pages → Source: GitHub Actions**; chưa chọn thì trang vẫn lấy `index.html` ở gốc
+- `tools/bake-forest.mjs`: dựng lại ảnh rừng của Orbital Energy Sphere. Kết quả tuỳ card đồ hoạ, nên chỉ chạy khi muốn đổi rừng
 - `tools/hands.mjs`: tạc nắm đấm trần và bàn tay mũi giáo, ghi ra `src/data/*.mesh`, chỉ cần chạy khi đổi dáng tay
-- `sw.js`, `manifest.webmanifest`, `icon-*.png`: chỉ dùng khi cài lên điện thoại
+- `sw.js`, `manifest.webmanifest`, `icon-*.png`: dùng khi cài lên điện thoại và khi mất mạng. Bản nhiều tệp có `sw.js` riêng, sinh từ `tools/sw-dist.js`
 - `icon.svg`: bản gốc của logo. Đổi logo thì xuất lại ba cỡ PNG và tăng số `?v=` trong `manifest.webmanifest` và `src/scenes/loop.ts`, để máy đã cài nhận icon mới
 
 ## Nguồn âm thanh
 
 Bộ "Refined style" trộn từ ba tiếng đấm trên Pixabay, dùng theo [Pixabay Content License](https://pixabay.com/service/license-summary/): [Punch](https://pixabay.com/sound-effects/punch-416719/) của soraatwod, [Hard Punch SFX](https://pixabay.com/sound-effects/film-special-effects-hard-punch-sfx-515251/) của DRAGON-STUDIO, [Power Punch](https://pixabay.com/sound-effects/film-special-effects-power-punch-192118/) của Universfield. Bộ nhẹ do game tự tổng hợp. Tiếng gió, nước, lửa, tơ của Spirit Weaving cũng do game tự dựng (`src/stances/weaving/sound.ts`), chỉ mượn chút tiếng đấm ở trên để làm độ nặng lúc trúng bao.
 
-Tiếng nhúng trong `index.html` được nén ADPCM và game tự giải nén (hàm `unpack`), không nhờ bộ giải mã AAC/MP3 của trình duyệt, vì có máy chạy Edge thiếu bộ giải mã AAC.
+Tiếng nhúng trong game được nén ADPCM và game tự giải nén (hàm `unpack`), không nhờ bộ giải mã AAC/MP3 của trình duyệt, vì có máy chạy Edge thiếu bộ giải mã AAC.
 
 ## Về dự án
 
