@@ -51,4 +51,4 @@ export const bagTarget:Target={...pendulum,id:'bag',training:true,pose:swingPose
   take(e){if(e.mark)scar(e as Marked);takeForce(e)},hold:by=>holdBag(by,wound),renew(){hurtClear();renewBag()},
   resolve:hit=>({...weigh(hit),result:'hit',damage:0,posture:0,kill:!!hit.final}), // the bag has no health, it only breaks on a closing blow
   heat:()=>Math.pow(game.rage/100,3)*.8};
-setTarget(bagTarget);scene.now=addScene({id:'training',target:()=>bagTarget});
+setTarget(bagTarget);scene.now=addScene({id:'training',soft:true,target:()=>bagTarget});

@@ -7,7 +7,7 @@ Drawn up on 01/01/2027, based on the `thu/parry` branch (`8de4c87`). This docume
 | Item | Decision |
 |---|---|
 | Gameplay | 1 on 1, first-person view. The number one goal is the hype when attacking, parrying and unleashing a finisher |
-| Modes | The main menu picks **Boss fight** or **Training**. Training is today's punching bag, kept as is, only the controls change to the new button set |
+| Modes | The main menu picks **Duel** (a boss fight) or **Training**. Training is today's punching bag, kept as is, only the controls change to the new button set |
 | Progression | Gradual unlocking: beating a boss unlocks the next. A beaten boss can be replayed freely and is ranked |
 | Weapons | Called **stances**; the word "weapon" is not used. Bring 2 stances into a fight, one button switches between them |
 | Attack type counters | Quick → Heavy → Guard → Quick (the arrow means "beats") |
@@ -26,7 +26,7 @@ Drawn up on 01/01/2027, based on the `thu/parry` branch (`8de4c87`). This docume
 ### Screens
 
 ```
-Opening screen ─┬─ Boss fight ── Boss map ── Preparation ── Illustrated tutorial ── Duel ── Results ─┐
+Opening screen ─┬─ Duel ──────── Boss map ── Preparation ── Illustrated tutorial ── Duel ── Results ─┐
                 │                   ▲                                               │ pause         │
                 │                   └───────────────────────────────────────────────┴───────────────┘
                 ├─ Training (the punching bag as it is today)
@@ -38,7 +38,7 @@ Opening screen ─┬─ Boss fight ── Boss map ── Preparation ── Il
 - **Preparation:** pick 2 stances, attach an element to each, pick 3 finishers. It clearly shows the boss's element and what element it fears. The game remembers the last choice, so a rematch takes a single press.
 - **Illustrated tutorial:** appears by itself before the first fight against each boss, see "Pre-fight tutorial".
 - **Duel:** adds a pause button and a stance switch button (key `Q` as today).
-- **Results:** rank S, A, B, C based on parry rate, remaining health and time; collect the reward; replay or move on.
+- **Results:** rank S, A, B, C based on parry rate, remaining health and time; collect the reward; replay or move on. Losing has no results screen: one press tries again.
 
 ### Attack type counters
 
@@ -106,7 +106,7 @@ Each stance has **four attack kinds, four buttons**. Pressing repeatedly, the ha
 | Dodge | `A` | RB / R1 | Next to the guard button |
 | Switch stance | `Q` | LT / L2 | Small button above the guard button |
 | Three finishers | `Space` `G` `H` | Hold RT / R2 then press X, Y, B / □, △, ○ | Three pictures, in boss fights shown only at finishing time |
-| Pause | `Esc` | Start / Options | Top corner |
+| Pause: Settings, with Keep fighting, Fight again and Give up on top | `Esc` | Start / Options | Top corner |
 
 - **Keyboard:** left hand defends, right hand attacks. Every key can still be changed in Settings.
 - **On-screen placement:** the four moves are laid out like the keys: `J K L` in a row, `I` above `K`. While a controller is in use they follow its four face buttons.

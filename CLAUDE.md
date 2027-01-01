@@ -1,4 +1,4 @@
-# j Punching Bag
+# j Duel Zone
 
 **Read [AI_IMPLEMENTATION_GUIDE.md](AI_IMPLEMENTATION_GUIDE.md) before you add or change a Finisher, a Stance, a boss, or anything they use** (hands, bag, camera, VFX, sound, input). It covers the architecture, shared helpers, working templates, pitfalls and the validation recipe, so you do not need to survey the codebase again.
 

@@ -3,6 +3,7 @@ import {$,clamp,store} from '../core/base.ts';
 import {tr} from '../core/lang.ts';
 import {BH,BR,aniso,decalTex,gl} from '../engine/webgl.ts';
 import {measureInset} from '../engine/view.ts';
+import {goTo,scene} from '../scenes/scene.ts';
 import {dlg,toast} from '../late.ts';
 type Mode='full'|'circle'|'wrap';
 interface Fit { x:number; y:number; z:number }
@@ -63,7 +64,8 @@ export function syncPhoto(){
   if(has){document.querySelectorAll<HTMLElement>('#modes button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.m===m) as unknown as string));$<HTMLInputElement>('#zoom').value=zoomTo(m,photo.cfg[m].z) as unknown as string}
   measureInset();
 }
-export function toggleSheet(on:boolean){
+export function toggleSheet(on:boolean){if(on&&(scene.now as unknown as {id:string}).id==='home')goTo('training'); // the photo is moved on the bag itself
+ 
   $('#sheet').hidden=!on;document.body.classList.toggle('sheet-open',on);syncPhoto();
 }
 export const CTRL=/Mac|iPhone|iPad/.test(navigator.platform||navigator.userAgent)?'⌘':'Ctrl+';

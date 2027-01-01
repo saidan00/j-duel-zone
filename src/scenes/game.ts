@@ -65,11 +65,12 @@ function knockOut(c={}){ // c: see Finish in combat/events.ts. finishing blow: t
   game.slow=.5;setRage(game.keep);game.keep=0;if(!c.mute)koSound(fly?.05:.15);
   game.kz=fly?.22:-.62;game.kv=0;game.kzTo=0;game.wave=.001;quake(1,16);koEnd(c.late||0);
 }
+export const afterKO={run:null}; // after a K.O: return true if no new target should drop in (scenes/match.ts)
 function koEnd(d=0,y=.12){ // d: delayed by how many seconds; y: where across the bag the K.O text sits
   game.script.push({t:.66+d,fn:()=>{game.slow=1}},{t:1-KO_HIT+d,fn:koSlamSound},{t:.88+d,fn:()=>{
     FX.push({k:'ko',s:'K.O',x:view.W/2,y:project([0,y,0])[1],size:Math.min(pxPerUnit(BR)*1.15,view.W*.36),rot:-.07,t:0,life:1.35})}},
   {t:1+d,fn:()=>{quake(.55,8);game.flash=Math.max(game.flash,.45)}}, // the text takes .12 seconds to fly in: sound, shake and flash all land as the text hits the screen
-  {t:1.82+d,fn:()=>target.leave()},{t:2.42+d,fn:()=>target.renew()});
+  {t:1.82+d,fn:()=>target.leave()},{t:2.42+d,fn:()=>{if(!(afterKO.run&&afterKO.run()))target.renew()}});
 }
 /* Every device ends here: id is an action of ui/actions.ts. o.at: when it was really pressed (performance.now(), only the controller needs it), o.hand: this hand must punch */
 export function press(id,o={}){

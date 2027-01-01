@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#e6e5fa">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="j Punching Bag">
-<title>j Punching Bag</title>
+<meta name="apple-mobile-web-app-title" content="j Duel Zone">
+<title>j Duel Zone</title>
 <style>
 :root{
   --ink:#1b1730; --ink-2:#4b4568; --paper:#f6f5ff; --ray:#cfcdf3; --red:#cf1f2b; --red-deep:#9d1420;
@@ -31,18 +31,16 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 /* Loading screen. The swinging bag and the bar only use transform, so they stay smooth while the machine is busy */
 #load{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;background:#e6e5fa;transition:opacity .35s}
 #load.out{opacity:0;pointer-events:none}
-#load svg{width:84px;height:158px;stroke:var(--ink);stroke-width:3;transform-origin:50% 0;animation:sway 1.7s ease-in-out infinite alternate}
-#load rect{fill:var(--red);stroke:none}
-#load .band{stroke:var(--red-deep);stroke-width:4;stroke-linecap:butt}
-#load b{font-size:26px;font-weight:900;letter-spacing:-.02em;margin-top:6px}
+#load .logo{width:min(440px,82vw,110vh);margin-bottom:8px;animation:logo-in .45s cubic-bezier(.2,1.6,.4,1) backwards}
+.logo svg{display:block;width:100%;height:auto;overflow:visible}
 #load .bar{width:min(260px,70vw);height:10px;border-radius:5px;background:var(--ray);overflow:hidden}
 #load .bar i{display:block;height:100%;border-radius:5px;background:var(--ink);transform:translateX(-100%);transition:transform .3s ease-out}
 #load p{font-size:15px;font-weight:600;color:var(--ink-2);min-height:1.4em}
 #load .btn{flex:none;padding:0 26px}
 #load .btn[hidden]{display:block!important;visibility:hidden}
 body.loading>:not(#load,canvas){visibility:hidden}
-@keyframes sway{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
-@media (prefers-reduced-motion:reduce){#load svg{animation:none}#load,#load .bar i{transition:none}}
+@keyframes logo-in{from{transform:scale(1.5);opacity:0}}
+@media (prefers-reduced-motion:reduce){#load .logo{animation:none}#load,#load .bar i{transition:none}}
 
 /* HUD */
 .score{position:fixed;left:calc(18px + var(--sl));top:calc(14px + var(--st));pointer-events:none;font-variant-numeric:tabular-nums}
@@ -157,6 +155,53 @@ body.dueling .score #best{display:none}
 @media (orientation:landscape){body[data-input=touch] #duel .mine{bottom:calc(22px + var(--sb))!important;left:calc(50% - var(--pad)/2);width:min(36vw,330px,calc(100vw - var(--pad)*5 - 80px))}}
 @media (orientation:landscape) and (max-width:700px){#duel .foe{left:39%;width:38vw}}
 @media (max-width:760px) and (orientation:portrait){#duel .foe{top:calc(112px + var(--st));width:min(84vw,420px)}#duTip{top:calc(168px + var(--st))}#duel .mine{width:min(70vw,300px)}}
+
+/* Menus over the live scene. Wide: on the left, the bag stands on the right. Tall: at the bottom, the bag above */
+body.at-menu :is(.score,.tools,#pads){display:none}
+#menu{position:fixed;inset:0;z-index:2;overflow:auto;overscroll-behavior:contain;display:flex;padding:calc(20px + var(--st)) calc(20px + var(--sr)) calc(20px + var(--sb)) calc(20px + var(--sl));animation:menu-in .25s}
+@keyframes menu-in{from{opacity:0}}
+#menu section{margin:auto;width:100%}
+#menu #mHome{max-width:560px;display:grid;gap:clamp(14px,4vh,34px);justify-items:center}#mHome[hidden]{display:none!important}#mHome .modes{width:100%;max-width:380px;display:grid;gap:22px}
+h1.logo{width:min(100%,540px,78vh)}
+.go{display:flex;align-items:center;gap:16px;width:100%;padding:14px 18px;border-radius:20px;background:#fff;text-align:left;box-shadow:0 6px 0 rgba(27,23,48,.16);transition:transform .12s,box-shadow .12s}
+.go svg{flex:none;width:52px;height:52px;padding:11px;border-radius:15px;background:#e2e0f8}
+.go b{font-size:22px;font-weight:900;letter-spacing:-.015em;line-height:1.2;flex:1;text-align:center;margin-right:68px;transform:translateY(-.05em)}
+.go.main{background:var(--red);color:#fff;box-shadow:0 6px 0 var(--red-deep)}.go.main svg{background:rgba(255,255,255,.18)}
+.go:hover{transform:translateY(-2px);box-shadow:0 8px 0 rgba(27,23,48,.16)}.go.main:hover{box-shadow:0 8px 0 var(--red-deep)}
+.go:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(27,23,48,.16)}.go.main:active{box-shadow:0 2px 0 var(--red-deep)}
+#mHome .btn{background:rgba(255,255,255,.72)}#mHome .btn:hover{background:#fff}
+@media (max-aspect-ratio:1/1){#menu #mHome{align-content:space-between;margin:0 auto;min-height:100%}h1.logo{margin-top:clamp(8px,11vh,110px)}}
+@media (max-height:420px){#menu #mHome{max-width:760px;grid-template-columns:1.1fr 1fr;align-items:center;gap:24px}#mHome .modes{gap:16px}.go{padding:8px 14px}.go svg{width:42px;height:42px;padding:9px}.go b{font-size:19px;margin-right:58px}}
+
+/* The boss map and the results sit in the dark arena */
+#mMap,#mEnd{color:#fff}#mMap h2{font-size:clamp(24px,5vmin,34px);font-weight:900}
+#mMap{max-width:980px}#mMap header{display:flex;align-items:center;gap:8px;margin-bottom:16px}#mMap .x{margin:0 0 0 -10px}
+#menu #mMap :focus-visible,#menu #mEnd :focus-visible,body[data-pad] #mMap :focus,body[data-pad] #mEnd :focus{outline:4px solid #ffe15a;outline-offset:3px}
+#bosses{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.boss{display:grid;grid-template-rows:auto auto 1fr auto;gap:3px;padding:0 0 14px;border-radius:20px;overflow:hidden;background:#2a2347;color:#fff;text-align:left;transition:transform .12s}
+.boss>:not(.bpic){padding:0 16px}.boss.open:hover{transform:translateY(-4px)}.boss:disabled{cursor:default}
+.bpic{position:relative;display:block;aspect-ratio:16/10;overflow:hidden;background:#1d1736;margin-bottom:9px}.bpic img{width:100%;height:100%;object-fit:cover;display:block}
+.bpic svg{width:100%;height:100%;fill:#0e0a1f;stroke:#3a3160;stroke-width:1.2}.boss.soon .bpic svg{stroke:#6a5db0}
+.boss b{font-size:19px;font-weight:900;line-height:1.25}.boss small{font-size:14px;line-height:1.4;color:#cfcdf3}.boss .gift{margin-top:6px;font-weight:700;color:#ffe15a}.boss:disabled :is(b,.gift){color:#9a93c4}
+.rank{position:absolute;right:10px;top:10px;width:44px;height:44px;border-radius:13px;display:grid;place-items:center;font:900 italic 27px/1 ui-rounded,system-ui,sans-serif;color:var(--ink);background:#cfcdf3;transform:rotate(-6deg)}
+.rank.rS{background:#ffd23e}.rank.rA{background:#ff6a5e}.rank.rB{background:#7fb0ff}
+@media (max-width:720px) and (max-aspect-ratio:1/1){#bosses{grid-template-columns:1fr;gap:12px}.boss{grid-template:auto auto 1fr/38% 1fr;column-gap:14px;padding:0;min-height:104px}.boss>.bpic{grid-row:1/4;margin:0;aspect-ratio:auto;height:100%}.boss>:not(.bpic){padding:0 12px 0 0}.boss b{padding-top:12px!important}.boss .gift{margin:0;padding-bottom:10px!important}.rank{width:38px;height:38px;font-size:23px;right:6px;top:6px}}
+@media (max-height:420px){#mMap header{margin-bottom:6px}.bpic{aspect-ratio:16/7;margin-bottom:6px}.boss{padding-bottom:8px}#bosses{gap:10px}.boss b{font-size:16px}.boss small{font-size:13px}}
+
+#menu #mEnd{max-width:460px;display:grid;gap:18px}#mEnd[hidden]{display:none!important}
+#mEnd h2{font-size:clamp(28px,7vmin,44px);font-weight:900;letter-spacing:-.02em;text-align:center;text-wrap:balance}
+.endBody{display:grid;grid-template-columns:auto 1fr;gap:26px;align-items:center}
+.rank.big{position:static;width:136px;height:136px;border-radius:34px;font-size:98px;animation:stamp .45s cubic-bezier(.2,1.6,.4,1) .15s backwards}
+@keyframes stamp{from{transform:rotate(14deg) scale(2.6);opacity:0}}
+#endList{list-style:none;padding:0;display:grid}#endList li{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:9px 0;font-size:16px;color:#cfcdf3}#endList li+li{border-top:1px solid #4a4076}
+#endList b{font-size:20px;color:#fff;text-align:right;font-variant-numeric:tabular-nums}#endList small{display:block;font-size:13px;color:#ffe15a}
+#endGift{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:18px;background:#ffe15a;color:var(--ink)}#endGift b,#endGift small{display:block}#endGift small{font-weight:600}#endGift .gicon{background:#fff;flex:none}
+#mEnd .btn{background:#4a4076;color:#fff;min-height:50px}#mEnd .btn.main{background:var(--red)}
+@media (max-width:400px){.endBody{gap:16px}.rank.big{width:104px;height:104px;font-size:74px;border-radius:26px}#mEnd .row{flex-wrap:wrap}}
+@media (max-height:420px){#menu{padding-top:calc(10px + var(--st));padding-bottom:calc(10px + var(--sb))}#menu #mEnd{gap:8px;max-width:560px}.rank.big{width:96px;height:96px;font-size:68px}#endList li{padding:5px 0}#endGift{padding:7px 14px}}
+body.dueling #btnHome{display:none}
+.menu button.locked{opacity:.5}
+#playRow{margin-top:0}#playRow+section{margin-top:18px}#playRow .btn{min-width:0}
 
 /* Photo panel */
 .sheet{position:fixed;right:calc(14px + var(--sr));top:calc(70px + var(--st));width:300px;background:var(--paper);border-radius:20px;padding:16px;display:grid;gap:14px;box-shadow:0 18px 50px rgba(27,23,48,.28)}
@@ -273,9 +318,20 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 </style>
 </head>
 <body data-input="keys" class="loading">
+<!-- The logo, drawn as shapes so it looks the same everywhere without a font. Two words facing each other, cut by one slash; used by the loading and opening screens -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <linearGradient id="lgR" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ff7a5c"/><stop offset=".5" stop-color="#f2303a"/><stop offset=".5" stop-color="#c8141f"/><stop offset="1" stop-color="#e4222c"/></linearGradient>
+  <linearGradient id="lgB" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#6fd0ff"/><stop offset=".5" stop-color="#2f8cff"/><stop offset=".5" stop-color="#1a53d6"/><stop offset="1" stop-color="#2b72f0"/></linearGradient>
+  <path id="lgDuel" fill-rule="evenodd" d="M7 -8H33V16H7ZM7 28H33V106L15 124H-17L-11 100H2L7 95ZM56 0H110L130 20V80L110 100H56ZM82 24V76H100L105 71V29L100 24ZM140 0H166V70L171 76H183L188 70V0H214V82L196 100H158L140 82ZM224 0H288L282 24H250V38H278L273 61H250V76H286L280 100H224ZM296 0H322V76H356L350 100H296Z"/><path id="lgZone" fill-rule="evenodd" d="M78 116H150V138L112 192H150L144 216H78V194L116 140H78ZM178 116H218L236 134V198L218 216H178L160 198V134ZM191 140L186 146V186L191 192H205L210 186V146L205 140ZM246 116H272L298 166V116H324V216H298L272 166V216H246ZM334 116H398L392 140H360V154H388L383 177H360V192H396L390 216H334Z"/>
+  <symbol id="logo" viewBox="0 0 500 284"><g transform="translate(62 26)">
+    <g transform="skewX(-12)"><g class="lgZone"><use href="#lgZone" x="5" y="8" fill="#1b1730" stroke="#1b1730" stroke-width="26"/><use href="#lgZone" fill="url(#lgB)" stroke="#fff" stroke-width="9" paint-order="stroke"/></g></g>
+    <path fill="#1b1730" d="M-58 172L190 98L436 42L210 118Z"/><path fill="#fff" d="M-44 167L190 102L424 47L208 113Z"/>
+    <g transform="skewX(-12)"><g class="lgDuel"><use href="#lgDuel" x="5" y="8" fill="#1b1730" stroke="#1b1730" stroke-width="26"/><use href="#lgDuel" fill="url(#lgR)" stroke="#fff" stroke-width="9" paint-order="stroke"/></g></g>
+    <path fill="#ffe15a" stroke="#1b1730" stroke-width="7" stroke-linejoin="round" paint-order="stroke" d="M200 82l9 15 20-9-11 17 17 12-21 0-5 20-9-18-20 6 13-15-13-14 18 3z"/>
+  </g></symbol>
+</defs></svg>
 <div id="load">
-  <svg viewBox="0 0 80 150" aria-hidden="true"><path d="M40 2v20M40 22L24 38M40 22l16 16"/><rect x="18" y="38" width="44" height="106" rx="13"/><path class="band" d="M19 62h42M19 120h42"/></svg>
-  <b>j Punching Bag</b>
+  <div class="logo" role="img" aria-label="j Duel Zone"><svg viewBox="0 0 500 284" aria-hidden="true"><use href="#logo"/></svg></div>
   <div class="bar" id="loadBar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-labelledby="loadText"><i></i></div>
   <p id="loadText" role="status"></p>
   <button class="btn main" id="loadGo" hidden></button>
@@ -290,7 +346,7 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 
 <div class="tools">
   <button class="tool" id="btnGuide" data-ta="guide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8.7a4 4 0 1 1 6.2 3.3c-1.5 1-2.2 1.7-2.2 3.2M12 19.4v.1"/></svg></button>
-  <button class="tool" id="btnDuel" data-ta="duel" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l11 11M20 4L9 15M6.5 20.5l3-3M17.5 20.5l-3-3M5.5 14.5l4 4M18.5 14.5l-4 4"/></svg></button>
+  <button class="tool" id="btnHome" data-ta="playLeave"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5L12 4.5l8 7M6.5 10v9h11v-9"/></svg></button>
   <button class="tool" id="btnStance" aria-haspopup="menu" aria-expanded="false" aria-controls="stances"><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg><kbd></kbd></button>
   <button class="tool" id="btnSet" data-ta="settings"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.7"/><circle cx="8" cy="17" r="2.7"/></svg></button>
   <div class="menu" id="stances" role="menu" data-ta="stances" hidden></div>
@@ -304,6 +360,27 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 </div>
 
 <div id="pads"></div>
+
+<main id="menu" hidden>
+  <section id="mHome">
+    <h1 class="logo" aria-label="j Duel Zone"><svg viewBox="0 0 500 284" aria-hidden="true"><use href="#logo"/></svg></h1>
+    <div class="modes">
+    <button class="go main" id="goBoss"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l11 11M20 4L9 15M6.5 20.5l3-3M17.5 20.5l-3-3M5.5 14.5l4 4M18.5 14.5l-4 4"/></svg><b data-t="mBoss"></b></button>
+    <button class="go" id="goTrain"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5v3M8 8.5l4-3 4 3M8 8.5h8v10a3 3 0 0 1-3 3h-2a3 3 0 0 1-3-3zM8 12h8"/></svg><b data-t="mTrain"></b></button>
+    <div class="row"><button class="btn" id="goGuide" data-t="guide"></button><button class="btn" id="goSet" data-t="settings"></button></div>
+    </div>
+  </section>
+  <section id="mMap" hidden>
+    <header><button class="x" data-back data-ta="back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2 data-t="mMap"></h2></header>
+    <div id="bosses"></div>
+  </section>
+  <section id="mEnd" hidden>
+    <h2 id="endTitle"></h2>
+    <div class="endBody"><i class="rank big" id="endRank" role="img"></i><ul id="endList"></ul></div>
+    <div id="endGift" hidden></div>
+    <div class="row"><button class="btn main" id="endNext" data-t="endNext"></button><button class="btn main" id="endAgain" data-t="endAgain"></button><button class="btn" data-back data-t="endMap"></button></div>
+  </section>
+</main>
 
 <aside class="sheet" id="sheet" hidden data-ta="photoTitle">
   <header><h2 data-t="photoTitle"></h2><button class="x" id="sheetX" data-ta="close"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button></header>
@@ -322,6 +399,7 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 <dialog id="settings" aria-labelledby="setT">
   <header><h2 id="setT" data-t="settings"></h2><button class="x" id="setX" data-ta="close"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button></header>
   <div id="setBody">
+  <section id="playRow" class="row"><button class="btn main" id="playOn" data-t="playOn"></button><button class="btn" id="playAgain" data-t="endAgain"></button><button class="btn" id="playLeave"></button></section>
   <section>
     <div class="opt"><span id="langL" data-t="lang"></span><div class="seg" id="langs" role="group" aria-labelledby="langL"></div></div>
     <label class="opt"><span data-t="sound"></span><input type="checkbox" id="optSound"></label>
@@ -845,7 +923,7 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 		init_late();
 		LANG = {
 			vi: {
-				title: "j Punching Bag",
+				title: "j Duel Zone",
 				name: "Tiếng Việt",
 				lang: "Ngôn ngữ",
 				close: "Đóng",
@@ -905,7 +983,37 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 				rage3: "Kết liễu 3",
 				stance: "Đổi thế đánh",
 				guard: "Đỡ",
-				duel: "Đấu thử (parry)",
+				back: "Quay lại",
+				mBoss: "Duel",
+				mTrain: "Luyện tập",
+				mMap: "Chọn boss",
+				mLoading: "Đang tải…",
+				mLocked: "Hạ {0} để mở khoá",
+				mSoon: "Sắp ra mắt",
+				mBest: "Nhanh nhất {0}, đã hạ {1} lần",
+				mGift: "Thưởng: thế {0}",
+				bosses: {
+					wooden: ["Võ sĩ giáp gỗ", "Nhìn chớp sáng, đỡ đúng lúc chạm"],
+					guardian: ["Vệ binh giáp sấm", ""],
+					swordsman: ["Kiếm khách lửa", ""]
+				},
+				endWin: "Đã hạ {0}!",
+				endRank: "Hạng {0}",
+				endParry: "Parry",
+				endPerfect: "{0} lần chuẩn",
+				endHealth: "Máu còn lại",
+				endTime: "Thời gian",
+				endRecord: "Kỷ lục mới",
+				endGift: "Mở khoá {0}",
+				endGiftNote: "Từ giờ dùng được thế này trong Duel",
+				endNext: "Boss tiếp theo",
+				endAgain: "Đánh lại",
+				endMap: "Chọn boss khác",
+				paused: "Tạm dừng",
+				playOn: "Đánh tiếp",
+				playQuit: "Bỏ trận",
+				playLeave: "Về menu",
+				stanceLocked: "Hạ boss để mở thế này",
 				duName: "Võ sĩ giáp gỗ",
 				duRound: "HIỆP {0}",
 				duParry: "PARRY!",
@@ -916,7 +1024,7 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 				duLose: "GỤC NGÃ",
 				duAgain: "Bấm Đỡ hoặc đấm để đánh lại",
 				duBusy: "Đợi xong đòn này đã nhé",
-				duLoading: "Đấu thử đang tải, đợi chút nhé",
+				duLoading: "Boss đang tải, đợi chút nhé",
 				duNoFin: "Đánh cạn máu đối thủ rồi mới kết liễu được",
 				duTipKeys: "Thấy chớp sáng thì bấm {0} (hoặc chuột phải) đúng lúc chạm để parry, giữ để đỡ",
 				duTipPad: "Thấy chớp sáng thì bấm {0} đúng lúc chạm để parry, giữ để đỡ",
@@ -1006,13 +1114,15 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 					"Cài đặt",
 					"Về dự án"
 				],
-				guideIntro: "Một bao cát ảo để xả stress vài phút: đấm thoả thích, đổi thế, dán ảnh lên bao rồi tung đòn kết liễu. Có nhiều thế đánh và nhiều finisher có cảnh diễn. Chơi ngay trên trình duyệt, không cần cài hay đăng nhập.",
+				guideIntro: "Đấu tay đôi với boss, hoặc xả stress vài phút với bao cát: đấm thoả thích, đổi thế, dán ảnh lên bao rồi tung đòn kết liễu. Có nhiều thế đánh và nhiều finisher có cảnh diễn. Chơi ngay trên trình duyệt, không cần cài hay đăng nhập.",
 				guideSteps: [
 					["Đấm", "Bấm hoặc chạm thẳng vào bao, trúng đúng chỗ đó. Dùng phím, tay cầm hay nút trên màn hình cũng được; hai tay tự luân phiên."],
 					["Làm đầy thanh nộ", "Mỗi cú trúng làm dài thêm vạch đỏ dưới ba nút finisher. Đấm liền tay thành combo thì đầy nhanh hơn."],
 					["Kết liễu", "Khi ba nút finisher lên đủ màu, bấm nút nào cũng được. Bấm lần nữa để bỏ qua cảnh diễn."],
 					["Đấm tiếp", "Sau K.O, bao mới tự thả xuống."]
 				],
+				guideBoss: "Duel: đấu với boss",
+				guideBossText: "Boss loé sáng trước mỗi đòn. Bấm Đỡ đúng lúc chạm để parry, giữ để đỡ nhưng tốn sức. Parry liên tiếp thì boss vỡ thế, đánh được mạnh tay. Boss hết máu thì bấm một nút finisher. Parry nhiều, mất ít máu và thắng nhanh thì hạng cao, từ C lên S.",
 				guideTips: "Mẹo nhỏ",
 				guideTipList: [
 					"Với Spirit Weaving, vết cháy, vết cắt trên bao cộng dồn cho tới khi bao nổ.",
@@ -1024,7 +1134,7 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 				guideKeys: "Bàn phím",
 				guidePad: "Tay cầm",
 				guideFins: "Ba nút finisher",
-				guideTouch: "Bốn nút bên phải là bốn kiểu đòn. Ba nút có hình bên trái là finisher, nút còn lại đổi thế đánh. Vào đấu thử thì bên trái là nút Đỡ.",
+				guideTouch: "Bốn nút bên phải là bốn kiểu đòn. Ba nút có hình bên trái là finisher, nút còn lại đổi thế đánh. Trong Duel thì bên trái là nút Đỡ.",
 				guideHands: "Mỗi nút một kiểu đòn, hai tay tự luân phiên trái, phải.",
 				guideRebind: "Đổi nút trong Cài đặt.",
 				guidePadMenu: "Tay cầm trong menu: {0} để di chuyển, {1} chọn, {2} quay lại. {3} mở Cài đặt, {4} mở Hướng dẫn. Đang đánh thì bấm nút mũi tên để lên các nút góc trên.",
@@ -1040,6 +1150,7 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 				guideStanceBtn: "Mỗi thế một bộ đòn riêng, finisher nào cũng dùng được.",
 				guideSetBtn: "Finisher, phím, tay cầm, âm thanh, ảnh trên bao.",
 				guideBtn: "Mở lại bảng này bất cứ lúc nào.",
+				guideHomeBtn: "Về màn mở đầu. Trong Duel thì nút này nằm trong Cài đặt.",
 				guideSet: [
 					[["lang"], "Tiếng Việt hoặc tiếng Anh."],
 					[["sound", "kit"], "Bật tắt tiếng và chọn một trong hai bộ tiếng đấm."],
@@ -1052,14 +1163,14 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 					[["rumble"], "Đấm, parry và finisher càng mạnh thì rung càng mạnh."],
 					[["aa"], "Làm mịn viền tay, bao và dây xích. Máy yếu bị giật thì tắt đi cho nhẹ."]
 				],
-				aboutText: "j Punching Bag là dự án phi thương mại, làm ra để học hỏi, thử nghiệm và giải trí.",
+				aboutText: "j Duel Zone là dự án phi thương mại, làm ra để học hỏi, thử nghiệm và giải trí.",
 				aboutBy: "Người làm",
 				aboutClaude: "Trợ lý AI của Anthropic",
 				aboutCode: "Xem mã nguồn trên GitHub",
 				aboutNote: "Đây là dự án cá nhân, độc lập. Dự án không liên kết với, cũng không được tài trợ hay bảo chứng bởi công ty, thương hiệu hay tác phẩm nào, kể cả Anthropic."
 			},
 			en: {
-				title: "j Punching Bag",
+				title: "j Duel Zone",
 				name: "English",
 				lang: "Language",
 				close: "Close",
@@ -1119,7 +1230,37 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 				rage3: "Unleash 3",
 				stance: "Switch stance",
 				guard: "Guard",
-				duel: "Trial duel (parry)",
+				back: "Back",
+				mBoss: "Duel",
+				mTrain: "Training",
+				mMap: "Choose a boss",
+				mLoading: "Loading…",
+				mLocked: "Beat {0} to unlock",
+				mSoon: "Coming soon",
+				mBest: "Best time {0}, beaten {1}×",
+				mGift: "Reward: {0} stance",
+				bosses: {
+					wooden: ["Woodclad", "Watch the glint, guard as it lands"],
+					guardian: ["Thunder-armored Guardian", ""],
+					swordsman: ["Fire Swordsman", ""]
+				},
+				endWin: "{0} is down!",
+				endRank: "Rank {0}",
+				endParry: "Parries",
+				endPerfect: "{0} perfect",
+				endHealth: "Health left",
+				endTime: "Time",
+				endRecord: "New record",
+				endGift: "{0} unlocked",
+				endGiftNote: "You can now use this stance against bosses",
+				endNext: "Next boss",
+				endAgain: "Fight again",
+				endMap: "Other bosses",
+				paused: "Paused",
+				playOn: "Keep fighting",
+				playQuit: "Give up",
+				playLeave: "Main menu",
+				stanceLocked: "Beat a boss to unlock this stance",
 				duName: "Woodclad",
 				duRound: "ROUND {0}",
 				duParry: "PARRY!",
@@ -1130,7 +1271,7 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 				duLose: "DEFEATED",
 				duAgain: "Guard or punch to try again",
 				duBusy: "Wait for this move to end",
-				duLoading: "The duel is still loading, try again in a moment",
+				duLoading: "The boss is still loading, try again in a moment",
 				duNoFin: "Drain its health first, then finish it",
 				duTipKeys: "When you see the glint, press {0} (or right click) as it lands to parry, hold to block",
 				duTipPad: "When you see the glint, press {0} as it lands to parry, hold to block",
@@ -1220,13 +1361,15 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 					"Settings",
 					"About"
 				],
-				guideIntro: "A virtual punching bag for a quick stress break: punch away, switch stances, put a photo on the bag, then finish it in style. There are many stances and animated finishers to choose from. Play right in your browser, with nothing to install and no sign-up.",
+				guideIntro: "Duel a boss one on one, or take a quick stress break with the punching bag: punch away, switch stances, put a photo on the bag, then finish it in style. There are many stances and animated finishers to choose from. Play right in your browser, with nothing to install and no sign-up.",
 				guideSteps: [
 					["Punch", "Click or tap the bag and you hit that exact spot. Keys, a controller and on-screen buttons work too, and your hands take turns."],
 					["Fill the rage bar", "Every hit extends the red bar under the three finisher buttons. Chain hits into a combo to fill it faster."],
 					["Unleash", "When the finisher buttons light up in full color, press any of them. Press again to skip the scene."],
 					["Go again", "After the K.O., a new bag drops in by itself."]
 				],
+				guideBoss: "Duel: fight a boss",
+				guideBossText: "A boss glints before every attack. Press Guard as it lands to parry, or hold to block at the cost of stamina. Keep parrying and its posture breaks, leaving it wide open. When its health is gone, press a finisher. Parry often, stay healthy and win fast for a better rank, from C up to S.",
 				guideTips: "Tips",
 				guideTipList: [
 					"In Spirit Weaving, burns and cuts build up on the bag until it bursts.",
@@ -1238,7 +1381,7 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 				guideKeys: "Keyboard",
 				guidePad: "Controller",
 				guideFins: "Three finishers",
-				guideTouch: "The four buttons on the right are your four moves. The three picture buttons on the left are finishers, the last one switches stance. In the trial duel the left side becomes Guard.",
+				guideTouch: "The four buttons on the right are your four moves. The three picture buttons on the left are finishers, the last one switches stance. In a duel the left side becomes Guard.",
 				guideHands: "One button per move. Your hands take turns: left, right.",
 				guideRebind: "You can change buttons in Settings.",
 				guidePadMenu: "Controller in menus: {0} to move, {1} to select, {2} to go back. {3} opens Settings, {4} opens this Guide. While fighting, press the D-pad to reach the buttons at the top.",
@@ -1254,6 +1397,7 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 				guideStanceBtn: "Each stance has its own moves. Every finisher works with all of them.",
 				guideSetBtn: "Finishers, keys, controller, sound and the photo on the bag.",
 				guideBtn: "Opens this panel again at any time.",
+				guideHomeBtn: "Back to the opening screen. During a duel it is in Settings.",
 				guideSet: [
 					[["lang"], "Vietnamese or English."],
 					[["sound", "kit"], "Turn sound on or off and pick one of two punch sound sets."],
@@ -1266,7 +1410,7 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 					[["rumble"], "The bigger the hit, parry or finisher, the stronger it gets."],
 					[["aa"], "Smooths the edges of the hands, bag and chain. Turn it off if the game stutters."]
 				],
-				aboutText: "j Punching Bag is a non-commercial project made for learning, experimentation and entertainment.",
+				aboutText: "j Duel Zone is a non-commercial project made for learning, experimentation and entertainment.",
 				aboutBy: "Created by",
 				aboutClaude: "AI assistant by Anthropic",
 				aboutCode: "View the source on GitHub",
@@ -5443,7 +5587,7 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 			return;
 		}
 		jobT = setTimeout(() => {
-			if (game.busy || performance.now() - game.last < 600 && ++jobWait < 40) {
+			if (game$2.busy || performance.now() - game$2.last < 600 && ++jobWait < 40) {
 				jobT = setTimeout(bgJobs, 70);
 				return;
 			}
@@ -5577,7 +5721,7 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 	function pumpProgs() {
 		if (!progQ.length) return;
 		progT = setTimeout(pumpProgs, PSC ? 30 : boot.on || progQ[0].urgent ? 0 : 120);
-		const idle = boot.on || progQ[0].urgent || !game.busy && performance.now() - game.last >= 600;
+		const idle = boot.on || progQ[0].urgent || !game$2.busy && performance.now() - game$2.last >= 600;
 		if (PSC) {
 			const sent = progQ.filter((P) => P.h);
 			if (!sent.length) {
@@ -5617,7 +5761,7 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 			n: I.length
 		};
 	}
-	var AA, glc, gl, BR, BH, HALF, CHAIN, SWIVEL, LIGHT, NOISE, BAG_VS, BAG_FS, SHARD_VS, SAND_VS, SAND_FS, OBJ_VS, OBJ_FS, BG_VS, BG_FS, STAR_VS, STAR_FS, QUAD_VS, PSC, progQ, PROGS, progT, isReady, hurry, keptMesh, draw, grid, bagShape, bagMesh, stumpMesh, shardMesh, SAND, sandMesh, linkMesh, armMesh, ballMesh, gloveMesh, bagP, objP, bgP, starP, shardP, sandP, bgVAO, BURSTS, burstTex, decalTex, aniso;
+	var AA, glc, gl, BR, BH, HALF, CHAIN, SWIVEL, LIGHT, NOISE, BAG_VS, BAG_FS, SHARD_VS, SAND_VS, SAND_FS, OBJ_VS, OBJ_FS, BG_VS, BG_FS, STAR_VS, STAR_FS, QUAD_VS, PSC, progQ, PROGS, progT, isReady, hurry, keptMesh, draw$1, grid, bagShape, bagMesh, stumpMesh, shardMesh, SAND, sandMesh, linkMesh, armMesh, ballMesh, gloveMesh, bagP, objP, bgP, starP, shardP, sandP, bgVAO, BURSTS, burstTex, decalTex, aniso;
 	var init_webgl = __esmMin((() => {
 		init_base();
 		init_actions();
@@ -5875,7 +6019,7 @@ void main(){ vec2 c=vec2(gl_VertexID&1,gl_VertexID>>1); vC=c; vQ=vec2(mix(-uX.x,
 			const d = kept(...a);
 			return mesh$1(d.P, d.N, d.I, d.A);
 		};
-		draw = (m) => {
+		draw$1 = (m) => {
 			gl.bindVertexArray(m.vao);
 			gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0);
 		};
@@ -6259,7 +6403,8 @@ void main(){ vec2 c=vec2(gl_VertexID&1,gl_VertexID>>1); vC=c; vQ=vec2(mix(-uX.x,
 	function measureInset() {
 		const portrait = view.H > view.W;
 		let i = 0;
-		if (document.body.classList.contains("sheet-open") && innerWidth <= 640 && portrait) i = $("#sheet").offsetHeight;
+		if (document.body.classList.contains("at-menu")) i = 0;
+		else if (document.body.classList.contains("sheet-open") && innerWidth <= 640 && portrait) i = $("#sheet").offsetHeight;
 		else if (document.body.dataset.input === "touch" && portrait) i = view.H - $("#pads").getBoundingClientRect().top + 2;
 		view.insetTo = clamp(i, 0, view.H * .55);
 	}
@@ -6355,18 +6500,18 @@ void main(){ vec2 c=vec2(gl_VertexID&1,gl_VertexID>>1); vC=c; vQ=vec2(mix(-uX.x,
 		};
 	}));
 	// src/target/target.ts
-	var target, setTarget, surface, held, hold, releaseHold, stage, steps;
+	var target$1, setTarget, surface, held, hold, releaseHold, stage, steps;
 	var init_target = __esmMin((() => {
 		setTarget = (t) => {
 			releaseHold();
-			target = t;
+			target$1 = t;
 		};
-		surface = (ang, y) => target.surface(ang, y);
+		surface = (ang, y) => target$1.surface(ang, y);
 		held = null;
 		/** A finisher borrows the right to place the target. endFinisher() returns it; another move or scene taking it also returns it */
 		hold = (by) => {
 			releaseHold();
-			return held = target.hold(by);
+			return held = target$1.hold(by);
 		};
 		releaseHold = () => {
 			held?.release();
@@ -6375,7 +6520,8 @@ void main(){ vec2 c=vec2(gl_VertexID&1,gl_VertexID>>1); vC=c; vQ=vec2(mix(-uX.x,
 		/** Gym background: dark 0 is a bright room, 1 a dark arena; blink flashes once */
 		stage = {
 			dark: 0,
-			blink: 0
+			blink: 0,
+			hands: true
 		};
 		/** Per-frame work of each mode, run right before placing the target */
 		steps = [];
@@ -6427,10 +6573,10 @@ void main(){ vec2 c=vec2(gl_VertexID&1,gl_VertexID>>1); vC=c; vQ=vec2(mix(-uX.x,
 			bag.vy = 1.3;
 			bag.y = .001;
 			bag.w1[0] = .25;
-			game.shake = Math.max(game.shake, .5);
+			game$2.shake = Math.max(game$2.shake, .5);
 			landSound();
-			game.busy = false;
-			if (target.landed) target.landed();
+			game$2.busy = false;
+			if (target$1.landed) target$1.landed();
 		}
 	}
 	function poseBag() {
@@ -6442,7 +6588,7 @@ void main(){ vec2 c=vec2(gl_VertexID&1,gl_VertexID>>1); vC=c; vQ=vec2(mix(-uX.x,
 				HALF,
 				0
 			]));
-		} else target.pose();
+		} else target$1.pose();
 	}
 	function swingPose() {
 		const T1 = tilt(bag.a1[0], bag.a1[1]);
@@ -6977,7 +7123,7 @@ void main(){
 		gl.uniform4fv(o.uJp, H.J.p);
 		gl.uniform3fv(o.uJd, H.J.d);
 		gl.uniformMatrix4fv(o.uM, false, M);
-		draw(H.mesh);
+		draw$1(H.mesh);
 	}
 	function bakedHand(s) {
 		const b = Uint8Array.from(atob(s), (c) => c.charCodeAt(0)).buffer, [n, q] = new Uint32Array(b, 0, 2), j = new Float32Array(b, 8, 134), p = new Int16Array(b, 544, n * 3), e = new Int16Array(b, 544 + n * 6, n * 2), a = new Uint8Array(b, 544 + n * 10, n), x = new Uint8Array(b, 544 + n * 11), I = [], V = [];
@@ -7078,7 +7224,7 @@ void main(){
 		const r = SLEEVE_R * A.r;
 		gl.uniform1i(o.uKind, 1);
 		gl.uniformMatrix4fv(o.uM, false, A.m);
-		draw(cuff.sleeve);
+		draw$1(cuff.sleeve);
 		gl.uniformMatrix4fv(o.uM, false, mat([
 			r * 1.01,
 			0,
@@ -7092,7 +7238,7 @@ void main(){
 			0,
 			r * 1.01
 		], el));
-		draw(ballMesh);
+		draw$1(ballMesh);
 		armTube(o, el, sh, r);
 	}
 	function bareArm(o, M, el, sh, skin, cloth, wrist = WRIST, cuff = CUFF, wr = WRIST_R) {
@@ -7100,7 +7246,7 @@ void main(){
 		if (skin) gl.uniform3fv(o.uGlowC, skin);
 		gl.uniform1i(o.uKind, 7);
 		gl.uniformMatrix4fv(o.uM, false, A.m);
-		draw(cuff.fore);
+		draw$1(cuff.fore);
 		if (cloth) gl.uniform3fv(o.uGlowC, cloth);
 		drawSleeve(o, A, el, sh, cuff);
 	}
@@ -7247,7 +7393,7 @@ void main(){
 	// src/scenes/battle.ts
 	/** Every hit by the player goes through here. The target answers how it takes the blow (resolve), then each part listens and does its job, within this same frame, in PRIORITY order */
 	function strike(hit) {
-		battle.emit("hit-resolved", target.resolve(hit));
+		battle.emit("hit-resolved", target$1.resolve(hit));
 		battle.flush();
 	}
 	/** Finisher done hitting: take down the target, K.O text, then the new one comes in */
@@ -7289,7 +7435,7 @@ void main(){
 		h.t = 0;
 		h.queue = null;
 		if (o.final) {
-			game.kzTo = .26;
+			game$2.kzTo = .26;
 			if (!fin.hold) windSound();
 		} else if (K.go) K.go(h, power);
 		else whoosh(K.tone, h.s, power);
@@ -7333,7 +7479,7 @@ void main(){
 			return;
 		}
 		if (h.phase === "guard") {
-			target.guardPose(h);
+			target$1.guardPose(h);
 			return;
 		}
 		const c = h.cmd, K = c.K, s = h.s;
@@ -7356,8 +7502,8 @@ void main(){
 				h.from = clonePose(h.pose);
 				h.phase = "out";
 				h.t = 0;
-				game.slow = 1;
-				game.kzTo = -.34;
+				game$2.slow = 1;
+				game$2.kzTo = -.34;
 				strikeSound();
 			}
 		} else if (h.phase === "out" && K.cast) {
@@ -8061,17 +8207,17 @@ void main(){
 	}));
 	// src/scenes/game.ts
 	function countHit() {
-		game.hits++;
-		elHits.textContent = game.hits;
+		game$2.hits++;
+		elHits.textContent = game$2.hits;
 		const now = performance.now();
-		game.combo = now - game.last < TUNING.combo.window * 1e3 ? game.combo + 1 : 1;
-		game.last = now;
-		if (game.combo > game.best) {
-			game.best = game.combo;
+		game$2.combo = now - game$2.last < TUNING.combo.window * 1e3 ? game$2.combo + 1 : 1;
+		game$2.last = now;
+		if (game$2.combo > game$2.best) {
+			game$2.best = game$2.combo;
 			showBest();
 		}
-		if (game.combo > 2) {
-			elCombo.textContent = `Combo ×${game.combo}`;
+		if (game$2.combo > 2) {
+			elCombo.textContent = `Combo ×${game$2.combo}`;
 			elCombo.classList.add("on");
 			if (!REDUCED) elCombo.animate([{ transform: "scale(1.35)" }, { transform: "scale(1)" }], {
 				duration: 160,
@@ -8080,20 +8226,20 @@ void main(){
 		}
 	}
 	function setRage(v) {
-		game.rage = clamp(v, 0, 100);
-		const b = $("#pads"), full = game.rage >= 100;
-		b.style.setProperty("--fill", game.rage / 100);
+		game$2.rage = clamp(v, 0, 100);
+		const b = $("#pads"), full = game$2.rage >= 100;
+		b.style.setProperty("--fill", game$2.rage / 100);
 		if (b.classList.contains("full") !== full) b.classList.toggle("full", full);
 	}
 	function unleash(slot) {
-		if (game.busy || swap.to) return;
-		const no = target.noFinisher && target.noFinisher();
+		if (game$2.busy || swap.to) return;
+		const no = target$1.noFinisher && target$1.noFinisher();
 		if (no) {
 			toast(tr(no));
 			return;
 		}
-		if (finisherGate(game.rage, null) === "rage-low") {
-			toast(tr("rageLow", Math.floor(game.rage)));
+		if (finisherGate(game$2.rage, null) === "rage-low") {
+			toast(tr("rageLow", Math.floor(game$2.rage)));
 			return;
 		}
 		const f = pickFinisher(opts.fins[slot]);
@@ -8102,11 +8248,11 @@ void main(){
 			toast(tr("finLoading"));
 			return;
 		}
-		game.busy = true;
+		game$2.busy = true;
 		let t = 0;
 		const n = f.lead ?? 10;
 		(n ? stance.lead.slice(-n) : []).forEach((k, i) => {
-			game.script.push({
+			game$2.script.push({
 				t,
 				fn: () => throwPunch(i % 2 ? 1 : 0, k, {
 					speed: 1.45,
@@ -8117,7 +8263,7 @@ void main(){
 			t += .1;
 		});
 		t += .12;
-		game.script.push({
+		game$2.script.push({
 			t,
 			fn: () => startFinisher(f)
 		});
@@ -8126,7 +8272,7 @@ void main(){
 	function quake(v, px) {
 		rumble(v >= .8 ? 5 : v >= .5 ? 4 : 3, v * 520);
 		if (!opts.shake) return;
-		game.quake = Math.max(game.quake, v);
+		game$2.quake = Math.max(game$2.quake, v);
 		for (const e of document.querySelectorAll(".score,.tools,#pads")) e.animate(Array.from({ length: 14 }, (_, i) => {
 			const k = px * Math.pow(1 - i / 13, 1.6);
 			return { transform: `translate(${rnd(-k, k)}px,${rnd(-k, k)}px)` };
@@ -8134,30 +8280,30 @@ void main(){
 	}
 	function knockOut(c = {}) {
 		if (c.pierce) {
-			game.slow = 1;
-			setRage(game.keep);
-			game.keep = 0;
+			game$2.slow = 1;
+			setRage(game$2.keep);
+			game$2.keep = 0;
 			koEnd(.52, -.62);
 			return;
 		}
-		target.shatter();
-		const fly = target.body.flying;
-		game.slow = .5;
-		setRage(game.keep);
-		game.keep = 0;
+		target$1.shatter();
+		const fly = target$1.body.flying;
+		game$2.slow = .5;
+		setRage(game$2.keep);
+		game$2.keep = 0;
 		if (!c.mute) koSound(fly ? .05 : .15);
-		game.kz = fly ? .22 : -.62;
-		game.kv = 0;
-		game.kzTo = 0;
-		game.wave = .001;
+		game$2.kz = fly ? .22 : -.62;
+		game$2.kv = 0;
+		game$2.kzTo = 0;
+		game$2.wave = .001;
 		quake(1, 16);
 		koEnd(c.late || 0);
 	}
 	function koEnd(d = 0, y = .12) {
-		game.script.push({
+		game$2.script.push({
 			t: .66 + d,
 			fn: () => {
-				game.slow = 1;
+				game$2.slow = 1;
 			}
 		}, {
 			t: 1 - KO_HIT + d,
@@ -8184,14 +8330,16 @@ void main(){
 			t: 1 + d,
 			fn: () => {
 				quake(.55, 8);
-				game.flash = Math.max(game.flash, .45);
+				game$2.flash = Math.max(game$2.flash, .45);
 			}
 		}, {
 			t: 1.82 + d,
-			fn: () => target.leave()
+			fn: () => target$1.leave()
 		}, {
 			t: 2.42 + d,
-			fn: () => target.renew()
+			fn: () => {
+				if (!(afterKO$1.run && afterKO$1.run())) target$1.renew();
+			}
 		});
 	}
 	function press(id, o = {}) {
@@ -8199,7 +8347,7 @@ void main(){
 		audioOn();
 		flashPad(id);
 		if (a.guard) {
-			if (target.guard) target.guard(true, o.at);
+			if (target$1.guard) target$1.guard(true, o.at);
 			return;
 		}
 		if (a.sys) {
@@ -8211,23 +8359,23 @@ void main(){
 			else if (fin.t > .2 && fin.cur.skip) fin.cur.skip();
 			return;
 		}
-		if (target.stuck && target.stuck()) return;
-		if (!game.busy && !swap.to && stance.moves[id]) requestPunch(nextHand(o.hand), stance.moves[id][0]);
+		if (target$1.stuck && target$1.stuck()) return;
+		if (!game$2.busy && !swap.to && stance.moves[id]) requestPunch(nextHand(o.hand), stance.moves[id][0]);
 	}
 	function release(id) {
-		if (ACT[id].guard && target.guard) target.guard(false);
+		if (ACT[id].guard && target$1.guard) target$1.guard(false);
 	}
 	function punchAt(x, y) {
 		audioOn();
-		if (game.busy || swap.to || target.stuck && target.stuck()) return;
-		const c = project(target.body.pos), k = pxPerUnit(BR), lx = (x - c[0]) / k, ly = clamp((c[1] - y) / k, -1.05, 1.05), ang = Math.asin(clamp(lx / BR, -.95, .95));
+		if (game$2.busy || swap.to || target$1.stuck && target$1.stuck()) return;
+		const c = project(target$1.body.pos), k = pxPerUnit(BR), lx = (x - c[0]) / k, ly = clamp((c[1] - y) / k, -1.05, 1.05), ang = Math.asin(clamp(lx / BR, -.95, .95));
 		const m = stance.aim(ang, ly);
 		requestPunch(nextHand(Math.abs(lx) > .12 ? lx < 0 ? 0 : 1 : void 0), m.kind, { aim: {
 			ang: m.ang,
 			y: ly
 		} });
 	}
-	var game, elHits, elCombo, elBest, showBest, mine, full;
+	var game$2, elHits, elCombo, elBest, showBest, mine, full, afterKO$1;
 	var init_game = __esmMin((() => {
 		init_base();
 		init_actions();
@@ -8243,7 +8391,7 @@ void main(){
 		init_stance();
 		init_late();
 		init_ko_sound_bake();
-		game = {
+		game$2 = {
 			hits: 0,
 			combo: 0,
 			best: store.get("best", 0),
@@ -8268,23 +8416,23 @@ void main(){
 			spin: 0
 		};
 		elHits = $("#hits"), elCombo = $("#combo"), elBest = $("#best");
-		showBest = () => elBest.textContent = game.best > 2 ? tr("best", game.best) : "";
+		showBest = () => elBest.textContent = game$2.best > 2 ? tr("best", game$2.best) : "";
 		mine = (fn) => (e) => {
 			if (e.by === "player") fn(e);
 		}, full = (fn) => mine((e) => {
 			if (!e.solo) fn(e);
 		});
-		battle.on("hit-resolved", mine((e) => target.take(e)), PRIORITY.body);
+		battle.on("hit-resolved", mine((e) => target$1.take(e)), PRIORITY.body);
 		battle.on("hit-resolved", mine(({ cmd, tap }) => {
 			if (tap) return;
 			countHit();
-			if (!game.busy && target.training) setRage(trainingRage(game.rage, game.combo, cmd.K.rage));
+			if (!game$2.busy && target$1.training) setRage(trainingRage(game$2.rage, game$2.combo, cmd.K.rage));
 		}), PRIORITY.score);
 		battle.on("hit-resolved", full(({ power: p, dir, final }) => {
-			game.stop = final ? .2 : game.combo > 6 ? .012 + .012 * p : .016 + .022 * p;
-			game.shake = Math.min(1.6, game.shake + (final ? 1.5 : .22 * p));
-			game.flash = Math.min(1, game.flash + (final ? 1 : .24 * p));
-			game.lean = clamp(game.lean + dir[0] * .5 * p, -1, 1);
+			game$2.stop = final ? .2 : game$2.combo > 6 ? .012 + .012 * p : .016 + .022 * p;
+			game$2.shake = Math.min(1.6, game$2.shake + (final ? 1.5 : .22 * p));
+			game$2.flash = Math.min(1, game$2.flash + (final ? 1 : .24 * p));
+			game$2.lean = clamp(game$2.lean + dir[0] * .5 * p, -1, 1);
 		}), PRIORITY.camera);
 		battle.on("hit-resolved", full(({ move, power: p, at, final }) => {
 			hitSound(move, p, clamp(at[0] * 1.4, -.8, .8));
@@ -8299,7 +8447,7 @@ void main(){
 		}), PRIORITY.audio);
 		battle.on("hit-resolved", full((e) => spawnFx(e.at, e.power, e.cmd, e.from)), PRIORITY.vfx);
 		battle.on("hit-resolved", mine((e) => {
-			if (target.react && !game.busy) target.react(e);
+			if (target$1.react && !game$2.busy) target$1.react(e);
 		}), PRIORITY.target);
 		battle.on("hit-resolved", mine((e) => {
 			if (!e.final) return;
@@ -8307,6 +8455,7 @@ void main(){
 			f && f.struck ? f.struck() : knockOut();
 		}), PRIORITY.finish);
 		battle.on("finish", (f) => knockOut(f));
+		afterKO$1 = { run: null };
 	}));
 	// src/engine/fx.ts
 	function spawnFx(w, p, c, gp) {
@@ -8335,7 +8484,7 @@ void main(){
 				fill: c.K.dot
 			});
 		}
-		if (!c.final && opts.words && !game.busy && (!c.K.often || Math.random() < .5)) {
+		if (!c.final && opts.words && !game$2.busy && (!c.K.often || Math.random() < .5)) {
 			let s = "";
 			while (!s || s === lastWord) s = tr("pow")[c.kind][Math.random() * 3 | 0];
 			lastWord = s;
@@ -8458,7 +8607,7 @@ void main(){
 			.01
 		], z)), y = cross(z, x);
 		gl.uniformMatrix4fv(o.uM, false, mat(mul(x, r), mul(y, r), d, a));
-		draw(armMesh);
+		draw$1(armMesh);
 	}
 	function drawGym(late) {
 		const c = project([
@@ -8475,11 +8624,11 @@ void main(){
 		} else gl.disable(gl.DEPTH_TEST);
 		gl.uniform2f(bgP.u.uC, c[0] * sc, (view.H - c[1]) * sc);
 		gl.uniform2f(bgP.u.uRes, glc.width, glc.height);
-		gl.uniform1f(bgP.u.uRot, game.rot);
-		gl.uniform1f(bgP.u.uHit, REDUCED ? 0 : game.flash);
-		gl.uniform1f(bgP.u.uRage, game.heat);
+		gl.uniform1f(bgP.u.uRot, game$2.rot);
+		gl.uniform1f(bgP.u.uHit, REDUCED ? 0 : game$2.flash);
+		gl.uniform1f(bgP.u.uRage, game$2.heat);
 		gl.uniform2f(bgP.u.uDark, stage.dark, stage.dark * stage.blink);
-		gl.uniform1f(bgP.u.uWave, REDUCED ? 0 : game.wave);
+		gl.uniform1f(bgP.u.uWave, REDUCED ? 0 : game$2.wave);
 		gl.drawArrays(gl.TRIANGLES, 0, 3);
 		if (late) {
 			gl.depthRange(0, 1);
@@ -8503,7 +8652,7 @@ void main(){
 		if (F.drawBack) F.drawBack();
 		gl.enable(gl.DEPTH_TEST);
 		gl.clear(gl.DEPTH_BUFFER_BIT);
-		target.draw(F);
+		target$1.draw(F);
 		if (stars.length) {
 			gymNow();
 			gl.disable(gl.DEPTH_TEST);
@@ -8546,9 +8695,9 @@ void main(){
 				0,
 				r
 			], p));
-			draw(ballMesh);
+			draw$1(ballMesh);
 		};
-		if (target.drawRig) target.drawRig(o, F, ball);
+		if (target$1.drawRig) target$1.drawRig(o, F, ball);
 		if (F.drawMid) {
 			F.drawMid();
 			gl.useProgram(objP.p);
@@ -8562,9 +8711,9 @@ void main(){
 			s.drawFx();
 			gl.useProgram(objP.p);
 		}
-		if (F.hands !== false) for (const h of hands) stance.draw(o, h, ball);
+		if (F.hands !== false && stage.hands) for (const h of hands) stance.draw(o, h, ball);
 		gymNow();
-		if (target.drawFx) target.drawFx(F);
+		if (target$1.drawFx) target$1.drawFx(F);
 		if (F.drawFront) F.drawFront();
 	}
 	var STAR_GOLD, linkAt;
@@ -8657,7 +8806,7 @@ void main(){
 	}));
 	// src/stances/knuckle.ts
 	var knuckle_exports = /* @__PURE__ */ __exportAll({});
-	var KN_IDLE, id, name, icon, boxing;
+	var KN_IDLE, id, name, icon$1, boxing;
 	var init_knuckle = __esmMin((() => {
 		init_math();
 		init_view();
@@ -8705,7 +8854,7 @@ void main(){
 				.244
 			]
 		]];
-		({id, name, icon, ...boxing} = STANCES.boxing);
+		({id, name, icon: icon$1, ...boxing} = STANCES.boxing);
 		addStance({
 			...boxing,
 			id: "knuckle",
@@ -9099,7 +9248,7 @@ void main(){
 	}));
 	// src/finishers/shared/hud.ts
 	function rushSpot() {
-		const u = pxPerUnit(BR), c = project(target.body.pos), wide = view.W > view.H * .9;
+		const u = pxPerUnit(BR), c = project(target$1.body.pos), wide = view.W > view.H * .9;
 		return {
 			x: wide ? c[0] + u * 1.12 : view.W * .76,
 			y: wide ? c[1] - u * .62 : Math.max(150, c[1] - u * 1.02),
@@ -9415,8 +9564,8 @@ float bil(vec3 q){return abs(n3(q)*2.-1.);}`;
 		takeHands();
 		SP.grip = hold("punch");
 		SP.grip.bend(-.3);
-		game.stop = SP.OFF + .03;
-		game.kzTo = 0;
+		game$2.stop = SP.OFF + .03;
+		game$2.kzTo = 0;
 		vibrate([
 			170,
 			40,
@@ -9428,20 +9577,20 @@ float bil(vec3 q){return abs(n3(q)*2.-1.);}`;
 		if (t < 0) return;
 		while (SP.ev < SP_EV.length && t >= SP_EV[SP.ev][0]) {
 			if (t >= SP.OFF && !SP.from) SP.from = {
-				p: [...target.body.pos],
-				R: [...target.body.M]
+				p: [...target$1.body.pos],
+				R: [...target$1.body.M]
 			};
-			if (t >= SP.BOOM && !target.body.broken) spPlace(SP.BOOM);
+			if (t >= SP.BOOM && !target$1.body.broken) spPlace(SP.BOOM);
 			SP_EV[SP.ev++][1]();
 		}
 		if (t >= SP.OFF && t < SP.BOOM) {
 			spPlace(t);
-			if (opts.shake) game.quake = Math.max(game.quake, .55 * Math.exp(-(t - SP.OFF) * 3.2));
+			if (opts.shake) game$2.quake = Math.max(game$2.quake, .55 * Math.exp(-(t - SP.OFF) * 3.2));
 		}
 		if (t >= SP.BOOM + SP.OUT) {
 			for (const h of hands) h.pose = clonePose({
 				...h.pose,
-				pos: add(idlePose(h, game.time).pos, [
+				pos: add(idlePose(h, game$2.time).pos, [
 					0,
 					-1.2,
 					.1
@@ -9675,8 +9824,8 @@ void main(){
 				if (c) SP.cues.push(c);
 			}],
 			[SP.OFF, () => {
-				game.flash = 1;
-				game.kv -= 5;
+				game$2.flash = 1;
+				game$2.kv -= 5;
 				quake(1.5, 22);
 				spCue(() => chainSound(1));
 			}],
@@ -9694,8 +9843,8 @@ void main(){
 				SP.cues = [];
 				spDebris();
 				defeat({ late: SP.LATE });
-				game.flash = 0;
-				game.stop = 0;
+				game$2.flash = 0;
+				game$2.stop = 0;
 				if (live()) {
 					tone("sine", 92, 17, .005, 1.7, 1.9);
 					burst("highpass", 7600, 1600, .8, .9, .001, .1);
@@ -9710,7 +9859,7 @@ void main(){
 				]);
 			}],
 			[SP.BOOM + SP.WAVE, () => {
-				game.kv += 4.2;
+				game$2.kv += 4.2;
 				quake(1.7, 24);
 			}]
 		];
@@ -9809,9 +9958,9 @@ void main(){
 		gl.uniform1f(u.uT, fin.t);
 		gl.uniform1f(u.uA, cut.a);
 		gl.uniform1i(u.uHull, 1);
-		draw(fistMesh);
+		draw$1(fistMesh);
 		gl.uniform1i(u.uHull, 0);
-		draw(fistMesh);
+		draw$1(fistMesh);
 	}
 	function cutSound() {
 		if (live()) burst("bandpass", 500, 4200, 1, .55, .03, .12);
@@ -9978,7 +10127,7 @@ void main(){
 				SP.t0 = -1;
 				fin.hold = true;
 				finalPunch();
-				game.slow = .1;
+				game$2.slow = .1;
 				cutSound();
 				if (v) cut.src = playVoice();
 			},
@@ -10012,7 +10161,7 @@ void main(){
 				}
 				if (!cut.done && t >= cut.a + CUT_B) {
 					cut.done = true;
-					game.flash = 1;
+					game$2.flash = 1;
 					fin.hold = false;
 				}
 				spStep();
@@ -10328,8 +10477,8 @@ void main(){
 					cue: null,
 					word: 0
 				});
-				game.slow = .35;
-				game.kzTo = .16;
+				game$2.slow = .35;
+				game$2.kzTo = .16;
 				takeHands();
 				if (live()) beam.cue = cueSound(kiCharge);
 			},
@@ -10348,17 +10497,17 @@ void main(){
 				const t = fin.t - KI_CH;
 				while (beam.word < KI_WORDS.length && fin.t >= KI_WORDS[beam.word][1]) {
 					beam.word++;
-					if (opts.shake) game.quake = Math.max(game.quake, .16);
+					if (opts.shake) game$2.quake = Math.max(game$2.quake, .16);
 				}
 				if (t < 0) {
-					if (opts.shake) game.quake = Math.max(game.quake, .13 * ease(fin.t, .3, KI_CH));
+					if (opts.shake) game$2.quake = Math.max(game$2.quake, .13 * ease(fin.t, .3, KI_CH));
 					return;
 				}
 				if (!beam.shot) {
 					beam.shot = true;
-					game.slow = 1;
-					game.flash = 1;
-					game.kzTo = -.22;
+					game$2.slow = 1;
+					game$2.flash = 1;
+					game$2.kzTo = -.22;
 					quake(.6, 7);
 					if (beam.cue) beam.cue.fade(.04);
 					if (live()) kiFire();
@@ -10373,7 +10522,7 @@ void main(){
 							.05,
 							-.9
 						], .16, { effect: "burn" });
-						if (opts.shake) game.quake = Math.max(game.quake, .36);
+						if (opts.shake) game$2.quake = Math.max(game$2.quake, .36);
 					}
 					if (t >= KI_FIRE) {
 						beam.ko = true;
@@ -10383,7 +10532,7 @@ void main(){
 				if (t >= KI_FIRE + KI_OUT) {
 					for (const h of hands) h.pose = clonePose({
 						...h.pose,
-						pos: add(idlePose(h, game.time).pos, [
+						pos: add(idlePose(h, game$2.time).pos, [
 							0,
 							-1.2,
 							.1
@@ -10466,9 +10615,9 @@ void main(){
 			side: g.s,
 			power: .5
 		});
-		game.shake = Math.min(.9, game.shake + .2);
-		game.flash = Math.min(.45, game.flash + .12);
-		if (opts.shake) game.quake = Math.max(game.quake, .1);
+		game$2.shake = Math.min(.9, game$2.shake + .2);
+		game$2.flash = Math.min(.45, game$2.flash + .12);
+		if (opts.shake) game$2.quake = Math.max(game$2.quake, .1);
 		const p = project(w), u = pxPerUnit(BR);
 		stars.push({
 			x: p[0],
@@ -10516,8 +10665,8 @@ void main(){
 					m: 0,
 					pop: 0
 				});
-				game.slow = .9;
-				game.kzTo = -.1;
+				game$2.slow = .9;
+				game$2.kzTo = -.1;
 				if (live()) burst("bandpass", 300, 1600, 1.2, .6, RUSH * .9, .1);
 			},
 			skip() {
@@ -10569,7 +10718,7 @@ void main(){
 				if (t >= RUSH && !rush.g.length) {
 					endFinisher();
 					finalPunch();
-					game.slow = .34;
+					game$2.slow = .34;
 					FX.push({
 						k: "word",
 						s: "×" + rush.n,
@@ -11054,9 +11203,9 @@ void main(){
 				burst("bandpass", 400, 4200, 1.4, .55, .54, .08);
 			})],
 			[HP.PU, () => {
-				game.flash = 1;
-				game.kzTo = .1;
-				if (opts.shake) game.quake = Math.max(game.quake, .42);
+				game$2.flash = 1;
+				game$2.kzTo = .1;
+				if (opts.shake) game$2.quake = Math.max(game$2.quake, .42);
 				hpCue(() => {
 					tone("sine", 170, 38, .004, .7, .6);
 					burst("lowpass", 2600, 180, .8, .7, .004, .5);
@@ -11084,8 +11233,8 @@ void main(){
 					tap: 0,
 					cues: []
 				});
-				game.slow = .35;
-				game.kzTo = .12;
+				game$2.slow = .35;
+				game$2.kzTo = .12;
 				takeHands();
 			},
 			skip() {
@@ -11108,13 +11257,13 @@ void main(){
 				while (HP.ev < HP_EV.length && fin.t >= HP_EV[HP.ev][0]) HP_EV[HP.ev++][1]();
 				const g = fin.t - HP.GO;
 				if (g < 0) {
-					if (opts.shake) game.quake = Math.max(game.quake, .1 * ease(fin.t, HP.JOIN, HP.PU) * (fin.t < HP.PU ? 1 : 0));
+					if (opts.shake) game$2.quake = Math.max(game$2.quake, .1 * ease(fin.t, HP.JOIN, HP.PU) * (fin.t < HP.PU ? 1 : 0));
 					return;
 				}
 				if (!HP.shot) {
 					HP.shot = true;
-					game.slow = 1;
-					game.kzTo = -.26;
+					game$2.slow = 1;
+					game$2.kzTo = -.26;
 					quake(.8, 10);
 					if (live()) hpFire();
 					vibrate([
@@ -11132,7 +11281,7 @@ void main(){
 							.05,
 							-.9
 						], .15, { effect: "crush" });
-						if (opts.shake) game.quake = Math.max(game.quake, .42);
+						if (opts.shake) game$2.quake = Math.max(game$2.quake, .42);
 					}
 					if (g >= HP.HOLD) {
 						HP.ko = true;
@@ -11142,7 +11291,7 @@ void main(){
 				if (g >= HP.HOLD + HP.OUT) {
 					for (const h of hands) h.pose = clonePose({
 						...h.pose,
-						pos: add(idlePose(h, game.time).pos, [
+						pos: add(idlePose(h, game$2.time).pos, [
 							0,
 							-1.2,
 							.1
@@ -11222,10 +11371,10 @@ void main(){
 	var blaze_exports = /* @__PURE__ */ __exportAll({});
 	function bcPass(pass) {
 		overlay(() => {
-			const u = bcP.u, k = glc.width / view.W, t = fin.t, g = t - BC.GO, h = hands[1].pose, b = project(target.body.pos), q = project(h.pos), z = pxPerUnit(h.pos[2]) * gloveScale(h.pos[2]), x = clamp(g / BC.OUT, 0, 1);
+			const u = bcP.u, k = glc.width / view.W, t = fin.t, g = t - BC.GO, h = hands[1].pose, b = project(target$1.body.pos), q = project(h.pos), z = pxPerUnit(h.pos[2]) * gloveScale(h.pos[2]), x = clamp(g / BC.OUT, 0, 1);
 			gl.useProgram(bcP.p);
 			gl.uniform2f(u.uRes, glc.width, glc.height);
-			gl.uniform4f(u.uB, b[0] * k, (view.H - b[1]) * k, pxPerUnit(target.body.pos[2]) * BR * k, ease(t, BC.UP - .05, BC.HIT + .08) * (1 - x));
+			gl.uniform4f(u.uB, b[0] * k, (view.H - b[1]) * k, pxPerUnit(target$1.body.pos[2]) * BR * k, ease(t, BC.UP - .05, BC.HIT + .08) * (1 - x));
 			gl.uniform4f(u.uG, q[0] * k, (view.H - q[1]) * k, z * .215 * k, ease(t, .16, .34) * (1 - ease(g, .05, BC.OUT * .7)));
 			gl.uniform4f(u.uS, ease(t, 0, .18) * .97, ease(t, BC.HIT - .08, BC.HIT + .3), ease(t, .07, BC.HIT - .03) * .34 + ease(t, BC.HIT - .03, BC.HIT + .5) * .66, 1 - ease(g, BC.OUT * .35, BC.OUT));
 			gl.uniform1f(u.uT, t);
@@ -11238,10 +11387,10 @@ void main(){
 		});
 	}
 	function bcSlam(v) {
-		game.flash = Math.max(game.flash, .5 * v);
-		game.kzTo = -.2 - .14 * v;
-		game.kv -= 1.6 * v;
-		if (opts.shake) game.quake = Math.max(game.quake, .6 * v);
+		game$2.flash = Math.max(game$2.flash, .5 * v);
+		game$2.kzTo = -.2 - .14 * v;
+		game$2.kv -= 1.6 * v;
+		if (opts.shake) game$2.quake = Math.max(game$2.quake, .6 * v);
 		bcCue(() => {
 			tone("sine", 118, 34, .004, .8 * v, .34 + .2 * v);
 			burst("lowpass", 1500, 120, .8, .75 * v, .004, .26);
@@ -11378,7 +11527,7 @@ void main(){
 				for (let i = 0; i < 9; i++) burst("highpass", rnd(2400, 4800), 2e3, 1.2, rnd(.08, .2), .001, rnd(.012, .04), rnd(-.5, .5), .07 + i * .037);
 			})],
 			[.17, () => {
-				game.flash = Math.max(game.flash, .35);
+				game$2.flash = Math.max(game$2.flash, .35);
 				bcCue(() => {
 					burst("bandpass", 420, 2600, .9, .95, .05, .26);
 					burst("lowpass", 2200, 240, .7, .8, .004, .34);
@@ -11386,8 +11535,8 @@ void main(){
 				});
 			}],
 			[BC.UP, () => {
-				game.slow = 1;
-				game.kzTo = -.24;
+				game$2.slow = 1;
+				game$2.kzTo = -.24;
 				bcCue(() => burst("bandpass", 340, 3400, 1.1, .9, .11, .06, .2));
 			}],
 			[BC.HIT + .02, () => bcCue(() => {
@@ -11403,8 +11552,8 @@ void main(){
 			[BC.FL, () => {
 				for (const c of BC.cues) c.fade(.1);
 				BC.cues = [];
-				game.slow = .3;
-				game.kzTo = -.44;
+				game$2.slow = .3;
+				game$2.kzTo = -.44;
 				flareSound();
 			}]
 		];
@@ -11421,8 +11570,8 @@ void main(){
 					cues: []
 				});
 				grip$1 = hold("blaze");
-				game.slow = .35;
-				game.kzTo = .1;
+				game$2.slow = .35;
+				game$2.kzTo = .1;
 				takeHands();
 			},
 			skip() {
@@ -11431,12 +11580,12 @@ void main(){
 					BC.cues = [];
 					BC.ev = BC_EV.length;
 					BC.hit = true;
-					game.slow = 1;
+					game$2.slow = 1;
 					fin.t = BC.GO - .12;
 				}
 			},
 			pose(h) {
-				const t = fin.t, idle = idlePose(h, game.time), g = t - BC.GO;
+				const t = fin.t, idle = idlePose(h, game$2.time), g = t - BC.GO;
 				if (h.s < 0) {
 					const e = ease(t, 0, .23), d = ease(t, BC.UP, BC.HIT + .07);
 					h.pose.pos = add(mix3(h.from.pos, add(idle.pos, [
@@ -11489,10 +11638,10 @@ void main(){
 				const t = fin.t;
 				while (BC.ev < BC_EV.length && t >= BC_EV[BC.ev][0]) BC_EV[BC.ev++][1]();
 				if (t < BC.HIT) {
-					if (opts.shake) game.quake = Math.max(game.quake, .12 * ease(t, .13, BC.UP));
+					if (opts.shake) game$2.quake = Math.max(game$2.quake, .12 * ease(t, .13, BC.UP));
 					return;
 				}
-				if (t > BC.D3 && t < BC.FL && opts.shake) game.quake = Math.max(game.quake, .2 + .42 * ease(t, BC.D3, BC.FL));
+				if (t > BC.D3 && t < BC.FL && opts.shake) game$2.quake = Math.max(game$2.quake, .2 + .42 * ease(t, BC.D3, BC.FL));
 				const star = (r, life) => {
 					const h = hands[1].pose, p = project(add(h.pos, mul(h.f, .12)));
 					stars.push({
@@ -11513,8 +11662,8 @@ void main(){
 						-.38
 					], 1.5, { effect: "burn" });
 					star(1.05, .26);
-					game.flash = 1;
-					game.stop = .11;
+					game$2.flash = 1;
+					game$2.stop = .11;
 					quake(.8, 10);
 					hitSound("upper", 2.3, .1);
 					vibrate([
@@ -11539,21 +11688,21 @@ void main(){
 							effect: "burn"
 						});
 						star(rnd(.4, .56), .13);
-						if (opts.shake) game.quake = Math.max(game.quake, .26);
+						if (opts.shake) game$2.quake = Math.max(game$2.quake, .26);
 						tapSound(BC.n++ % 2 ? "hook" : "upper", rnd(-.5, .5));
 					}
 					if (t >= BC.GO) {
 						BC.ko = true;
 						for (const c of BC.cues) c.fade(.12);
 						if (live()) bcBoom();
-						game.kzTo = .1;
+						game$2.kzTo = .1;
 						finalHit(0, .2, "burn");
 					}
 				}
 				if (t >= BC.GO + BC.OUT) {
 					for (const h of hands) h.pose = clonePose({
 						...h.pose,
-						pos: add(idlePose(h, game.time).pos, [
+						pos: add(idlePose(h, game$2.time).pos, [
 							0,
 							-1.2,
 							.1
@@ -11677,7 +11826,7 @@ void main(){
 				0
 			]))[0] - px(p)[0]) * 10;
 			const p = tsPose(), E = surface(0, TS.Y), z = gloveScale(p.pos[2]), hit = t >= TS.HIT, left = 1 - ease(t, TS.END - .4, TS.END + .24), fade = 1 - ease(t, TS.PULL + .45, TS.END + .05), charge = ease(t, .22, TS.TIP) * fade, grow = ease(t, .34, TS.TIP + .14) * fade, W = .228 * z * per(p.pos) * grow * (1 + .07 * Math.sin(t * 61));
-			const wr = add(p.pos, mul(p.f, -.26 * z)), tip = add(p.pos, mul(p.f, (.44 + .27 * grow + .05 * Math.sin(t * 47) * grow) * z)), a = sub(wr, target.body.pos), d = sub(tip, wr), qa = d[0] * d[0] + d[2] * d[2], qb = a[0] * d[0] + a[2] * d[2], D = qb * qb - qa * (a[0] * a[0] + a[2] * a[2] - BR * BR), cut = D > 0 ? Math.min(2, (-qb - Math.sqrt(D)) / qa) : 2;
+			const wr = add(p.pos, mul(p.f, -.26 * z)), tip = add(p.pos, mul(p.f, (.44 + .27 * grow + .05 * Math.sin(t * 47) * grow) * z)), a = sub(wr, target$1.body.pos), d = sub(tip, wr), qa = d[0] * d[0] + d[2] * d[2], qb = a[0] * d[0] + a[2] * d[2], D = qb * qb - qa * (a[0] * a[0] + a[2] * a[2] - BR * BR), cut = D > 0 ? Math.min(2, (-qb - Math.sqrt(D)) / qa) : 2;
 			const pulse = t < TS.SURGE ? 0 : Math.exp(-(t - TS.SURGE) * 7), im = t - TS.HIT;
 			gl.useProgram(tsP.p);
 			gl.uniform2f(u.uRes, glc.width, glc.height);
@@ -11875,7 +12024,7 @@ void main(){
 				burst("lowpass", 150, 620, .8, .34, TS.GO - .25, .12);
 			})],
 			[.28, () => {
-				game.flash = Math.max(game.flash, .35);
+				game$2.flash = Math.max(game$2.flash, .35);
 				tsCue(() => {
 					tsZap(12, .42, .55);
 					burst("bandpass", 900, 5200, 1.2, .45, .03, .18);
@@ -11883,22 +12032,22 @@ void main(){
 				});
 			}],
 			[TS.TIP, () => {
-				game.flash = Math.max(game.flash, .6);
-				game.kzTo = -.12;
-				game.kv -= 1.2;
-				if (opts.shake) game.quake = Math.max(game.quake, .38);
+				game$2.flash = Math.max(game$2.flash, .6);
+				game$2.kzTo = -.12;
+				game$2.kv -= 1.2;
+				if (opts.shake) game$2.quake = Math.max(game$2.quake, .38);
 				tsCue(() => {
 					tone("sine", 120, 40, .004, .6, .32);
 					tsZap(10, .4, .5);
 				});
 			}],
 			[TS.COCK, () => {
-				game.kzTo = .2;
+				game$2.kzTo = .2;
 				tsCue(() => burst("bandpass", 2400, 420, 1.3, .42, .12, .1, .4));
 			}],
 			[TS.GO, () => {
-				game.slow = 1;
-				game.kzTo = -.4;
+				game$2.slow = 1;
+				game$2.kzTo = -.4;
 				tsCue(() => {
 					tsSing([
 						0,
@@ -11933,9 +12082,9 @@ void main(){
 				});
 			}],
 			[TS.SURGE, () => {
-				game.flash = Math.max(game.flash, .75);
-				game.stop = Math.max(game.stop, .04);
-				if (opts.shake) game.quake = Math.max(game.quake, .7);
+				game$2.flash = Math.max(game$2.flash, .75);
+				game$2.stop = Math.max(game$2.stop, .04);
+				if (opts.shake) game$2.quake = Math.max(game$2.quake, .7);
 				tsCue(() => {
 					burst("highpass", 7200, 2200, .8, 1.1, .001, .1);
 					burst("lowpass", 4200, 130, .8, 1.6, .003, .55);
@@ -11961,8 +12110,8 @@ void main(){
 					cues: []
 				});
 				grip = hold("spear");
-				game.slow = .35;
-				game.kzTo = .12;
+				game$2.slow = .35;
+				game$2.kzTo = .12;
 				takeHands();
 			},
 			skip() {
@@ -12006,7 +12155,7 @@ void main(){
 					});
 				}
 				if (t < TS.HIT) {
-					if (opts.shake) game.quake = Math.max(game.quake, .16 * ease(t, .25, TS.COCK));
+					if (opts.shake) game$2.quake = Math.max(game$2.quake, .16 * ease(t, .25, TS.COCK));
 					return;
 				}
 				const E = surface(0, TS.Y), spark = (n) => {
@@ -12082,8 +12231,8 @@ void main(){
 						]
 					});
 					spark(16);
-					game.flash = 1;
-					game.stop = .12;
+					game$2.flash = 1;
+					game$2.stop = .12;
 					quake(.95, 12);
 					hitSound("straight", 2.4, 0);
 					if (live()) tsBoom();
@@ -12106,11 +12255,11 @@ void main(){
 							at: E,
 							effect: "shock"
 						});
-						if (opts.shake) game.quake = Math.max(game.quake, .3);
+						if (opts.shake) game$2.quake = Math.max(game$2.quake, .3);
 					}
 				} else if (!TS.pull) {
 					TS.pull = true;
-					game.kzTo = 0;
+					game$2.kzTo = 0;
 					grip.wound({ leak: TS.END - TS.PULL + 2.6 });
 					if (live()) tsPull();
 				} else if (t < TS.END) {
@@ -12132,7 +12281,7 @@ void main(){
 				if (t >= TS.END + TS.OUT) {
 					for (const h of hands) h.pose = clonePose({
 						...h.pose,
-						pos: add(idlePose(h, game.time).pos, [
+						pos: add(idlePose(h, game$2.time).pos, [
 							0,
 							-1.2,
 							.1
@@ -12403,7 +12552,7 @@ void main(){
 		};
 	}
 	function pmTouch(C, s, ang, y, tau, sink = 0) {
-		const P = surface(ang, y), N = m3v(target.body.T, [
+		const P = surface(ang, y), N = m3v(target$1.body.T, [
 			Math.sin(ang),
 			0,
 			Math.cos(ang)
@@ -12573,7 +12722,7 @@ void main(){
 		gl.bindTexture(gl.TEXTURE_2D, seal);
 		gl.activeTexture(gl.TEXTURE0);
 		overlay(() => {
-			const u = pmP.u, t = fin.t, [X, Y, Z] = view.axes, k = view.tan / view.k, E = pmHeat(t), c = pmPx(pass === 0 && PM.hit && !PM.boom ? target.body.pos : PM.spot || surface(0, PM.Y)), im = t - PM.HIT, H = [];
+			const u = pmP.u, t = fin.t, [X, Y, Z] = view.axes, k = view.tan / view.k, E = pmHeat(t), c = pmPx(pass === 0 && PM.hit && !PM.boom ? target$1.body.pos : PM.spot || surface(0, PM.Y)), im = t - PM.HIT, H = [];
 			for (const s of [-1, 1]) {
 				const p = pmHand(s, t), { M, z } = pmMat(s, p), at = (v) => handAt(M, v), e = add(at([
 					0,
@@ -12765,21 +12914,21 @@ void main(){
 		}
 		pmBurst(w, h.tip ? .5 : .9, (h.tip ? .62 : 1) * (call ? 1.3 : 1), lerp(.22, .14, k), i < 18 || call || i % 4 === 0);
 		PM.marks.push({
-			a: h.ang - target.body.tw,
+			a: h.ang - target$1.body.tw,
 			y: h.y,
 			t,
 			tip: h.tip,
 			seed: rnd(1, 9)
 		});
-		game.shake = Math.min(.95, game.shake + .16 + .06 * k);
-		game.flash = Math.min(.4, game.flash + .07 + .06 * k);
-		if (opts.shake) game.quake = Math.max(game.quake, .06 + .16 * k);
+		game$2.shake = Math.min(.95, game$2.shake + .16 + .06 * k);
+		game$2.flash = Math.min(.4, game$2.flash + .07 + .06 * k);
+		if (opts.shake) game$2.quake = Math.max(game$2.quake, .06 + .16 * k);
 		const pan = clamp(w[0] * 1.6, -.8, .8), gap = (PM.at[i + 1] || 9) - t;
 		if (gap > .045 || i % 2 === 0) pmSlap(lerp(.25, .33, k) * (call ? 1.35 : 1) * (h.tip ? 1.05 : 1), lerp(.94, h.tip ? 1.12 : 1.18, k), pan, h.tip ? "poke" : "slap");
 		if (gap > .075 && live()) burst("bandpass", h.tip ? 2600 : 900, h.tip ? 7200 : 4600, h.tip ? 2 : 1.5, .22, h.tip ? .018 : .03, h.tip ? .022 : .04, h.s * .4);
 		if (call) {
 			PM.wave = t;
-			game.flash = Math.max(game.flash, .42);
+			game$2.flash = Math.max(game$2.flash, .42);
 			tapSound(i > 9 ? "upper" : "hook", pan);
 		}
 		if (gap > .045 || i % 4 === 0) vibrate(12);
@@ -13424,8 +13573,8 @@ void main(){ float d=abs(vS.x),k=vS.y; vec3 c=mix(vec3(.04,.90,.27),vec3(.68,1.,
 			return p.m < .5 ? p.pos : add(p.pos, mul(pmFrame(p).f, .38 * pmScale(p.pos[2])));
 		};
 		pmMark = (m) => {
-			const a = m.a + (target.body.flying ? 0 : target.body.tw), p = surface(a, m.y);
-			return dot(m3v(target.body.T, [
+			const a = m.a + (target$1.body.flying ? 0 : target$1.body.tw), p = surface(a, m.y);
+			return dot(m3v(target$1.body.T, [
 				Math.sin(a),
 				0,
 				Math.cos(a)
@@ -13449,12 +13598,12 @@ void main(){ float d=abs(vS.x),k=vS.y; vec3 c=mix(vec3(.04,.90,.27),vec3(.68,1.,
 		PM_EV = [
 			[PM.FORM - PM_SEAL.T0, () => pmAwake(.88)],
 			[PM.FORM, () => {
-				game.flash = Math.max(game.flash, .45);
-				if (opts.shake) game.quake = Math.max(game.quake, .34);
+				game$2.flash = Math.max(game$2.flash, .45);
+				if (opts.shake) game$2.quake = Math.max(game$2.quake, .34);
 			}],
 			[PM.FIRST - .12, () => {
-				game.slow = .9;
-				game.kzTo = -.08;
+				game$2.slow = .9;
+				game$2.kzTo = -.08;
 				pmCue(() => {
 					const T = PM.LAST - PM.FIRST + .1;
 					burst("lowpass", 130, 1300, .8, .5, T, .16);
@@ -13463,7 +13612,7 @@ void main(){ float d=abs(vS.x),k=vS.y; vec3 c=mix(vec3(.04,.90,.27),vec3(.68,1.,
 				});
 			}],
 			[PM.LAST + .08, () => {
-				game.kzTo = .16;
+				game$2.kzTo = .16;
 				pmCue(() => {
 					const T = PM.GO - PM.LAST - .2;
 					burst("bandpass", 260, 4200, 1.1, .85, T, .03);
@@ -13472,8 +13621,8 @@ void main(){ float d=abs(vS.x),k=vS.y; vec3 c=mix(vec3(.04,.90,.27),vec3(.68,1.,
 				});
 			}],
 			[PM.GO, () => {
-				game.slow = 1;
-				game.kzTo = -.4;
+				game$2.slow = 1;
+				game$2.kzTo = -.4;
 				pmCue(() => burst("bandpass", 520, 5400, 1, 1.1, .07, .05, .2));
 			}]
 		];
@@ -14990,8 +15139,8 @@ void main(){ float d=abs(vS.x),k=vS.y; vec3 c=mix(vec3(.04,.90,.27),vec3(.68,1.,
 						s: rnd(-1, 1)
 					}))
 				});
-				game.slow = .35;
-				game.kzTo = .1;
+				game$2.slow = .35;
+				game$2.kzTo = .1;
 				takeHands();
 			},
 			skip() {
@@ -15052,7 +15201,7 @@ void main(){ float d=abs(vS.x),k=vS.y; vec3 c=mix(vec3(.04,.90,.27),vec3(.68,1.,
 						spin: k,
 						angle: t > PM.LAST ? Math.exp(-raw * 4) : 1
 					});
-					if (opts.shake && t > PM.LAST) game.quake = Math.max(game.quake, .2 * pmGather(t));
+					if (opts.shake && t > PM.LAST) game$2.quake = Math.max(game$2.quake, .2 * pmGather(t));
 					return;
 				}
 				const w = surface(0, PM.Y);
@@ -15069,8 +15218,8 @@ void main(){ float d=abs(vS.x),k=vS.y; vec3 c=mix(vec3(.04,.90,.27),vec3(.68,1.,
 						-1
 					], 1.2, { at: w });
 					PM.grip.bend(-.26);
-					game.flash = 1;
-					game.stop = .12;
+					game$2.flash = 1;
+					game$2.stop = .12;
 					quake(1.25, 18);
 					hitSound("upper", 2.8, 0, .5, 1.8);
 					pmSlap(1.05, .74, 0);
@@ -15091,11 +15240,11 @@ void main(){ float d=abs(vS.x),k=vS.y; vec3 c=mix(vec3(.04,.90,.27),vec3(.68,1.,
 				if (!PM.boom && t >= PM.OFF) {
 					if (!PM.from) {
 						PM.from = {
-							p: [...target.body.pos],
-							R: [...target.body.M]
+							p: [...target$1.body.pos],
+							R: [...target$1.body.M]
 						};
 						PM.grip.bend(null, -3);
-						game.kzTo = .1;
+						game$2.kzTo = .1;
 						if (live()) {
 							chainSound(1);
 							burst("highpass", 5200, 2400, 1.2, .5, .001, .05);
@@ -15107,7 +15256,7 @@ void main(){ float d=abs(vS.x),k=vS.y; vec3 c=mix(vec3(.04,.90,.27),vec3(.68,1.,
 					}
 					const u = Math.min(1, (t - PM.OFF) / (PM.BOOM - PM.OFF));
 					PM.grip.fly(pmFly(u));
-					if (opts.shake) game.quake = Math.max(game.quake, .42 * (1 - u));
+					if (opts.shake) game$2.quake = Math.max(game$2.quake, .42 * (1 - u));
 					while (PM.ring < PM_RINGS.length && u >= PM_RINGS[PM.ring]) {
 						const k = PM.ring++;
 						PM.flash.push({
@@ -15121,10 +15270,10 @@ void main(){ float d=abs(vS.x),k=vS.y; vec3 c=mix(vec3(.04,.90,.27),vec3(.68,1.,
 					}
 					if (u >= 1) {
 						PM.boom = true;
-						PM.spot = [...target.body.pos];
+						PM.spot = [...target$1.body.pos];
 						for (const c of PM.cues) c.fade(.1);
 						defeat();
-						game.flash = 1;
+						game$2.flash = 1;
 						PM.debris = Array.from({ length: 26 }, (_, i) => {
 							const a = i / 26 * 6.2831853 + rnd(-.12, .12), v = rnd(10, 24);
 							return {
@@ -15159,7 +15308,7 @@ void main(){ float d=abs(vS.x),k=vS.y; vec3 c=mix(vec3(.04,.90,.27),vec3(.68,1.,
 				if (t >= PM.BOOM + PM.OUT) {
 					for (const h of hands) h.pose = clonePose({
 						...h.pose,
-						pos: add(idlePose(h, game.time).pos, [
+						pos: add(idlePose(h, game$2.time).pos, [
 							0,
 							-1.2,
 							.1
@@ -15942,7 +16091,7 @@ void main(){
 				0,
 				HALF + .1,
 				0
-			]), top)), B = target.body, wp = (v) => add(B.pos, m3v(B.M, v)), up = norm(m3v(B.M, ax)), pull = f < 0 ? norm(sub(pv, wp(top))) : norm(add(mul(OS.D, -1), mul(up, .9 * Math.exp(-f / .05) + .35 * Math.sin(f * 31)))), dir = norm(add(up, mul(pull, f < 0 ? 1.4 : 2.2 * ease(f, 0, .06))));
+			]), top)), B = target$1.body, wp = (v) => add(B.pos, m3v(B.M, v)), up = norm(m3v(B.M, ax)), pull = f < 0 ? norm(sub(pv, wp(top))) : norm(add(mul(OS.D, -1), mul(up, .9 * Math.exp(-f / .05) + .35 * Math.sin(f * 31)))), dir = norm(add(up, mul(pull, f < 0 ? 1.4 : 2.2 * ease(f, 0, .06))));
 			const j = add(wp(top), mul(dir, SWIVEL * k * (f < 0 ? 1.1 : 1)));
 			sw.splice(0, 3, ...j);
 			for (let i = 0; i < 4; i++) {
@@ -16015,7 +16164,7 @@ void main(){
 	function osRope(raw) {
 		const n = OS.rope;
 		if (!n) return;
-		const pv = target.body.anchor, m = Math.max(1, Math.round(raw * 180));
+		const pv = target$1.body.anchor, m = Math.max(1, Math.round(raw * 180));
 		for (let s = 0; s < m; s++) {
 			for (const q of n) {
 				const v = mul(sub(q.p, q.o), .992);
@@ -16767,17 +16916,17 @@ void main(){
 		OS_EV = [
 			[0, () => osCue("charge", fin.t)],
 			[OS.IGN, () => {
-				game.flash = Math.max(game.flash, .3);
+				game$2.flash = Math.max(game$2.flash, .3);
 			}],
 			[OS.FULL, () => {
-				game.flash = Math.max(game.flash, .4);
-				if (opts.shake) game.quake = Math.max(game.quake, .3);
+				game$2.flash = Math.max(game$2.flash, .4);
+				if (opts.shake) game$2.quake = Math.max(game$2.quake, .3);
 			}],
 			[OS.GO, () => {
-				game.slow = 1;
+				game$2.slow = 1;
 			}],
 			[OS.HIT, () => {
-				const h = surface(0, OS.Y), B = target.body;
+				const h = surface(0, OS.Y), B = target$1.body;
 				OS.from = {
 					p: [...B.pos],
 					R: [...B.M],
@@ -16812,10 +16961,10 @@ void main(){
 					late: OS.LATE,
 					mute: true
 				});
-				game.slow = 1;
-				game.kz = game.kv = 0;
-				game.flash = 0;
-				game.stop = 0;
+				game$2.slow = 1;
+				game$2.kz = game$2.kv = 0;
+				game$2.flash = 0;
+				game$2.stop = 0;
 				quake(.9, 12);
 				vibrate([
 					70,
@@ -16849,8 +16998,8 @@ void main(){
 					k: 1,
 					grip: hold("orbital")
 				});
-				game.slow = .35;
-				game.kzTo = 0;
+				game$2.slow = .35;
+				game$2.kzTo = 0;
 				takeHands();
 			},
 			skip() {
@@ -16870,7 +17019,7 @@ void main(){
 				]);
 			},
 			cam() {
-				game.heat *= 1 - ease(fin.t, 0, .5);
+				game$2.heat *= 1 - ease(fin.t, 0, .5);
 			},
 			step(raw) {
 				const t = fin.t;
@@ -16890,18 +17039,18 @@ void main(){
 					});
 					const w = osWild(t);
 					if (w > 0 && !REDUCED) OS.grip.sway([0, .5 * w * raw], [Math.sin(t * 23) * .35 * w * raw * 8, 0]);
-					if (opts.shake) game.quake = Math.max(game.quake, (.05 + .17 * w) * osPower(t) + .14 * osPulse(t) * osPower(t));
+					if (opts.shake) game$2.quake = Math.max(game$2.quake, (.05 + .17 * w) * osPower(t) + .14 * osPulse(t) * osPower(t));
 					return;
 				}
 				if (t < OS.BOOM) {
 					osPlace(t);
-					if (opts.shake) game.quake = Math.max(game.quake, t < OS.OFF ? .2 + .35 * Math.exp(-osG(t) / .16) + .2 * (osG(t) / osHeld) ** 2 + .22 * osBeat(osG(t))[0] : .5 * Math.exp(-osF(t) * 3));
+					if (opts.shake) game$2.quake = Math.max(game$2.quake, t < OS.OFF ? .2 + .35 * Math.exp(-osG(t) / .16) + .2 * (osG(t) / osHeld) ** 2 + .22 * osBeat(osG(t))[0] : .5 * Math.exp(-osF(t) * 3));
 				}
 				if (t >= OS.OFF) osRope(raw);
 				if (t >= OS.BOOM + OS.OUT) {
 					for (const h of hands) h.pose = clonePose({
 						...h.pose,
-						pos: add(idlePose(h, game.time).pos, [
+						pos: add(idlePose(h, game$2.time).pos, [
 							0,
 							-1.2,
 							.1
@@ -16924,7 +17073,7 @@ void main(){
 				if (t < OS.IGN || f > .5) return null;
 				const O = osOrb(Math.min(t, OS.OFF));
 				return {
-					at: [...OS.k < 1 ? target.body.pos : f > 0 ? sub(target.body.pos, mul(OS.D, .7)) : O.p, (.55 * osPower(t) * (1 + .8 * osPulse(t)) + 1.1 * ease(t, OS.GO, OS.HIT)) * (f > 0 ? Math.exp(-f * 7) : 1)],
+					at: [...OS.k < 1 ? target$1.body.pos : f > 0 ? sub(target$1.body.pos, mul(OS.D, .7)) : O.p, (.55 * osPower(t) * (1 + .8 * osPulse(t)) + 1.1 * ease(t, OS.GO, OS.HIT)) * (f > 0 ? Math.exp(-f * 7) : 1)],
 					c: [
 						.1,
 						.48,
@@ -17350,7 +17499,7 @@ void main(){
 				0
 			]);
 			gl.uniformMatrix4fv(c.uM, false, M);
-			AD.head.forEach(draw);
+			AD.head.forEach(draw$1);
 			const a = -(q.jaw || 0) * .72, cs = Math.cos(a), sn = Math.sin(a), J = [
 				1,
 				0,
@@ -17371,7 +17520,7 @@ void main(){
 				-.085,
 				-.06
 			])));
-			draw(AD.jaw);
+			draw$1(AD.jaw);
 		}
 		kind(1, 0, [
 			N,
@@ -17379,7 +17528,7 @@ void main(){
 			0,
 			0
 		]);
-		draw(AD.tube);
+		draw$1(AD.tube);
 		kind(4, 0, [
 			48,
 			0,
@@ -17388,7 +17537,7 @@ void main(){
 		]);
 		for (let i = q.headless ? 12 : 1; i < (q.run ? 12 + AD.TUA : 10); i++) if (i < 10 || i > 11) {
 			gl.uniform1i(c.uRow, i);
-			draw(AD.thin);
+			draw$1(AD.thin);
 		}
 		gl.enable(gl.BLEND);
 		gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -17399,7 +17548,7 @@ void main(){
 			1.25,
 			0
 		]);
-		draw(AD.fin);
+		draw$1(AD.fin);
 		if (!q.dry) {
 			kind(3, 0, [
 				N,
@@ -17407,7 +17556,7 @@ void main(){
 				0,
 				.95 * R
 			]);
-			draw(AD.veil);
+			draw$1(AD.veil);
 		}
 		gl.depthMask(true);
 		gl.disable(gl.BLEND);
@@ -17825,7 +17974,7 @@ void main(){ float l=length(vP),c=cos(uK.w),s=sin(uK.w); vec2 q=vec2(c*vP.x-s*vP
 			gl.uniform3fv(u.uB, b.B.flat());
 			gl.uniform3fv(u.uW, w[i]);
 			gl.uniform3fv(u.uW2, w[1 - i]);
-			draw(m);
+			draw$1(m);
 		});
 		gl.disable(gl.BLEND);
 		gl.useProgram(objP.p);
@@ -20648,7 +20797,7 @@ void main(){
 			gl.uniform2f(u.uRes, glc.width, glc.height);
 			gl.uniform4f(u.uK, t, aqPow(t) * (1 - .45 * ease(t, AQ.BOOM + .8, AQ.OUT)), ease(t, AQ.UP - .9, AQ.UP) * .35 * (t < AQ.HIT ? 1 : 0) + ease(t, AQ.BOOM + .4, AQ.BOOM + .9) * (1 - ease(t, AQ.OUT - 1.2, AQ.OUT - .3)), aqFade(t));
 			gl.uniform4f(u.uE, E[0], E[2], glow, ease(t, AQ.RISE - .08, AQ.RISE + .25) * (1 - ease(t, AQ.HIT + .9, AQ.OUT - .4)) * .95);
-			gl.uniform4f(u.uB, ...target.body.pos, t < AQ.HIT + .05 ? 1 : 0);
+			gl.uniform4f(u.uB, ...target$1.body.pos, t < AQ.HIT + .05 ? 1 : 0);
 			gl.uniform4fv(u.uRp, [
 				...ring(AQ.SINK, E, 2.4, .55, 1),
 				...ring(AQ.RISE, E, 3.6, 1, 2.2),
@@ -20926,11 +21075,11 @@ void main(){
 			[0, () => aqCue("seals", fin.t)],
 			[AQ.PART, () => {
 				aqCue("gather");
-				game.flash = Math.max(game.flash, .35);
-				if (opts.shake) game.quake = Math.max(game.quake, .3);
+				game$2.flash = Math.max(game$2.flash, .35);
+				if (opts.shake) game$2.quake = Math.max(game$2.quake, .3);
 			}],
 			[AQ.EYES, () => {
-				if (opts.shake) game.quake = Math.max(game.quake, .25);
+				if (opts.shake) game$2.quake = Math.max(game$2.quake, .25);
 			}],
 			[AQ.SINK, () => quake(.3, 4)],
 			[AQ.RISE, () => {
@@ -20948,11 +21097,11 @@ void main(){
 			[AQ.RUSH, () => {
 				aqHush(.1);
 				aqCue("rush");
-				game.slow = 1;
+				game$2.slow = 1;
 			}],
 			[AQ.BY, () => quake(1.1, 16)],
 			[AQ.HIT, () => {
-				const h = surface(0, AQ_Y), B = target.body;
+				const h = surface(0, AQ_Y), B = target$1.body;
 				AQ.from = {
 					p: [...B.pos],
 					R: [...B.M],
@@ -20980,11 +21129,11 @@ void main(){
 					late: AQ.LATE,
 					mute: true
 				});
-				game.slow = 1;
-				game.kz = game.kv = 0;
-				game.wave = 0;
-				game.flash = 0;
-				game.stop = 0;
+				game$2.slow = 1;
+				game$2.kz = game$2.kv = 0;
+				game$2.wave = 0;
+				game$2.flash = 0;
+				game$2.stop = 0;
 			}]
 		];
 		addFinisher({
@@ -21008,8 +21157,8 @@ void main(){
 					grip: hold("serpent")
 				});
 				AD.pts = null;
-				game.slow = .35;
-				game.kzTo = 0;
+				game$2.slow = .35;
+				game$2.kzTo = 0;
 				takeHands();
 			},
 			skip() {
@@ -21029,7 +21178,7 @@ void main(){
 				]);
 			},
 			cam() {
-				game.heat *= 1 - ease(fin.t, 0, .5);
+				game$2.heat *= 1 - ease(fin.t, 0, .5);
 				const g = aqPull(fin.t);
 				view.cam[2] += AQ_CAM.back * g;
 				view.pitch -= AQ_CAM.tilt * g;
@@ -21053,15 +21202,15 @@ void main(){
 					});
 					const w = aqPow(t);
 					if (!REDUCED) AQ.grip.sway([0, t > AQ.RISE ? .9 * raw * Math.sin(t * 3.1) : 0], [Math.sin(t * 2.6) * .5 * w * raw * (t > AQ.PART ? 4 : 1), 0]);
-					if (opts.shake) game.quake = Math.max(game.quake, .035 * aqTick(t) * (.4 + w) + (t > AQ.PART ? .05 * w : 0) + .2 * ease(t, AQ.SINK, AQ.RISE) * (1 - ease(t, AQ.RISE, AQ.RISE + .1)) + (t > AQ.RISE && t < AQ.UP ? .12 : 0) + .22 * ease(t, AQ.GO, AQ.PASS) * (1 - ease(t, AQ.PASS + .3, AQ.GONEBY)) + .1 * ease(t, AQ.GONEBY, AQ.RUSH) + .34 * ease(t, AQ.RUSH, AQ.HIT));
+					if (opts.shake) game$2.quake = Math.max(game$2.quake, .035 * aqTick(t) * (.4 + w) + (t > AQ.PART ? .05 * w : 0) + .2 * ease(t, AQ.SINK, AQ.RISE) * (1 - ease(t, AQ.RISE, AQ.RISE + .1)) + (t > AQ.RISE && t < AQ.UP ? .12 : 0) + .22 * ease(t, AQ.GO, AQ.PASS) * (1 - ease(t, AQ.PASS + .3, AQ.GONEBY)) + .1 * ease(t, AQ.GONEBY, AQ.RUSH) + .34 * ease(t, AQ.RUSH, AQ.HIT));
 					return;
 				}
 				if (!AQ.ko) aqBag(t);
-				if (opts.shake && t < AQ.HIT + 1.2) game.quake = Math.max(game.quake, .55 * Math.exp(-(t - AQ.HIT) * 2.6));
+				if (opts.shake && t < AQ.HIT + 1.2) game$2.quake = Math.max(game$2.quake, .55 * Math.exp(-(t - AQ.HIT) * 2.6));
 				if (t >= AQ.OUT) {
 					for (const h of hands) h.pose = clonePose({
 						...h.pose,
-						pos: add(idlePose(h, game.time).pos, [
+						pos: add(idlePose(h, game$2.time).pos, [
 							0,
 							-1.2,
 							.1
@@ -21687,7 +21836,7 @@ void main(){
 				0
 			]), part = (m, M) => {
 				gl.uniformMatrix4fv(c.uM, false, M);
-				draw(m);
+				draw$1(m);
 			}, bone = (a, z, l) => {
 				const v = sub(z, a), d = norm(v), x = norm(cross([
 					0,
@@ -22028,8 +22177,8 @@ void main(){
 		} else {
 			const v = ease(b, .35, .9) * (1 - ease(b, 1.75, 2.9));
 			if (v <= 0) return;
-			if (!target.body.moving) for (let i = 0; i < 4; i++) {
-				const a = i * .62 - .95, p = add(target.body.pos, m3v(target.body.M, [
+			if (!target$1.body.moving) for (let i = 0; i < 4; i++) {
+				const a = i * .62 - .95, p = add(target$1.body.pos, m3v(target$1.body.M, [
 					Math.sin(a) * BR * .9,
 					.93 + .04 * Math.sin(a * 5),
 					Math.cos(a) * BR * .9
@@ -22667,18 +22816,18 @@ void main(){
 		IA_EV = [
 			[0, () => iaCue("charge", fin.t)],
 			[IA.IGN + .12, () => {
-				game.flash = Math.max(game.flash, .18);
+				game$2.flash = Math.max(game$2.flash, .18);
 			}],
 			[IA.CORE, () => {
-				game.flash = Math.max(game.flash, .35);
-				if (opts.shake) game.quake = Math.max(game.quake, .24);
+				game$2.flash = Math.max(game$2.flash, .35);
+				if (opts.shake) game$2.quake = Math.max(game$2.quake, .24);
 			}],
 			[IA.GO, () => {
 				iaHush(.04);
 				iaCue("shot");
-				game.slow = 1;
-				game.kzTo = -.1;
-				game.kv += 2.6;
+				game$2.slow = 1;
+				game$2.kzTo = -.1;
+				game$2.kv += 2.6;
 				quake(.75, 9);
 				iaBuzz([
 					40,
@@ -22697,10 +22846,10 @@ void main(){
 					late: IA.LATE,
 					mute: true
 				});
-				game.stop = 0;
-				game.kzTo = 0;
-				game.kz = .05;
-				game.kv = 5.2;
+				game$2.stop = 0;
+				game$2.kzTo = 0;
+				game$2.kz = .05;
+				game$2.kv = 5.2;
 				quake(1.9, 26);
 				iaBuzz([
 					190,
@@ -22710,10 +22859,10 @@ void main(){
 			}],
 			[IA.HIT + .17, () => quake(1.2, 14)],
 			[IA.HIT + .5, () => {
-				if (opts.shake) game.quake = Math.max(game.quake, .5);
+				if (opts.shake) game$2.quake = Math.max(game$2.quake, .5);
 			}],
 			[IA.HIT + 1.56, () => {
-				game.slow = 1;
+				game$2.slow = 1;
 			}]
 		];
 		iaCovered = (t) => !IA.dry && t > IA.CUT + .15 && t < IA.HUSH;
@@ -22734,8 +22883,8 @@ void main(){
 					snd: [],
 					grip: hold("inferno")
 				});
-				game.slow = .35;
-				game.kzTo = 0;
+				game$2.slow = .35;
+				game$2.kzTo = 0;
 				takeHands();
 			},
 			skip() {
@@ -22753,7 +22902,7 @@ void main(){
 				]);
 			},
 			cam() {
-				game.heat *= 1 - ease(fin.t, 0, .5);
+				game$2.heat *= 1 - ease(fin.t, 0, .5);
 				const b = iaBack(fin.t);
 				view.cam[2] += b;
 				view.cam[1] -= IA_LOW * b;
@@ -22773,14 +22922,14 @@ void main(){
 						spin: k,
 						twist: k
 					});
-					if (opts.shake) game.quake = Math.max(game.quake, t < IA.HUSH ? .03 * iaPow(t) + .11 * ease(t, IA.CORE, IA.HUSH) : t < IA.GO ? .01 : .2);
+					if (opts.shake) game$2.quake = Math.max(game$2.quake, t < IA.HUSH ? .03 * iaPow(t) + .11 * ease(t, IA.CORE, IA.HUSH) : t < IA.GO ? .01 : .2);
 					return;
 				}
-				if (opts.shake && t < IA.HIT + 1.6) game.quake = Math.max(game.quake, .34 * Math.exp(-(t - IA.HIT) * 1.9));
+				if (opts.shake && t < IA.HIT + 1.6) game$2.quake = Math.max(game$2.quake, .34 * Math.exp(-(t - IA.HIT) * 1.9));
 				if (t >= IA.HIT + IA.OUT) {
 					for (const h of hands) h.pose = clonePose({
 						...h.pose,
-						pos: add(idlePose(h, game.time).pos, [
+						pos: add(idlePose(h, game$2.time).pos, [
 							0,
 							-1.2,
 							.1
@@ -23170,8 +23319,8 @@ void main(){
 	function wvHit(q) {
 		const c = q.c, K = c.K, w = surface(c.ang, c.y);
 		q.hit = true;
-		if (target.body.broken || target.body.moving) return;
-		if (K.pull) c.power *= clamp(1.15 - target.body.pos[2] * 1.5, .2, 1);
+		if (target$1.body.broken || target$1.body.moving) return;
+		if (K.pull) c.power *= clamp(1.15 - target$1.body.pos[2] * 1.5, .2, 1);
 		const f = norm(K.push(q.s)), seed = rnd(1, 9), v = .75 + .25 * c.power, mark = {
 			kind: K.mark,
 			ang: c.kind === "wire" ? c.ang * .4 : c.ang,
@@ -23236,7 +23385,7 @@ void main(){
 		gl.uniform3fv(wvRope.u.uC, WV_EL.wire.flat());
 		gl.bindVertexArray(wvRopeVao);
 		gl.bindBuffer(gl.ARRAY_BUFFER, wvRopeBuf);
-		if (wrap > 0 && !target.body.broken) for (let r = 0; r < 3; r++) wvStrand(Array.from({ length: 23 }, (_, j) => ring(r, (j / 22 - .5) * 3 * wrap * (1 - out))), k);
+		if (wrap > 0 && !target$1.body.broken) for (let r = 0; r < 3; r++) wvStrand(Array.from({ length: 23 }, (_, j) => ring(r, (j / 22 - .5) * 3 * wrap * (1 - out))), k);
 		q.tips.forEach((a, i) => {
 			const b = ring([
 				1,
@@ -23683,7 +23832,7 @@ void main(){
 			gl.useProgram(wvP.p);
 			gl.bindVertexArray(bgVAO);
 			gl.uniform2f(wvP.u.uRes, glc.width, glc.height);
-			gl.uniform1f(wvP.u.uT, game.time % 60);
+			gl.uniform1f(wvP.u.uT, game$2.time % 60);
 		};
 		wvEnd = () => {
 			gl.disable(gl.BLEND);
@@ -24146,7 +24295,7 @@ void main(){float d=abs(vS),w=fwidth(vS)*1.2;vec3 c=mix(uC[1],uC[0],smoothstep(.
 						-.06,
 						.3
 					]);
-					gl.uniform4f(o.uGlow, q[0], q[1], q[2] - .05, .05 + .09 * game.rage / 100 + .75 * Math.max(cast, kick));
+					gl.uniform4f(o.uGlow, q[0], q[1], q[2] - .05, .05 + .09 * game$2.rage / 100 + .75 * Math.max(cast, kick));
 					gl.uniform3fv(o.uGlowC, WV_EL[el][1]);
 				}
 				wvArm(o, h, M, grip);
@@ -24289,7 +24438,11 @@ void main(){float d=abs(vS),w=fwidth(vS)*1.2;vec3 c=mix(uC[1],uC[0],smoothstep(.
 			}
 			return;
 		}
-		if (game.busy) {
+		if (locked.has(id)) {
+			toast(tr("stanceLocked"));
+			return;
+		}
+		if (game$2.busy) {
 			toast(tr("stanceBusy"));
 			return;
 		}
@@ -24332,7 +24485,7 @@ void main(){float d=abs(vS),w=fwidth(vS)*1.2;vec3 c=mix(uC[1],uC[0],smoothstep(.
 		]);
 		if (!swap.to && e <= 0) h.phase = "idle";
 	}
-	var KINDS, STANCES, STANCE_LIST, stance, setStance, addStance, swap, SWAP_DOWN, SWAP_UP, nextStance;
+	var KINDS, STANCES, STANCE_LIST, stance, setStance, addStance, locked, swap, SWAP_DOWN, SWAP_UP, nextStance;
 	var init_stance = __esmMin((() => {
 		init_actions();
 		init_lang();
@@ -24357,11 +24510,15 @@ void main(){float d=abs(vS),w=fwidth(vS)*1.2;vec3 c=mix(uC[1],uC[0],smoothstep(.
 			Object.assign(KINDS, o.kinds);
 			stance ??= o;
 		};
+		locked = /* @__PURE__ */ new Set();
 		swap = {
 			to: null,
 			t: 0
 		}, SWAP_DOWN = .14, SWAP_UP = .24;
-		nextStance = () => pickStance(STANCE_LIST[(STANCE_LIST.indexOf(STANCES[swap.to] || stance) + 1) % STANCE_LIST.length].id);
+		nextStance = () => {
+			const now = STANCES[swap.to] || stance, l = STANCE_LIST.filter((s) => s === now || !locked.has(s.id));
+			pickStance(l[(l.indexOf(now) + 1) % l.length].id);
+		};
 	}));
 	// src/stances/boxing.ts
 	var init_boxing = __esmMin((() => {
@@ -24547,7 +24704,7 @@ void main(){float d=abs(vS),w=fwidth(vS)*1.2;vec3 c=mix(uC[1],uC[0],smoothstep(.
 			fist(o, h, at) {
 				gl.uniform1i(o.uKind, 0);
 				gl.uniformMatrix4fv(o.uM, false, gloveMat(h, at));
-				draw(gloveMesh);
+				draw$1(gloveMesh);
 			},
 			arm(o, h) {
 				const f = h.pose.f, z = gloveScale(h.pose.pos[2]), w = sub(h.pose.pos, mul(f, .3 * z));
@@ -24868,7 +25025,7 @@ void main(){float d=abs(vS),w=fwidth(vS)*1.2;vec3 c=mix(uC[1],uC[0],smoothstep(.
 			if (arm) gl.uniform3fv(u.uFist, duel.glow[arm - 1]);
 			gl.uniform4f(u.uK, duel.core, duel.white, duel.crack, arm ? duel.fist[arm - 1] : 0);
 			gl.uniformMatrix4fv(u.uM, false, m);
-			draw(duMesh[part]);
+			draw$1(duMesh[part]);
 		};
 		if (ko.on) {
 			if (!duDebris) duBurst();
@@ -25353,7 +25510,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 	}
 	function duSlow(k, t) {
 		if (REDUCED) k = Math.max(k, .6);
-		game.slow = k;
+		game$2.slow = k;
 		duel.slow = t;
 	}
 	function duBeat({ index, move: k, type, side: s }) {
@@ -25548,9 +25705,9 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 				.42
 			]
 		});
-		game.stop = Math.max(game.stop, perfect ? .13 : .075);
-		game.flash = Math.max(game.flash, perfect ? .25 : .18);
-		if (opts.shake) game.quake = Math.max(game.quake, perfect ? .34 : .18);
+		game$2.stop = Math.max(game$2.stop, perfect ? .13 : .075);
+		game$2.flash = Math.max(game$2.flash, perfect ? .25 : .18);
+		if (opts.shake) game$2.quake = Math.max(game$2.quake, perfect ? .34 : .18);
 		const broke = D.state === "stag";
 		if (perfect) {
 			D.fx.push({
@@ -25642,11 +25799,11 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			]
 		});
 		stage.blink = 1;
-		game.flash = Math.max(game.flash, .35);
+		game$2.flash = Math.max(game$2.flash, .35);
 		D.lines = 1;
 		if (!REDUCED) D.czTo = .95;
-		if (opts.shake) game.quake = Math.max(game.quake, .6);
-		game.stop = Math.max(game.stop, .16);
+		if (opts.shake) game$2.quake = Math.max(game$2.quake, .6);
+		game$2.stop = Math.max(game$2.stop, .16);
 		duSlow(.22, .62);
 		for (let i = FX.length; i--;) if (FX[i].k === "word") FX.splice(i, 1);
 		duWord(tr("duBreak"), 0, .62, 1.35, "#ff5a4d", .95);
@@ -25682,9 +25839,9 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			.7,
 			.4
 		], s);
-		game.stop = Math.max(game.stop, .03);
-		if (opts.shake) game.quake = Math.max(game.quake, move === "slam" ? .4 : .2);
-		game.kv += move === "slam" ? 1.6 : .8;
+		game$2.stop = Math.max(game$2.stop, .03);
+		if (opts.shake) game$2.quake = Math.max(game$2.quake, move === "slam" ? .4 : .2);
+		game$2.kv += move === "slam" ? 1.6 : .8;
 		duKick(2, -1);
 		buzz(1, 20);
 		if (live()) duPlay("block", move === "slam" ? 1.1 : .8, s * .3, move === "slam" ? .82 : 1);
@@ -25700,13 +25857,13 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 	}
 	function duHurt({ move, side: s }) {
 		const D = duel;
-		game.stop = Math.max(game.stop, .06);
+		game$2.stop = Math.max(game$2.stop, .06);
 		if (opts.shake) {
 			quake(move === "slam" ? .95 : .6, move === "slam" ? 14 : 8);
-			game.lean = clamp(game.lean - s * .9, -1, 1);
+			game$2.lean = clamp(game$2.lean - s * .9, -1, 1);
 		}
 		if (!REDUCED) D.cr = -s * (move === "slam" ? .1 : .06);
-		game.kv += move === "slam" ? 4 : 2.4;
+		game$2.kv += move === "slam" ? 4 : 2.4;
 		for (const h of hands) if (h.phase === "out" || h.phase === "hold") {
 			h.cmd ??= { K: KINDS.straight };
 			h.from = clonePose(h.pose);
@@ -25824,10 +25981,10 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		D.white = .45;
 		D.core = 2;
 		stage.blink = 1;
-		game.flash = .5;
+		game$2.flash = .5;
 		D.lines = 1.3;
 		if (opts.shake) quake(1, 14);
-		game.kv += 5;
+		game$2.kv += 5;
 		duSlow(.35, .5);
 		duSparks([
 			0,
@@ -25896,8 +26053,8 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		duSlow(.2, .8);
 		D.lines = 1;
 		if (!REDUCED) D.czTo = .45;
-		game.flash = Math.max(game.flash, .6);
-		if (opts.shake) game.quake = Math.max(game.quake, .5);
+		game$2.flash = Math.max(game$2.flash, .6);
+		if (opts.shake) game$2.quake = Math.max(game$2.quake, .5);
 		duTip(tr(how() === "Touch" ? "duFinTouch" : "duFinKeys", finLabels().join(" / ")));
 		duEl.tip.classList.add("hot");
 		buzz(5, 60, 40, 60, 40, 200);
@@ -26266,6 +26423,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		measureInset();
 	}
 	function toggleSheet(on) {
+		if (on && scene.now.id === "home") goTo("training");
 		$("#sheet").hidden = !on;
 		document.body.classList.toggle("sheet-open", on);
 		syncPhoto();
@@ -26276,6 +26434,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		init_lang();
 		init_webgl();
 		init_view();
+		init_scene();
 		init_late();
 		photo = {
 			src: null,
@@ -26433,7 +26592,8 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		stanceBtn.setAttribute("aria-label", tr("stanceNow", s.name));
 		for (const b of stanceMenu.children) {
 			b.setAttribute("aria-checked", b.dataset.s === s.id);
-			b.querySelector("small").textContent = tr("stanceAbout")[b.dataset.s] || "";
+			b.classList.toggle("locked", locked.has(b.dataset.s));
+			b.querySelector("small").textContent = locked.has(b.dataset.s) ? tr("stanceLocked") : tr("stanceAbout")[b.dataset.s] || "";
 		}
 	}
 	function flashPad(id) {
@@ -26461,11 +26621,11 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			const s = document.createElement("span");
 			s.textContent = actName(a);
 			const b = document.createElement("button");
-			b.textContent = waiting$1 === a.id ? tr("keyWait") : keyName(binds$1[a.id]);
-			b.className = waiting$1 === a.id ? "wait" : "";
+			b.textContent = waiting$2 === a.id ? tr("keyWait") : keyName(binds$1[a.id]);
+			b.className = waiting$2 === a.id ? "wait" : "";
 			b.setAttribute("aria-label", tr("keyChange", actName(a)));
 			b.onclick = () => {
-				waiting$1 = waiting$1 === a.id ? null : a.id;
+				waiting$2 = waiting$2 === a.id ? null : a.id;
 				renderKeys();
 				$("#keys").children[ACTIONS.indexOf(a)].querySelector("button").focus();
 			};
@@ -26492,7 +26652,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		clearTimeout(toastT);
 		toastT = setTimeout(() => t.classList.remove("on"), ms);
 	}
-	var padEl, actName, stanceMenu, stanceBtn, padT, waiting$1, SPOT, FACE, drag, holdT, noteHand, saveOpts, dlg, syncSound, toastT;
+	var padEl, actName, stanceMenu, stanceBtn, padT, waiting$2, SPOT, FACE, drag, holdT, noteHand, saveOpts, dlg, syncSound, toastT;
 	var init_input = __esmMin((() => {
 		init_base();
 		init_actions();
@@ -26503,7 +26663,6 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		init_view();
 		init_stance();
 		init_game();
-		init_scene();
 		init_target();
 		init_audio();
 		init_photo();
@@ -26568,7 +26727,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			}
 		});
 		padT = {};
-		waiting$1 = null;
+		waiting$2 = null;
 		SPOT = {
 			straight: "left",
 			hook: "down",
@@ -26583,11 +26742,11 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		addEventListener("keydown", (e) => {
 			if (boot.on) return;
 			using("hand");
-			if (waiting$1) {
+			if (waiting$2) {
 				e.preventDefault();
 				e.stopImmediatePropagation();
 				if (e.repeat) return;
-				const id = waiting$1, i = ACTIONS.indexOf(ACT[id]);
+				const id = waiting$2, i = ACTIONS.indexOf(ACT[id]);
 				if (e.code !== "Escape") {
 					if (!e.code || /^(Meta|Control|Alt|Tab|CapsLock|Fn)/.test(e.code)) {
 						toast(tr("keyBad"));
@@ -26601,7 +26760,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 					binds$1[id] = e.code;
 					store.set("binds", binds$1);
 				}
-				waiting$1 = null;
+				waiting$2 = null;
 				renderKeys();
 				$("#keys").children[i].querySelector("button").focus();
 				return;
@@ -26610,7 +26769,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 				e.preventDefault();
 				return;
 			}
-			if (e.ctrlKey || e.metaKey || e.altKey || $("dialog[open]")) return;
+			if (e.ctrlKey || e.metaKey || e.altKey || $("dialog[open]") || document.body.classList.contains("at-menu")) return;
 			if (e.code === "Escape" && !stanceMenu.hidden) {
 				toggleStances(false);
 				stanceBtn.focus();
@@ -26638,7 +26797,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		drag = null;
 		glc.addEventListener("pointerdown", (e) => {
 			noteHand(e);
-			if (target.guard && e.button === 2) {
+			if (target$1.guard && e.button === 2) {
 				press("guard");
 				glc.setPointerCapture(e.pointerId);
 				return;
@@ -26657,7 +26816,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			if (e.pointerType === "touch" && !opts.showUlt) {
 				clearTimeout(holdT);
 				holdT = setTimeout(() => {
-					if (game.rage >= 100) unleash(Math.random() * 3 | 0);
+					if (game$2.rage >= 100) unleash(Math.random() * 3 | 0);
 				}, 420);
 			}
 		});
@@ -26700,24 +26859,19 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 				setTimeout(() => hitSound("straight", .8, 0), 60);
 			}
 		};
-		$("#btnDuel").onclick = () => {
-			audioOn();
-			const no = goTo(scene.now.id === "duel" ? "training" : "duel");
-			if (no) toast(tr(no));
-		};
 		$("#btnSet").onclick = () => {
-			waiting$1 = null;
+			waiting$2 = null;
 			renderKeys();
 			dlg.showModal();
 		};
 		$("#setX").onclick = () => dlg.close();
 		dlg.addEventListener("cancel", (e) => {
-			if (waiting$1) e.preventDefault();
+			if (waiting$2) e.preventDefault();
 		});
 		dlg.addEventListener("close", () => {
-			waiting$1 = null;
+			waiting$2 = null;
 			if (opts.aa !== AA && saveOpts()) {
-				store.set("best", game.best);
+				store.set("best", game$2.best);
 				location.reload();
 			}
 		});
@@ -26725,7 +26879,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			if (e.target === dlg) dlg.close();
 		});
 		$("#resetKeys").onclick = () => {
-			waiting$1 = null;
+			waiting$2 = null;
 			Object.assign(binds$1, defaults());
 			store.set("binds", binds$1);
 			renderKeys();
@@ -26814,17 +26968,21 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		browsing = false;
 		e.click();
 		const n = scope();
-		if (n && n !== s && !n.contains(document.activeElement)) enter(n);
+		if (n && !items(n).includes(document.activeElement)) enter(n);
 		else if (!n) e.blur();
 	}
-	function back(s) {
+	function back$1(s) {
 		if (s instanceof HTMLDialogElement) s.close();
 		else if (s.id === "sheet") $("#sheetX").click();
 		else if (s.id === "stances") $("#btnStance").click();
+		else if (s.id === "menu") {
+			s.querySelector("section:not([hidden]) [data-back]")?.click();
+			return;
+		}
 		browse(false);
 	}
 	function waitFor(id) {
-		waiting = id;
+		waiting$1 = id;
 		renderPadKeys();
 		if (id) $("#padKeys").children[ROWS.indexOf(id)].querySelector("button").focus();
 	}
@@ -26833,16 +26991,16 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			const d = document.createElement("div"), s = document.createElement("span"), b = document.createElement("button");
 			d.className = "bind";
 			s.textContent = rowName(id);
-			b.textContent = waiting === id ? tr("padWait") : padName(device.kind, binds[id]) || tr("keyNone");
-			b.className = waiting === id ? "wait" : "";
+			b.textContent = waiting$1 === id ? tr("padWait") : padName(device.kind, binds[id]) || tr("keyNone");
+			b.className = waiting$1 === id ? "wait" : "";
 			b.setAttribute("aria-label", tr("keyChange", rowName(id)));
-			b.onclick = () => waitFor(waiting === id ? null : id);
+			b.onclick = () => waitFor(waiting$1 === id ? null : id);
 			d.append(s, b);
 			return d;
 		}));
 	}
 	function bind(b) {
-		const id = waiting;
+		const id = waiting$1;
 		if (b !== B.menu) {
 			if (!bindable(b)) {
 				toast(tr("padBad"));
@@ -26869,17 +27027,17 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			if (b === B.ok && !go.hidden) go.click();
 			return;
 		}
-		if (waiting) return bind(b);
+		if (waiting$1) return bind(b);
 		const s = scope();
 		if (b === B.menu || b === B.view) {
-			if (s) back(s);
+			if (s && s.id !== "menu") back$1(s);
 			else $(b === B.menu ? "#btnSet" : "#btnGuide").click();
 			return;
 		}
 		if (b >= B.up && b <= B.right) return;
 		if (s) {
 			if (b === B.ok) choose(s);
-			else if (b === B.back) back(s);
+			else if (b === B.back) back$1(s);
 			return;
 		}
 		const id = padAction(binds, b, held);
@@ -26893,7 +27051,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		else if (!d || now < again$1) return;
 		else again$1 = now + 110;
 		dir = d;
-		if (!d || waiting || boot.on) return;
+		if (!d || waiting$1 || boot.on) return;
 		using("pad", { pad: g });
 		if (s) move(s, d);
 		else if (!document.body.classList.contains("cut")) browse(true);
@@ -26916,7 +27074,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			if (g.index === device.pad || device.pad < 0 || n.some(Boolean)) steer(g, held, now);
 		}
 	}
-	var binds, was, any, sections, browsing, scope, items, focus, enter, waiting, ROWS, rowName, heard, dir, again$1;
+	var binds, was, any, sections, browsing, scope, items, focus, enter, steerMenu, waiting$1, ROWS, rowName, heard, dir, again$1;
 	var init_gamepad = __esmMin((() => {
 		init_base();
 		init_actions();
@@ -26950,7 +27108,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			toast(tr("padOff"));
 		});
 		browsing = false;
-		scope = () => document.querySelector("dialog[open]") ?? (!$("#stances").hidden ? $("#stances") : !$("#sheet").hidden ? $("#sheet") : browsing ? $(".tools") : null);
+		scope = () => document.querySelector("dialog[open]") ?? (!$("#stances").hidden ? $("#stances") : !$("#sheet").hidden ? $("#sheet") : $("#menu").hidden ? browsing ? $(".tools") : null : $("#menu"));
 		items = (s) => [...s.querySelectorAll("button,a[href],input,select,#guideBody")].filter((e) => e.getClientRects().length && !e.disabled);
 		focus = (e) => {
 			e?.focus({ preventScroll: true });
@@ -26960,11 +27118,16 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			const l = items(s);
 			focus(l.find((e) => e.getAttribute("aria-checked") === "true") ?? l[0]);
 		};
+		/** The arrow keys in ui/menu.ts move like the D-pad */
+		steerMenu = (d) => {
+			const s = scope();
+			if (s) move(s, d);
+		};
 		for (const d of document.querySelectorAll("dialog")) d.addEventListener("close", () => {
 			waitFor(null);
-			if (device.now === "pad" && !browsing) browse(false);
+			if (device.now === "pad" && !browsing && $("#menu").hidden) browse(false);
 		});
-		waiting = null;
+		waiting$1 = null;
 		ROWS = [...ACTIONS.filter((a) => a.pad != null).map((a) => a.id), "burst"], rowName = (id) => id === "burst" ? tr("burst") : actName(ACTIONS.find((a) => a.id === id));
 		$("#resetPad").onclick = () => {
 			Object.assign(binds, padDefaults());
@@ -26973,7 +27136,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			device.changed();
 		};
 		dlg.addEventListener("cancel", (e) => {
-			if (waiting) {
+			if (waiting$1) {
 				e.preventDefault();
 				waitFor(null);
 			}
@@ -26989,6 +27152,266 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		}
 		renderPadKeys();
 		sections();
+	}));
+	// src/target/bag-view.ts
+	function chain(a, b, sag, out) {
+		const d = sub(b, a), n = Math.max(1, Math.round((len(d) + sag * 1.5) / .068));
+		const at = (t) => add(mix3(a, b, t), [
+			Math.sin(t * Math.PI) * sag,
+			0,
+			Math.sin(t * Math.PI * 2) * sag * .5
+		]);
+		for (let i = 0; i < n; i++) {
+			const t = (i + .5) / n;
+			out.push(linkAt(at(t), sub(at(Math.min(1, t + .02)), at(Math.max(0, t - .02))), i % 2 * Math.PI / 2 + .4));
+		}
+	}
+	function drawBag(F) {
+		const bm = mat(bag.M.slice(0, 3), bag.M.slice(3, 6), bag.M.slice(6, 9), bag.pos);
+		const useBag = (pr, m) => {
+			const u = pr.u;
+			gl.useProgram(pr.p);
+			gl.uniformMatrix4fv(u.uVP, false, view.VP);
+			gl.uniformMatrix4fv(u.uM, false, m);
+			gl.uniform3fv(u.uCam, view.cam);
+			gl.uniform3fv(u.uGl, hands.flatMap((h) => add(h.pose.pos, mul(h.pose.f, .12))));
+			gl.uniform1i(u.uGrain, 0);
+			gl.uniform1i(u.uDecal, 1);
+			gl.uniform1i(u.uMode, photo.uMode);
+			gl.uniform4fv(u.uBox, photo.box);
+			gl.uniform1i(u.uHurt, hurt$1.on ? 1 : 0);
+			gl.uniform1i(u.uDmg, 3);
+			gl.uniform4fv(u.uEmb, hurt$1.ember.flat());
+			gl.uniform4fv(u.uHo, [
+				...hole.p,
+				hole.r,
+				...hole.d,
+				hole.glow
+			]);
+			gl.uniform4fv(u.uLit, F.lit ? F.lit() : [
+				0,
+				0,
+				0,
+				0
+			]);
+			const l = F.lamp && F.lamp();
+			gl.uniform4fv(u.uOrb, l ? l.at : [
+				0,
+				0,
+				0,
+				0
+			]);
+			if (l) gl.uniform3fv(u.uOrbC, l.c);
+			return u;
+		};
+		if (ko.on) {
+			const u = useBag(shardP, bm);
+			gl.uniform1i(u.uTorn, 1);
+			gl.uniform3fv(u.uHit, ko.hit);
+			gl.uniform1f(u.uT, 0);
+			if (!bag.fly) draw$1(stumpMesh);
+			gl.uniformMatrix4fv(u.uM, false, ko.M);
+			gl.uniform1f(u.uT, ko.t + .02);
+			draw$1(shardMesh);
+			if (F.sand !== false) {
+				const d = sandP.u;
+				gl.useProgram(sandP.p);
+				gl.uniformMatrix4fv(d.uVP, false, view.VP);
+				gl.uniformMatrix4fv(d.uM, false, ko.M);
+				gl.uniform1f(d.uT, ko.t);
+				gl.uniform3fv(d.uHit, ko.hit);
+				gl.uniform1f(d.uPx, glc.height * view.k / (2 * view.tan));
+				gl.uniform1i(d.uDust, 0);
+				gl.bindVertexArray(sandMesh.vao);
+				gl.drawArrays(gl.POINTS, 0, SAND);
+			}
+		} else {
+			const u = useBag(bagP, bm);
+			gl.uniform1i(u.uTorn, 0);
+			gl.uniform4fv(u.uD, dents.flatMap((d) => [...d.p, d.a]));
+			gl.uniform3fv(u.uDd, dents.flatMap((d) => d.d));
+			const lb = m3tv(bag.M, [
+				bag.bend[0],
+				0,
+				bag.bend[1]
+			]);
+			gl.uniform2f(u.uBend, lb[0], lb[2]);
+			const cr = F.crush && F.crush();
+			gl.uniform4fv(u.uCr, cr ? cr.v : NO_CRUSH);
+			draw$1(cr ? cr.mesh : bagMesh);
+			if (hole.r) {
+				gl.uniform1i(u.uTorn, 2);
+				draw$1(hole.mesh);
+			}
+		}
+	}
+	function drawChain(o, F, ball) {
+		gl.uniform1i(o.uKind, 2);
+		const links = [], pv = [
+			0,
+			HALF + CHAIN + bag.lift,
+			0
+		], up = norm(sub(pv, bag.top)), sw = add(bag.top, add(mul(up, SWIVEL * .6), m3v(bag.T, [
+			0,
+			SWIVEL * .4,
+			0
+		]))), slack = Math.sqrt(bag.y) * .22;
+		const fly = bag.fly, gone = fly && ko.on;
+		if (fly) sw.splice(0, 3, ...add(bag.pos, m3v(bag.M, [
+			0,
+			HALF + SWIVEL,
+			0
+		])));
+		if (F.links && fly) F.links(links, pv, sw, gone);
+		else {
+			if (!gone && !(fly && fly.far < .9)) for (let i = 0; i < 4; i++) {
+				const a = Math.PI / 4 + i * Math.PI / 2;
+				chain(add(bag.pos, m3v(bag.M, [
+					Math.sin(a) * (BR - .07),
+					HALF,
+					Math.cos(a) * (BR - .07)
+				])), sw, slack * .4 * Math.cos(a), links);
+			}
+			if (fly) chain(pv, add(pv, [
+				.16 * Math.sin(game$2.time * 7),
+				-.8,
+				.3 * Math.cos(game$2.time * 6)
+			]), 0, links);
+			else chain(sw, pv, slack, links);
+		}
+		chain(pv, [
+			0,
+			(fin.cur && fin.cur.rope || 4.6) + bag.lift,
+			0
+		], 0, links);
+		gl.bindVertexArray(linkMesh.vao);
+		for (const m of links) {
+			gl.uniformMatrix4fv(o.uM, false, m);
+			gl.drawElements(gl.TRIANGLES, linkMesh.n, gl.UNSIGNED_INT, 0);
+		}
+		if (!gone) ball(sw, .034);
+	}
+	function drawDust(F) {
+		if (ko.on && F.sand !== false) {
+			gl.enable(gl.BLEND);
+			gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+			gl.depthMask(false);
+			gl.useProgram(sandP.p);
+			gl.uniform1i(sandP.u.uDust, 1);
+			gl.bindVertexArray(sandMesh.vao);
+			gl.drawArrays(gl.POINTS, SAND, 44);
+			gl.depthMask(true);
+			gl.disable(gl.BLEND);
+		}
+	}
+	var NO_CRUSH, bagTarget;
+	var init_bag_view = __esmMin((() => {
+		init_math();
+		init_webgl();
+		init_view();
+		init_render();
+		init_hands$1();
+		init_game();
+		init_finisher();
+		init_bag();
+		init_damage();
+		init_photo();
+		init_target();
+		init_scene();
+		NO_CRUSH = /* @__PURE__ */ new Float32Array(16);
+		bagTarget = {
+			...pendulum,
+			id: "bag",
+			training: true,
+			pose: swingPose,
+			draw: drawBag,
+			drawRig: drawChain,
+			drawFx: drawDust,
+			take(e) {
+				if (e.mark) scar(e);
+				takeForce(e);
+			},
+			hold: (by) => holdBag(by, wound),
+			renew() {
+				hurtClear();
+				renewBag();
+			},
+			resolve: (hit) => ({
+				...weigh(hit),
+				result: "hit",
+				damage: 0,
+				posture: 0,
+				kill: !!hit.final
+			}),
+			heat: () => Math.pow(game$2.rage / 100, 3) * .8
+		};
+		setTarget(bagTarget);
+		scene.now = addScene({
+			id: "training",
+			soft: true,
+			target: () => bagTarget
+		});
+	}));
+	// src/scenes/home.ts
+	/** Called by the loop after the target's own camera. The middle of the light rays goes up, behind the logo */
+	function homeCam() {
+		const k = home.k;
+		if (!k) return;
+		view.cam[1] -= k * view.tan * 5 * (view.aR > 1 ? .3 : .42);
+	}
+	var game$1, home, target;
+	var init_home = __esmMin((() => {
+		init_scene();
+		init_bag_view();
+		init_target();
+		init_bag();
+		init_game();
+		init_view();
+		init_base();
+		game$1 = game$2;
+		home = {
+			on: false,
+			skip: false,
+			dark: false,
+			k: 0,
+			up: 0,
+			show(_on) {}
+		};
+		target = {
+			...bagTarget,
+			id: "home"
+		};
+		addScene({
+			id: "home",
+			target: () => target,
+			soft: true,
+			get dark() {
+				return home.dark;
+			},
+			enter() {
+				home.on = true;
+				stage.hands = false;
+				if (home.dark) home.up = 1;
+				home.show(true);
+			},
+			exit() {
+				home.on = false;
+				stage.hands = true;
+				home.show(false);
+			}
+		});
+		steps.push((_dt, raw) => {
+			if (!home.on && !home.k && !home.up) return;
+			if (home.on && bag.move) {
+				bag.move = bag.lv = 0;
+				game$1.busy = false;
+			}
+			home.up += ((home.on ? 1 : 0) - home.up) * (REDUCED ? 1 : 1 - Math.exp(-raw * 8));
+			if (!home.on && home.up < .002) home.up = 0;
+			if (!bag.move) bag.lift = LIFT * home.up;
+			home.k += ((home.on ? 1 : 0) - home.k) * (REDUCED ? 1 : 1 - Math.exp(-raw * 7));
+			if (!home.on && home.k < .002) home.k = 0;
+		});
 	}));
 	// src/scenes/loop.ts
 	function setQ(q) {
@@ -27073,14 +27496,15 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		view.q = q;
 	}
 	function adapt(dt) {
-		if (game.busy !== perf.busy || !game.busy && perf.n >= 50) {
-			const { key, n } = perf, avg = (perf.sum - perf.top - perf.top2) / (n - 2), done = !game.busy && (perf.busy ? key && n >= 40 : n >= 50);
-			perf.busy = game.busy;
+		if (game$2.busy !== perf.busy || !game$2.busy && perf.n >= 50) {
+			const { key, n } = perf, avg = (perf.sum - perf.top - perf.top2) / (n - 2), done = !game$2.busy && (perf.busy ? key && n >= 40 : n >= 50);
+			perf.busy = game$2.busy;
 			perf.n = perf.sum = perf.top = perf.top2 = 0;
 			perf.key = null;
 			if (done) judge(key, avg);
 		}
 		if (fin.cur) perf.key = fin.cur;
+		if (home.k) perf.skip = Math.max(perf.skip, 5);
 		if (perf.skip > 0) {
 			perf.skip--;
 			return;
@@ -27099,15 +27523,15 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		pollPads(now, (now + prev) / 2);
 		prev = now;
 		adapt(real);
-		let dt = raw * game.slow;
-		if (game.stop > 0) {
-			game.stop -= raw;
+		let dt = raw * game$2.slow;
+		if (game$2.stop > 0) {
+			game$2.stop -= raw;
 			dt = raw * .05;
 		}
-		game.time += dt;
+		game$2.time += dt;
 		stepFinisher(raw);
-		for (const e of game.script) e.t -= raw;
-		while (game.script.length && game.script[0].t <= 0) game.script.shift().fn();
+		for (const e of game$2.script) e.t -= raw;
+		while (game$2.script.length && game$2.script[0].t <= 0) game$2.script.shift().fn();
 		acc += dt;
 		while (acc > 1 / 240) {
 			stepBag(1 / 240);
@@ -27118,44 +27542,45 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		for (const f of steps) f(dt, raw);
 		poseBag();
 		if (ko.on) ko.t += dt;
-		game.quake *= Math.exp(-raw * (game.stop > 0 ? .6 : 3.4));
-		if (game.quake < .004) game.quake = 0;
-		game.kv += ((game.kzTo - game.kz) * 240 - game.kv * 17) * raw;
-		game.kz += game.kv * raw;
-		if (game.wave > 0 && game.stop <= 0 && (game.wave += raw / .5) > 1) game.wave = 0;
+		game$2.quake *= Math.exp(-raw * (game$2.stop > 0 ? .6 : 3.4));
+		if (game$2.quake < .004) game$2.quake = 0;
+		game$2.kv += ((game$2.kzTo - game$2.kz) * 240 - game$2.kv * 17) * raw;
+		game$2.kz += game$2.kv * raw;
+		if (game$2.wave > 0 && game$2.stop <= 0 && (game$2.wave += raw / .5) > 1) game$2.wave = 0;
 		for (const h of hands) if (h.smear && h.phase !== "out" && (h.smear.a -= raw * 9) <= 0) h.smear = null;
 		const decay = Math.exp(-raw * 9);
-		game.shake *= decay;
-		game.flash *= Math.exp(-raw * 8);
-		game.lean *= Math.exp(-raw * 6);
-		game.spin = lerp(game.spin, game.busy && !bag.move ? 1.6 : .035, 1 - Math.exp(-raw * 3));
-		if (!REDUCED) game.rot += game.spin * raw;
-		game.heat = lerp(game.heat, game.busy && !bag.move ? 1 : target.heat(), 1 - Math.exp(-raw * 7));
-		const s = opts.shake ? game.shake * .05 : 0, t = now * .001;
+		game$2.shake *= decay;
+		game$2.flash *= Math.exp(-raw * 8);
+		game$2.lean *= Math.exp(-raw * 6);
+		game$2.spin = lerp(game$2.spin, game$2.busy && !bag.move ? 1.6 : .035, 1 - Math.exp(-raw * 3));
+		if (!REDUCED) game$2.rot += game$2.spin * raw;
+		game$2.heat = lerp(game$2.heat, game$2.busy && !bag.move ? 1 : target$1.heat(), 1 - Math.exp(-raw * 7));
+		const s = opts.shake ? game$2.shake * .05 : 0, t = now * .001;
 		view.cam = [
-			game.lean * .05 + Math.sin(t * 71) * s,
+			game$2.lean * .05 + Math.sin(t * 71) * s,
 			Math.sin(t * 89 + 1) * s,
-			5 - Math.min(game.flash, 1) * (opts.shake ? .1 : 0)
+			5 - Math.min(game$2.flash, 1) * (opts.shake ? .1 : 0)
 		];
-		view.roll = opts.shake ? game.lean * -.018 : 0;
+		view.roll = opts.shake ? game$2.lean * -.018 : 0;
 		view.pitch = 0;
 		if (opts.shake) {
-			const q = game.quake, n = (a, b) => Math.sin(t * a) * .62 + Math.sin(t * b + 1.7) * .38;
+			const q = game$2.quake, n = (a, b) => Math.sin(t * a) * .62 + Math.sin(t * b + 1.7) * .38;
 			view.cam[0] += n(67, 113) * q * .2;
 			view.cam[1] += n(79, 127) * q * .24;
-			view.cam[2] += game.kz;
+			view.cam[2] += game$2.kz;
 			view.roll += n(59, 101) * q * .045;
 		}
-		if (target.camera && !fin.cur) target.camera();
+		if (target$1.camera && !fin.cur) target$1.camera();
+		homeCam();
 		if (fin.cur && fin.cur.cam) fin.cur.cam();
 		updateView(raw);
 		stepSwap(raw);
 		for (const s of STANCE_LIST) if (s.step && s.busy()) s.step(dt, raw);
-		for (const h of hands) stepHand(h, dt, game.time);
-		if (game.combo && now - game.last > 1400) {
-			game.combo = 0;
+		for (const h of hands) stepHand(h, dt, game$2.time);
+		if (game$2.combo && now - game$2.last > 1400) {
+			game$2.combo = 0;
 			elCombo.classList.remove("on");
-			store.set("best", game.best);
+			store.set("best", game$2.best);
 		}
 		if (photo.dirty) buildDecal();
 		for (let i = stars.length - 1; i >= 0; i--) if ((stars[i].t += raw) > stars[i].life) stars.splice(i, 1);
@@ -27214,9 +27639,9 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		return x.warmed = true;
 	}
 	function warmNext(now) {
-		if (!warmList.length || now < warmAt || game.busy || fin.cur || swap.to) return;
-		const calm = $("dialog[open]") ? 0 : warmList.some((x) => need.includes(x) && isReady(x)) ? 600 : 2500;
-		if (performance.now() - Math.max(game.last, boot.in) < calm) return;
+		if (!warmList.length || now < warmAt || game$2.busy || fin.cur || swap.to) return;
+		const calm = home.on || $("dialog[open]") ? 0 : warmList.some((x) => need.includes(x) && isReady(x)) ? 600 : 2500;
+		if (performance.now() - Math.max(game$2.last, boot.in) < calm) return;
 		if (warmOne()) {
 			warmAt = now + (calm > 600 ? 700 : 150);
 			perf.skip = Math.max(perf.skip, 5);
@@ -27252,7 +27677,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 	}
 	function backTo(x) {
 		if (opts.stance !== x.id || stance === x) return;
-		if (!isReady(x) || game.busy || swap.to || scene.now.id !== "training" || performance.now() - game.last < 600) setTimeout(backTo, 300, x);
+		if (!isReady(x) || game$2.busy || swap.to || !/^(training|home)$/.test(scene.now.id) || performance.now() - game$2.last < 600) setTimeout(backTo, 300, x);
 		else pickStance(x.id);
 	}
 	function restPacks() {
@@ -27266,7 +27691,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			}, 5e3);
 			return;
 		}
-		if (game.busy || performance.now() - game.last < 600 && ++restWait < 20) {
+		if (game$2.busy || performance.now() - game$2.last < 600 && ++restWait < 20) {
 			restT = setTimeout(restPacks, 200);
 			return;
 		}
@@ -27330,6 +27755,10 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		el.classList.add("out");
 		document.body.classList.remove("loading");
 		setTimeout(() => el.remove(), 400);
+		if (!home.skip) {
+			goTo("home");
+			home.k = home.up = 1;
+		}
 		updateView(0);
 		bag.w1[0] = .05;
 		prev = performance.now();
@@ -27371,6 +27800,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		init_packs();
 		init_catalog();
 		init_scene();
+		init_home();
 		init_render();
 		init_finisher();
 		prev = performance.now(), acc = 0;
@@ -27402,7 +27832,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			resize();
 		});
 		document.addEventListener("visibilitychange", () => {
-			if (document.hidden) store.set("best", game.best);
+			if (document.hidden) store.set("best", game$2.best);
 			prev = performance.now();
 		});
 		warmList = [], warmAt = 0;
@@ -27514,7 +27944,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			type: "guard",
 			down: true,
 			offset,
-			busy: !!(game.busy || swap.to)
+			busy: !!(game$2.busy || swap.to)
 		}, (was) => {
 			if (D.press === was.press || was.status === "lose") return;
 			duGuardUp();
@@ -27526,7 +27956,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			type: "player-hit",
 			hit,
 			speed: hit.speed,
-			busy: game.busy
+			busy: game$2.busy
 		}, Math.random);
 		const e = blow.events[0];
 		return {
@@ -27587,9 +28017,9 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		D.rate = raw > 0 ? dt / raw : 1;
 		if (D.slow > 0 && (D.slow -= raw) <= 0) {
 			D.czTo = 0;
-			if (!game.busy) game.slow = 1;
+			if (!game$2.busy) game$2.slow = 1;
 		}
-		for (let i = D.fx.length - 1; i >= 0; i--) if ((D.fx[i].t += raw * (game.stop > 0 ? .45 : 1)) > D.fx[i].life) D.fx.splice(i, 1);
+		for (let i = D.fx.length - 1; i >= 0; i--) if ((D.fx[i].t += raw * (game$2.stop > 0 ? .45 : 1)) > D.fx[i].life) D.fx.splice(i, 1);
 		D.cz += (D.czTo - D.cz) * (1 - Math.exp(-raw * (D.czTo ? 16 : 6)));
 		D.cr *= Math.exp(-raw * 5.5);
 		D.lines = Math.max(0, D.lines - raw * 3.2);
@@ -27603,9 +28033,9 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			type: "tick",
 			dt,
 			raw,
-			busy: game.busy
+			busy: game$2.busy
 		}, Math.random);
-		if (game.busy) {
+		if (game$2.busy) {
 			commit(state);
 			if (D.state !== S) duStand();
 			if (D.hold <= 0) duHandsBack();
@@ -27696,7 +28126,6 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			document.body.classList.toggle("dueling", on);
 			document.body.classList.remove("finishing");
 			duEl.box.hidden = !on;
-			$("#btnDuel").setAttribute("aria-pressed", on);
 			duel.slow = 0;
 			duel.s = {
 				...createDuel(),
@@ -27724,7 +28153,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			}
 		});
 		again = (was) => {
-			if (was.status === "lose" && duel.state !== "lose") game.slow = 1;
+			if (was.status === "lose" && duel.state !== "lose") game$2.slow = 1;
 		};
 		duStuck = () => {
 			if (duel.state !== "lose") return !canPunch(duel.s);
@@ -27776,24 +28205,40 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			stuck: duStuck,
 			guard: duGuard,
 			guardPose: duHand,
-			noFinisher: () => finisherGate(game.rage, duel.s) === "not-finish" ? "duNoFin" : null
+			noFinisher: () => finisherGate(game$2.rage, duel.s) === "not-finish" ? "duNoFin" : null
 		};
 		steps.push(duStep);
 	}));
 	// src/bosses/catalog.ts
-	var BOSSES;
+	var BOSSES, ROSTER;
 	var init_catalog = __esmMin((() => {
 		init_packs();
 		init_preload_helper();
 		BOSSES = { wooden: packed({ id: "duel" }, () => __vitePreload(() => Promise.resolve().then(() => (init_duel(), duel_exports)), void 0, {}.url)) };
+		ROSTER = [
+			{
+				key: "wooden",
+				scene: "duel",
+				par: 40,
+				reward: { stance: "weaving" }
+			},
+			{
+				key: "guardian",
+				par: 60
+			},
+			{
+				key: "swordsman",
+				par: 60
+			}
+		];
 	}));
 	// src/scenes/scene.ts
 	function clean() {
 		releaseHold();
-		game.script.length = 0;
-		game.slow = 1;
-		game.keep = 0;
-		game.combo = 0;
+		game$2.script.length = 0;
+		game$2.slow = 1;
+		game$2.keep = 0;
+		game$2.combo = 0;
 		elCombo.classList.remove("on");
 		setRage(0);
 		hurtClear();
@@ -27807,7 +28252,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			"wave",
 			"flash",
 			"lean"
-		]) game[k] = 0;
+		]) game$2[k] = 0;
 		for (const h of hands) {
 			h.queue = h.smear = null;
 			if (h.phase !== "idle") {
@@ -27826,16 +28271,18 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 	/** Switch to another scene. Returns null if done, or the name of a hint in LANG saying why it cannot switch yet */
 	function goTo(id) {
 		const s = SCENES[id];
-		if (game.busy || swap.to) return "duBusy";
+		if (game$2.busy || swap.to) return "duBusy";
 		const no = s.ready && s.ready();
 		if (no) return no;
+		const { broken, moving, flying } = target$1.body, same = scene.now.soft && s.soft && !broken && !moving && !flying;
 		if (scene.now.exit) scene.now.exit();
 		clean();
 		scene.now = s;
 		const t = s.target();
 		setTarget(t);
 		if (s.enter) s.enter();
-		game.busy = true;
+		if (same) return null;
+		game$2.busy = true;
 		t.renew();
 		return null;
 	}
@@ -27885,204 +28332,6 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		init_ko_sound_bake();
 		laterSounds("", ["ko:slam"], 2);
 	}));
-	// src/target/bag-view.ts
-	function chain(a, b, sag, out) {
-		const d = sub(b, a), n = Math.max(1, Math.round((len(d) + sag * 1.5) / .068));
-		const at = (t) => add(mix3(a, b, t), [
-			Math.sin(t * Math.PI) * sag,
-			0,
-			Math.sin(t * Math.PI * 2) * sag * .5
-		]);
-		for (let i = 0; i < n; i++) {
-			const t = (i + .5) / n;
-			out.push(linkAt(at(t), sub(at(Math.min(1, t + .02)), at(Math.max(0, t - .02))), i % 2 * Math.PI / 2 + .4));
-		}
-	}
-	function drawBag(F) {
-		const bm = mat(bag.M.slice(0, 3), bag.M.slice(3, 6), bag.M.slice(6, 9), bag.pos);
-		const useBag = (pr, m) => {
-			const u = pr.u;
-			gl.useProgram(pr.p);
-			gl.uniformMatrix4fv(u.uVP, false, view.VP);
-			gl.uniformMatrix4fv(u.uM, false, m);
-			gl.uniform3fv(u.uCam, view.cam);
-			gl.uniform3fv(u.uGl, hands.flatMap((h) => add(h.pose.pos, mul(h.pose.f, .12))));
-			gl.uniform1i(u.uGrain, 0);
-			gl.uniform1i(u.uDecal, 1);
-			gl.uniform1i(u.uMode, photo.uMode);
-			gl.uniform4fv(u.uBox, photo.box);
-			gl.uniform1i(u.uHurt, hurt$1.on ? 1 : 0);
-			gl.uniform1i(u.uDmg, 3);
-			gl.uniform4fv(u.uEmb, hurt$1.ember.flat());
-			gl.uniform4fv(u.uHo, [
-				...hole.p,
-				hole.r,
-				...hole.d,
-				hole.glow
-			]);
-			gl.uniform4fv(u.uLit, F.lit ? F.lit() : [
-				0,
-				0,
-				0,
-				0
-			]);
-			const l = F.lamp && F.lamp();
-			gl.uniform4fv(u.uOrb, l ? l.at : [
-				0,
-				0,
-				0,
-				0
-			]);
-			if (l) gl.uniform3fv(u.uOrbC, l.c);
-			return u;
-		};
-		if (ko.on) {
-			const u = useBag(shardP, bm);
-			gl.uniform1i(u.uTorn, 1);
-			gl.uniform3fv(u.uHit, ko.hit);
-			gl.uniform1f(u.uT, 0);
-			if (!bag.fly) draw(stumpMesh);
-			gl.uniformMatrix4fv(u.uM, false, ko.M);
-			gl.uniform1f(u.uT, ko.t + .02);
-			draw(shardMesh);
-			if (F.sand !== false) {
-				const d = sandP.u;
-				gl.useProgram(sandP.p);
-				gl.uniformMatrix4fv(d.uVP, false, view.VP);
-				gl.uniformMatrix4fv(d.uM, false, ko.M);
-				gl.uniform1f(d.uT, ko.t);
-				gl.uniform3fv(d.uHit, ko.hit);
-				gl.uniform1f(d.uPx, glc.height * view.k / (2 * view.tan));
-				gl.uniform1i(d.uDust, 0);
-				gl.bindVertexArray(sandMesh.vao);
-				gl.drawArrays(gl.POINTS, 0, SAND);
-			}
-		} else {
-			const u = useBag(bagP, bm);
-			gl.uniform1i(u.uTorn, 0);
-			gl.uniform4fv(u.uD, dents.flatMap((d) => [...d.p, d.a]));
-			gl.uniform3fv(u.uDd, dents.flatMap((d) => d.d));
-			const lb = m3tv(bag.M, [
-				bag.bend[0],
-				0,
-				bag.bend[1]
-			]);
-			gl.uniform2f(u.uBend, lb[0], lb[2]);
-			const cr = F.crush && F.crush();
-			gl.uniform4fv(u.uCr, cr ? cr.v : NO_CRUSH);
-			draw(cr ? cr.mesh : bagMesh);
-			if (hole.r) {
-				gl.uniform1i(u.uTorn, 2);
-				draw(hole.mesh);
-			}
-		}
-	}
-	function drawChain(o, F, ball) {
-		gl.uniform1i(o.uKind, 2);
-		const links = [], pv = [
-			0,
-			HALF + CHAIN + bag.lift,
-			0
-		], up = norm(sub(pv, bag.top)), sw = add(bag.top, add(mul(up, SWIVEL * .6), m3v(bag.T, [
-			0,
-			SWIVEL * .4,
-			0
-		]))), slack = Math.sqrt(bag.y) * .22;
-		const fly = bag.fly, gone = fly && ko.on;
-		if (fly) sw.splice(0, 3, ...add(bag.pos, m3v(bag.M, [
-			0,
-			HALF + SWIVEL,
-			0
-		])));
-		if (F.links && fly) F.links(links, pv, sw, gone);
-		else {
-			if (!gone && !(fly && fly.far < .9)) for (let i = 0; i < 4; i++) {
-				const a = Math.PI / 4 + i * Math.PI / 2;
-				chain(add(bag.pos, m3v(bag.M, [
-					Math.sin(a) * (BR - .07),
-					HALF,
-					Math.cos(a) * (BR - .07)
-				])), sw, slack * .4 * Math.cos(a), links);
-			}
-			if (fly) chain(pv, add(pv, [
-				.16 * Math.sin(game.time * 7),
-				-.8,
-				.3 * Math.cos(game.time * 6)
-			]), 0, links);
-			else chain(sw, pv, slack, links);
-		}
-		chain(pv, [
-			0,
-			(fin.cur && fin.cur.rope || 4.6) + bag.lift,
-			0
-		], 0, links);
-		gl.bindVertexArray(linkMesh.vao);
-		for (const m of links) {
-			gl.uniformMatrix4fv(o.uM, false, m);
-			gl.drawElements(gl.TRIANGLES, linkMesh.n, gl.UNSIGNED_INT, 0);
-		}
-		if (!gone) ball(sw, .034);
-	}
-	function drawDust(F) {
-		if (ko.on && F.sand !== false) {
-			gl.enable(gl.BLEND);
-			gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-			gl.depthMask(false);
-			gl.useProgram(sandP.p);
-			gl.uniform1i(sandP.u.uDust, 1);
-			gl.bindVertexArray(sandMesh.vao);
-			gl.drawArrays(gl.POINTS, SAND, 44);
-			gl.depthMask(true);
-			gl.disable(gl.BLEND);
-		}
-	}
-	var NO_CRUSH, bagTarget;
-	var init_bag_view = __esmMin((() => {
-		init_math();
-		init_webgl();
-		init_view();
-		init_render();
-		init_hands$1();
-		init_game();
-		init_finisher();
-		init_bag();
-		init_damage();
-		init_photo();
-		init_target();
-		init_scene();
-		NO_CRUSH = /* @__PURE__ */ new Float32Array(16);
-		bagTarget = {
-			...pendulum,
-			id: "bag",
-			training: true,
-			pose: swingPose,
-			draw: drawBag,
-			drawRig: drawChain,
-			drawFx: drawDust,
-			take(e) {
-				if (e.mark) scar(e);
-				takeForce(e);
-			},
-			hold: (by) => holdBag(by, wound),
-			renew() {
-				hurtClear();
-				renewBag();
-			},
-			resolve: (hit) => ({
-				...weigh(hit),
-				result: "hit",
-				damage: 0,
-				posture: 0,
-				kill: !!hit.final
-			}),
-			heat: () => Math.pow(game.rage / 100, 3) * .8
-		};
-		setTarget(bagTarget);
-		scene.now = addScene({
-			id: "training",
-			target: () => bagTarget
-		});
-	}));
 	// src/finishers/straight.ts
 	var init_straight = __esmMin((() => {
 		init_game();
@@ -28091,7 +28340,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			id: "none",
 			start() {
 				finalPunch();
-				game.slow = .34;
+				game$2.slow = .34;
 				endFinisher();
 			}
 		});
@@ -28127,6 +28376,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		init_webgl();
 		init_game();
 		init_target();
+		init_scene();
 		init_audio();
 		init_input();
 		init_finisher();
@@ -28198,23 +28448,25 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			}));
 		}
 		$("#finTry").onclick = () => {
-			if (!target.training) {
+			if (!target$1.training) {
 				toast(tr("duNoFin"));
 				return;
 			}
-			if (game.busy) {
+			if (game$2.busy) {
 				toast(tr("finBusy"));
 				return;
 			}
 			dlg.close();
 			audioOn();
-			const keep = game.rage;
+			const far = scene.now.id === "home";
+			if (far) goTo("training");
+			const keep = game$2.rage;
 			setTimeout(() => {
-				if (game.busy) return;
+				if (game$2.busy) return;
 				setRage(100);
-				if (unleash(finSlot)) game.keep = keep;
+				if (unleash(finSlot)) game$2.keep = keep;
 				else setRage(keep);
-			}, 180);
+			}, far ? 900 : 180);
 		};
 	}));
 	// src/ui/guide.ts
@@ -28259,6 +28511,8 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 				() => [
 					el("p", "", tr("guideIntro")),
 					el("ol", "gsteps", ...tr("guideSteps").map(([a, b]) => el("li", "", el("b", "", a), el("span", "", b)))),
+					el("h3", "", tr("guideBoss")),
+					el("p", "", tr("guideBossText")),
 					el("h3", "", tr("guideTips")),
 					el("ul", "gtips", ...tr("guideTipList").map((t) => el("li", "", t)))
 				],
@@ -28287,6 +28541,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 						table(...tr("guideZone").map((z, i) => i && zones[i] === zones[0] ? "" : el("tr", "", head(z), cell(1, names(zones[i]))))),
 						el("h3", "", tr("guideStances")),
 						row(icon($("#btnGuide svg").innerHTML), tr("guide"), tr("guideBtn")),
+						row(icon($("#btnHome svg").innerHTML), tr("playLeave"), tr("guideHomeBtn")),
 						row(icon(path(stance.icon)), tr("stance"), tr("guideStanceBtn")),
 						row(icon($("#btnSet svg").innerHTML), tr("settings"), tr("guideSetBtn")),
 						el("h3", "", tr("guideStanceList")),
@@ -28324,6 +28579,426 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			});
 		}
 	}));
+	// src/combat/score.ts
+	/** One of the boss's attacks was answered. Punches by the player are ignored */
+	function countAttack(t, e) {
+		if (e.by !== "boss" || e.result === "countered") return t;
+		const k = e.result === "parried" && e.perfect ? "perfect" : e.result;
+		return {
+			...t,
+			[k]: t[k] + 1,
+			damage: t.damage + e.damage
+		};
+	}
+	/** par: seconds a good player needs; my: the player's health at the start */
+	function grade(t, par, my) {
+		const S = SCORE, attacks = t.perfect + t.parried + t.dodged + t.blocked + t.hit;
+		const sum = t.perfect * S.each.perfect + t.parried * S.each.parried + t.dodged * S.each.dodged + t.blocked * S.each.blocked;
+		const defend = attacks ? sum / attacks : 1, health = Math.max(0, Math.min(1, 1 - t.damage / my));
+		const time = Math.max(0, Math.min(1, (S.slowest - t.time / par) / (S.slowest - 1)));
+		const points = S.weight.defend * defend + S.weight.health * health + S.weight.time * time;
+		return {
+			rank: points >= S.at.S ? "S" : points >= S.at.A ? "A" : points >= S.at.B ? "B" : "C",
+			points,
+			parries: t.perfect + t.parried,
+			perfects: t.perfect,
+			attacks,
+			health,
+			time: t.time
+		};
+	}
+	var RANKS, SCORE, createTally, better;
+	var init_score = __esmMin((() => {
+		RANKS = [
+			"S",
+			"A",
+			"B",
+			"C"
+		];
+		SCORE = {
+			weight: {
+				defend: 50,
+				health: 30,
+				time: 20
+			},
+			each: {
+				perfect: 1,
+				parried: .85,
+				dodged: .75,
+				blocked: .35,
+				hit: 0
+			},
+			slowest: 3,
+			at: {
+				S: 90,
+				A: 70,
+				B: 45
+			}
+		};
+		createTally = () => ({
+			perfect: 0,
+			parried: 0,
+			dodged: 0,
+			blocked: 0,
+			hit: 0,
+			damage: 0,
+			time: 0
+		});
+		/** The better of two ranks; either may be missing */
+		better = (a, b) => !a ? b : !b ? a : RANKS.indexOf(a) <= RANKS.indexOf(b) ? a : b;
+	}));
+	// src/bosses/progress.ts
+	/** A save can hold anything: keep only what makes sense */
+	function readProgress(raw) {
+		const out = {};
+		if (raw && typeof raw === "object" && !Array.isArray(raw)) for (const [k, v] of Object.entries(raw)) {
+			if (!v || typeof v !== "object" || typeof v.wins !== "number" || !(v.wins > 0)) continue;
+			out[k] = {
+				wins: Math.floor(v.wins),
+				...RANKS.includes(v.rank) ? { rank: v.rank } : {},
+				...typeof v.time === "number" && v.time > 0 ? { time: v.time } : {}
+			};
+		}
+		return out;
+	}
+	/** open: can be fought, locked: beat `after` first, soon: its turn has come but it is not made yet */
+	function stateOf(list, p, key) {
+		const i = list.findIndex((b) => b.key === key), before = list[i - 1];
+		if (before && !beaten(p, before.key)) return {
+			state: "locked",
+			after: before.key
+		};
+		return { state: list[i]?.scene ? "open" : "soon" };
+	}
+	function win(p, key, rank, time) {
+		const old = p[key], top = better(old?.rank, rank), fast = old?.time == null || time < old.time;
+		return {
+			progress: {
+				...p,
+				[key]: {
+					wins: (old?.wins ?? 0) + 1,
+					rank: top,
+					time: fast ? time : old.time
+				}
+			},
+			first: !old,
+			bestRank: !!old && top !== old.rank,
+			bestTime: !!old && fast
+		};
+	}
+	var beaten, lockedStances;
+	var init_progress = __esmMin((() => {
+		init_score();
+		beaten = (p, key) => !!p[key]?.wins;
+		/** Stances that some boss gives as a reward and that are not won yet. They cannot be used against bosses; training always has everything */
+		lockedStances = (list, p) => list.flatMap((b) => b.reward?.stance && !beaten(p, b.key) ? [b.reward.stance] : []);
+	}));
+	// src/scenes/match.ts
+	/** Returns null once the fight has begun, or the name of a hint in LANG saying why not yet: ask again */
+	function startFight(b) {
+		const no = goTo(b.scene);
+		if (no) return no;
+		match.boss = b;
+		match.live = false;
+		match.tally = createTally();
+		locked.clear();
+		for (const id of lockedStances(ROSTER, match.progress)) locked.add(id);
+		if (locked.has(stance.id)) wear("boxing");
+		else renderPads();
+		return null;
+	}
+	function close() {
+		match.boss = null;
+		match.live = false;
+		locked.clear();
+		wear(opts.stance);
+		renderPads();
+	}
+	var game, afterKO, match, wear, waiting, whenFree, retryFight, goHome, pause;
+	var init_match = __esmMin((() => {
+		init_base();
+		init_actions();
+		init_webgl();
+		init_target();
+		init_stance();
+		init_battle();
+		init_game();
+		init_scene();
+		init_home();
+		init_finisher();
+		init_input();
+		init_catalog();
+		init_progress();
+		init_score();
+		init_events();
+		init_rules();
+		game = game$2, afterKO = afterKO$1;
+		match = {
+			boss: null,
+			progress: readProgress(store.get("progress", null)),
+			tally: createTally(),
+			live: false,
+			ended(_e) {}
+		};
+		wear = (id) => {
+			const s = STANCES[id];
+			if (s && s !== stance && isReady(s)) {
+				setStance(s);
+				renderPads();
+				renderKeys();
+			}
+		};
+		waiting = null;
+		whenFree = (fn) => {
+			waiting = fn;
+			const f = fin.cur;
+			if (f?.skip && fin.t > .2) f.skip();
+		};
+		/** From the beginning, same boss */
+		retryFight = () => whenFree(() => {
+			const b = match.boss;
+			if (b) startFight(b);
+		});
+		/** Back to the menu, from training or out of a fight */
+		goHome = () => whenFree(() => {
+			const dark = !!match.boss;
+			home.dark = dark;
+			if (!goTo("home")) close();
+		});
+		afterKO.run = () => {
+			const b = match.boss;
+			if (!b) return false;
+			if (fin.cur) {
+				game.script.push({
+					t: .05,
+					fn: () => {
+						afterKO.run();
+					}
+				});
+				return true;
+			}
+			const r = grade(match.tally, b.par, TUNING.my), { progress, ...won } = win(match.progress, b.key, r.rank, r.time);
+			match.progress = progress;
+			store.set("progress", progress);
+			home.dark = true;
+			game.busy = false;
+			match.ended({
+				...r,
+				...won,
+				boss: b
+			});
+			goTo("home");
+			close();
+			return true;
+		};
+		battle.on("round-start", () => {
+			match.tally = createTally();
+			match.live = !!match.boss;
+		}, PRIORITY.score);
+		battle.on("finish-ready", () => {
+			match.live = false;
+		}, PRIORITY.score);
+		battle.on("lose", () => {
+			match.live = false;
+		}, PRIORITY.score);
+		battle.on("hit-resolved", (e) => {
+			if (match.live) match.tally = countAttack(match.tally, e);
+		}, PRIORITY.score);
+		steps.push((dt) => {
+			if (match.live && !game.busy && !document.querySelector("dialog[open]")) match.tally.time += dt;
+			if (waiting && !game.busy && !fin.cur) {
+				const fn = waiting;
+				waiting = null;
+				fn();
+			}
+		});
+		pause = () => {
+			if (match.boss && !document.querySelector("dialog[open]")) document.querySelector("#btnSet").click();
+		};
+		document.addEventListener("visibilitychange", () => {
+			if (document.hidden) pause();
+		});
+		addEventListener("gamepaddisconnected", pause);
+	}));
+	// src/ui/menu.ts
+	function card(b) {
+		const { state, after } = stateOf(ROSTER, match.progress, b.key), won = match.progress[b.key], open = state === "open", c = el("button", "boss " + state), pic = el("span", "bpic"), gift = b.reward?.stance;
+		const src = PICTURE[b.key];
+		if (open && src) {
+			const i = new Image();
+			i.src = src;
+			i.alt = "";
+			i.draggable = false;
+			pic.append(i);
+		} else pic.innerHTML = `<svg viewBox="0 0 80 50" aria-hidden="true"><path d="${SHADE[b.key] ?? SHADE.swordsman}"/></svg>`;
+		if (won?.rank) pic.append(el("i", "rank r" + won.rank, won.rank));
+		const note = wanted === b ? tr("mLoading") : state === "locked" ? tr("mLocked", bossName(after)) : state === "soon" ? tr("mSoon") : won ? tr("mBest", clock(won.time ?? 0), won.wins) : gift ? tr("mGift", stanceName(gift)) : "";
+		c.append(pic, el("b", "", state === "locked" ? "???" : bossName(b.key)), el("small", "", open ? tr("bosses")[b.key][1] : ""), el("small", "gift", note));
+		c.disabled = !open;
+		c.dataset.boss = b.key;
+		c.onclick = () => fight(b);
+		return c;
+	}
+	/** Start as soon as it can: the boss may still be loading, or the bag may still be falling */
+	function fight(b) {
+		audioOn();
+		wanted = b;
+		let slow = 0;
+		const go = () => {
+			if (wanted !== b || !home.on) return;
+			const no = startFight(b);
+			if (!no) {
+				wanted = null;
+				return;
+			}
+			if (no === "duLoading" && ++slow === 2) draw();
+			setTimeout(go, 120);
+		};
+		go();
+	}
+	function results(e) {
+		const row = (k, v, extra = "") => el("li", "", el("span", "", tr(k)), el("b", "", v, ...extra ? [el("small", "", extra)] : [])), gift = e.first && e.boss.reward?.stance;
+		$("#endTitle").textContent = tr("endWin", bossName(e.boss.key));
+		const r = $("#endRank");
+		r.textContent = e.rank;
+		r.className = "rank big r" + e.rank;
+		r.setAttribute("aria-label", tr("endRank", e.rank));
+		$("#endList").replaceChildren(row("endParry", e.parries + "/" + e.attacks, e.perfects ? tr("endPerfect", e.perfects) : ""), row("endHealth", Math.round(e.health * 100) + "%"), row("endTime", clock(e.time), e.bestTime ? tr("endRecord") : ""));
+		$("#endGift").hidden = !gift;
+		if (gift) $("#endGift").replaceChildren(icon(STANCES[gift].icon), el("span", "", el("b", "", tr("endGift", stanceName(gift))), el("small", "", tr("endGiftNote"))));
+		const next = ROSTER[ROSTER.indexOf(e.boss) + 1], can = !!next && stateOf(ROSTER, match.progress, next.key).state === "open";
+		$("#endNext").hidden = !can;
+		$("#endNext").onclick = () => {
+			if (next) fight(next);
+		};
+		$("#endAgain").onclick = () => fight(e.boss);
+	}
+	function draw() {
+		const held = box.contains(document.activeElement) ? document.activeElement.dataset.boss : void 0;
+		for (const k of Object.keys(PAGES)) PAGES[k].hidden = k !== screen;
+		if (screen === "map") $("#bosses").replaceChildren(...ROSTER.map(card));
+		if (screen === "end" && ending) results(ending);
+		if (held) box.querySelector(`[data-boss="${held}"]`)?.focus();
+	}
+	function open(s) {
+		screen = s;
+		wanted = null;
+		home.dark = s !== "home";
+		draw();
+		box.scrollTop = 0;
+		if (!device.touch || device.now === "pad") main()?.focus({ preventScroll: true });
+	}
+	var PICTURE, SHADE, box, PAGES, screen, ending, wanted, bossName, stanceName, clock, icon, main, back, settings;
+	var init_menu = __esmMin((() => {
+		init_base();
+		init_lang();
+		init_stance();
+		init_view();
+		init_audio();
+		init_scene();
+		init_home();
+		init_match();
+		init_catalog();
+		init_progress();
+		init_device();
+		init_input();
+		init_gamepad();
+		init_settings();
+		PICTURE = { wooden: "data:image/jpeg;base64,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" };
+		SHADE = {
+			guardian: "M45 6l6-4-1 7c2 2 2 7-1 10 8 2 15 7 17 15l3 16H33V21c2-1 4-2 6-2-3-4-3-10 0-12zM10 17c8 0 14-2 18-5 4 3 9 5 15 5v14c0 9-6 15-15 19h0c-11-4-18-10-18-19z",
+			swordsman: "M40 7c4 0 7 3 7 8 0 3-1 5-3 7l10 5 5 23H23l4-22 9-6c-2-2-3-4-3-7 0-5 3-8 7-8zM55 33L71 5l3-2v4L60 36l3 2-2 3-3-2-4 7-3-2 4-7-3-2 2-3z"
+		};
+		box = $("#menu"), PAGES = {
+			home: $("#mHome"),
+			map: $("#mMap"),
+			end: $("#mEnd")
+		};
+		screen = "home", ending = null, wanted = null;
+		bossName = (k) => tr("bosses")[k][0], stanceName = (id) => STANCES[id].name;
+		clock = (s) => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
+		icon = (d) => {
+			const s = el("span", "gicon");
+			s.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+			return s;
+		};
+		main = () => screen === "home" ? $("#goBoss") : screen === "map" ? box.querySelector(".boss:enabled") : $("#endAgain");
+		back = () => {
+			if (screen !== "home") open(screen === "end" ? "map" : "home");
+		};
+		home.show = (on) => {
+			document.body.classList.toggle("at-menu", on);
+			box.hidden = !on;
+			measureInset();
+			if (on) open(ending ? "end" : home.dark ? "map" : "home");
+			else {
+				wanted = null;
+				ending = null;
+				if (box.contains(document.activeElement)) document.activeElement.blur();
+			}
+		};
+		match.ended = (e) => {
+			ending = e;
+		};
+		$("#goBoss").onclick = () => {
+			audioOn();
+			open("map");
+		};
+		$("#goTrain").onclick = () => {
+			audioOn();
+			const no = goTo("training");
+			if (no) toast(tr(no));
+		};
+		$("#goGuide").onclick = () => $("#btnGuide").click();
+		$("#goSet").onclick = () => $("#btnSet").click();
+		for (const b of box.querySelectorAll("[data-back]")) b.onclick = () => {
+			ending = null;
+			back();
+		};
+		addEventListener("keydown", (e) => {
+			if (!home.on || e.ctrlKey || e.metaKey || e.altKey || document.querySelector("dialog[open]")) return;
+			if (e.code === "Escape") {
+				if (!e.repeat) box.querySelector("section:not([hidden]) [data-back]")?.click();
+				return;
+			}
+			const d = {
+				ArrowUp: "up",
+				ArrowDown: "down",
+				ArrowLeft: "left",
+				ArrowRight: "right"
+			}[e.code];
+			if (d) {
+				e.preventDefault();
+				steerMenu(d);
+			}
+		});
+		{
+			const redraw = device.changed;
+			device.changed = () => {
+				redraw();
+				if (home.on) draw();
+			};
+		}
+		$("#btnHome").onclick = () => goHome();
+		$("#btnSet").addEventListener("click", () => {
+			const fighting = !!match.boss;
+			$("#playRow").hidden = home.on;
+			$("#playOn").hidden = $("#playAgain").hidden = !fighting;
+			$("#setT").textContent = tr(fighting ? "paused" : "settings");
+			$("#playOn").autofocus = fighting;
+			$("#playLeave").textContent = tr(fighting ? "playQuit" : "playLeave");
+		}, true);
+		settings = dlg;
+		$("#playOn").onclick = () => settings.close();
+		$("#playAgain").onclick = () => {
+			settings.close();
+			retryFight();
+		};
+		$("#playLeave").onclick = () => {
+			settings.close();
+			goHome();
+		};
+	}));
 	// src/late.ts
 	var init_late = __esmMin((() => {
 		init_base();
@@ -28353,9 +29028,12 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		init_render();
 		init_finisher();
 		init_bag_view();
+		init_home();
 		init_straight();
 		init_settings();
 		init_guide();
+		init_match();
+		init_menu();
 		init_loop();
 	}));
 	// src/main.ts

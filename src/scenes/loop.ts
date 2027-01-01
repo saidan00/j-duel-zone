@@ -20,7 +20,8 @@ import {renderKeys,renderPads,syncSound} from '../ui/input.ts';
 import {pollPads} from '../ui/gamepad.ts';
 import {fetchPack,onPack,retryPacks} from '../engine/packs.ts';
 import {BOSSES} from '../bosses/catalog.ts';
-import {scene} from './scene.ts';
+import {goTo,scene} from './scene.ts';
+import {home,homeCam} from './home.ts';
 import {render} from '../engine/render.ts';
 import {FINISHERS,fin,stepFinisher} from '../finishers/finisher.ts';
 export let prev=performance.now(),acc=0;
@@ -52,6 +53,7 @@ function adapt(dt){ // an idle window is 50 frames long; a whole move is one win
     const{key,n}=perf,avg=(perf.sum-perf.top-perf.top2)/(n-2),done=!game.busy&&(perf.busy?key&&n>=40:n>=50); // drop the two longest frames: one or two hitches do not count
     perf.busy=game.busy;perf.n=perf.sum=perf.top=perf.top2=0;perf.key=null;if(done)judge(key,avg)}
   if(fin.cur)perf.key=fin.cur;
+  if(home.k)perf.skip=Math.max(perf.skip,5); // behind a menu the scene is lighter than in play
   if(perf.skip>0){perf.skip--;return}
   if(!(dt>0&&dt<1))return; // tab switched, machine asleep
   perf.n++;perf.sum+=dt;if(dt>perf.top){perf.top2=perf.top;perf.top=dt}else if(dt>perf.top2)perf.top2=dt;
@@ -77,6 +79,7 @@ export function tick(now){
   if(opts.shake){const q=game.quake,n=(a,b)=>Math.sin(t*a)*.62+Math.sin(t*b+1.7)*.38;
     view.cam[0]+=n(67,113)*q*.20;view.cam[1]+=n(79,127)*q*.24;view.cam[2]+=game.kz;view.roll+=n(59,101)*q*.045}
   if(target.camera&&!fin.cur)target.camera();
+  homeCam();
   if(fin.cur&&fin.cur.cam)fin.cur.cam();
   updateView(raw);
   stepSwap(raw);for(const s of STANCE_LIST)if(s.step&&s.busy())s.step(dt,raw);
@@ -100,9 +103,9 @@ function warmOne(){ // returns false if none is ready yet
   const x=warmList.splice(i,1)[0],isFin=FINISHERS[x.id]===x,t=fin.t;if(isFin)fin.cur=x;
   const undo=x.warm();render();fin.cur=null;fin.t=t;if(undo)undo();return x.warmed=true;
 }
-function warmNext(now){ // one dry run can cause a one-frame hitch: the equipped moves and stance go early, the rest wait until the Settings dialog is open, or there has been no punch for 2.5 seconds
+function warmNext(now){ // one dry run can cause a one-frame hitch: the equipped moves and stance go early, the rest wait until a menu or the Settings dialog is open, or there has been no punch for 2.5 seconds
   if(!warmList.length||now<warmAt||game.busy||fin.cur||swap.to)return;
-  const calm=$('dialog[open]')?0:warmList.some(x=>need.includes(x)&&isReady(x))?600:2500;if(performance.now()-Math.max(game.last,boot.in)<calm)return;
+  const calm=home.on||$('dialog[open]')?0:warmList.some(x=>need.includes(x)&&isReady(x))?600:2500;if(performance.now()-Math.max(game.last,boot.in)<calm)return;
   if(warmOne()){warmAt=now+(calm>600?700:150);perf.skip=Math.max(perf.skip,5)}
 }
 // a finisher's ready() both asks and starts the loading (images): ask right after the first frame, ask again if not done. Until it is true, warmNext does not dry run that move
@@ -127,7 +130,7 @@ onPack(x=>{
   queueProgs([...PROGS].sort((a,b)=>a.slow-b.slow));bgJobs();pollReady([x]);if(x.warm)warmList.push(x);if(x.id===opts.stance)backTo(x);
 });
 // The chosen stance's package arrives after entering the game: wait for a pause in training and then pick it up again, unless the player has chosen another stance
-function backTo(x){if(opts.stance!==x.id||stance===x)return;if(!isReady(x)||game.busy||swap.to||scene.now.id!=='training'||performance.now()-game.last<600)setTimeout(backTo,300,x);else pickStance(x.id)}
+function backTo(x){if(opts.stance!==x.id||stance===x)return;if(!isReady(x)||game.busy||swap.to||!/^(training|home)$/.test(scene.now.id)||performance.now()-game.last<600)setTimeout(backTo,300,x);else pickStance(x.id)}
 const getPack=x=>fetchPack(x).then(ok=>{if(!ok&&x.pack.bad<2)setTimeout(getPack,800,x)});
 /* Only after entering the game load the other packages, one at a time, while not fighting, bosses first. If the browser has data saver on, load only when the player selects one */
 let restT=0,restWait=0;
@@ -158,6 +161,7 @@ function loadStep(){
 }
 function enterGame(){
   if(!boot.on)return;boot.on=false;boot.in=performance.now();const el=$('#load');el.classList.add('out');document.body.classList.remove('loading');setTimeout(()=>el.remove(),400);
+  if(!home.skip){goTo('home');home.k=home.up=1}
   updateView(0);bag.w1[0]=.05;prev=performance.now();warmAt=prev+500;requestAnimationFrame(tick);pollReady(order);warmList=order.filter(x=>x.warm&&!x.warmed);if(!boot.rest){boot.rest=true;queueProgs(order.flatMap(x=>x.progs||[]).concat(PROGS))}bgJobs();restT=setTimeout(restPacks,300);setTimeout(offline,1500);
 }
 plan();needPacks().forEach(getPack);loadChan.port1.onmessage=loadStep;$('#loadGo').onclick=enterGame;restorePhoto();loadStep();

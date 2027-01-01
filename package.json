@@ -17,6 +17,7 @@
     "test:targets": "vite build --mode test --outDir tests/.out/build --emptyOutDir --logLevel error && node tests/targets.mjs",
     "test:play": "vite build --mode test --outDir tests/.out/build --emptyOutDir --logLevel error && node tests/duel-play.mjs",
     "test:input": "vite build --mode test --outDir tests/.out/build --emptyOutDir --logLevel error && node tests/input.mjs",
+    "test:menu": "vite build --mode test --outDir tests/.out/build --emptyOutDir --logLevel error && node tests/menu.mjs",
     "test:scene": "vite build --mode test --outDir tests/.out/build --emptyOutDir --logLevel error && node tests/scene-leak.mjs",
     "test:packs": "vite build --mode test --outDir tests/.out/build --emptyOutDir --logLevel error && vite build --logLevel error && node tests/packs.mjs",
     "test:sounds": "vite build --mode test --outDir tests/.out/build --emptyOutDir --logLevel error && node tests/sounds.mjs"

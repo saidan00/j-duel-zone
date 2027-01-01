@@ -89,7 +89,7 @@ export const hold = (by: string): Hold => { releaseHold(); return held = target.
 export const releaseHold = () => { held?.release(); held = null };
 
 /** Gym background: dark 0 is a bright room, 1 a dark arena; blink flashes once */
-export const stage = { dark: 0, blink: 0 };
+export const stage = { dark: 0, blink: 0, hands: true }; // hands: whether the player's hands are drawn
 
 type Step = (dt: number, raw: number) => void;
 /** Per-frame work of each mode, run right before placing the target */

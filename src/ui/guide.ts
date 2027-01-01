@@ -21,6 +21,7 @@ import {el} from './settings.ts';
     ()=>[
       el('p','',tr('guideIntro')),
       el('ol','gsteps',...tr('guideSteps').map(([a,b])=>el('li','',el('b','',a),el('span','',b)))),
+      el('h3','',tr('guideBoss')),el('p','',tr('guideBossText')),
       el('h3','',tr('guideTips')),el('ul','gtips',...tr('guideTipList').map(t=>el('li','',t)))],
     ()=>{
       const touch=how()==='Touch',pad=!$('#padSec').hidden,col=t=>{const h=el('th','',t);h.scope='col';return h},rowOf=(name,...ids)=>el('tr','',head(name),cell(pad?1:2,...ids.map(key)),...pad?[cell(1,...ids.map(btn))]:[]),zones=[[0,0],[1.2,0],[0,.9],[0,-.9]].map(([a,y])=>stance.aim(a,y).kind);
@@ -31,7 +32,7 @@ import {el} from './settings.ts';
         el('p','note',tr('guideHands')+(touch?'':' '+tr('guideRebind'))),...pad?[el('p','note',tr('guidePadMenu','D-pad',...[0,1,9,8].map(b=>padName(device.kind,b))))]:[],
         el('h3','',tr('guideZones')),table(...tr('guideZone').map((z,i)=>i&&zones[i]===zones[0]?'':el('tr','',head(z),cell(1,names(zones[i]))))),
         el('h3','',tr('guideStances')),
-        row(icon($('#btnGuide svg').innerHTML),tr('guide'),tr('guideBtn')),row(icon(path(stance.icon)),tr('stance'),tr('guideStanceBtn')),row(icon($('#btnSet svg').innerHTML),tr('settings'),tr('guideSetBtn')),
+        row(icon($('#btnGuide svg').innerHTML),tr('guide'),tr('guideBtn')),row(icon($('#btnHome svg').innerHTML),tr('playLeave'),tr('guideHomeBtn')),row(icon(path(stance.icon)),tr('stance'),tr('guideStanceBtn')),row(icon($('#btnSet svg').innerHTML),tr('settings'),tr('guideSetBtn')),
         el('h3','',tr('guideStanceList')),el('div','gstances',...STANCE_LIST.map(s=>row(icon(path(s.icon)),s.name,tr('stanceAbout')[s.id]||'')))]},
     ()=>[el('dl','gset',...tr('guideSet').flatMap(([k,t])=>[el('dt','',k.map(x=>tr(x)).join(', ')),el('dd','',t)]))],
     ()=>[

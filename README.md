@@ -1,6 +1,6 @@
-# j Punching Bag
+# j Duel Zone
 
-A virtual punching bag for a few minutes of stress relief: punch as much as you like, switch stances, put a photo on the bag, then unleash a finisher. There are many stances and many animated finishers, and you can play with keys, mouse, touch or a game controller.
+Duel a boss one on one, or spend a few minutes with a virtual punching bag: punch as much as you like, switch stances, put a photo on the bag, then unleash a finisher. There are many stances and many animated finishers, and you can play with keys, mouse, touch or a game controller.
 
 A non-commercial project, made by [saidan00](https://github.com/saidan00) and Claude ([read more](#about-the-project)).
 
@@ -10,10 +10,20 @@ Or open `index.html` in Chrome, Edge, Firefox or Safari and play, with no networ
 
 ## How to play
 
+The opening screen has two modes: **Duel** and **Training**. `Esc` (Menu on a controller, the Settings button on a phone) pauses; from there you can leave or start the fight again.
+
+### Training
+
 1. **Punch**: click or tap the bag itself, or use the keys, a controller or the on-screen buttons. One button per move; your hands take turns.
 2. **Fill the rage bar**: every hit extends the red bar under the three finisher buttons; chaining hits into a combo fills it faster.
 3. **Unleash**: when the three finisher buttons light up in full color, press one. Press again to skip the scene.
 4. **Go again**: after the K.O., a new bag drops in by itself.
+
+### Duel
+
+Pick a boss on the map. It glints before every attack: press guard as it lands to **parry**, or hold guard to block. Parries fill its posture bar until it breaks. When its health is gone, unleash a finisher.
+
+Each win is ranked S, A, B or C from how well you answered its attacks, the health you have left and the time. Beating a boss unlocks the next one, and the first win gives a reward: Woodclad gives the Spirit Weaving stance for duels. Training has every stance from the start. The second and third boss are not in the game yet. Progress is kept in your browser.
 
 In the game, the **?** button at the top right opens the Guide panel: how to play, the current key bindings, what each setting means and an introduction to the project.
 
@@ -27,7 +37,7 @@ Finishers contain fast flashes. If they bother you, choose Straight Punch (no sc
 | Hook | Water | `K` | Y / △ |
 | Uppercut | Fire | `I` | B / ○ |
 | Body shot | Wire | `L` | A / ✕ |
-| Guard, parry (trial duel) | | `S`, right click | LB / L1 |
+| Guard, parry (Duel) | | `S`, right click | LB / L1 |
 | Switch stance | | `Q` | LT / L2 |
 | Settings (a fight stands still while it is open) | | `Esc` | Menu / Options |
 | Three finishers | | `Space` `G` `H` | Hold RT / R2, then X Y B / □ △ ○ |
@@ -124,7 +134,7 @@ Sounds embedded in the game are ADPCM-compressed and decompressed by the game it
 
 ## About the project
 
-j Punching Bag is a non-commercial project made for learning, experimentation and entertainment.
+j Duel Zone is a non-commercial project made for learning, experimentation and entertainment.
 
 Made by: [saidan00](https://github.com/saidan00) and Claude (Anthropic's AI assistant).
 

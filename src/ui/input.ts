@@ -7,9 +7,8 @@ import {device,finLabels,how,keyName,label,using} from './device.ts';
 import {boot} from '../engine/bake.ts';
 import {AA,BR,glc} from '../engine/webgl.ts';
 import {measureInset,pxPerUnit} from '../engine/view.ts';
-import {KINDS,STANCES,STANCE_LIST,pickStance,stance,swap} from '../stances/stance.ts';
+import {KINDS,STANCES,STANCE_LIST,locked,pickStance,stance,swap} from '../stances/stance.ts';
 import {game,press,punchAt,release,unleash} from '../scenes/game.ts';
-import {goTo,scene} from '../scenes/scene.ts';
 import {target} from '../target/target.ts';
 import {audioOn,hitSound,queueKit} from '../engine/audio.ts';
 import {CTRL,photo,savePhotoCfg,toggleSheet} from '../target/photo.ts';
@@ -43,7 +42,7 @@ stanceMenu.append(...STANCE_LIST.map(s=>{const b=document.createElement('button'
   b.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${s.icon}"/></svg><span>${s.name}</span><small></small>`;b.onclick=()=>{pickStance(s.id);toggleStances(false)};return b}));
 export function syncStance(){ // halfway through a change it already shows the next stance
   const s=STANCES[swap.to]||stance;for(const b of[stanceBtn,padEl.swap])b.querySelector('path').setAttribute('d',s.icon);padEl.swap.setAttribute('aria-label',tr('stance'));stanceBtn.title=s.name;stanceBtn.setAttribute('aria-label',tr('stanceNow',s.name));
-  for(const b of stanceMenu.children){b.setAttribute('aria-checked',b.dataset.s===s.id);b.querySelector('small').textContent=tr('stanceAbout')[b.dataset.s]||''}
+  for(const b of stanceMenu.children){b.setAttribute('aria-checked',b.dataset.s===s.id);b.classList.toggle('locked',locked.has(b.dataset.s));b.querySelector('small').textContent=locked.has(b.dataset.s)?tr('stanceLocked'):tr('stanceAbout')[b.dataset.s]||''}
 }
 stanceBtn.onclick=()=>toggleStances(stanceMenu.hidden);
 document.addEventListener('pointerdown',e=>{if(!stanceMenu.hidden&&!e.target.closest('#stances,#btnStance'))toggleStances(false)},true);
@@ -80,7 +79,7 @@ addEventListener('keydown',e=>{
     waiting=null;renderKeys();$('#keys').children[i].querySelector('button').focus();return;
   }
   if(e.code==='Escape'&&e.repeat){e.preventDefault();return} // held down: do not open and close Settings over and over
-  if(e.ctrlKey||e.metaKey||e.altKey||$('dialog[open]'))return; // with Settings or the Guide open, keys do not punch
+  if(e.ctrlKey||e.metaKey||e.altKey||$('dialog[open]')||document.body.classList.contains('at-menu'))return; // with Settings, the Guide or a menu (ui/menu.ts) open, keys do not punch
   if(e.code==='Escape'&&!stanceMenu.hidden){toggleStances(false);stanceBtn.focus();return}
   if(e.code==='Escape'&&!$('#sheet').hidden){toggleSheet(false);return}
   if(e.code==='Escape'){e.preventDefault();$('#btnSet').click();return} // without preventDefault the same press would close it again
@@ -122,7 +121,6 @@ document.addEventListener('pointerdown',noteHand,true);
 export const saveOpts=()=>store.set('opts',opts),dlg=$('#settings');
 export const syncSound=()=>{$('#optSound').checked=opts.sound;$('#optKit').disabled=!opts.sound};
 $('#optSound').onchange=e=>{opts.sound=e.target.checked;saveOpts();syncSound();if(opts.sound){audioOn();setTimeout(()=>hitSound('straight',.8,0),60)}}; // switched back on: one punch to hear it
-$('#btnDuel').onclick=()=>{audioOn();const no=goTo(scene.now.id==='duel'?'training':'duel');if(no)toast(tr(no))};
 $('#btnSet').onclick=()=>{waiting=null;renderKeys();dlg.showModal()};
 $('#setX').onclick=()=>dlg.close();
 dlg.addEventListener('cancel',e=>{if(waiting)e.preventDefault()});

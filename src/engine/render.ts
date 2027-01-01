@@ -51,7 +51,7 @@ export function render(){
   if(F.draw3D)F.draw3D(o);
   if(gym&&(hands.some(h=>h.smear||h.cmd&&h.cmd.K.cast)||STANCE_LIST.some(s=>s.busy&&s.busy()))){gymNow();gl.useProgram(objP.p)} // smears and magic are transparent layers
   for(const s of STANCE_LIST)if(s.drawFx&&s.busy()){s.drawFx();gl.useProgram(objP.p)} // magic in flight: behind the hands, in front of the bag
-  if(F.hands!==false)for(const h of hands)stance.draw(o,h,ball); // hands, drawn by the current stance
+  if(F.hands!==false&&stage.hands)for(const h of hands)stance.draw(o,h,ball); // hands, drawn by the current stance
   gymNow();
   if(target.drawFx)target.drawFx(F);
   if(F.drawFront)F.drawFront();

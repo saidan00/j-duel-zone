@@ -20,18 +20,16 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 /* Loading screen. The swinging bag and the bar only use transform, so they stay smooth while the machine is busy */
 #load{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;background:#e6e5fa;transition:opacity .35s}
 #load.out{opacity:0;pointer-events:none}
-#load svg{width:84px;height:158px;stroke:var(--ink);stroke-width:3;transform-origin:50% 0;animation:sway 1.7s ease-in-out infinite alternate}
-#load rect{fill:var(--red);stroke:none}
-#load .band{stroke:var(--red-deep);stroke-width:4;stroke-linecap:butt}
-#load b{font-size:26px;font-weight:900;letter-spacing:-.02em;margin-top:6px}
+#load .logo{width:min(440px,82vw,110vh);margin-bottom:8px;animation:logo-in .45s cubic-bezier(.2,1.6,.4,1) backwards}
+.logo svg{display:block;width:100%;height:auto;overflow:visible}
 #load .bar{width:min(260px,70vw);height:10px;border-radius:5px;background:var(--ray);overflow:hidden}
 #load .bar i{display:block;height:100%;border-radius:5px;background:var(--ink);transform:translateX(-100%);transition:transform .3s ease-out}
 #load p{font-size:15px;font-weight:600;color:var(--ink-2);min-height:1.4em}
 #load .btn{flex:none;padding:0 26px}
 #load .btn[hidden]{display:block!important;visibility:hidden}
 body.loading>:not(#load,canvas){visibility:hidden}
-@keyframes sway{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
-@media (prefers-reduced-motion:reduce){#load svg{animation:none}#load,#load .bar i{transition:none}}
+@keyframes logo-in{from{transform:scale(1.5);opacity:0}}
+@media (prefers-reduced-motion:reduce){#load .logo{animation:none}#load,#load .bar i{transition:none}}
 
 /* HUD */
 .score{position:fixed;left:calc(18px + var(--sl));top:calc(14px + var(--st));pointer-events:none;font-variant-numeric:tabular-nums}
@@ -146,6 +144,53 @@ body.dueling .score #best{display:none}
 @media (orientation:landscape){body[data-input=touch] #duel .mine{bottom:calc(22px + var(--sb))!important;left:calc(50% - var(--pad)/2);width:min(36vw,330px,calc(100vw - var(--pad)*5 - 80px))}}
 @media (orientation:landscape) and (max-width:700px){#duel .foe{left:39%;width:38vw}}
 @media (max-width:760px) and (orientation:portrait){#duel .foe{top:calc(112px + var(--st));width:min(84vw,420px)}#duTip{top:calc(168px + var(--st))}#duel .mine{width:min(70vw,300px)}}
+
+/* Menus over the live scene. Wide: on the left, the bag stands on the right. Tall: at the bottom, the bag above */
+body.at-menu :is(.score,.tools,#pads){display:none}
+#menu{position:fixed;inset:0;z-index:2;overflow:auto;overscroll-behavior:contain;display:flex;padding:calc(20px + var(--st)) calc(20px + var(--sr)) calc(20px + var(--sb)) calc(20px + var(--sl));animation:menu-in .25s}
+@keyframes menu-in{from{opacity:0}}
+#menu section{margin:auto;width:100%}
+#menu #mHome{max-width:560px;display:grid;gap:clamp(14px,4vh,34px);justify-items:center}#mHome[hidden]{display:none!important}#mHome .modes{width:100%;max-width:380px;display:grid;gap:22px}
+h1.logo{width:min(100%,540px,78vh)}
+.go{display:flex;align-items:center;gap:16px;width:100%;padding:14px 18px;border-radius:20px;background:#fff;text-align:left;box-shadow:0 6px 0 rgba(27,23,48,.16);transition:transform .12s,box-shadow .12s}
+.go svg{flex:none;width:52px;height:52px;padding:11px;border-radius:15px;background:#e2e0f8}
+.go b{font-size:22px;font-weight:900;letter-spacing:-.015em;line-height:1.2;flex:1;text-align:center;margin-right:68px;transform:translateY(-.05em)}
+.go.main{background:var(--red);color:#fff;box-shadow:0 6px 0 var(--red-deep)}.go.main svg{background:rgba(255,255,255,.18)}
+.go:hover{transform:translateY(-2px);box-shadow:0 8px 0 rgba(27,23,48,.16)}.go.main:hover{box-shadow:0 8px 0 var(--red-deep)}
+.go:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(27,23,48,.16)}.go.main:active{box-shadow:0 2px 0 var(--red-deep)}
+#mHome .btn{background:rgba(255,255,255,.72)}#mHome .btn:hover{background:#fff}
+@media (max-aspect-ratio:1/1){#menu #mHome{align-content:space-between;margin:0 auto;min-height:100%}h1.logo{margin-top:clamp(8px,11vh,110px)}}
+@media (max-height:420px){#menu #mHome{max-width:760px;grid-template-columns:1.1fr 1fr;align-items:center;gap:24px}#mHome .modes{gap:16px}.go{padding:8px 14px}.go svg{width:42px;height:42px;padding:9px}.go b{font-size:19px;margin-right:58px}}
+
+/* The boss map and the results sit in the dark arena */
+#mMap,#mEnd{color:#fff}#mMap h2{font-size:clamp(24px,5vmin,34px);font-weight:900}
+#mMap{max-width:980px}#mMap header{display:flex;align-items:center;gap:8px;margin-bottom:16px}#mMap .x{margin:0 0 0 -10px}
+#menu #mMap :focus-visible,#menu #mEnd :focus-visible,body[data-pad] #mMap :focus,body[data-pad] #mEnd :focus{outline:4px solid #ffe15a;outline-offset:3px}
+#bosses{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.boss{display:grid;grid-template-rows:auto auto 1fr auto;gap:3px;padding:0 0 14px;border-radius:20px;overflow:hidden;background:#2a2347;color:#fff;text-align:left;transition:transform .12s}
+.boss>:not(.bpic){padding:0 16px}.boss.open:hover{transform:translateY(-4px)}.boss:disabled{cursor:default}
+.bpic{position:relative;display:block;aspect-ratio:16/10;overflow:hidden;background:#1d1736;margin-bottom:9px}.bpic img{width:100%;height:100%;object-fit:cover;display:block}
+.bpic svg{width:100%;height:100%;fill:#0e0a1f;stroke:#3a3160;stroke-width:1.2}.boss.soon .bpic svg{stroke:#6a5db0}
+.boss b{font-size:19px;font-weight:900;line-height:1.25}.boss small{font-size:14px;line-height:1.4;color:#cfcdf3}.boss .gift{margin-top:6px;font-weight:700;color:#ffe15a}.boss:disabled :is(b,.gift){color:#9a93c4}
+.rank{position:absolute;right:10px;top:10px;width:44px;height:44px;border-radius:13px;display:grid;place-items:center;font:900 italic 27px/1 ui-rounded,system-ui,sans-serif;color:var(--ink);background:#cfcdf3;transform:rotate(-6deg)}
+.rank.rS{background:#ffd23e}.rank.rA{background:#ff6a5e}.rank.rB{background:#7fb0ff}
+@media (max-width:720px) and (max-aspect-ratio:1/1){#bosses{grid-template-columns:1fr;gap:12px}.boss{grid-template:auto auto 1fr/38% 1fr;column-gap:14px;padding:0;min-height:104px}.boss>.bpic{grid-row:1/4;margin:0;aspect-ratio:auto;height:100%}.boss>:not(.bpic){padding:0 12px 0 0}.boss b{padding-top:12px!important}.boss .gift{margin:0;padding-bottom:10px!important}.rank{width:38px;height:38px;font-size:23px;right:6px;top:6px}}
+@media (max-height:420px){#mMap header{margin-bottom:6px}.bpic{aspect-ratio:16/7;margin-bottom:6px}.boss{padding-bottom:8px}#bosses{gap:10px}.boss b{font-size:16px}.boss small{font-size:13px}}
+
+#menu #mEnd{max-width:460px;display:grid;gap:18px}#mEnd[hidden]{display:none!important}
+#mEnd h2{font-size:clamp(28px,7vmin,44px);font-weight:900;letter-spacing:-.02em;text-align:center;text-wrap:balance}
+.endBody{display:grid;grid-template-columns:auto 1fr;gap:26px;align-items:center}
+.rank.big{position:static;width:136px;height:136px;border-radius:34px;font-size:98px;animation:stamp .45s cubic-bezier(.2,1.6,.4,1) .15s backwards}
+@keyframes stamp{from{transform:rotate(14deg) scale(2.6);opacity:0}}
+#endList{list-style:none;padding:0;display:grid}#endList li{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:9px 0;font-size:16px;color:#cfcdf3}#endList li+li{border-top:1px solid #4a4076}
+#endList b{font-size:20px;color:#fff;text-align:right;font-variant-numeric:tabular-nums}#endList small{display:block;font-size:13px;color:#ffe15a}
+#endGift{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:18px;background:#ffe15a;color:var(--ink)}#endGift b,#endGift small{display:block}#endGift small{font-weight:600}#endGift .gicon{background:#fff;flex:none}
+#mEnd .btn{background:#4a4076;color:#fff;min-height:50px}#mEnd .btn.main{background:var(--red)}
+@media (max-width:400px){.endBody{gap:16px}.rank.big{width:104px;height:104px;font-size:74px;border-radius:26px}#mEnd .row{flex-wrap:wrap}}
+@media (max-height:420px){#menu{padding-top:calc(10px + var(--st));padding-bottom:calc(10px + var(--sb))}#menu #mEnd{gap:8px;max-width:560px}.rank.big{width:96px;height:96px;font-size:68px}#endList li{padding:5px 0}#endGift{padding:7px 14px}}
+body.dueling #btnHome{display:none}
+.menu button.locked{opacity:.5}
+#playRow{margin-top:0}#playRow+section{margin-top:18px}#playRow .btn{min-width:0}
 
 /* Photo panel */
 .sheet{position:fixed;right:calc(14px + var(--sr));top:calc(70px + var(--st));width:300px;background:var(--paper);border-radius:20px;padding:16px;display:grid;gap:14px;box-shadow:0 18px 50px rgba(27,23,48,.28)}

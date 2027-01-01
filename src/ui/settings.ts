@@ -6,6 +6,7 @@ import {tr} from '../core/lang.ts';
 import {hurry} from '../engine/webgl.ts';
 import {game,setRage,unleash} from '../scenes/game.ts';
 import {target} from '../target/target.ts';
+import {goTo,scene} from '../scenes/scene.ts';
 import {audioOn} from '../engine/audio.ts';
 import {dlg,padEl,saveOpts,toast} from './input.ts';
 import {FINISHERS} from '../finishers/finisher.ts';
@@ -39,6 +40,6 @@ export function renderFins(){ // pictures on the three buttons, the card of the 
   for(const f of FIN_LIST)if(f.options)$('#'+f.options).hidden=!opts.fins.some(id=>id===f.id||id==='random'&&f.random!==false);
 }
 $('#finTry').onclick=()=>{if(!target.training){toast(tr('duNoFin'));return} // preview the selected button's finisher right away, no full rage bar needed, the rage bar is restored afterwards
-  if(game.busy){toast(tr('finBusy'));return}dlg.close();audioOn();const keep=game.rage;setTimeout(()=>{if(game.busy)return;setRage(100);if(unleash(finSlot))game.keep=keep;else setRage(keep)},180);
+  if(game.busy){toast(tr('finBusy'));return}dlg.close();audioOn();const far=scene.now.id==='home';if(far)goTo('training');const keep=game.rage;setTimeout(()=>{if(game.busy)return;setRage(100);if(unleash(finSlot))game.keep=keep;else setRage(keep)},far?900:180); // from the menu the bag has to come down first
 };
 

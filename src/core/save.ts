@@ -10,6 +10,7 @@ export interface SaveData {
   binds?: Record<string, string | null>;
   padBinds?: Record<string, number | null>;
   best?: number;
+  progress?: Record<string, unknown>; // bosses beaten, see src/bosses/progress.ts
   photoCfg?: Record<string, unknown>;
   [k: string]: unknown; // fields of a newer version that this one does not know: kept as they are
 }

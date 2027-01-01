@@ -13,7 +13,8 @@ export function resize(){
 }
 export function measureInset(){
   const portrait=view.H>view.W;let i=0;
-  if(document.body.classList.contains('sheet-open')&&innerWidth<=640&&portrait)i=$('#sheet').offsetHeight;
+  if(document.body.classList.contains('at-menu'))i=0; // the buttons are hidden, see homeCam()
+  else if(document.body.classList.contains('sheet-open')&&innerWidth<=640&&portrait)i=$('#sheet').offsetHeight;
   else if(document.body.dataset.input==='touch'&&portrait)i=view.H-($('#pads').getBoundingClientRect().top)+2;
   view.insetTo=clamp(i,0,view.H*.55);
 }

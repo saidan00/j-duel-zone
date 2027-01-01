@@ -37,7 +37,7 @@ function act(a:Action,first?:(was:DuelState)=>void){ // first: what must be done
 }
 
 /* ── Entering, leaving, new round ── */
-const show=(on:boolean)=>{duel.on=on;document.body.classList.toggle('dueling',on);document.body.classList.remove('finishing');duEl.box.hidden=!on;$('#btnDuel').setAttribute('aria-pressed',on as unknown as string);duel.slow=0;duel.s={...createDuel(),parries:duel.parries};duFresh();duSongStop();measureInset()}; // parries: once you have parried, no need to point out the button again
+const show=(on:boolean)=>{duel.on=on;document.body.classList.toggle('dueling',on);document.body.classList.remove('finishing');duEl.box.hidden=!on;duel.slow=0;duel.s={...createDuel(),parries:duel.parries};duFresh();duSongStop();measureInset()}; // parries: once you have parried, no need to point out the button again
 addScene({id:'duel',target:()=>duTarget,dark:1,ready(){if(isReady(duel))return null;hurry(duel);return'duLoading'},enter(){show(true);duWarm()},exit(){show(false)}});
 function duLand(){ // just touched the ground
   act({type:'land'});duGreet();
