@@ -17,7 +17,7 @@ interface Stance { id:string; name:string; icon:string; look?:string; moves?:Rec
 interface Fin { id:string; name:string; random?:false; options?:string }
 const opts=saved as unknown as {stance:string;bring?:string[];fins:string[]},stances=STANCE_LIST as Stance[],finishers=FINISHERS as Record<string,Fin|undefined>;
 /* Captured from the actual scenes, 320x180. @url: see tools/vite-game.ts */
-const FIN_IMG:Record<string,string>={
+export const FIN_IMG:Record<string,string>={
   punch:'@url fin-punch.jpg@',
   kame:'@url fin-kame.jpg@',
   rush:'@url fin-rush.jpg@',

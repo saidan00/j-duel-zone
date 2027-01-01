@@ -1,5 +1,5 @@
 /* ───── Menus ─────
-   Five screens over the home scene (scenes/home.ts): the opening screen, the Skill screen, the boss map, the preparation before a fight and the results. The Skill and preparation screens share one component (ui/loadout.ts). One over training: nothing but a way back while a finisher is previewed. Two more lie over the fight itself: the two buttons after losing, and the tutorial cards. Also the row of buttons at the top of Settings, which makes Settings the pause screen.
+   Six screens over the home scene (scenes/home.ts): the opening screen, the profile (ui/profile.ts), the Skill screen, the boss map, the preparation before a fight and the results. The Skill and preparation screens share one component (ui/loadout.ts). One over training: nothing but a way back while a finisher is previewed. Two more lie over the fight itself: the two buttons after losing, and the tutorial cards. Also the row of buttons at the top of Settings, which makes Settings the pause screen.
    Everything here is plain buttons inside #menu, so a controller needs no code of its own (ui/gamepad.ts). Fixed texts are in index.html with data-t, the rest is redrawn by draw() */
 import {$,el} from '../core/base.ts';
 import {tr} from '../core/lang.ts';
@@ -19,19 +19,19 @@ import {device,how,label} from './device.ts';
 import {dlg,toast} from './input.ts';
 import {steerMenu} from './gamepad.ts';
 import {finSlot,renderLoadout} from './loadout.ts';
+import {clock,renderProfile} from './profile.ts';
 import type {BossCard} from '../bosses/progress.ts';
 import type {Ending} from '../scenes/match.ts';
-type Screen='home'|'skill'|'try'|'map'|'prep'|'end'|'lost'|'learn';
+type Screen='home'|'profile'|'skill'|'try'|'map'|'prep'|'end'|'lost'|'learn';
 const game=shared as unknown as {rage:number};
 const PICTURE:Record<string,string>={wooden:'@url boss-wooden.jpg@'}; // 480x270, taken from the real fight
 const SHADE:Record<string,string>={ // black shapes of the bosses still to come
   guardian:'M45 6l6-4-1 7c2 2 2 7-1 10 8 2 15 7 17 15l3 16H33V21c2-1 4-2 6-2-3-4-3-10 0-12zM10 17c8 0 14-2 18-5 4 3 9 5 15 5v14c0 9-6 15-15 19h0c-11-4-18-10-18-19z',
   swordsman:'M40 7c4 0 7 3 7 8 0 3-1 5-3 7l10 5 5 23H23l4-22 9-6c-2-2-3-4-3-7 0-5 3-8 7-8zM55 33L71 5l3-2v4L60 36l3 2-2 3-3-2-4 7-3-2 4-7-3-2 2-3z',
 };
-const box=$('#menu'),PAGES:Record<Screen,HTMLElement>={home:$('#mHome'),skill:$('#mSkill'),try:$('#mTry'),map:$('#mMap'),prep:$('#mPrep'),end:$('#mEnd'),lost:$('#mLost'),learn:$('#mLearn')};
+const box=$('#menu'),PAGES:Record<Screen,HTMLElement>={home:$('#mHome'),profile:$('#mProfile'),skill:$('#mSkill'),try:$('#mTry'),map:$('#mMap'),prep:$('#mPrep'),end:$('#mEnd'),lost:$('#mLost'),learn:$('#mLearn')};
 let screen:Screen='home',landing:Screen|null=null,tried:(()=>void)|null=null,ending:Ending|null=null,wanted:BossCard|null=null,chosen:BossCard|null=null; // wanted: the fight starts as soon as it is loaded. chosen: the boss being prepared for
 const bossName=(k:string)=>tr<Record<string,string[]>>('bosses')[k]![0]!,stanceName=(id:string)=>(STANCES as Record<string,{name:string}>)[id]!.name;
-const clock=(s:number)=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 
 /* ── The boss map ── */
 const photo=(b:BossCard)=>{const i=new Image();i.src=PICTURE[b.key]??'';i.alt='';i.draggable=false;return i};
@@ -65,11 +65,11 @@ function results(e:Ending){
 const icon=(d:string)=>{const s=el('span','gicon');s.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;return s};
 
 /* ── Screens ── */
-const main=():HTMLElement|null=>screen==='home'?$('#goBoss'):screen==='skill'?box.querySelector('.stc[aria-pressed=true]'):screen==='prep'?$('#prepGo'):screen==='try'?$('#mTry [data-back]'):screen==='map'?box.querySelector(`.boss:enabled[data-boss="${chosen?.key}"]`)??box.querySelector('.boss:enabled'):$(screen==='learn'?'#learnNext':screen==='lost'?'#lostAgain':'#endAgain');
+const main=():HTMLElement|null=>screen==='home'?$('#goBoss'):screen==='profile'?box.querySelector('#pfPics [aria-pressed=true]'):screen==='skill'?box.querySelector('.stc[aria-pressed=true]'):screen==='prep'?$('#prepGo'):screen==='try'?$('#mTry [data-back]'):screen==='map'?box.querySelector(`.boss:enabled[data-boss="${chosen?.key}"]`)??box.querySelector('.boss:enabled'):$(screen==='learn'?'#learnNext':screen==='lost'?'#lostAgain':'#endAgain');
 function draw(){
   const held=box.contains(document.activeElement)?(document.activeElement as HTMLElement).dataset.boss:undefined;
   for(const k of Object.keys(PAGES) as Screen[])PAGES[k].hidden=k!==screen;
-  if(screen==='map')$('#bosses').replaceChildren(...ROSTER.map(card));if(screen==='end'&&ending)results(ending);if(screen==='learn')lesson();if(screen==='skill'||screen==='prep')renderLoadout();
+  if(screen==='map')$('#bosses').replaceChildren(...ROSTER.map(card));if(screen==='end'&&ending)results(ending);if(screen==='learn')lesson();if(screen==='profile')renderProfile();if(screen==='skill'||screen==='prep')renderLoadout();
   if(screen==='prep'&&chosen){$('#prepT').textContent=bossName(chosen.key);if(PICTURE[chosen.key])$('#prepPic').replaceChildren(photo(chosen));$('#prepPic').hidden=!PICTURE[chosen.key];$('#prepGo').textContent=tr(wanted?'mLoading':'prepGo')}
   if(held)box.querySelector<HTMLElement>(`[data-boss="${held}"]`)?.focus();
 }
@@ -80,6 +80,7 @@ home.show=on=>{document.body.classList.toggle('at-menu',on);box.hidden=!on;measu
 match.ended=e=>{ending=e};
 $('#goBoss').onclick=()=>{audioOn();open('map')};
 $('#goTrain').onclick=()=>{audioOn();const no=goTo('training');if(no)toast(tr(no))};
+$('#goProfile').onclick=()=>{audioOn();open('profile')};
 $('#goGuide').onclick=()=>$('#btnGuide').click();$('#goSet').onclick=()=>$('#btnSet').click();
 for(const b of box.querySelectorAll<HTMLElement>('[data-back]'))b.onclick=()=>{ending=null;back()};
 /* ── The Skill and preparation screens ── Skill opens from the opening screen, or from training and then back to it */
@@ -113,7 +114,7 @@ addEventListener('resize',()=>{if(match.teaching)measureInset()});
 addEventListener('keydown',e=>{ // ui/input.ts leaves every key alone while a menu is open
   if(box.hidden||e.ctrlKey||e.metaKey||e.altKey||document.querySelector('dialog[open]'))return;
   if(e.code==='Escape'){if(!e.repeat)box.querySelector<HTMLElement>('section:not([hidden]) [data-back]')?.click();return}
-  const d=({ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right'} as const)[e.code as 'ArrowUp'];if(d){e.preventDefault();steerMenu(d)}
+  const d=({ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right'} as const)[e.code as 'ArrowUp'];if(d&&!(/Left|Right/.test(e.code)&&(e.target as Element).matches('input[type=text]'))){e.preventDefault();steerMenu(d)} // left and right move the cursor while writing a name
 });
 {const redraw=device.changed;device.changed=()=>{redraw();if(home.on||match.teaching)draw()}} // also after a language change
 

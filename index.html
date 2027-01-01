@@ -188,6 +188,22 @@ h1.logo{width:min(100%,540px,66vh)}
 @media (max-aspect-ratio:1/1) and (max-height:640px){#menu #mHome{gap:10px}h1.logo{margin-top:0;max-width:260px}#mHome .modes{gap:14px}.go{padding:9px 16px}.go svg{width:46px;height:46px;padding:10px}.go b{margin-right:62px}}
 @media (max-height:420px){#menu #mHome{max-width:760px;grid-template-columns:1.1fr 1fr;align-items:center;gap:24px}#mHome .modes{gap:16px}.go{padding:8px 14px}.go svg{width:42px;height:42px;padding:9px}.go b{font-size:19px;margin-right:58px}}
 
+/* The profile: picture and name, achievements, account. Two columns when there is room */
+#menu #mProfile{max-width:820px;color:#fff}#mProfile header{display:flex;align-items:center;gap:8px;margin-bottom:14px}#mProfile .x{margin:0 0 0 -10px}#mProfile h2{font-size:clamp(24px,5vmin,34px);font-weight:900}
+#pfBody{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}#pfBody>:first-child{grid-row:1/3}
+.card{padding:16px;border-radius:20px;background:#2a2347;min-width:0}.card h3{font-size:16px;font-weight:800;overflow-wrap:anywhere}.card p{margin-top:2px;font-size:14px;line-height:1.4;color:#cfcdf3}
+#pfTop{display:flex;align-items:center;gap:14px}#pfPic{flex:none;width:84px;height:84px}#pfTop label{flex:1;min-width:0}#pfTop small{font-size:13px;color:#cfcdf3}
+#pfPic img,#pfPics img{width:100%;height:100%;object-fit:cover;display:block;border-radius:50%}#pfPic img{box-shadow:0 0 0 3px #fff}
+#pfName{width:100%;margin-top:3px;min-height:44px;padding:0 12px;border:0;border-radius:12px;background:#4a4076;color:#fff;font:inherit;font-size:18px;font-weight:800}#pfName::placeholder{color:#a9a3d6}
+#pfPics{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-top:18px}#pfPics button{aspect-ratio:1;padding:0;border-radius:50%;min-width:40px}#pfPics [aria-pressed=true]{box-shadow:0 0 0 3px #2a2347,0 0 0 6px #ffe15a}
+#pfList{list-style:none;padding:0}#pfList li{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:8px 0;font-size:16px}#pfList li+li{border-top:1px solid #4a4076}#pfList li:last-child{padding-bottom:0}
+#pfList small{display:block;font-size:13.5px;color:#cfcdf3}#pfList b{font-size:20px;font-variant-numeric:tabular-nums}#pfList .rank{position:static;flex:none;width:40px;height:40px;font-size:24px}
+#acct .row{margin-top:12px}#acct .btn{background:#4a4076;color:#fff}#acct .btn.main{background:var(--red)}#acct .row+.row{justify-content:space-between;margin:6px -6px -8px}#acct .quiet{display:flex;align-items:center;min-height:40px;padding:0 6px;font-size:14px;font-weight:700;color:#cfcdf3;text-decoration:underline;text-underline-offset:3px}#acct .quiet[hidden]{display:none}
+#menu #mProfile :focus-visible,body[data-pad] #mProfile :focus{outline:4px solid #ffe15a;outline-offset:3px}
+#goneDlg p{margin:8px 0 16px;font-size:15px;line-height:1.5}
+@media (max-aspect-ratio:1/1) and (max-width:720px){#pfBody{grid-template-columns:1fr}#pfBody>:first-child{grid-row:auto}#mHome .row .btn{padding:0 4px}}
+@media (max-width:340px){#mHome .row .btn{font-size:14px}#pfPics{gap:8px}}
+
 /* The boss map and the results sit in the dark arena */
 #mMap,#mEnd{color:#fff}#mMap h2{font-size:clamp(24px,5vmin,34px);font-weight:900}
 #mMap{max-width:980px}#mMap header{display:flex;align-items:center;gap:8px;margin-bottom:16px}#mMap .x{margin:0 0 0 -10px}#mMap #mapHelp{flex:none;margin-left:auto;width:46px;min-width:0;height:46px;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center;background:#fff;color:var(--ink)}#mapHelp svg{width:26px;height:26px;stroke:currentColor}
@@ -430,7 +446,18 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
     <button class="go main" id="goBoss"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l11 11M20 4L9 15M6.5 20.5l3-3M17.5 20.5l-3-3M5.5 14.5l4 4M18.5 14.5l-4 4"/></svg><b data-t="mBoss"></b></button>
     <button class="go" id="goTrain"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5v3M8 8.5l4-3 4 3M8 8.5h8v10a3 3 0 0 1-3 3h-2a3 3 0 0 1-3-3zM8 12h8"/></svg><b data-t="mTrain"></b></button>
     <button class="go" id="goSkill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2.5L4.5 13.5h6.2L9.5 21.5l9.5-12h-6.4z"/></svg><b data-t="mSkill"></b></button>
-    <div class="row"><button class="btn" id="goGuide" data-t="guide"></button><button class="btn" id="goSet" data-t="settings"></button></div>
+    <div class="row"><button class="btn" id="goProfile" data-t="profile"></button><button class="btn" id="goGuide" data-t="guide"></button><button class="btn" id="goSet" data-t="settings"></button></div>
+    </div>
+  </section>
+  <section id="mProfile" hidden>
+    <header><button class="x" data-back data-ta="back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2 data-t="profile"></h2></header>
+    <div id="pfBody">
+      <div class="card"><div id="pfTop"><span id="pfPic"></span><label><small data-t="pfName"></small><input type="text" id="pfName" autocomplete="off" spellcheck="false" enterkeyhint="done"></label></div>
+        <div id="pfPics" role="group" data-ta="pfPic"></div></div>
+      <div class="card"><h3 data-t="pfWins"></h3><ul id="pfList"></ul></div>
+      <div class="card" id="acct" hidden><h3 id="acctWho"></h3><p id="acctNote" role="status"></p>
+        <div class="row"><button class="btn main" id="acctIn"></button><button class="btn" id="acctOut" data-t="acOut"></button></div>
+        <div class="row"><a class="quiet" id="acctPriv" target="_blank" rel="noopener" data-t="privacy"></a><button class="quiet" id="acctDel" data-t="acDel"></button></div></div>
     </div>
   </section>
   <section id="mSkill" hidden>
@@ -496,9 +523,7 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
   <div><section>
     <div class="opt"><span id="langL" data-t="lang"></span><div class="seg" id="langs" role="group" aria-labelledby="langL"></div></div>
     <label class="opt"><span data-t="sound"></span><input type="checkbox" id="optSound"></label>
-  </section>
-  <section id="acct" hidden><div class="opt"><span style="min-width:0;overflow-wrap:anywhere"><span id="acctWho"></span><small id="acctNote" role="status"></small></span></div>
-    <div class="row" style="margin-top:8px"><button class="btn main" id="acctIn"></button><button class="btn" id="acctOut" data-t="acOut"></button></div></section></div>
+  </section></div>
   <div><section>
     <div class="opt"><span id="padL" data-t="pads"></span><div class="seg" id="padMode" role="group" aria-labelledby="padL"><button data-v="auto" data-t="padsAuto"></button><button data-v="touch" data-t="padsShow"></button><button data-v="keys" data-t="padsHide"></button></div></div>
     <label class="opt"><span data-t="showPads"></span><input type="checkbox" id="optShowPads"></label>
@@ -516,6 +541,8 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
   </section></div>
   </div>
 </dialog>
+
+<dialog id="goneDlg" aria-labelledby="goneT"><h2 id="goneT" data-t="acDelT"></h2><p data-t="acDelNote"></p><div class="row"><button class="btn main" id="goneNo" data-t="acDelNo" autofocus></button><button class="btn" id="goneYes" data-t="acDel"></button></div></dialog>
 
 <dialog id="guide" aria-labelledby="guideT">
   <header><h2 id="guideT" data-t="guide"></h2><button class="x" id="guideX" data-ta="close"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button></header>
@@ -1287,6 +1314,13 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 				words: "Chữ BỐP, BINH, HỰ",
 				aa: "Khử răng cưa",
 				aaNote: "Tắt thì game nhẹ hơn, viền hơi răng cưa. Đổi xong, đóng Cài đặt là game tự tải lại.",
+				profile: "Hồ sơ",
+				pfName: "Tên của bạn",
+				pfNone: "Người chơi",
+				pfPic: "Hình đại diện",
+				pfWins: "Thành tích",
+				pfEmpty: "Chưa hạ boss nào",
+				pfCombo: "Combo dài nhất",
 				acct: "Lưu tiến trình lên mạng",
 				acNote: "Email Google của bạn sẽ được lưu",
 				acIn: "Đăng nhập bằng Google",
@@ -1302,6 +1336,13 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 				acLater: "Đã đăng nhập, tiến trình sẽ được lưu lên mạng sau",
 				acNo: "Chưa đăng nhập được, thử lại nhé",
 				acOff: "Đã huỷ đăng nhập",
+				privacy: "Quyền riêng tư",
+				acDel: "Xoá tài khoản",
+				acDelT: "Xoá tài khoản?",
+				acDelNote: "Tài khoản và dữ liệu trên mạng sẽ mất hẳn, không lấy lại được. Tiến trình trong máy này vẫn còn.",
+				acDelNo: "Giữ lại",
+				acGone: "Đã xoá tài khoản",
+				acGoneNo: "Chưa xoá được, kiểm tra mạng rồi thử lại nhé",
 				guide: "Hướng dẫn",
 				guideTabs: [
 					"Cách chơi",
@@ -1607,6 +1648,13 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 				words: "POW, BAM, OOF pop-ups",
 				aa: "Smooth edges",
 				aaNote: "Turning it off makes the game run lighter, with slightly jagged edges. The game reloads when you close Settings.",
+				profile: "Profile",
+				pfName: "Your name",
+				pfNone: "Player",
+				pfPic: "Picture",
+				pfWins: "Achievements",
+				pfEmpty: "No boss beaten yet",
+				pfCombo: "Longest combo",
 				acct: "Save your progress online",
 				acNote: "Your Google email will be stored",
 				acIn: "Sign in with Google",
@@ -1622,6 +1670,13 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 				acLater: "Signed in, your progress will be saved online later",
 				acNo: "Could not sign in, please try again",
 				acOff: "Sign-in canceled",
+				privacy: "Privacy",
+				acDel: "Delete account",
+				acDelT: "Delete your account?",
+				acDelNote: "The account and everything saved online will be gone for good. Your progress on this device stays.",
+				acDelNo: "Keep it",
+				acGone: "Account deleted",
+				acGoneNo: "Could not delete it. Check your connection and try again",
 				guide: "Guide",
 				guideTabs: [
 					"How to play",
@@ -5901,7 +5956,7 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 			return;
 		}
 		jobT = setTimeout(() => {
-			if (game$5.busy || performance.now() - game$5.last < 600 && ++jobWait < 40) {
+			if (game$6.busy || performance.now() - game$6.last < 600 && ++jobWait < 40) {
 				jobT = setTimeout(bgJobs, 70);
 				return;
 			}
@@ -6063,7 +6118,7 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 	function pumpProgs() {
 		if (!progQ.length) return;
 		progT = setTimeout(pumpProgs, PSC ? 30 : boot.on || progQ[0].urgent ? 0 : 120);
-		const idle = boot.on || progQ[0].urgent || !game$5.busy && performance.now() - game$5.last >= 600;
+		const idle = boot.on || progQ[0].urgent || !game$6.busy && performance.now() - game$6.last >= 600;
 		if (PSC) {
 			const sent = progQ.filter((P) => P.h);
 			if (!sent.length) {
@@ -6956,9 +7011,9 @@ void main(){ vec2 c=vec2(gl_VertexID&1,gl_VertexID>>1); vC=c; vQ=vec2(mix(-uX.x,
 			bag.vy = 1.3;
 			bag.y = .001;
 			bag.w1[0] = .25;
-			game$5.shake = Math.max(game$5.shake, .5);
+			game$6.shake = Math.max(game$6.shake, .5);
 			landSound();
-			game$5.busy = false;
+			game$6.busy = false;
 			if (target$1.landed) target$1.landed();
 		}
 	}
@@ -7818,7 +7873,7 @@ void main(){
 		h.t = 0;
 		h.queue = null;
 		if (o.final) {
-			game$5.kzTo = .26;
+			game$6.kzTo = .26;
 			if (!fin.hold) windSound();
 		} else if (K.go) K.go(h, power);
 		else whoosh(K.tone, h.s, power);
@@ -7885,8 +7940,8 @@ void main(){
 				h.from = clonePose(h.pose);
 				h.phase = "out";
 				h.t = 0;
-				game$5.slow = 1;
-				game$5.kzTo = -.34;
+				game$6.slow = 1;
+				game$6.kzTo = -.34;
 				strikeSound();
 			}
 		} else if (h.phase === "out" && K.cast) {
@@ -8800,17 +8855,17 @@ void main(){
 	}));
 	// src/scenes/game.ts
 	function countHit() {
-		game$5.hits++;
-		elHits.textContent = game$5.hits;
+		game$6.hits++;
+		elHits.textContent = game$6.hits;
 		const now = performance.now();
-		game$5.combo = now - game$5.last < TUNING.combo.window * 1e3 ? game$5.combo + 1 : 1;
-		game$5.last = now;
-		if (game$5.combo > game$5.best) {
-			game$5.best = game$5.combo;
+		game$6.combo = now - game$6.last < TUNING.combo.window * 1e3 ? game$6.combo + 1 : 1;
+		game$6.last = now;
+		if (game$6.combo > game$6.best) {
+			game$6.best = game$6.combo;
 			showBest();
 		}
-		if (game$5.combo > 2) {
-			elCombo.textContent = `Combo ×${game$5.combo}`;
+		if (game$6.combo > 2) {
+			elCombo.textContent = `Combo ×${game$6.combo}`;
 			elCombo.classList.add("on");
 			if (!REDUCED) elCombo.animate([{ transform: "scale(1.35)" }, { transform: "scale(1)" }], {
 				duration: 160,
@@ -8819,20 +8874,20 @@ void main(){
 		}
 	}
 	function setRage(v) {
-		game$5.rage = clamp(v, 0, 100);
-		const b = $("#pads"), full = game$5.rage >= 100;
-		b.style.setProperty("--fill", game$5.rage / 100);
+		game$6.rage = clamp(v, 0, 100);
+		const b = $("#pads"), full = game$6.rage >= 100;
+		b.style.setProperty("--fill", game$6.rage / 100);
 		if (b.classList.contains("full") !== full) b.classList.toggle("full", full);
 	}
 	function unleash(slot) {
-		if (game$5.busy || swap$1.to) return;
+		if (game$6.busy || swap$1.to) return;
 		const no = target$1.noFinisher && target$1.noFinisher();
 		if (no) {
 			toast(tr(no));
 			return;
 		}
-		if (finisherGate(game$5.rage, null) === "rage-low") {
-			toast(tr("rageLow", Math.floor(game$5.rage)));
+		if (finisherGate(game$6.rage, null) === "rage-low") {
+			toast(tr("rageLow", Math.floor(game$6.rage)));
 			return;
 		}
 		const f = pickFinisher(opts$3.fins[slot]);
@@ -8841,11 +8896,11 @@ void main(){
 			toast(tr("finLoading"));
 			return;
 		}
-		game$5.busy = true;
+		game$6.busy = true;
 		let t = 0;
 		const n = f.lead ?? 10;
 		(n ? stance.lead.slice(-n) : []).forEach((k, i) => {
-			game$5.script.push({
+			game$6.script.push({
 				t,
 				fn: () => throwPunch(i % 2 ? 1 : 0, k, {
 					speed: 1.45,
@@ -8856,7 +8911,7 @@ void main(){
 			t += .1;
 		});
 		t += .12;
-		game$5.script.push({
+		game$6.script.push({
 			t,
 			fn: () => startFinisher(f)
 		});
@@ -8865,7 +8920,7 @@ void main(){
 	function quake(v, px) {
 		rumble(v >= .8 ? 5 : v >= .5 ? 4 : 3, v * 520);
 		if (!opts$3.shake) return;
-		game$5.quake = Math.max(game$5.quake, v);
+		game$6.quake = Math.max(game$6.quake, v);
 		for (const e of document.querySelectorAll(".score,.tools,#pads")) e.animate(Array.from({ length: 14 }, (_, i) => {
 			const k = px * Math.pow(1 - i / 13, 1.6);
 			return { transform: `translate(${rnd(-k, k)}px,${rnd(-k, k)}px)` };
@@ -8874,30 +8929,30 @@ void main(){
 	function knockOut(c = {}) {
 		if (c.pierce) {
 			const low = target$1.slump ? target$1.slump() : 0;
-			game$5.slow = 1;
-			setRage(game$5.keep);
-			game$5.keep = 0;
+			game$6.slow = 1;
+			setRage(game$6.keep);
+			game$6.keep = 0;
 			koEnd(.52, -.62 - low);
 			return;
 		}
 		target$1.shatter();
 		const fly = target$1.body.flying;
-		game$5.slow = .5;
-		setRage(game$5.keep);
-		game$5.keep = 0;
+		game$6.slow = .5;
+		setRage(game$6.keep);
+		game$6.keep = 0;
 		if (!c.mute) koSound(fly ? .05 : .15);
-		game$5.kz = fly ? .22 : -.62;
-		game$5.kv = 0;
-		game$5.kzTo = 0;
-		game$5.wave = .001;
+		game$6.kz = fly ? .22 : -.62;
+		game$6.kv = 0;
+		game$6.kzTo = 0;
+		game$6.wave = .001;
 		quake(1, 16);
 		koEnd(c.late || 0);
 	}
 	function koEnd(d = 0, y = .12) {
-		game$5.script.push({
+		game$6.script.push({
 			t: .66 + d,
 			fn: () => {
-				game$5.slow = 1;
+				game$6.slow = 1;
 			}
 		}, {
 			t: 1 - KO_HIT + d,
@@ -8924,7 +8979,7 @@ void main(){
 			t: 1 + d,
 			fn: () => {
 				quake(.55, 8);
-				game$5.flash = Math.max(game$5.flash, .45);
+				game$6.flash = Math.max(game$6.flash, .45);
 			}
 		}, {
 			t: 1.82 + d,
@@ -8958,14 +9013,14 @@ void main(){
 			return;
 		}
 		if (target$1.stuck && target$1.stuck()) return;
-		if (!game$5.busy && !swap$1.to && stance.moves[id]) requestPunch(nextHand(o.hand), stance.moves[id][0]);
+		if (!game$6.busy && !swap$1.to && stance.moves[id]) requestPunch(nextHand(o.hand), stance.moves[id][0]);
 	}
 	function release(id) {
 		if (ACT[id].guard && target$1.guard) target$1.guard(false);
 	}
 	function punchAt(x, y) {
 		audioOn();
-		if (game$5.busy || swap$1.to || target$1.stuck && target$1.stuck()) return;
+		if (game$6.busy || swap$1.to || target$1.stuck && target$1.stuck()) return;
 		const c = project(target$1.body.pos), k = pxPerUnit(BR), lx = (x - c[0]) / k, ly = clamp((c[1] - y) / k, -1.05, 1.05), ang = Math.asin(clamp(lx / BR, -.95, .95));
 		const m = stance.aim(ang, ly);
 		requestPunch(nextHand(Math.abs(lx) > .12 ? lx < 0 ? 0 : 1 : void 0), m.kind, { aim: {
@@ -8973,7 +9028,7 @@ void main(){
 			y: ly
 		} });
 	}
-	var game$5, elHits, elCombo, elBest, showBest, mine, full, afterKO$2;
+	var game$6, elHits, elCombo, elBest, showBest, mine, full, afterKO$2;
 	var init_game = __esmMin((() => {
 		init_base();
 		init_actions();
@@ -8989,7 +9044,7 @@ void main(){
 		init_stance();
 		init_late();
 		init_ko_sound_bake();
-		game$5 = {
+		game$6 = {
 			hits: 0,
 			combo: 0,
 			best: store.get("best", 0),
@@ -9014,7 +9069,7 @@ void main(){
 			spin: 0
 		};
 		elHits = $("#hits"), elCombo = $("#combo"), elBest = $("#best");
-		showBest = () => elBest.textContent = game$5.best > 2 ? tr("best", game$5.best) : "";
+		showBest = () => elBest.textContent = game$6.best > 2 ? tr("best", game$6.best) : "";
 		mine = (fn) => (e) => {
 			if (e.by === "player") fn(e);
 		}, full = (fn) => mine((e) => {
@@ -9024,13 +9079,13 @@ void main(){
 		battle.on("hit-resolved", mine(({ cmd, tap }) => {
 			if (tap) return;
 			countHit();
-			if (!game$5.busy && target$1.training) setRage(trainingRage(game$5.rage, game$5.combo, cmd.K.rage));
+			if (!game$6.busy && target$1.training) setRage(trainingRage(game$6.rage, game$6.combo, cmd.K.rage));
 		}), PRIORITY.score);
 		battle.on("hit-resolved", full(({ power: p, dir, final }) => {
-			game$5.stop = final ? .2 : game$5.combo > 6 ? .012 + .012 * p : .016 + .022 * p;
-			game$5.shake = Math.min(1.6, game$5.shake + (final ? 1.5 : .22 * p));
-			game$5.flash = Math.min(1, game$5.flash + (final ? 1 : .24 * p));
-			game$5.lean = clamp(game$5.lean + dir[0] * .5 * p, -1, 1);
+			game$6.stop = final ? .2 : game$6.combo > 6 ? .012 + .012 * p : .016 + .022 * p;
+			game$6.shake = Math.min(1.6, game$6.shake + (final ? 1.5 : .22 * p));
+			game$6.flash = Math.min(1, game$6.flash + (final ? 1 : .24 * p));
+			game$6.lean = clamp(game$6.lean + dir[0] * .5 * p, -1, 1);
 		}), PRIORITY.camera);
 		battle.on("hit-resolved", full(({ move, power: p, at, final }) => {
 			hitSound(move, p, clamp(at[0] * 1.4, -.8, .8));
@@ -9045,7 +9100,7 @@ void main(){
 		}), PRIORITY.audio);
 		battle.on("hit-resolved", full((e) => spawnFx(e.at, e.power, e.cmd, e.from)), PRIORITY.vfx);
 		battle.on("hit-resolved", mine((e) => {
-			if (target$1.react && !game$5.busy) target$1.react(e);
+			if (target$1.react && !game$6.busy) target$1.react(e);
 		}), PRIORITY.target);
 		battle.on("hit-resolved", mine((e) => {
 			if (!e.final) return;
@@ -9082,7 +9137,7 @@ void main(){
 				fill: c.K.dot
 			});
 		}
-		if (!c.final && opts$3.words && !game$5.busy && (!c.K.often || Math.random() < .5)) {
+		if (!c.final && opts$3.words && !game$6.busy && (!c.K.often || Math.random() < .5)) {
 			let s = "";
 			while (!s || s === lastWord) s = tr("pow")[c.kind][Math.random() * 3 | 0];
 			lastWord = s;
@@ -9222,11 +9277,11 @@ void main(){
 		} else gl.disable(gl.DEPTH_TEST);
 		gl.uniform2f(bgP.u.uC, c[0] * sc, (view.H - c[1]) * sc);
 		gl.uniform2f(bgP.u.uRes, glc.width, glc.height);
-		gl.uniform1f(bgP.u.uRot, w ? game$5.rot + w.roll : game$5.rot);
-		gl.uniform1f(bgP.u.uHit, REDUCED ? 0 : game$5.flash);
-		gl.uniform1f(bgP.u.uRage, game$5.heat);
+		gl.uniform1f(bgP.u.uRot, w ? game$6.rot + w.roll : game$6.rot);
+		gl.uniform1f(bgP.u.uHit, REDUCED ? 0 : game$6.flash);
+		gl.uniform1f(bgP.u.uRage, game$6.heat);
 		gl.uniform2f(bgP.u.uDark, stage.dark, stage.dark * stage.blink);
-		gl.uniform1f(bgP.u.uWave, REDUCED ? 0 : game$5.wave);
+		gl.uniform1f(bgP.u.uWave, REDUCED ? 0 : game$6.wave);
 		gl.drawArrays(gl.TRIANGLES, 0, 3);
 		if (late) {
 			gl.depthRange(0, 1);
@@ -9416,7 +9471,7 @@ void main(){
 	}));
 	// src/stances/knuckle.ts
 	var knuckle_exports = /* @__PURE__ */ __exportAll({});
-	var KN_IDLE, id, name, icon$1, boxing;
+	var KN_IDLE, id, name$1, icon$1, boxing;
 	var init_knuckle = __esmMin((() => {
 		init_math();
 		init_view();
@@ -9464,7 +9519,7 @@ void main(){
 				.244
 			]
 		]];
-		({id, name, icon: icon$1, ...boxing} = STANCES.boxing);
+		({id, name: name$1, icon: icon$1, ...boxing} = STANCES.boxing);
 		addStance({
 			...boxing,
 			id: "knuckle",
@@ -10121,8 +10176,8 @@ float bil(vec3 q){return abs(n3(q)*2.-1.);}`;
 		takeHands();
 		SP.grip = hold$1("punch");
 		SP.grip.bend(-.3);
-		game$5.stop = SP.OFF + .03;
-		game$5.kzTo = 0;
+		game$6.stop = SP.OFF + .03;
+		game$6.kzTo = 0;
 		vibrate([
 			170,
 			40,
@@ -10142,12 +10197,12 @@ float bil(vec3 q){return abs(n3(q)*2.-1.);}`;
 		}
 		if (t >= SP.OFF && t < SP.BOOM) {
 			spPlace(t);
-			if (opts$3.shake) game$5.quake = Math.max(game$5.quake, .55 * Math.exp(-(t - SP.OFF) * 3.2));
+			if (opts$3.shake) game$6.quake = Math.max(game$6.quake, .55 * Math.exp(-(t - SP.OFF) * 3.2));
 		}
 		if (t >= SP.BOOM + SP.OUT) {
 			for (const h of hands) h.pose = clonePose({
 				...h.pose,
-				pos: add(idlePose(h, game$5.time).pos, [
+				pos: add(idlePose(h, game$6.time).pos, [
 					0,
 					-1.2,
 					.1
@@ -10402,8 +10457,8 @@ void main(){
 				if (c) SP.cues.push(c);
 			}],
 			[SP.OFF, () => {
-				game$5.flash = 1;
-				game$5.kv -= 5;
+				game$6.flash = 1;
+				game$6.kv -= 5;
 				quake(1.5, 22);
 				spCue(() => chainSound(1));
 			}],
@@ -10421,8 +10476,8 @@ void main(){
 				SP.cues = [];
 				spDebris();
 				defeat({ late: SP.LATE });
-				game$5.flash = 0;
-				game$5.stop = 0;
+				game$6.flash = 0;
+				game$6.stop = 0;
 				if (live()) {
 					tone("sine", 92, 17, .005, 1.7, 1.9);
 					burst("highpass", 7600, 1600, .8, .9, .001, .1);
@@ -10437,7 +10492,7 @@ void main(){
 				]);
 			}],
 			[SP.BOOM + SP.WAVE, () => {
-				game$5.kv += 4.2;
+				game$6.kv += 4.2;
 				quake(1.7, 24);
 			}]
 		];
@@ -10705,7 +10760,7 @@ void main(){
 				SP.t0 = -1;
 				fin.hold = true;
 				finalPunch();
-				game$5.slow = .1;
+				game$6.slow = .1;
 				cutSound();
 				if (v) cut.src = playVoice();
 			},
@@ -10739,7 +10794,7 @@ void main(){
 				}
 				if (!cut.done && t >= cut.a + CUT_B) {
 					cut.done = true;
-					game$5.flash = 1;
+					game$6.flash = 1;
 					fin.hold = false;
 				}
 				spStep();
@@ -11056,8 +11111,8 @@ void main(){
 					cue: null,
 					word: 0
 				});
-				game$5.slow = .35;
-				game$5.kzTo = .16;
+				game$6.slow = .35;
+				game$6.kzTo = .16;
 				takeHands();
 				if (live()) beam.cue = cueSound(kiCharge);
 			},
@@ -11076,17 +11131,17 @@ void main(){
 				const t = fin.t - KI_CH;
 				while (beam.word < KI_WORDS.length && fin.t >= KI_WORDS[beam.word][1]) {
 					beam.word++;
-					if (opts$3.shake) game$5.quake = Math.max(game$5.quake, .16);
+					if (opts$3.shake) game$6.quake = Math.max(game$6.quake, .16);
 				}
 				if (t < 0) {
-					if (opts$3.shake) game$5.quake = Math.max(game$5.quake, .13 * ease$1(fin.t, .3, KI_CH));
+					if (opts$3.shake) game$6.quake = Math.max(game$6.quake, .13 * ease$1(fin.t, .3, KI_CH));
 					return;
 				}
 				if (!beam.shot) {
 					beam.shot = true;
-					game$5.slow = 1;
-					game$5.flash = 1;
-					game$5.kzTo = -.22;
+					game$6.slow = 1;
+					game$6.flash = 1;
+					game$6.kzTo = -.22;
 					quake(.6, 7);
 					if (beam.cue) beam.cue.fade(.04);
 					if (live()) kiFire();
@@ -11101,7 +11156,7 @@ void main(){
 							.05,
 							-.9
 						], .16, { effect: "burn" });
-						if (opts$3.shake) game$5.quake = Math.max(game$5.quake, .36);
+						if (opts$3.shake) game$6.quake = Math.max(game$6.quake, .36);
 					}
 					if (t >= KI_FIRE) {
 						beam.ko = true;
@@ -11111,7 +11166,7 @@ void main(){
 				if (t >= KI_FIRE + KI_OUT) {
 					for (const h of hands) h.pose = clonePose({
 						...h.pose,
-						pos: add(idlePose(h, game$5.time).pos, [
+						pos: add(idlePose(h, game$6.time).pos, [
 							0,
 							-1.2,
 							.1
@@ -11222,9 +11277,9 @@ void main(){
 			side: g.s,
 			power: .5
 		});
-		game$5.shake = Math.min(.9, game$5.shake + .2);
-		game$5.flash = Math.min(.45, game$5.flash + .12);
-		if (opts$3.shake) game$5.quake = Math.max(game$5.quake, .1);
+		game$6.shake = Math.min(.9, game$6.shake + .2);
+		game$6.flash = Math.min(.45, game$6.flash + .12);
+		if (opts$3.shake) game$6.quake = Math.max(game$6.quake, .1);
 		const p = project(w), u = pxPerUnit(BR);
 		stars.push({
 			x: p[0],
@@ -11272,8 +11327,8 @@ void main(){
 					m: 0,
 					pop: 0
 				});
-				game$5.slow = .9;
-				game$5.kzTo = -.1;
+				game$6.slow = .9;
+				game$6.kzTo = -.1;
 				if (live()) burst("bandpass", 300, 1600, 1.2, .6, RUSH * .9, .1);
 			},
 			skip() {
@@ -11325,7 +11380,7 @@ void main(){
 				if (t >= RUSH && !rush.g.length) {
 					endFinisher();
 					finalPunch();
-					game$5.slow = .34;
+					game$6.slow = .34;
 					FX.push({
 						k: "word",
 						s: "×" + rush.n,
@@ -11810,9 +11865,9 @@ void main(){
 				burst("bandpass", 400, 4200, 1.4, .55, .54, .08);
 			})],
 			[HP.PU, () => {
-				game$5.flash = 1;
-				game$5.kzTo = .1;
-				if (opts$3.shake) game$5.quake = Math.max(game$5.quake, .42);
+				game$6.flash = 1;
+				game$6.kzTo = .1;
+				if (opts$3.shake) game$6.quake = Math.max(game$6.quake, .42);
 				hpCue(() => {
 					tone("sine", 170, 38, .004, .7, .6);
 					burst("lowpass", 2600, 180, .8, .7, .004, .5);
@@ -11840,8 +11895,8 @@ void main(){
 					tap: 0,
 					cues: []
 				});
-				game$5.slow = .35;
-				game$5.kzTo = .12;
+				game$6.slow = .35;
+				game$6.kzTo = .12;
 				takeHands();
 			},
 			skip() {
@@ -11864,13 +11919,13 @@ void main(){
 				while (HP.ev < HP_EV.length && fin.t >= HP_EV[HP.ev][0]) HP_EV[HP.ev++][1]();
 				const g = fin.t - HP.GO;
 				if (g < 0) {
-					if (opts$3.shake) game$5.quake = Math.max(game$5.quake, .1 * ease$1(fin.t, HP.JOIN, HP.PU) * (fin.t < HP.PU ? 1 : 0));
+					if (opts$3.shake) game$6.quake = Math.max(game$6.quake, .1 * ease$1(fin.t, HP.JOIN, HP.PU) * (fin.t < HP.PU ? 1 : 0));
 					return;
 				}
 				if (!HP.shot) {
 					HP.shot = true;
-					game$5.slow = 1;
-					game$5.kzTo = -.26;
+					game$6.slow = 1;
+					game$6.kzTo = -.26;
 					quake(.8, 10);
 					if (live()) hpFire();
 					vibrate([
@@ -11888,7 +11943,7 @@ void main(){
 							.05,
 							-.9
 						], .15, { effect: "crush" });
-						if (opts$3.shake) game$5.quake = Math.max(game$5.quake, .42);
+						if (opts$3.shake) game$6.quake = Math.max(game$6.quake, .42);
 					}
 					if (g >= HP.HOLD) {
 						HP.ko = true;
@@ -11898,7 +11953,7 @@ void main(){
 				if (g >= HP.HOLD + HP.OUT) {
 					for (const h of hands) h.pose = clonePose({
 						...h.pose,
-						pos: add(idlePose(h, game$5.time).pos, [
+						pos: add(idlePose(h, game$6.time).pos, [
 							0,
 							-1.2,
 							.1
@@ -12035,10 +12090,10 @@ void main(){
 		});
 	}
 	function bcSlam(v) {
-		game$5.flash = Math.max(game$5.flash, .5 * v);
-		game$5.kzTo = -.2 - .14 * v;
-		game$5.kv -= 1.6 * v;
-		if (opts$3.shake) game$5.quake = Math.max(game$5.quake, .6 * v);
+		game$6.flash = Math.max(game$6.flash, .5 * v);
+		game$6.kzTo = -.2 - .14 * v;
+		game$6.kv -= 1.6 * v;
+		if (opts$3.shake) game$6.quake = Math.max(game$6.quake, .6 * v);
 		bcCue(() => {
 			tone("sine", 118, 34, .004, .8 * v, .34 + .2 * v);
 			burst("lowpass", 1500, 120, .8, .75 * v, .004, .26);
@@ -12175,7 +12230,7 @@ void main(){
 				for (let i = 0; i < 9; i++) burst("highpass", rnd(2400, 4800), 2e3, 1.2, rnd(.08, .2), .001, rnd(.012, .04), rnd(-.5, .5), .07 + i * .037);
 			})],
 			[.17, () => {
-				game$5.flash = Math.max(game$5.flash, .35);
+				game$6.flash = Math.max(game$6.flash, .35);
 				bcCue(() => {
 					burst("bandpass", 420, 2600, .9, .95, .05, .26);
 					burst("lowpass", 2200, 240, .7, .8, .004, .34);
@@ -12183,8 +12238,8 @@ void main(){
 				});
 			}],
 			[BC.UP, () => {
-				game$5.slow = 1;
-				game$5.kzTo = -.24;
+				game$6.slow = 1;
+				game$6.kzTo = -.24;
 				bcCue(() => burst("bandpass", 340, 3400, 1.1, .9, .11, .06, .2));
 			}],
 			[BC.HIT + .02, () => bcCue(() => {
@@ -12200,8 +12255,8 @@ void main(){
 			[BC.FL, () => {
 				for (const c of BC.cues) c.fade(.1);
 				BC.cues = [];
-				game$5.slow = .3;
-				game$5.kzTo = -.44;
+				game$6.slow = .3;
+				game$6.kzTo = -.44;
 				flareSound();
 			}]
 		];
@@ -12218,8 +12273,8 @@ void main(){
 					cues: []
 				});
 				grip$1 = hold$1("blaze");
-				game$5.slow = .35;
-				game$5.kzTo = .1;
+				game$6.slow = .35;
+				game$6.kzTo = .1;
 				takeHands();
 			},
 			skip() {
@@ -12228,12 +12283,12 @@ void main(){
 					BC.cues = [];
 					BC.ev = BC_EV.length;
 					BC.hit = true;
-					game$5.slow = 1;
+					game$6.slow = 1;
 					fin.t = BC.GO - .12;
 				}
 			},
 			pose(h) {
-				const t = fin.t, idle = idlePose(h, game$5.time), g = t - BC.GO;
+				const t = fin.t, idle = idlePose(h, game$6.time), g = t - BC.GO;
 				if (h.s < 0) {
 					const e = ease$1(t, 0, .23), d = ease$1(t, BC.UP, BC.HIT + .07);
 					h.pose.pos = add(mix3(h.from.pos, add(idle.pos, [
@@ -12286,10 +12341,10 @@ void main(){
 				const t = fin.t;
 				while (BC.ev < BC_EV.length && t >= BC_EV[BC.ev][0]) BC_EV[BC.ev++][1]();
 				if (t < BC.HIT) {
-					if (opts$3.shake) game$5.quake = Math.max(game$5.quake, .12 * ease$1(t, .13, BC.UP));
+					if (opts$3.shake) game$6.quake = Math.max(game$6.quake, .12 * ease$1(t, .13, BC.UP));
 					return;
 				}
-				if (t > BC.D3 && t < BC.FL && opts$3.shake) game$5.quake = Math.max(game$5.quake, .2 + .42 * ease$1(t, BC.D3, BC.FL));
+				if (t > BC.D3 && t < BC.FL && opts$3.shake) game$6.quake = Math.max(game$6.quake, .2 + .42 * ease$1(t, BC.D3, BC.FL));
 				const star = (r, life) => {
 					const h = hands[1].pose, p = project(add(h.pos, mul(h.f, .12)));
 					stars.push({
@@ -12310,8 +12365,8 @@ void main(){
 						-.38
 					], 1.5, { effect: "burn" });
 					star(1.05, .26);
-					game$5.flash = 1;
-					game$5.stop = .11;
+					game$6.flash = 1;
+					game$6.stop = .11;
 					quake(.8, 10);
 					hitSound("upper", 2.3, .1);
 					vibrate([
@@ -12336,21 +12391,21 @@ void main(){
 							effect: "burn"
 						});
 						star(rnd(.4, .56), .13);
-						if (opts$3.shake) game$5.quake = Math.max(game$5.quake, .26);
+						if (opts$3.shake) game$6.quake = Math.max(game$6.quake, .26);
 						tapSound(BC.n++ % 2 ? "hook" : "upper", rnd(-.5, .5));
 					}
 					if (t >= BC.GO) {
 						BC.ko = true;
 						for (const c of BC.cues) c.fade(.12);
 						if (live()) bcBoom();
-						game$5.kzTo = .1;
+						game$6.kzTo = .1;
 						finalHit(0, .2, "burn");
 					}
 				}
 				if (t >= BC.GO + BC.OUT) {
 					for (const h of hands) h.pose = clonePose({
 						...h.pose,
-						pos: add(idlePose(h, game$5.time).pos, [
+						pos: add(idlePose(h, game$6.time).pos, [
 							0,
 							-1.2,
 							.1
@@ -12709,7 +12764,7 @@ void main(){
 				burst("lowpass", 150, 620, .8, .34, TS.GO - .25, .12);
 			})],
 			[.28, () => {
-				game$5.flash = Math.max(game$5.flash, .35);
+				game$6.flash = Math.max(game$6.flash, .35);
 				tsCue(() => {
 					tsZap(12, .42, .55);
 					burst("bandpass", 900, 5200, 1.2, .45, .03, .18);
@@ -12717,22 +12772,22 @@ void main(){
 				});
 			}],
 			[TS.TIP, () => {
-				game$5.flash = Math.max(game$5.flash, .6);
-				game$5.kzTo = -.12;
-				game$5.kv -= 1.2;
-				if (opts$3.shake) game$5.quake = Math.max(game$5.quake, .38);
+				game$6.flash = Math.max(game$6.flash, .6);
+				game$6.kzTo = -.12;
+				game$6.kv -= 1.2;
+				if (opts$3.shake) game$6.quake = Math.max(game$6.quake, .38);
 				tsCue(() => {
 					tone("sine", 120, 40, .004, .6, .32);
 					tsZap(10, .4, .5);
 				});
 			}],
 			[TS.COCK, () => {
-				game$5.kzTo = .2;
+				game$6.kzTo = .2;
 				tsCue(() => burst("bandpass", 2400, 420, 1.3, .42, .12, .1, .4));
 			}],
 			[TS.GO, () => {
-				game$5.slow = 1;
-				game$5.kzTo = -.4;
+				game$6.slow = 1;
+				game$6.kzTo = -.4;
 				tsCue(() => {
 					tsSing([
 						0,
@@ -12767,9 +12822,9 @@ void main(){
 				});
 			}],
 			[TS.SURGE, () => {
-				game$5.flash = Math.max(game$5.flash, .75);
-				game$5.stop = Math.max(game$5.stop, .04);
-				if (opts$3.shake) game$5.quake = Math.max(game$5.quake, .7);
+				game$6.flash = Math.max(game$6.flash, .75);
+				game$6.stop = Math.max(game$6.stop, .04);
+				if (opts$3.shake) game$6.quake = Math.max(game$6.quake, .7);
 				tsCue(() => {
 					burst("highpass", 7200, 2200, .8, 1.1, .001, .1);
 					burst("lowpass", 4200, 130, .8, 1.6, .003, .55);
@@ -12795,8 +12850,8 @@ void main(){
 					cues: []
 				});
 				grip = hold$1("spear");
-				game$5.slow = .35;
-				game$5.kzTo = .12;
+				game$6.slow = .35;
+				game$6.kzTo = .12;
 				takeHands();
 			},
 			skip() {
@@ -12840,7 +12895,7 @@ void main(){
 					});
 				}
 				if (t < TS.HIT) {
-					if (opts$3.shake) game$5.quake = Math.max(game$5.quake, .16 * ease$1(t, .25, TS.COCK));
+					if (opts$3.shake) game$6.quake = Math.max(game$6.quake, .16 * ease$1(t, .25, TS.COCK));
 					return;
 				}
 				const E = surface(0, TS.Y), spark = (n) => {
@@ -12916,8 +12971,8 @@ void main(){
 						]
 					});
 					spark(16);
-					game$5.flash = 1;
-					game$5.stop = .12;
+					game$6.flash = 1;
+					game$6.stop = .12;
 					quake(.95, 12);
 					hitSound("straight", 2.4, 0);
 					if (live()) tsBoom();
@@ -12940,11 +12995,11 @@ void main(){
 							at: E,
 							effect: "shock"
 						});
-						if (opts$3.shake) game$5.quake = Math.max(game$5.quake, .3);
+						if (opts$3.shake) game$6.quake = Math.max(game$6.quake, .3);
 					}
 				} else if (!TS.pull) {
 					TS.pull = true;
-					game$5.kzTo = 0;
+					game$6.kzTo = 0;
 					grip.wound({ leak: TS.END - TS.PULL + 2.6 });
 					if (live()) tsPull();
 				} else if (t < TS.END) {
@@ -12966,7 +13021,7 @@ void main(){
 				if (t >= TS.END + TS.OUT) {
 					for (const h of hands) h.pose = clonePose({
 						...h.pose,
-						pos: add(idlePose(h, game$5.time).pos, [
+						pos: add(idlePose(h, game$6.time).pos, [
 							0,
 							-1.2,
 							.1
@@ -13632,15 +13687,15 @@ void main(){
 			tip: h.tip,
 			seed: rnd(1, 9)
 		});
-		game$5.shake = Math.min(.95, game$5.shake + .16 + .06 * k);
-		game$5.flash = Math.min(.4, game$5.flash + .07 + .06 * k);
-		if (opts$3.shake) game$5.quake = Math.max(game$5.quake, .06 + .16 * k);
+		game$6.shake = Math.min(.95, game$6.shake + .16 + .06 * k);
+		game$6.flash = Math.min(.4, game$6.flash + .07 + .06 * k);
+		if (opts$3.shake) game$6.quake = Math.max(game$6.quake, .06 + .16 * k);
 		const pan = clamp(w[0] * 1.6, -.8, .8), gap = (PM.at[i + 1] || 9) - t;
 		if (gap > .045 || i % 2 === 0) pmSlap(lerp(.25, .33, k) * (call ? 1.35 : 1) * (h.tip ? 1.05 : 1), lerp(.94, h.tip ? 1.12 : 1.18, k), pan, h.tip ? "poke" : "slap");
 		if (gap > .075 && live()) burst("bandpass", h.tip ? 2600 : 900, h.tip ? 7200 : 4600, h.tip ? 2 : 1.5, .22, h.tip ? .018 : .03, h.tip ? .022 : .04, h.s * .4);
 		if (call) {
 			PM.wave = t;
-			game$5.flash = Math.max(game$5.flash, .42);
+			game$6.flash = Math.max(game$6.flash, .42);
 			tapSound(i > 9 ? "upper" : "hook", pan);
 		}
 		if (gap > .045 || i % 4 === 0) vibrate(12);
@@ -14310,12 +14365,12 @@ void main(){ float d=abs(vS.x),k=vS.y; vec3 c=mix(vec3(.04,.90,.27),vec3(.68,1.,
 		PM_EV = [
 			[PM.FORM - PM_SEAL.T0, () => pmAwake(.88)],
 			[PM.FORM, () => {
-				game$5.flash = Math.max(game$5.flash, .45);
-				if (opts$3.shake) game$5.quake = Math.max(game$5.quake, .34);
+				game$6.flash = Math.max(game$6.flash, .45);
+				if (opts$3.shake) game$6.quake = Math.max(game$6.quake, .34);
 			}],
 			[PM.FIRST - .12, () => {
-				game$5.slow = .9;
-				game$5.kzTo = -.08;
+				game$6.slow = .9;
+				game$6.kzTo = -.08;
 				pmCue(() => {
 					const T = PM.LAST - PM.FIRST + .1;
 					burst("lowpass", 130, 1300, .8, .5, T, .16);
@@ -14324,7 +14379,7 @@ void main(){ float d=abs(vS.x),k=vS.y; vec3 c=mix(vec3(.04,.90,.27),vec3(.68,1.,
 				});
 			}],
 			[PM.LAST + .08, () => {
-				game$5.kzTo = .16;
+				game$6.kzTo = .16;
 				pmCue(() => {
 					const T = PM.GO - PM.LAST - .2;
 					burst("bandpass", 260, 4200, 1.1, .85, T, .03);
@@ -14333,8 +14388,8 @@ void main(){ float d=abs(vS.x),k=vS.y; vec3 c=mix(vec3(.04,.90,.27),vec3(.68,1.,
 				});
 			}],
 			[PM.GO, () => {
-				game$5.slow = 1;
-				game$5.kzTo = -.4;
+				game$6.slow = 1;
+				game$6.kzTo = -.4;
 				pmCue(() => burst("bandpass", 520, 5400, 1, 1.1, .07, .05, .2));
 			}]
 		];
@@ -15851,8 +15906,8 @@ void main(){ float d=abs(vS.x),k=vS.y; vec3 c=mix(vec3(.04,.90,.27),vec3(.68,1.,
 						s: rnd(-1, 1)
 					}))
 				});
-				game$5.slow = .35;
-				game$5.kzTo = .1;
+				game$6.slow = .35;
+				game$6.kzTo = .1;
 				takeHands();
 			},
 			skip() {
@@ -15934,7 +15989,7 @@ void main(){ float d=abs(vS.x),k=vS.y; vec3 c=mix(vec3(.04,.90,.27),vec3(.68,1.,
 						spin: k,
 						angle: t > PM.LAST ? Math.exp(-raw * 4) : 1
 					});
-					if (opts$3.shake && t > PM.LAST) game$5.quake = Math.max(game$5.quake, .2 * pmGather(t));
+					if (opts$3.shake && t > PM.LAST) game$6.quake = Math.max(game$6.quake, .2 * pmGather(t));
 					return;
 				}
 				const w = surface(0, PM.Y);
@@ -15951,8 +16006,8 @@ void main(){ float d=abs(vS.x),k=vS.y; vec3 c=mix(vec3(.04,.90,.27),vec3(.68,1.,
 						-1
 					], 1.2, { at: w });
 					PM.grip.bend(-.26);
-					game$5.flash = 1;
-					game$5.stop = .12;
+					game$6.flash = 1;
+					game$6.stop = .12;
 					quake(1.25, 18);
 					hitSound("upper", 2.8, 0);
 					pmSlap(1.05, .74, 0);
@@ -15977,7 +16032,7 @@ void main(){ float d=abs(vS.x),k=vS.y; vec3 c=mix(vec3(.04,.90,.27),vec3(.68,1.,
 							R: [...target$1.body.M]
 						};
 						PM.grip.bend(null, -3);
-						game$5.kzTo = .1;
+						game$6.kzTo = .1;
 						if (live()) {
 							chainSound(1);
 							burst("highpass", 5200, 2400, 1.2, .5, .001, .05);
@@ -15989,7 +16044,7 @@ void main(){ float d=abs(vS.x),k=vS.y; vec3 c=mix(vec3(.04,.90,.27),vec3(.68,1.,
 					}
 					const u = Math.min(1, (t - PM.OFF) / (PM.BOOM - PM.OFF));
 					PM.grip.fly(pmFly(u));
-					if (opts$3.shake) game$5.quake = Math.max(game$5.quake, .42 * (1 - u));
+					if (opts$3.shake) game$6.quake = Math.max(game$6.quake, .42 * (1 - u));
 					while (PM.ring < PM_RINGS.length && u >= PM_RINGS[PM.ring]) {
 						const k = PM.ring++;
 						PM.flash.push({
@@ -16006,7 +16061,7 @@ void main(){ float d=abs(vS.x),k=vS.y; vec3 c=mix(vec3(.04,.90,.27),vec3(.68,1.,
 						PM.spot = [...target$1.body.pos];
 						for (const c of PM.cues) c.fade(.1);
 						defeat();
-						game$5.flash = 1;
+						game$6.flash = 1;
 						PM.debris = Array.from({ length: 26 }, (_, i) => {
 							const a = i / 26 * 6.2831853 + rnd(-.12, .12), v = rnd(10, 24);
 							return {
@@ -16041,7 +16096,7 @@ void main(){ float d=abs(vS.x),k=vS.y; vec3 c=mix(vec3(.04,.90,.27),vec3(.68,1.,
 				if (t >= PM.BOOM + PM.OUT) {
 					for (const h of hands) h.pose = clonePose({
 						...h.pose,
-						pos: add(idlePose(h, game$5.time).pos, [
+						pos: add(idlePose(h, game$6.time).pos, [
 							0,
 							-1.2,
 							.1
@@ -17647,14 +17702,14 @@ void main(){
 		OS_EV = [
 			[0, () => osCue("charge", fin.t)],
 			[OS.IGN, () => {
-				game$5.flash = Math.max(game$5.flash, .3);
+				game$6.flash = Math.max(game$6.flash, .3);
 			}],
 			[OS.FULL, () => {
-				game$5.flash = Math.max(game$5.flash, .4);
-				if (opts$3.shake) game$5.quake = Math.max(game$5.quake, .3);
+				game$6.flash = Math.max(game$6.flash, .4);
+				if (opts$3.shake) game$6.quake = Math.max(game$6.quake, .3);
 			}],
 			[OS.GO, () => {
-				game$5.slow = 1;
+				game$6.slow = 1;
 			}],
 			[OS.HIT, () => {
 				const h = surface(0, OS.Y), B = target$1.body;
@@ -17692,10 +17747,10 @@ void main(){
 					late: OS.LATE,
 					mute: true
 				});
-				game$5.slow = 1;
-				game$5.kz = game$5.kv = 0;
-				game$5.flash = 0;
-				game$5.stop = 0;
+				game$6.slow = 1;
+				game$6.kz = game$6.kv = 0;
+				game$6.flash = 0;
+				game$6.stop = 0;
 				quake(.9, 12);
 				vibrate([
 					70,
@@ -17729,8 +17784,8 @@ void main(){
 					k: 1,
 					grip: hold$1("orbital")
 				});
-				game$5.slow = .35;
-				game$5.kzTo = 0;
+				game$6.slow = .35;
+				game$6.kzTo = 0;
 				takeHands();
 			},
 			skip() {
@@ -17750,7 +17805,7 @@ void main(){
 				]);
 			},
 			cam() {
-				game$5.heat *= 1 - ease$1(fin.t, 0, .5);
+				game$6.heat *= 1 - ease$1(fin.t, 0, .5);
 			},
 			step(raw) {
 				const t = fin.t;
@@ -17770,18 +17825,18 @@ void main(){
 					});
 					const w = osWild(t);
 					if (w > 0 && !REDUCED) OS.grip.sway([0, .5 * w * raw], [Math.sin(t * 23) * .35 * w * raw * 8, 0]);
-					if (opts$3.shake) game$5.quake = Math.max(game$5.quake, (.05 + .17 * w) * osPower(t) + .14 * osPulse(t) * osPower(t));
+					if (opts$3.shake) game$6.quake = Math.max(game$6.quake, (.05 + .17 * w) * osPower(t) + .14 * osPulse(t) * osPower(t));
 					return;
 				}
 				if (t < OS.BOOM) {
 					osPlace(t);
-					if (opts$3.shake) game$5.quake = Math.max(game$5.quake, t < OS.OFF ? .2 + .35 * Math.exp(-osG(t) / .16) + .2 * (osG(t) / osHeld) ** 2 + .22 * osBeat(osG(t))[0] : .5 * Math.exp(-osF(t) * 3));
+					if (opts$3.shake) game$6.quake = Math.max(game$6.quake, t < OS.OFF ? .2 + .35 * Math.exp(-osG(t) / .16) + .2 * (osG(t) / osHeld) ** 2 + .22 * osBeat(osG(t))[0] : .5 * Math.exp(-osF(t) * 3));
 				}
 				if (t >= OS.OFF) osRope(raw);
 				if (t >= OS.BOOM + OS.OUT) {
 					for (const h of hands) h.pose = clonePose({
 						...h.pose,
-						pos: add(idlePose(h, game$5.time).pos, [
+						pos: add(idlePose(h, game$6.time).pos, [
 							0,
 							-1.2,
 							.1
@@ -21866,11 +21921,11 @@ void main(){
 			[0, () => aqCue("seals", fin.t)],
 			[AQ.PART, () => {
 				aqCue("gather");
-				game$5.flash = Math.max(game$5.flash, .35);
-				if (opts$3.shake) game$5.quake = Math.max(game$5.quake, .3);
+				game$6.flash = Math.max(game$6.flash, .35);
+				if (opts$3.shake) game$6.quake = Math.max(game$6.quake, .3);
 			}],
 			[AQ.EYES, () => {
-				if (opts$3.shake) game$5.quake = Math.max(game$5.quake, .25);
+				if (opts$3.shake) game$6.quake = Math.max(game$6.quake, .25);
 			}],
 			[AQ.SINK, () => quake(.3, 4)],
 			[AQ.RISE, () => {
@@ -21888,7 +21943,7 @@ void main(){
 			[AQ.RUSH, () => {
 				aqHush(.1);
 				aqCue("rush");
-				game$5.slow = 1;
+				game$6.slow = 1;
 			}],
 			[AQ.BY, () => quake(1.1, 16)],
 			[AQ.HIT, () => {
@@ -21920,11 +21975,11 @@ void main(){
 					late: AQ.LATE,
 					mute: true
 				});
-				game$5.slow = 1;
-				game$5.kz = game$5.kv = 0;
-				game$5.wave = 0;
-				game$5.flash = 0;
-				game$5.stop = 0;
+				game$6.slow = 1;
+				game$6.kz = game$6.kv = 0;
+				game$6.wave = 0;
+				game$6.flash = 0;
+				game$6.stop = 0;
 			}]
 		];
 		addFinisher({
@@ -21948,8 +22003,8 @@ void main(){
 					grip: hold$1("serpent")
 				});
 				AD.pts = null;
-				game$5.slow = .35;
-				game$5.kzTo = 0;
+				game$6.slow = .35;
+				game$6.kzTo = 0;
 				takeHands();
 			},
 			skip() {
@@ -21969,7 +22024,7 @@ void main(){
 				]);
 			},
 			cam() {
-				game$5.heat *= 1 - ease$1(fin.t, 0, .5);
+				game$6.heat *= 1 - ease$1(fin.t, 0, .5);
 				view.cam[2] += aqBack(fin.t);
 				view.pitch -= aqTilt(fin.t);
 			},
@@ -21992,15 +22047,15 @@ void main(){
 					});
 					const w = aqPow(t);
 					if (!REDUCED) AQ.grip.sway([0, t > AQ.RISE ? .9 * raw * Math.sin(t * 3.1) : 0], [Math.sin(t * 2.6) * .5 * w * raw * (t > AQ.PART ? 4 : 1), 0]);
-					if (opts$3.shake) game$5.quake = Math.max(game$5.quake, .035 * aqTick(t) * (.4 + w) + (t > AQ.PART ? .05 * w : 0) + .2 * ease$1(t, AQ.SINK, AQ.RISE) * (1 - ease$1(t, AQ.RISE, AQ.RISE + .1)) + (t > AQ.RISE && t < AQ.UP ? .12 : 0) + .22 * ease$1(t, AQ.GO, AQ.PASS) * (1 - ease$1(t, AQ.PASS + .3, AQ.GONEBY)) + .1 * ease$1(t, AQ.GONEBY, AQ.RUSH) + .34 * ease$1(t, AQ.RUSH, AQ.HIT));
+					if (opts$3.shake) game$6.quake = Math.max(game$6.quake, .035 * aqTick(t) * (.4 + w) + (t > AQ.PART ? .05 * w : 0) + .2 * ease$1(t, AQ.SINK, AQ.RISE) * (1 - ease$1(t, AQ.RISE, AQ.RISE + .1)) + (t > AQ.RISE && t < AQ.UP ? .12 : 0) + .22 * ease$1(t, AQ.GO, AQ.PASS) * (1 - ease$1(t, AQ.PASS + .3, AQ.GONEBY)) + .1 * ease$1(t, AQ.GONEBY, AQ.RUSH) + .34 * ease$1(t, AQ.RUSH, AQ.HIT));
 					return;
 				}
 				if (!AQ.ko) aqBag(t);
-				if (opts$3.shake && t < AQ.HIT + 1.2) game$5.quake = Math.max(game$5.quake, .55 * Math.exp(-(t - AQ.HIT) * 2.6));
+				if (opts$3.shake && t < AQ.HIT + 1.2) game$6.quake = Math.max(game$6.quake, .55 * Math.exp(-(t - AQ.HIT) * 2.6));
 				if (t >= AQ.OUT) {
 					for (const h of hands) h.pose = clonePose({
 						...h.pose,
-						pos: add(idlePose(h, game$5.time).pos, [
+						pos: add(idlePose(h, game$6.time).pos, [
 							0,
 							-1.2,
 							.1
@@ -23627,18 +23682,18 @@ void main(){
 		IA_EV = [
 			[0, () => iaCue("charge", fin.t)],
 			[IA.IGN + .12, () => {
-				game$5.flash = Math.max(game$5.flash, .18);
+				game$6.flash = Math.max(game$6.flash, .18);
 			}],
 			[IA.CORE, () => {
-				game$5.flash = Math.max(game$5.flash, .35);
-				if (opts$3.shake) game$5.quake = Math.max(game$5.quake, .24);
+				game$6.flash = Math.max(game$6.flash, .35);
+				if (opts$3.shake) game$6.quake = Math.max(game$6.quake, .24);
 			}],
 			[IA.GO, () => {
 				iaHush(.04);
 				iaCue("shot");
-				game$5.slow = 1;
-				game$5.kzTo = -.1;
-				game$5.kv += 2.6;
+				game$6.slow = 1;
+				game$6.kzTo = -.1;
+				game$6.kv += 2.6;
 				quake(.75, 9);
 				iaBuzz([
 					40,
@@ -23657,10 +23712,10 @@ void main(){
 					late: IA.LATE,
 					mute: true
 				});
-				game$5.stop = 0;
-				game$5.kzTo = 0;
-				game$5.kz = .05;
-				game$5.kv = 5.2;
+				game$6.stop = 0;
+				game$6.kzTo = 0;
+				game$6.kz = .05;
+				game$6.kv = 5.2;
 				quake(1.9, 26);
 				iaBuzz([
 					190,
@@ -23670,10 +23725,10 @@ void main(){
 			}],
 			[IA.HIT + .17, () => quake(1.2, 14)],
 			[IA.HIT + .5, () => {
-				if (opts$3.shake) game$5.quake = Math.max(game$5.quake, .5);
+				if (opts$3.shake) game$6.quake = Math.max(game$6.quake, .5);
 			}],
 			[IA.HIT + 1.56, () => {
-				game$5.slow = 1;
+				game$6.slow = 1;
 			}]
 		];
 		iaCovered = (t) => !IA.dry && t > IA.CUT + .15 && t < IA.HUSH;
@@ -23694,8 +23749,8 @@ void main(){
 					snd: [],
 					grip: hold$1("inferno")
 				});
-				game$5.slow = .35;
-				game$5.kzTo = 0;
+				game$6.slow = .35;
+				game$6.kzTo = 0;
 				takeHands();
 			},
 			skip() {
@@ -23713,7 +23768,7 @@ void main(){
 				]);
 			},
 			cam() {
-				game$5.heat *= 1 - ease$1(fin.t, 0, .5);
+				game$6.heat *= 1 - ease$1(fin.t, 0, .5);
 				const b = iaBack(fin.t);
 				view.cam[2] += b;
 				view.cam[1] -= IA_LOW * b;
@@ -23733,14 +23788,14 @@ void main(){
 						spin: k,
 						twist: k
 					});
-					if (opts$3.shake) game$5.quake = Math.max(game$5.quake, t < IA.HUSH ? .03 * iaPow(t) + .11 * ease$1(t, IA.CORE, IA.HUSH) : t < IA.GO ? .01 : .2);
+					if (opts$3.shake) game$6.quake = Math.max(game$6.quake, t < IA.HUSH ? .03 * iaPow(t) + .11 * ease$1(t, IA.CORE, IA.HUSH) : t < IA.GO ? .01 : .2);
 					return;
 				}
-				if (opts$3.shake && t < IA.HIT + 1.6) game$5.quake = Math.max(game$5.quake, .34 * Math.exp(-(t - IA.HIT) * 1.9));
+				if (opts$3.shake && t < IA.HIT + 1.6) game$6.quake = Math.max(game$6.quake, .34 * Math.exp(-(t - IA.HIT) * 1.9));
 				if (t >= IA.HIT + IA.OUT) {
 					for (const h of hands) h.pose = clonePose({
 						...h.pose,
-						pos: add(idlePose(h, game$5.time).pos, [
+						pos: add(idlePose(h, game$6.time).pos, [
 							0,
 							-1.2,
 							.1
@@ -24663,7 +24718,7 @@ void main(){
 			gl.useProgram(wvP.p);
 			gl.bindVertexArray(bgVAO);
 			gl.uniform2f(wvP.u.uRes, glc.width, glc.height);
-			gl.uniform1f(wvP.u.uT, game$5.time % 60);
+			gl.uniform1f(wvP.u.uT, game$6.time % 60);
 		};
 		wvEnd = () => {
 			gl.disable(gl.BLEND);
@@ -25128,7 +25183,7 @@ void main(){float d=abs(vS),w=fwidth(vS)*1.2;vec3 c=mix(uC[1],uC[0],smoothstep(.
 						-.06,
 						.3
 					]);
-					gl.uniform4f(o.uGlow, q[0], q[1], q[2] - .05, .05 + .09 * game$5.rage / 100 + .75 * Math.max(cast, kick));
+					gl.uniform4f(o.uGlow, q[0], q[1], q[2] - .05, .05 + .09 * game$6.rage / 100 + .75 * Math.max(cast, kick));
 					gl.uniform3fv(o.uGlowC, WV_EL[el][1]);
 				}
 				wvArm(o, h, M, grip);
@@ -25270,7 +25325,7 @@ void main(){float d=abs(vS),w=fwidth(vS)*1.2;vec3 c=mix(uC[1],uC[0],smoothstep(.
 			return;
 		}
 		if (brought$1.ids && !brought$1.ids.includes(id)) return;
-		if (game$5.busy) {
+		if (game$6.busy) {
 			toast(tr("stanceBusy"));
 			return;
 		}
@@ -26836,7 +26891,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 					duKick(6, 6);
 					duKick(8, -1.5, -4, 1);
 					duKick(11, 1.5, -4, 1);
-					if (opts$3.shake) game$5.quake = Math.max(game$5.quake, .45);
+					if (opts$3.shake) game$6.quake = Math.max(game$6.quake, .45);
 					if (live()) duPlay("fall", 1, 0, 1.05);
 				}
 				if (t < K.STILL) return {
@@ -27157,7 +27212,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 	}
 	function duSlow(k, t) {
 		if (REDUCED) k = Math.max(k, .6);
-		game$5.slow = k;
+		game$6.slow = k;
 		duel.slow = t;
 	}
 	function duBeat({ index, move: k, type, side: s }) {
@@ -27384,7 +27439,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		setGray(0);
 		D.lines = 1;
 		stage.blink = 1;
-		game$5.flash = Math.max(game$5.flash, .2);
+		game$6.flash = Math.max(game$6.flash, .2);
 		if (!REDUCED) D.czTo = .3;
 		duWord(tr("duDodgePerfect"), 0, .55, 1, "#ffe15a");
 		buzz(3, 18, 30, 60);
@@ -27520,8 +27575,8 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 				.42
 			]
 		});
-		game$5.stop = Math.max(game$5.stop, .07);
-		if (opts$3.shake) game$5.quake = Math.max(game$5.quake, .25);
+		game$6.stop = Math.max(game$6.stop, .07);
+		if (opts$3.shake) game$6.quake = Math.max(game$6.quake, .25);
 		duWord(tr("duOpened"), 0, .58, .8, "#fff");
 		buzz(2, 30);
 		if (live()) duPlay("break", .45, 0, 1.5);
@@ -27585,7 +27640,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			.78,
 			1
 		], s);
-		game$5.stop = Math.max(game$5.stop, .07);
+		game$6.stop = Math.max(game$6.stop, .07);
 		duWord(tr("duStopped"), -s * .9, .45, .72, "#9fd0ff");
 		buzz(2, 28);
 		if (live()) duPlay("parry", .9, s * .3, .84);
@@ -27650,9 +27705,9 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 				.42
 			]
 		});
-		game$5.stop = Math.max(game$5.stop, perfect ? .13 : .075);
-		game$5.flash = Math.max(game$5.flash, perfect ? .25 : .18);
-		if (opts$3.shake) game$5.quake = Math.max(game$5.quake, perfect ? .34 : .18);
+		game$6.stop = Math.max(game$6.stop, perfect ? .13 : .075);
+		game$6.flash = Math.max(game$6.flash, perfect ? .25 : .18);
+		if (opts$3.shake) game$6.quake = Math.max(game$6.quake, perfect ? .34 : .18);
 		const broke = D.state === "stag";
 		if (perfect) {
 			D.fx.push({
@@ -27744,11 +27799,11 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			]
 		});
 		stage.blink = 1;
-		game$5.flash = Math.max(game$5.flash, .35);
+		game$6.flash = Math.max(game$6.flash, .35);
 		D.lines = 1;
 		if (!REDUCED) D.czTo = .95;
-		if (opts$3.shake) game$5.quake = Math.max(game$5.quake, .6);
-		game$5.stop = Math.max(game$5.stop, .16);
+		if (opts$3.shake) game$6.quake = Math.max(game$6.quake, .6);
+		game$6.stop = Math.max(game$6.stop, .16);
 		duSlow(.22, .62);
 		for (let i = FX.length; i--;) if (FX[i].k === "word") FX.splice(i, 1);
 		duWord(tr("duBreak"), 0, .62, 1.35, "#ff5a4d", .95);
@@ -27788,9 +27843,9 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			.7,
 			.4
 		], s);
-		game$5.stop = Math.max(game$5.stop, .03);
-		if (opts$3.shake) game$5.quake = Math.max(game$5.quake, move === "slam" ? .4 : .2);
-		game$5.kv += move === "slam" ? 1.6 : .8;
+		game$6.stop = Math.max(game$6.stop, .03);
+		if (opts$3.shake) game$6.quake = Math.max(game$6.quake, move === "slam" ? .4 : .2);
+		game$6.kv += move === "slam" ? 1.6 : .8;
 		duKick(2, -1);
 		buzz(1, 20);
 		if (live()) duPlay("block", move === "slam" ? 1.1 : .8, s * .3, move === "slam" ? .82 : 1);
@@ -27814,17 +27869,17 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 				-.4,
 				.3
 			]);
-			game$5.kzTo = 0;
-			game$5.kv -= 6;
+			game$6.kzTo = 0;
+			game$6.kv -= 6;
 		}
 		if (through) duTip(tr("duNoGuard"), 2.4);
-		game$5.stop = Math.max(game$5.stop, .06);
+		game$6.stop = Math.max(game$6.stop, .06);
 		if (opts$3.shake) {
 			quake(move === "slam" ? .95 : .6, move === "slam" ? 14 : 8);
-			game$5.lean = clamp(game$5.lean - s * .9, -1, 1);
+			game$6.lean = clamp(game$6.lean - s * .9, -1, 1);
 		}
 		if (!REDUCED) D.cr = -s * (move === "slam" ? .1 : .06);
-		game$5.kv += move === "slam" ? 4 : 2.4;
+		game$6.kv += move === "slam" ? 4 : 2.4;
 		for (const h of hands) if (h.phase === "out" || h.phase === "hold") {
 			h.cmd ??= { K: KINDS.straight };
 			h.from = clonePose(h.pose);
@@ -27942,10 +27997,10 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		D.white = .45;
 		D.core = 2;
 		stage.blink = 1;
-		game$5.flash = .5;
+		game$6.flash = .5;
 		D.lines = 1.3;
 		if (opts$3.shake) quake(1, 14);
-		game$5.kv += 5;
+		game$6.kv += 5;
 		duSlow(.35, .5);
 		duSparks([
 			0,
@@ -28014,8 +28069,8 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		duSlow(.2, .8);
 		D.lines = 1;
 		if (!REDUCED) D.czTo = .45;
-		game$5.flash = Math.max(game$5.flash, .6);
-		if (opts$3.shake) game$5.quake = Math.max(game$5.quake, .5);
+		game$6.flash = Math.max(game$6.flash, .6);
+		if (opts$3.shake) game$6.quake = Math.max(game$6.quake, .5);
 		duTip(tr(how() === "Touch" ? "duFinTouch" : "duFinKeys", finLabels().join(" / ")));
 		duEl.tip.classList.add("hot");
 		buzz(5, 60, 40, 60, 40, 200);
@@ -28265,7 +28320,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		duLagV = 1;
 	}));
 	// src/bosses/wooden/hurt/recoil.ts
-	var HIP, STIFF, WOOD, CHIP, REEL, stand, reel, out$1, pose, MAX, pain, n, recoil;
+	var HIP, STIFF, WOOD, CHIP, REEL, stand, reel, out$1, pose, MAX$1, pain, n, recoil;
 	var init_recoil = __esmMin((() => {
 		init_math();
 		init_bag();
@@ -28349,7 +28404,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			R: out$1[4],
 			stiff: STIFF
 		};
-		MAX = [
+		MAX$1 = [
 			CAP.root,
 			CAP.root,
 			CAP.root,
@@ -28375,7 +28430,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 				duKick(6, ...k.head);
 				duKick(8, ...k.L);
 				duKick(11, ...k.R);
-				for (let i = 0; i < 14; i++) duRig.v[i] = capped(duRig.v[i], MAX[i]);
+				for (let i = 0; i < 14; i++) duRig.v[i] = capped(duRig.v[i], MAX$1[i]);
 				pain = hurt(pain, k.j);
 				if (duel.white < .1) duel.white = Math.min(.1, duel.white + (e.tap ? .02 : .05));
 				if (n % (e.tap ? 5 : 2) === 0) duSparks(e.at, e.tap ? 3 : 5, 1.6, CHIP[e.effect] || WOOD, k.side);
@@ -29041,7 +29096,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			if (e.pointerType === "touch" && !opts$3.showUlt) {
 				clearTimeout(holdT);
 				holdT = setTimeout(() => {
-					if (game$5.rage >= 100) unleash(Math.random() * 3 | 0);
+					if (game$6.rage >= 100) unleash(Math.random() * 3 | 0);
 				}, 420);
 			}
 		});
@@ -29095,7 +29150,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		dlg.addEventListener("close", () => {
 			waiting$2 = null;
 			if (opts$3.aa !== AA && saveOpts()) {
-				store.set("best", game$5.best);
+				store.set("best", game$6.best);
 				location.reload();
 			}
 		});
@@ -29499,9 +29554,9 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 				])), sw, slack * .4 * Math.cos(a), links);
 			}
 			if (fly) chain(pv, add(pv, [
-				.16 * Math.sin(game$5.time * 7),
+				.16 * Math.sin(game$6.time * 7),
 				-.8,
-				.3 * Math.cos(game$5.time * 6)
+				.3 * Math.cos(game$6.time * 6)
 			]), 0, links);
 			else chain(sw, pv, slack, links);
 		}
@@ -29569,7 +29624,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 				posture: 0,
 				kill: !!hit.final
 			}),
-			heat: () => Math.pow(game$5.rage / 100, 3) * .8
+			heat: () => Math.pow(game$6.rage / 100, 3) * .8
 		};
 		setTarget(bagTarget);
 		scene.now = addScene({
@@ -29585,7 +29640,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		if (!k) return;
 		view.cam[1] -= k * view.tan * 5 * (view.aR > 1 ? .3 : .42);
 	}
-	var game$4, home, target;
+	var game$5, home, target;
 	var init_home = __esmMin((() => {
 		init_scene();
 		init_bag_view();
@@ -29594,7 +29649,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		init_game();
 		init_view();
 		init_base();
-		game$4 = game$5;
+		game$5 = game$6;
 		home = {
 			on: false,
 			skip: false,
@@ -29630,7 +29685,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			if (!home.on && !home.k && !home.up) return;
 			if (home.on && bag.move) {
 				bag.move = bag.lv = 0;
-				game$4.busy = false;
+				game$5.busy = false;
 			}
 			home.up += ((home.on ? 1 : 0) - home.up) * (REDUCED ? 1 : 1 - Math.exp(-raw * 8));
 			if (!home.on && home.up < .002) home.up = 0;
@@ -29722,9 +29777,9 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		view.q = q;
 	}
 	function adapt(dt) {
-		if (game$5.busy !== perf.busy || !game$5.busy && perf.n >= 50) {
-			const { key, n } = perf, avg = (perf.sum - perf.top - perf.top2) / (n - 2), done = !game$5.busy && (perf.busy ? key && n >= 40 : n >= 50);
-			perf.busy = game$5.busy;
+		if (game$6.busy !== perf.busy || !game$6.busy && perf.n >= 50) {
+			const { key, n } = perf, avg = (perf.sum - perf.top - perf.top2) / (n - 2), done = !game$6.busy && (perf.busy ? key && n >= 40 : n >= 50);
+			perf.busy = game$6.busy;
 			perf.n = perf.sum = perf.top = perf.top2 = 0;
 			perf.key = null;
 			if (done) judge(key, avg);
@@ -29749,15 +29804,15 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		pollPads(now, (now + prev) / 2);
 		prev = now;
 		adapt(real);
-		let dt = raw * game$5.slow;
-		if (game$5.stop > 0) {
-			game$5.stop -= raw;
+		let dt = raw * game$6.slow;
+		if (game$6.stop > 0) {
+			game$6.stop -= raw;
 			dt = raw * .05;
 		}
-		game$5.time += dt;
+		game$6.time += dt;
 		stepFinisher(raw);
-		for (const e of game$5.script) e.t -= raw;
-		while (game$5.script.length && game$5.script[0].t <= 0) game$5.script.shift().fn();
+		for (const e of game$6.script) e.t -= raw;
+		while (game$6.script.length && game$6.script[0].t <= 0) game$6.script.shift().fn();
 		acc += dt;
 		while (acc > 1 / 240) {
 			stepBag(1 / 240);
@@ -29768,33 +29823,33 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		for (const f of steps) f(dt, raw);
 		poseBag();
 		if (ko.on) ko.t += dt;
-		game$5.quake *= Math.exp(-raw * (game$5.stop > 0 ? .6 : 3.4));
-		if (game$5.quake < .004) game$5.quake = 0;
-		game$5.kv += ((game$5.kzTo - game$5.kz) * 240 - game$5.kv * 17) * raw;
-		game$5.kz += game$5.kv * raw;
-		if (game$5.wave > 0 && game$5.stop <= 0 && (game$5.wave += raw / .5) > 1) game$5.wave = 0;
+		game$6.quake *= Math.exp(-raw * (game$6.stop > 0 ? .6 : 3.4));
+		if (game$6.quake < .004) game$6.quake = 0;
+		game$6.kv += ((game$6.kzTo - game$6.kz) * 240 - game$6.kv * 17) * raw;
+		game$6.kz += game$6.kv * raw;
+		if (game$6.wave > 0 && game$6.stop <= 0 && (game$6.wave += raw / .5) > 1) game$6.wave = 0;
 		for (const h of hands) if (h.smear && h.phase !== "out" && (h.smear.a -= raw * 9) <= 0) h.smear = null;
 		const decay = Math.exp(-raw * 9);
-		game$5.shake *= decay;
-		game$5.flash *= Math.exp(-raw * 8);
-		game$5.lean *= Math.exp(-raw * 6);
-		game$5.spin = lerp(game$5.spin, game$5.busy && !bag.move ? 1.6 : .035, 1 - Math.exp(-raw * 3));
-		if (!REDUCED) game$5.rot += game$5.spin * raw;
-		game$5.heat = lerp(game$5.heat, game$5.busy && !bag.move ? 1 : target$1.heat(), 1 - Math.exp(-raw * 7));
-		const s = opts$3.shake ? game$5.shake * .05 : 0, t = now * .001;
+		game$6.shake *= decay;
+		game$6.flash *= Math.exp(-raw * 8);
+		game$6.lean *= Math.exp(-raw * 6);
+		game$6.spin = lerp(game$6.spin, game$6.busy && !bag.move ? 1.6 : .035, 1 - Math.exp(-raw * 3));
+		if (!REDUCED) game$6.rot += game$6.spin * raw;
+		game$6.heat = lerp(game$6.heat, game$6.busy && !bag.move ? 1 : target$1.heat(), 1 - Math.exp(-raw * 7));
+		const s = opts$3.shake ? game$6.shake * .05 : 0, t = now * .001;
 		view.cam = [
-			game$5.lean * .05 + Math.sin(t * 71) * s,
+			game$6.lean * .05 + Math.sin(t * 71) * s,
 			Math.sin(t * 89 + 1) * s,
-			5 - Math.min(game$5.flash, 1) * (opts$3.shake ? .1 : 0)
+			5 - Math.min(game$6.flash, 1) * (opts$3.shake ? .1 : 0)
 		];
-		view.roll = opts$3.shake ? game$5.lean * -.018 : 0;
+		view.roll = opts$3.shake ? game$6.lean * -.018 : 0;
 		view.pitch = 0;
 		view.sway = null;
 		if (opts$3.shake) {
-			const q = game$5.quake, n = (a, b) => Math.sin(t * a) * .62 + Math.sin(t * b + 1.7) * .38;
+			const q = game$6.quake, n = (a, b) => Math.sin(t * a) * .62 + Math.sin(t * b + 1.7) * .38;
 			view.cam[0] += n(67, 113) * q * .2;
 			view.cam[1] += n(79, 127) * q * .24;
-			view.cam[2] += game$5.kz;
+			view.cam[2] += game$6.kz;
 			view.roll += n(59, 101) * q * .045;
 		}
 		if (target$1.camera && !fin.cur) target$1.camera();
@@ -29803,11 +29858,11 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		updateView(raw);
 		stepSwap(raw);
 		for (const s of STANCE_LIST) if (s.step && s.busy()) s.step(dt, raw);
-		for (const h of hands) stepHand(h, dt, game$5.time);
-		if (game$5.combo && now - game$5.last > 1400) {
-			game$5.combo = 0;
+		for (const h of hands) stepHand(h, dt, game$6.time);
+		if (game$6.combo && now - game$6.last > 1400) {
+			game$6.combo = 0;
 			elCombo.classList.remove("on");
-			store.set("best", game$5.best);
+			store.set("best", game$6.best);
 		}
 		if (photo$1.dirty) buildDecal();
 		for (let i = stars.length - 1; i >= 0; i--) if ((stars[i].t += raw) > stars[i].life) stars.splice(i, 1);
@@ -29866,9 +29921,9 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		return x.warmed = true;
 	}
 	function warmNext(now) {
-		if (!warmList.length || now < warmAt || game$5.busy || fin.cur || swap$1.to) return;
+		if (!warmList.length || now < warmAt || game$6.busy || fin.cur || swap$1.to) return;
 		const calm = home.on || $("dialog[open]") ? 0 : warmList.some((x) => need.includes(x) && isReady(x)) ? 600 : 2500;
-		if (performance.now() - Math.max(game$5.last, boot.in) < calm) return;
+		if (performance.now() - Math.max(game$6.last, boot.in) < calm) return;
 		if (warmOne()) {
 			warmAt = now + (calm > 600 ? 700 : 150);
 			perf.skip = Math.max(perf.skip, 5);
@@ -29904,7 +29959,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 	}
 	function backTo(x) {
 		if (opts$3.stance !== x.id || stance === x) return;
-		if (!isReady(x) || game$5.busy || swap$1.to || !/^(training|home)$/.test(scene.now.id) || performance.now() - game$5.last < 600) setTimeout(backTo, 300, x);
+		if (!isReady(x) || game$6.busy || swap$1.to || !/^(training|home)$/.test(scene.now.id) || performance.now() - game$6.last < 600) setTimeout(backTo, 300, x);
 		else pickStance(x.id);
 	}
 	function restPacks() {
@@ -29918,7 +29973,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			}, 5e3);
 			return;
 		}
-		if (game$5.busy || performance.now() - game$5.last < 600 && ++restWait < 20) {
+		if (game$6.busy || performance.now() - game$6.last < 600 && ++restWait < 20) {
 			restT = setTimeout(restPacks, 200);
 			return;
 		}
@@ -30059,7 +30114,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			resize();
 		});
 		document.addEventListener("visibilitychange", () => {
-			if (document.hidden) store.set("best", game$5.best);
+			if (document.hidden) store.set("best", game$6.best);
 			prev = performance.now();
 		});
 		warmList = [], warmAt = 0;
@@ -30396,7 +30451,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			type: "guard",
 			down: true,
 			offset,
-			busy: !!(game$5.busy || swap$1.to)
+			busy: !!(game$6.busy || swap$1.to)
 		}, (was) => {
 			if (D.press === was.press || was.status === "lose") return;
 			duGuardUp();
@@ -30406,7 +30461,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		if (duel.on) act({
 			type: "dodge",
 			offset: clamp((at - prev) / 1e3, 0, .05) * duel.rate,
-			busy: !!(game$5.busy || swap$1.to)
+			busy: !!(game$6.busy || swap$1.to)
 		});
 	}
 	function duResolveHit(hit) {
@@ -30414,7 +30469,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		blow = reduce(duel.s, {
 			type: "player-hit",
 			hit,
-			busy: game$5.busy
+			busy: game$6.busy
 		}, Math.random);
 		const e = blow.events[0]?.data;
 		return {
@@ -30484,9 +30539,9 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		D.rate = raw > 0 ? dt / raw : 1;
 		if (D.slow > 0 && (D.slow -= raw) <= 0) {
 			D.czTo = 0;
-			if (!game$5.busy) game$5.slow = 1;
+			if (!game$6.busy) game$6.slow = 1;
 		}
-		for (let i = D.fx.length - 1; i >= 0; i--) if ((D.fx[i].t += raw * (game$5.stop > 0 ? .45 : 1)) > D.fx[i].life) D.fx.splice(i, 1);
+		for (let i = D.fx.length - 1; i >= 0; i--) if ((D.fx[i].t += raw * (game$6.stop > 0 ? .45 : 1)) > D.fx[i].life) D.fx.splice(i, 1);
 		D.cz += (D.czTo - D.cz) * (1 - Math.exp(-raw * (D.czTo ? 16 : 6)));
 		D.cr *= Math.exp(-raw * 5.5);
 		D.lines = Math.max(0, D.lines - raw * 3.2);
@@ -30496,7 +30551,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		if (Math.abs(D.lean) < .001) D.lean = 0;
 		D.trail += (D.lean - D.trail) * (1 - Math.exp(-dt * 11));
 		if (!D.lean && Math.abs(D.trail) < .001) D.trail = 0;
-		if (game$5.busy) D.grayK = 12;
+		if (game$6.busy) D.grayK = 12;
 		if (!(b && b.move === "grab")) D.grayTo = 0;
 		D.gray += (D.grayTo - D.gray) * (1 - Math.exp(-raw * D.grayK));
 		if (Math.abs(D.grayTo - D.gray) < .01) D.gray = D.grayTo;
@@ -30512,9 +30567,9 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			type: "tick",
 			dt,
 			raw,
-			busy: game$5.busy
+			busy: game$6.busy
 		}, Math.random);
-		if (game$5.busy) {
+		if (game$6.busy) {
 			commit(state);
 			if (D.state !== S) duStand();
 			victim.step(dt);
@@ -30637,7 +30692,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			}
 		});
 		again$1 = (was) => {
-			if (was.status === "lose" && duel.state !== "lose") game$5.slow = 1;
+			if (was.status === "lose" && duel.state !== "lose") game$6.slow = 1;
 		};
 		duStuck = () => {
 			const no = !canPunch(duel.s);
@@ -30651,7 +30706,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 				battle.flush();
 			},
 			slow(k) {
-				game$5.slow = k;
+				game$6.slow = k;
 			},
 			fresh: duFresh,
 			press(id, down) {
@@ -30704,7 +30759,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			react: duReact,
 			take(e) {
 				pendulum.take(e);
-				if (game$5.busy) victim.take(e);
+				if (game$6.busy) victim.take(e);
 			},
 			hold: victim.hold,
 			slump: victim.slump,
@@ -30731,7 +30786,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 				emitAll(battle, events);
 				battle.flush();
 			},
-			noFinisher: () => finisherGate(game$5.rage, duel.s) === "not-finish" ? "duNoFin" : null
+			noFinisher: () => finisherGate(game$6.rage, duel.s) === "not-finish" ? "duNoFin" : null
 		};
 		steps.push(duStep);
 	}));
@@ -30761,10 +30816,10 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 	// src/scenes/scene.ts
 	function clean() {
 		releaseHold();
-		game$5.script.length = 0;
-		game$5.slow = 1;
-		game$5.keep = 0;
-		game$5.combo = 0;
+		game$6.script.length = 0;
+		game$6.slow = 1;
+		game$6.keep = 0;
+		game$6.combo = 0;
 		elCombo.classList.remove("on");
 		setRage(0);
 		hurtClear();
@@ -30778,7 +30833,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			"wave",
 			"flash",
 			"lean"
-		]) game$5[k] = 0;
+		]) game$6[k] = 0;
 		for (const h of hands) {
 			h.queue = h.smear = null;
 			if (h.phase !== "idle") {
@@ -30797,7 +30852,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 	/** Switch to another scene. Returns null if done, or the name of a hint in LANG saying why it cannot switch yet */
 	function goTo(id) {
 		const s = SCENES[id];
-		if (game$5.busy || swap$1.to) return "duBusy";
+		if (game$6.busy || swap$1.to) return "duBusy";
 		const no = s.ready && s.ready();
 		if (no) return no;
 		const { broken, moving, flying } = target$1.body, same = scene.now.soft && s.soft && !broken && !moving && !flying;
@@ -30808,7 +30863,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		setTarget(t);
 		if (s.enter) s.enter();
 		if (same) return null;
-		game$5.busy = true;
+		game$6.busy = true;
 		t.renew();
 		return null;
 	}
@@ -30863,7 +30918,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			id: "none",
 			start() {
 				finalPunch();
-				game$5.slow = .34;
+				game$6.slow = .34;
 				endFinisher();
 			}
 		});
@@ -31052,7 +31107,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 	/** Returns false when this is no moment for it */
 	function openLesson() {
 		const first = target$1.lessons?.[0];
-		if (match.teaching || game$3.busy || !first || !target$1.demo(first)) return false;
+		if (match.teaching || game$4.busy || !first || !target$1.demo(first)) return false;
 		match.teaching = true;
 		match.live = false;
 		match.learn(true);
@@ -31087,7 +31142,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		wear(opts$2.stance);
 		renderPads();
 	}
-	var opts$2, game$3, afterKO$1, brought, swap, all, match, bringing, wear, waiting, whenFree, lose, first, wanted$1, only, taught, retryFight, again, goHome, pause;
+	var opts$2, game$4, afterKO$1, brought, swap, all, match, bringing, wear, waiting, whenFree, lose, first, wanted$1, only, taught, retryFight, again, goHome, pause;
 	var init_match = __esmMin((() => {
 		init_base();
 		init_actions();
@@ -31107,7 +31162,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		init_events();
 		init_rules();
 		opts$2 = opts$3;
-		game$3 = game$5, afterKO$1 = afterKO$2, brought = brought$1, swap = swap$1;
+		game$4 = game$6, afterKO$1 = afterKO$2, brought = brought$1, swap = swap$1;
 		all = STANCES;
 		match = {
 			boss: null,
@@ -31175,7 +31230,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			const b = match.boss;
 			if (!b) return false;
 			if (fin.cur) {
-				game$3.script.push({
+				game$4.script.push({
 					t: .05,
 					fn: () => {
 						afterKO$1.run();
@@ -31191,7 +31246,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			match.progress = progress;
 			store.set("progress", progress);
 			home.dark = true;
-			game$3.busy = false;
+			game$4.busy = false;
 			match.ended({
 				...r,
 				...won,
@@ -31217,13 +31272,13 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			if (match.live) match.tally = countAttack(match.tally, e);
 		}, PRIORITY.score);
 		steps.push((dt) => {
-			if (wanted$1 && match.live && !game$3.busy && !document.querySelector("dialog[open]")) {
+			if (wanted$1 && match.live && !game$4.busy && !document.querySelector("dialog[open]")) {
 				if (!target$1.lessons) wanted$1 = false;
 				else if (openLesson()) wanted$1 = false;
 			}
-			if (match.live && !game$3.busy && !document.querySelector("dialog[open]")) match.tally.time += dt;
+			if (match.live && !game$4.busy && !document.querySelector("dialog[open]")) match.tally.time += dt;
 			if (again && !document.querySelector("dialog[open]")) target$1.stuck();
-			if (waiting && !game$3.busy && !fin.cur) {
+			if (waiting && !game$4.busy && !fin.cur) {
 				const fn = waiting;
 				waiting = null;
 				fn();
@@ -31255,11 +31310,11 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 	function leave() {
 		if (document.body.classList.contains("quiet")) hide(false);
 		on = false;
-		game$2.busy = false;
+		game$3.busy = false;
 		home.dark = true;
 		goTo("home");
 	}
-	var game$2, afterKO, on, slot$1, played, quit, stopPreview, hide, usual;
+	var game$3, afterKO, on, slot$1, played, quit, stopPreview, hide, usual;
 	var init_preview = __esmMin((() => {
 		init_actions();
 		init_webgl();
@@ -31270,7 +31325,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		init_game();
 		init_scene();
 		init_home();
-		game$2 = game$5, afterKO = afterKO$2;
+		game$3 = game$6, afterKO = afterKO$2;
 		on = false, slot$1 = 0, played = false, quit = false;
 		/** Leave now. A finisher on stage has to end by itself to clean up: it does so fast, out of sight and out of hearing (body.quiet) */
 		stopPreview = () => {
@@ -31293,7 +31348,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 				if (!fin.cur) leave();
 				return;
 			}
-			if (played || home.up || home.k || game$2.busy || swap$1.to) return;
+			if (played || home.up || home.k || game$3.busy || swap$1.to) return;
 			setRage(100);
 			played = true;
 			if (!unleash(slot$1)) quit = true;
@@ -31301,7 +31356,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		usual = afterKO.run;
 		afterKO.run = () => {
 			if (!on) return !!usual?.();
-			if (fin.cur) game$2.script.push({
+			if (fin.cur) game$3.script.push({
 				t: .05,
 				fn: () => {
 					afterKO.run();
@@ -31634,7 +31689,8 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 					el("h3", "", tr("aboutBy")),
 					el("ul", "gby", el("li", "", link("", "https://github.com/saidan00", "saidan00"), el("small", "", "GitHub")), el("li", "", el("b", "", "Claude"), el("small", "", tr("aboutClaude")))),
 					link("btn main", REPO, tr("aboutCode")),
-					el("p", "note", tr("aboutNote"))
+					el("p", "note", tr("aboutNote")),
+					el("p", "note", link("", "privacy.html#" + document.documentElement.lang, tr("privacy")))
 				]
 			];
 			const show = (i) => {
@@ -31658,6 +31714,73 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 				if (e.target === box) box.close();
 			});
 		}
+	}));
+	// src/ui/profile.ts
+	/** The save can come from the cloud: take only what makes sense */
+	function read() {
+		const p = store.get("profile", null);
+		return {
+			name: typeof p?.name === "string" ? p.name.trim().slice(0, MAX) : "",
+			pic: typeof p?.pic === "string" && PICS.includes(p.pic) ? p.pic : PICS[0]
+		};
+	}
+	function renderProfile() {
+		const p = read(), held = document.activeElement?.dataset.pic;
+		if (document.activeElement !== name) name.value = p.name;
+		name.placeholder = tr("pfNone");
+		$("#pfPic").replaceChildren(image(p.pic));
+		$("#pfPics").replaceChildren(...PICS.map((id, i) => {
+			const b = el("button", "", image(id));
+			b.dataset.pic = id;
+			b.setAttribute("aria-pressed", String(id === p.pic));
+			b.setAttribute("aria-label", tr("pfPic") + " " + (i + 1));
+			b.onclick = () => {
+				store.set("profile", {
+					...read(),
+					pic: id
+				});
+				renderProfile();
+			};
+			return b;
+		}));
+		if (held) document.querySelector(`[data-pic="${held}"]`)?.focus();
+		const won = ROSTER.filter((b) => beaten(match.progress, b.key)), names = tr("bosses");
+		$("#pfList").replaceChildren(...won.map((b) => {
+			const r = match.progress[b.key];
+			return el("li", "", el("span", "", names[b.key][0], el("small", "", tr("mBest", clock(r.time ?? 0), r.wins))), ...r.rank ? [el("i", "rank r" + r.rank, r.rank)] : []);
+		}), ...won.length ? [] : [el("li", "", el("span", "", tr("pfEmpty")))], el("li", "", el("span", "", tr("pfCombo")), el("b", "", "×" + game$2.best)));
+		profile.account();
+	}
+	var game$2, PICS, MAX, clock, image, name, profile;
+	var init_profile = __esmMin((() => {
+		init_base();
+		init_lang();
+		init_game();
+		init_match();
+		init_catalog();
+		init_progress();
+		init_loadout();
+		game$2 = game$6, PICS = Object.keys(FIN_IMG).filter((k) => k !== "none"), MAX = 20;
+		clock = (s) => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
+		image = (id) => {
+			const i = new Image();
+			i.src = FIN_IMG[id];
+			i.alt = "";
+			i.draggable = false;
+			return i;
+		}, name = $("#pfName");
+		profile = { account() {} };
+		name.maxLength = MAX;
+		name.onchange = () => {
+			store.set("profile", {
+				...read(),
+				name: name.value.trim().slice(0, MAX)
+			});
+			name.value = read().name;
+		};
+		name.onkeydown = (e) => {
+			if (e.key === "Enter") name.blur();
+		};
 	}));
 	// src/ui/menu.ts
 	function card(b) {
@@ -31720,6 +31843,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		if (screen === "map") $("#bosses").replaceChildren(...ROSTER.map(card));
 		if (screen === "end" && ending) results(ending);
 		if (screen === "learn") lesson();
+		if (screen === "profile") renderProfile();
 		if (screen === "skill" || screen === "prep") renderLoadout();
 		if (screen === "prep" && chosen) {
 			$("#prepT").textContent = bossName(chosen.key);
@@ -31764,7 +31888,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		target$1.demo(l[page$1]);
 		lesson();
 	}
-	var game$1, PICTURE, SHADE, box$1, PAGES, screen, landing, tried, ending, wanted, chosen, bossName, stanceName, clock, photo, icon, main, back, kept, toTraining, LOST, wake, page$1, track, chips, settings;
+	var game$1, PICTURE, SHADE, box$1, PAGES, screen, landing, tried, ending, wanted, chosen, bossName, stanceName, photo, icon, main, back, kept, toTraining, LOST, wake, page$1, track, chips, settings;
 	var init_menu = __esmMin((() => {
 		init_base();
 		init_lang();
@@ -31784,7 +31908,8 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		init_input();
 		init_gamepad();
 		init_loadout();
-		game$1 = game$5;
+		init_profile();
+		game$1 = game$6;
 		PICTURE = { wooden: "data:image/jpeg;base64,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" };
 		SHADE = {
 			guardian: "M45 6l6-4-1 7c2 2 2 7-1 10 8 2 15 7 17 15l3 16H33V21c2-1 4-2 6-2-3-4-3-10 0-12zM10 17c8 0 14-2 18-5 4 3 9 5 15 5v14c0 9-6 15-15 19h0c-11-4-18-10-18-19z",
@@ -31792,6 +31917,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		};
 		box$1 = $("#menu"), PAGES = {
 			home: $("#mHome"),
+			profile: $("#mProfile"),
 			skill: $("#mSkill"),
 			try: $("#mTry"),
 			map: $("#mMap"),
@@ -31802,7 +31928,6 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		};
 		screen = "home", landing = null, tried = null, ending = null, wanted = null, chosen = null;
 		bossName = (k) => tr("bosses")[k][0], stanceName = (id) => STANCES[id].name;
-		clock = (s) => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
 		photo = (b) => {
 			const i = new Image();
 			i.src = PICTURE[b.key] ?? "";
@@ -31818,7 +31943,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			s.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 			return s;
 		};
-		main = () => screen === "home" ? $("#goBoss") : screen === "skill" ? box$1.querySelector(".stc[aria-pressed=true]") : screen === "prep" ? $("#prepGo") : screen === "try" ? $("#mTry [data-back]") : screen === "map" ? box$1.querySelector(`.boss:enabled[data-boss="${chosen?.key}"]`) ?? box$1.querySelector(".boss:enabled") : $(screen === "learn" ? "#learnNext" : screen === "lost" ? "#lostAgain" : "#endAgain");
+		main = () => screen === "home" ? $("#goBoss") : screen === "profile" ? box$1.querySelector("#pfPics [aria-pressed=true]") : screen === "skill" ? box$1.querySelector(".stc[aria-pressed=true]") : screen === "prep" ? $("#prepGo") : screen === "try" ? $("#mTry [data-back]") : screen === "map" ? box$1.querySelector(`.boss:enabled[data-boss="${chosen?.key}"]`) ?? box$1.querySelector(".boss:enabled") : $(screen === "learn" ? "#learnNext" : screen === "lost" ? "#lostAgain" : "#endAgain");
 		back = () => {
 			if (screen === "try") stopPreview();
 			else if (screen === "skill" && kept !== null) toTraining();
@@ -31851,6 +31976,10 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			audioOn();
 			const no = goTo("training");
 			if (no) toast(tr(no));
+		};
+		$("#goProfile").onclick = () => {
+			audioOn();
+			open("profile");
 		};
 		$("#goGuide").onclick = () => $("#btnGuide").click();
 		$("#goSet").onclick = () => $("#btnSet").click();
@@ -31944,7 +32073,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 				ArrowLeft: "left",
 				ArrowRight: "right"
 			}[e.code];
-			if (d) {
+			if (d && !(/Left|Right/.test(e.code) && e.target.matches("input[type=text]"))) {
 				e.preventDefault();
 				steerMenu(d);
 			}
@@ -32129,16 +32258,18 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			return isObj(l) && typeof l.user === "string" && typeof l.device === "string" ? {
 				user: l.user,
 				device: l.device,
-				base: isObj(l.base) ? l.base : null
+				base: isObj(l.base) ? l.base : null,
+				...typeof l.mail === "string" ? { mail: l.mail } : {}
 			} : null;
 		};
 		/** Signing in. What was done as a guest stays and joins the account at the first sync */
-		signIn = (d, user, device) => ({
+		signIn = (d, user, device, mail) => ({
 			...d,
 			link: {
 				user,
 				device,
-				base: null
+				base: null,
+				...mail ? { mail } : {}
 			}
 		});
 	}));
@@ -32202,18 +32333,18 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			env.set("session", null);
 			throw new Stop("again");
 		}
-		/** A call to the table in the name of the player */
-		async function table(query, o = {}) {
+		/** A call in the name of the player */
+		async function mine(path, o = {}) {
 			let s = session();
 			if (!s) throw new Stop("guest");
 			if (s.until - env.now() < 6e4) s = await renew(s);
-			let r = await call("/rest/v1/saves?" + query, {
+			let r = await call(path, {
 				...o,
 				token: s.access
 			});
 			if (r.status === 401) {
 				s = await renew(s);
-				r = await call("/rest/v1/saves?" + query, {
+				r = await call(path, {
 					...o,
 					token: s.access
 				});
@@ -32225,6 +32356,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			if (r.body?.code === "PT409") throw new Stop("old");
 			return r;
 		}
+		const table = (query, o) => mine("/rest/v1/saves?" + query, o);
 		/** One round for one save. null: another device was faster, try again */
 		async function round(d, user) {
 			const got = await table(`select=data,rev&user_id=eq.${user}`);
@@ -32267,14 +32399,24 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 				}
 				let d = env.read();
 				const link = linkOf(d);
-				if (link && link.user !== s.user) {
+				if (link && link.user !== s.user && link.mail !== s.email) {
 					park(link.user, d);
-					env.write(signIn(signOut(d), s.user, env.id()));
+					env.write(signIn(signOut(d), s.user, env.id(), s.email));
 					env.reload();
 					return "later";
 				}
 				if (!link) {
-					d = signIn(d, s.user, env.id());
+					d = signIn(d, s.user, env.id(), s.email);
+					env.write(d);
+				} else if (link.user !== s.user || link.mail !== s.email) {
+					d = {
+						...d,
+						link: {
+							...link,
+							user: s.user,
+							mail: s.email
+						}
+					};
 					env.write(d);
 				}
 				const next = await round(d, s.user);
@@ -32359,6 +32501,19 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 				}
 				env.write(signOut(env.read()));
 				env.reload();
+			}),
+			/** Deletes the account and everything stored online. What is on this device stays, as the save of a guest. 'guest': done. Asking twice is harmless */
+			erase: () => safe(async () => {
+				const s = session();
+				if ((await mine("/rest/v1/rpc/delete_account", {
+					method: "POST",
+					body: {}
+				})).status >= 300) throw new Stop("wait");
+				if (s) park(s.user, null);
+				env.set("session", null);
+				const { link, ...rest } = env.read();
+				env.write(rest);
+				return "guest";
 			}),
 			/** Anything on this device that the cloud does not have yet? */
 			unsent() {
@@ -32449,7 +32604,9 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 	}
 	function draw() {
 		const s = session(), again = !s && linked();
-		box.hidden = !can || !!match.boss;
+		box.hidden = !can;
+		$("#acctPriv").href = "privacy.html#" + opts.lang;
+		del.hidden = !s;
 		$("#acctWho").textContent = s ? s.email : tr("acct");
 		$("#acctNote").textContent = tr(s ? state === "busy" || state === null ? "acBusy" : state === "ok" && !due ? "acOk" : state === "old" ? "acOld" : state === "wait" ? "acWait" : "acDue" : again ? "acAgain" : "acNote");
 		into.hidden = !!s;
@@ -32467,7 +32624,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			toast(session() ? tr(r === "ok" ? "acHello" : "acLater") : tr("acNo"), 4e3);
 		} else soon(1500);
 	}
-	var opts, game, can, page, session, linked, state, due, last, fails, timer, api, env, cloud, box, into, out, h, token, no;
+	var opts, game, can, page, session, linked, state, due, last, fails, timer, api, env, cloud, box, into, out, del, sure, yes, h, token, no;
 	var init_account = __esmMin((() => {
 		init_base();
 		init_lang();
@@ -32480,8 +32637,9 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		init_match();
 		init_progress();
 		init_input();
+		init_profile();
 		init_preload_helper();
-		opts = opts$3, game = game$5;
+		opts = opts$3, game = game$6;
 		can = /^https?:$/.test(location.protocol) && isSecureContext && !!crypto.subtle, page = location.origin + location.pathname.replace(/index\.html$/, "");
 		session = () => store.get("session", null), linked = () => !!store.read().link;
 		state = null, due = false, last = 0, fails = 0, timer = 0, api = null;
@@ -32527,7 +32685,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		document.addEventListener("visibilitychange", () => {
 			if (!document.hidden && (due || Date.now() - last > 3e5)) soon(1e3);
 		});
-		box = $("#acct"), into = $("#acctIn"), out = $("#acctOut");
+		box = $("#acct"), into = $("#acctIn"), out = $("#acctOut"), del = $("#acctDel"), sure = $("#goneDlg"), yes = $("#goneYes");
 		into.onclick = async () => {
 			into.disabled = true;
 			try {
@@ -32551,8 +32709,29 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		addEventListener("pageshow", (e) => {
 			if (e.persisted) into.disabled = false;
 		});
-		$("#btnSet").addEventListener("click", draw, true);
-		$("#langs").addEventListener("click", draw);
+		profile.account = draw;
+		del.onclick = () => {
+			yes.disabled = false;
+			sure.showModal();
+		};
+		$("#goneNo").onclick = () => sure.close();
+		yes.onclick = async () => {
+			yes.disabled = true;
+			clearTimeout(timer);
+			let r = "wait";
+			try {
+				r = await (await cloud()).erase();
+			} catch (e) {
+				console.warn("cloud save", e);
+			}
+			if (r === "guest") due = false;
+			state = r === "guest" ? null : r;
+			sure.close();
+			draw();
+			toast(tr(r === "guest" ? "acGone" : "acGoneNo"), 4e3);
+			if (r !== "guest") soon(3e3);
+			into.focus({ preventScroll: true });
+		};
 		h = new URLSearchParams(location.hash.slice(1)), token = h.get("id_token"), no = h.get("error");
 		if (token || no) history.replaceState(null, "", location.pathname + location.search);
 		if (token || no || session()) begin();
@@ -32593,6 +32772,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		init_preview();
 		init_loadout();
 		init_guide();
+		init_profile();
 		init_menu();
 		init_account();
 		init_loop();

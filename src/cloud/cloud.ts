@@ -49,16 +49,17 @@ export function createCloud(env: Env) {
     if (r.status === 401) throw new Stop('wait'); // about the key of the page, not about this player
     env.set('session', null); throw new Stop('again');
   }
-  /** A call to the table in the name of the player */
-  async function table(query: string, o: { method?: string; body?: unknown; prefer?: string } = {}) {
+  /** A call in the name of the player */
+  async function mine(path: string, o: { method?: string; body?: unknown; prefer?: string } = {}) {
     let s = session(); if (!s) throw new Stop('guest');
     if (s.until - env.now() < 60000) s = await renew(s);
-    let r = await call('/rest/v1/saves?' + query, { ...o, token: s.access });
-    if (r.status === 401) { s = await renew(s); r = await call('/rest/v1/saves?' + query, { ...o, token: s.access }) } // the clock of the device may be wrong
+    let r = await call(path, { ...o, token: s.access });
+    if (r.status === 401) { s = await renew(s); r = await call(path, { ...o, token: s.access }) } // the clock of the device may be wrong
     if (r.body?.code === '23503') { env.set('session', null); throw new Stop('again') } // the account was deleted elsewhere
     if (r.body?.code === 'PT409') throw new Stop('old');
     return r;
   }
+  const table = (query: string, o?: Parameters<typeof mine>[1]) => mine('/rest/v1/saves?' + query, o);
   /** One round for one save. null: another device was faster, try again */
   async function round(d: SaveData, user: string): Promise<SaveData | null> {
     const got = await table(`select=data,rev&user_id=eq.${user}`); if (got.status !== 200 || !Array.isArray(got.body)) throw new Stop('wait');
@@ -80,8 +81,9 @@ export function createCloud(env: Env) {
       const left = parked()[s.user]; // what this player did here before signing out without a network
       if (left) { if (await round(left, s.user)) park(s.user, null); continue }
       let d = env.read(); const link = linkOf(d);
-      if (link && link.user !== s.user) { park(link.user, d); env.write(signIn(signOut(d), s.user, env.id())); env.reload(); return 'later' } // somebody else signed in after a session had ended
-      if (!link) { d = signIn(d, s.user, env.id()); env.write(d) }
+      if (link && link.user !== s.user && link.mail !== s.email) { park(link.user, d); env.write(signIn(signOut(d), s.user, env.id(), s.email)); env.reload(); return 'later' } // somebody else signed in after a session had ended
+      if (!link) { d = signIn(d, s.user, env.id(), s.email); env.write(d) }
+      else if (link.user !== s.user || link.mail !== s.email) { d = { ...d, link: { ...link, user: s.user, mail: s.email } }; env.write(d) } // the same player with a new account, after the old one was deleted elsewhere
       const next = await round(d, s.user); if (!next || !same(env.read(), d)) continue; // something was done here in the meantime
       if (leaving) return 'ok';
       const news = !same({ ...next, link: 0 }, { ...d, link: 0 }); if (news && !env.free()) return 'later';
@@ -114,6 +116,11 @@ export function createCloud(env: Env) {
       if (link && out !== 'ok') park(link.user, d);
       if (s) { env.set('session', null); await call('/auth/v1/logout?scope=local', { method: 'POST', token: s.access }).catch(() => {}) }
       env.write(signOut(env.read())); env.reload();
+    }),
+    /** Deletes the account and everything stored online. What is on this device stays, as the save of a guest. 'guest': done. Asking twice is harmless */
+    erase: () => safe(async () => {
+      const s = session(), r = await mine('/rest/v1/rpc/delete_account', { method: 'POST', body: {} }); if (r.status >= 300) throw new Stop('wait');
+      if (s) park(s.user, null); env.set('session', null); const { link, ...rest } = env.read(); env.write(rest); return 'guest';
     }),
     /** Anything on this device that the cloud does not have yet? */
     unsent(): boolean { const d = env.read(), l = linkOf(d); if (!l) return false; const base = readCloud(l.base); if (!base || base === 'newer') return true; const r = sync(d, base); return typeof r !== 'object' || !!r.send },

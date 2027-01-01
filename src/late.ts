@@ -35,6 +35,7 @@ export * from './scenes/match.ts';
 export * from './scenes/preview.ts';
 export * from './ui/loadout.ts';
 export * from './ui/guide.ts';
+export * from './ui/profile.ts';
 export * from './ui/menu.ts';
 export * from './ui/account.ts';
 export * from './scenes/loop.ts';

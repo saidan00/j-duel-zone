@@ -43,7 +43,7 @@ import {target} from '../target/target.ts';
     ()=>[
       el('p','',tr('aboutText')),el('h3','',tr('aboutBy')),
       el('ul','gby',el('li','',link('','https://github.com/saidan00','saidan00'),el('small','','GitHub')),el('li','',el('b','','Claude'),el('small','',tr('aboutClaude')))),
-      link('btn main',REPO,tr('aboutCode')),el('p','note',tr('aboutNote'))]
+      link('btn main',REPO,tr('aboutCode')),el('p','note',tr('aboutNote')),el('p','note',link('','privacy.html#'+document.documentElement.lang,tr('privacy')))]
   ];
   const show=i=>{tab=i;[...tabs.children].forEach((b,j)=>b.setAttribute('aria-pressed',j===i));body.replaceChildren(...pages[i]());body.scrollTop=0};
   $('#btnGuide').onclick=()=>{tabs.replaceChildren(...tr('guideTabs').map((t,i)=>{const b=el('button','',t);b.onclick=()=>show(i);return b}));show(tab);box.showModal();body.scrollTop=0};

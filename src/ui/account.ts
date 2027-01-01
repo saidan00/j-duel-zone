@@ -1,5 +1,5 @@
 /* ───── The account ─────
-   The account part of Settings, and the moments to sync. Everything that talks to the network is in cloud/cloud.ts, a package of its own: a guest never loads it.
+   The account part of the profile screen (ui/profile.ts), and the moments to sync. Everything that talks to the network is in cloud/cloud.ts, a package of its own: a guest never loads it.
    Syncing happens in the menus only, never in a fight or in training, and nobody ever waits for it. Not offered where signing in cannot work: the page opened from disk, or without https */
 import {$,store} from '../core/base.ts';
 import {applyLang,tr} from '../core/lang.ts';
@@ -11,7 +11,8 @@ import {game as shared} from '../scenes/game.ts';
 import {home} from '../scenes/home.ts';
 import {match} from '../scenes/match.ts';
 import {readProgress} from '../bosses/progress.ts';
-import {dlg,syncSound,toast} from './input.ts';
+import {syncSound,toast} from './input.ts';
+import {profile} from './profile.ts';
 import type {CloudApi,Env,Outcome,Session} from '../cloud/cloud.ts';
 const opts=saved as Record<string,unknown>,game=shared as unknown as {best:number};
 const can=/^https?:$/.test(location.protocol)&&isSecureContext&&!!crypto.subtle,page=location.origin+location.pathname.replace(/index\.html$/,'');
@@ -52,18 +53,22 @@ store.onset=()=>{if(session()){due=true;if(state!=='busy')soon(3000)}};
 addEventListener('online',()=>soon(1000));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(due||Date.now()-last>3e5))soon(1000)});
 
-/* ── Settings ── */
-const box=$('#acct'),into=$<HTMLButtonElement>('#acctIn'),out=$<HTMLButtonElement>('#acctOut');
+/* ── On the profile screen ── */
+const box=$('#acct'),into=$<HTMLButtonElement>('#acctIn'),out=$<HTMLButtonElement>('#acctOut'),del=$<HTMLButtonElement>('#acctDel'),sure=$<HTMLDialogElement>('#goneDlg'),yes=$<HTMLButtonElement>('#goneYes');
 function draw(){
-  const s=session(),again=!s&&linked();box.hidden=!can||!!match.boss;$('#acctWho').textContent=s?s.email:tr('acct');
+  const s=session(),again=!s&&linked();box.hidden=!can;($('#acctPriv') as HTMLAnchorElement).href='privacy.html#'+opts.lang;del.hidden=!s;$('#acctWho').textContent=s?s.email:tr('acct');
   $('#acctNote').textContent=tr(s?state==='busy'||state===null?'acBusy':state==='ok'&&!due?'acOk':state==='old'?'acOld':state==='wait'?'acWait':'acDue':again?'acAgain':'acNote');
   into.hidden=!!s;into.textContent=tr(again?'acBack':'acIn');out.hidden=!s&&!again;
 }
 into.onclick=async()=>{into.disabled=true;try{location.href=await(await cloud()).start(page)}catch{toast(tr('acNo'));into.disabled=false}};
 out.onclick=async()=>{out.disabled=true;clearTimeout(timer);store.set('best',game.best);try{await(await cloud()).leave()}catch{toast(tr('acNo'));out.disabled=false}};
 addEventListener('pageshow',e=>{if(e.persisted)into.disabled=false}); // back from Google without signing in
-$('#btnSet').addEventListener('click',draw,true);
-$('#langs').addEventListener('click',draw);
+profile.account=draw;
+del.onclick=()=>{yes.disabled=false;sure.showModal()};$('#goneNo').onclick=()=>sure.close();
+yes.onclick=async()=>{
+  yes.disabled=true;clearTimeout(timer);let r:Outcome='wait';try{r=await(await cloud()).erase()}catch(e){console.warn('cloud save',e)}
+  if(r==='guest')due=false;state=r==='guest'?null:r;sure.close();draw();toast(tr(r==='guest'?'acGone':'acGoneNo'),4000);if(r!=='guest')soon(3000);into.focus({preventScroll:true});
+};
 
 /* ── Once the game has started ── */
 const h=new URLSearchParams(location.hash.slice(1)),token=h.get('id_token'),no=h.get('error'); // what Google wrote behind the #

@@ -23,8 +23,8 @@ const WHOLE = ['binds', 'padBinds', 'profile'] as const;
 /** Wins of each device, per boss: every device only ever raises its own numbers, so a win can be sent twice but never count twice */
 type Won = Record<string, Record<string, number>>;
 export interface Cloud extends SaveData { won: Won }
-/** device: made up at sign-in, and a new one at the next sign-in. base: the copy both sides last agreed on, null before the first sync */
-export interface Link { user: string; device: string; base: Cloud | null }
+/** device: made up at sign-in, and a new one at the next sign-in. base: the copy both sides last agreed on, null before the first sync. mail: to know the player again when the account was deleted and made anew; never leaves the device */
+export interface Link { user: string; device: string; base: Cloud | null; mail?: string }
 
 /** Same content, whatever the order of the fields: the database does not keep it */
 export function same(a: unknown, b: unknown): boolean {
@@ -92,10 +92,10 @@ function merge(base: Cloud | null, mine: SaveData, theirs: Cloud | null, device:
 }
 
 export const linkOf = (d: SaveData): Link | null => {
-  const l = d.link; return isObj(l) && typeof l.user === 'string' && typeof l.device === 'string' ? { user: l.user, device: l.device, base: isObj(l.base) ? l.base as unknown as Cloud : null } : null;
+  const l = d.link; return isObj(l) && typeof l.user === 'string' && typeof l.device === 'string' ? { user: l.user, device: l.device, base: isObj(l.base) ? l.base as unknown as Cloud : null, ...typeof l.mail === 'string' ? { mail: l.mail } : {} } : null;
 };
 /** Signing in. What was done as a guest stays and joins the account at the first sync */
-export const signIn = (d: SaveData, user: string, device: string): SaveData => ({ ...d, link: { user, device, base: null } satisfies Link });
+export const signIn = (d: SaveData, user: string, device: string, mail?: string): SaveData => ({ ...d, link: { user, device, base: null, ...mail ? { mail } : {} } satisfies Link });
 /** Signing out: an empty save for whoever plays next. What belongs to the device stays, and so does the language on the screen */
 export function signOut(d: SaveData): SaveData {
   const opts = Object.fromEntries(Object.entries(d.opts ?? {}).filter(([k]) => k === 'lang' || !(k in PLAYER_OPTS)));

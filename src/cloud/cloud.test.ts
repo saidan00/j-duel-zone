@@ -15,13 +15,14 @@ type Cut = '' | 'before' | 'after' | 'down' | 'wifi';
 function server() {
   const rows = new Map<string, { data: any; rev: number }>(), users = new Map<string, string>(), tokens = new Map<string, { user: string; nonce: string }>(), access = new Map<string, string>(), refresh = new Map<string, { user: string; next?: any }>();
   let n = 0, time = 1e9;
-  const grant = (user: string) => { const a = 'access-' + ++n, r = 'refresh-' + n; access.set(a, user); refresh.set(r, { user }); return { access_token: a, refresh_token: r, expires_in: 3600, user: { id: user, email: user + '@example.invalid' } } };
+  const grant = (user: string) => { const a = 'access-' + ++n, r = 'refresh-' + n; access.set(a, user); refresh.set(r, { user }); return { access_token: a, refresh_token: r, expires_in: 3600, user: { id: user, email: user.replace(/\d+$/, '') + '@example.invalid' } } };
   const answer = (path: string, method: string, body: any, token?: string): [number, unknown] => {
     const u = new URL(path), q = u.searchParams;
     if (u.pathname === '/auth/v1/token' && q.get('grant_type') === 'id_token') { const t = tokens.get(body.id_token); return t && body.provider === 'google' && createHash('sha256').update(body.nonce).digest('hex') === t.nonce ? [200, grant(t.user)] : [400, { error: 'invalid request' }] }
     if (u.pathname === '/auth/v1/token') { const r = refresh.get(body.refresh_token); return r && users.has(r.user) ? [200, r.next ??= grant(r.user)] : [400, { code: 'refresh_token_not_found' }] } // the one before the newest still works, as at Supabase
     if (u.pathname === '/auth/v1/logout') { access.delete(token!); return [204, null] }
     const me = access.get(token ?? ''); if (!me) return [401, { code: 'PGRST301' }];
+    if (u.pathname === '/rest/v1/rpc/delete_account') { users.delete(me); rows.delete(me); return [204, null] }
     const row = rows.get(me);
     if (method === 'GET') return [200, row ? [copy(row)] : []];
     if (method === 'POST') { if (!users.has(me)) return [409, { code: '23503' }]; if (row) return [409, { code: '23505' }]; rows.set(me, { data: body.data, rev: 1 }); return [201, [{ rev: 1 }]] }
@@ -108,6 +109,17 @@ test('a fight has started in the meantime: nothing changes under the player', as
 });
 test('a newer game wrote the save', async () => { const { s, a } = await two(); s.rows.get('u')!.data.v = V + 1; a.win(); assert.equal(await a.cloud.sync(), 'old'); assert.equal(a.wins, 1); assert.equal(s.rows.get('u')!.data.v, V + 1) });
 test('the account was deleted elsewhere', async () => { const { s, a } = await two(); s.users.delete('u'); s.rows.delete('u'); a.win(); assert.equal(await a.cloud.sync(), 'again'); assert.equal(a.wins, 1); assert.equal(a.session, undefined) });
+
+test('deleting the account: nothing left online, the device keeps its save as a guest', async () => {
+  const { s, a, b } = await two(); a.win(); await a.cloud.sync(); await b.cloud.sync(); assert.equal(await a.cloud.erase(), 'guest');
+  assert.equal(s.rows.size, 0); assert.equal(s.users.size, 0); assert.equal(a.session, undefined); assert.equal(linkOf(a.d), null); assert.equal(a.wins, 1); assert.equal(await a.cloud.sync(), 'guest');
+  b.win(); assert.equal(await b.cloud.sync(), 'again'); assert.equal(b.wins, 2); // the other device finds out, and keeps its save too
+  assert.equal(await b.in('u2'), 'ok'); assert.equal(b.wins, 2); assert.equal(b.reloads, 0); assert.equal(s.rows.get('u2')!.data.progress.wooden.wins, 2); // same Google address, new account
+});
+test('deleting without a network, or when the answer is lost: says so, and works the second time', async () => {
+  const { s, a } = await two(); a.win(); for (const c of ['before', 'down'] as const) { a.cut = () => c; assert.equal(await a.cloud.erase(), 'wait'); assert.ok(a.session); assert.equal(s.users.size, 1) }
+  a.cut = () => 'after'; assert.equal(await a.cloud.erase(), 'wait'); assert.equal(s.users.size, 0); a.cut = () => ''; assert.equal(await a.cloud.erase(), 'guest'); assert.equal(a.wins, 1);
+});
 
 test('the network cut at every single call, before and after it arrives: always the same end', async () => {
   for (const how of ['before', 'after', 'down'] as const) for (let at = 0; at < 14; at++) {

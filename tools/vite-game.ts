@@ -12,9 +12,9 @@ import {build,type Plugin} from 'vite';
 const ROOT=new URL('../',import.meta.url),SRC=fileURLToPath(new URL('src/',ROOT));
 const lf=(s:string)=>s.replace(/\r\n/g,'\n'); // git on Windows turns line endings into CRLF
 const text=(p:string)=>lf(readFileSync(resolve(SRC,p),'utf8'));
-// Static files the page needs at run time (see src/scenes/loop.ts and sw.js); icon.svg is only the logo source
+// Static files next to the page (see src/scenes/loop.ts, sw.js and the link in the profile); icon.svg is only the logo source
 const STATIC:Record<string,string>={
-  'sw.js':'text/javascript','manifest.webmanifest':'application/manifest+json',
+  'sw.js':'text/javascript','privacy.html':'text/html; charset=utf-8','manifest.webmanifest':'application/manifest+json',
   'icon-180.png':'image/png','icon-192.png':'image/png','icon-512.png':'image/png'
 };
 const MIME:Record<string,string>={'.jpg':'image/jpeg','.png':'image/png','.webp':'image/webp'},BAKE='virtual:bake';
