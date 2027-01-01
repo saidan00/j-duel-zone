@@ -54,10 +54,10 @@ function duBeat({index,move:k,type,side:s}:Beat){ // take the wind-up pose for t
   duSet({root:k==='slam'?[-s*.04,.10,-.34]:[s*.05,-.05,-.16],turn:k==='jab'?[s*.50,-.02,s*.04]:k==='hook'?[s*.82,.04,-s*.14]:[s*.14,-.30,0],head:k==='slam'?[-.10,0]:[.06,-s*(k==='hook'?.62:.38)],...F});
   if(live())duPlay(k==='slam'?'heave':'creak',k==='slam'?.7:.35,s*.4);
 }
-/* The "!" of a grab: outside the fist on the left of the screen, so the boss's face stays free. On a narrow screen it goes as far as the edge, and under the hint when that is in the way */
+/* The "!" of a grab: outside the boss's own left fist, on the right of the screen, so its face stays free. On a narrow screen it goes as far as the edge, and under the combo when that is in the way */
 function duBang(){
-  const[fx,fy]=project(duFist(0)) as [number,number],u=pxPerUnit(BR),size=Math.min(u*.69,view.W*.17),x=Math.max(size*.3+6,fx-u*.40-size*.2),tip=duEl.tip.getBoundingClientRect(),hid=x-size*.3<tip.right&&fy-size*.5<tip.bottom&&fy+size*.5>tip.top;
-  (FX as Dot[]).push({k:'word',s:'!',x,y:hid?tip.bottom+size*.8:fy,size,rot:-.08,t:0,life:.42,fill:'#ffd21a'});
+  const[fx,fy]=project(duFist(1)) as [number,number],u=pxPerUnit(BR),size=Math.min(u*.69,view.W*.17),x=Math.min(view.W-size*.3-6,fx+u*.40+size*.2),c=$('#combo'),r=c.getBoundingClientRect(),hid=c.classList.contains('on')&&x+size*.3>r.left&&x-size*.3<r.right&&fy-size*.6<r.bottom&&fy+size*.6>r.top;
+  (FX as Dot[]).push({k:'word',s:'!',x,y:hid?r.bottom+size*.8:fy,size,rot:.08,t:0,life:.42,fill:'#ffd21a'});
 }
 function duTell({type,side:s}:Beat){const D=duel,i=s<0?0:1;
   if(type==='grab'){for(const j of[0,1])D.fx.push({k:0,at:()=>duFist(j),r:1.5,t:0,life:.40,a:j?-.3:.3,c:DU_TELL.grab});duBang();if(live())duPlay('alert',.9);return}
