@@ -16,7 +16,7 @@ export const TUNING = {
   hp: 420, my: 100, stMax: 100,
   tell: 0.27, // how long the tell comes before impact
   early: 0.17, perfect: 0.075, late: 0.055, perfectAt: 0.01, // parry window; perfectAt: center of the perfect parry
-  perfectHeavy: 0.05, // a heavy attack allows less, and nothing but a perfect parry works on it
+  perfectHeavy: 0.06, // the same for a heavy attack, where nothing but a perfect parry works: 0.12 seconds in all
   spam: 0.26, guardHold: 0.15, punchDrops: 0.3, // punchDrops: after a punch the held guard is down this long. Pressing guard again brings it up at once, mashing it does not
   dodge: {
     evade: 0.30, recover: 0.15, // out of reach, then back in place but not able to guard yet

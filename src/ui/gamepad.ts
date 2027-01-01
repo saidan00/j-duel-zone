@@ -29,12 +29,14 @@ function nudge(e:Element|null,d:1|-1){ // left and right on a slider or a list c
   else return false;
   for(const t of['input','change'])e.dispatchEvent(new Event(t,{bubbles:true}));return true;
 }
+/** A row of Settings with a single control counts at its full width, or up and down would skip it for a wider control further on */
+const area=(e:HTMLElement)=>{const r=e.closest('.opt');return r&&r.querySelectorAll('button,input,select').length===1?r:e};
 function move(s:HTMLElement,d:Dir){
   const l=items(s),e=document.activeElement as HTMLElement,tall=d==='up'||d==='down',box=e.closest('#setBody');
   if(!l.includes(e))return enter(s);if(!tall&&nudge(e,d==='right'?1:-1))return;
   if(e.id==='guideBody'&&tall){const y=e.scrollTop;e.scrollTop+=d==='down'?90:-90;if(e.scrollTop!==y)return}
   for(const c of box?[l.filter(x=>box.contains(x)),l]:[l]){ // first inside the scrolling part: what has scrolled away sits behind the header
-    const n=nearest(c.map(x=>{const r=x.getBoundingClientRect();return{x:r.x,y:r.y,w:r.width,h:r.height}}),c.indexOf(e),d);if(n>=0)return focus(c[n]);
+    const n=nearest(c.map(x=>{const r=area(x).getBoundingClientRect();return{x:r.x,y:r.y,w:r.width,h:r.height}}),c.indexOf(e),d);if(n>=0)return focus(c[n]);
   }
 }
 function choose(s:HTMLElement){

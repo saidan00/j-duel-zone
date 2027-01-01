@@ -432,7 +432,6 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
   <section>
     <div class="opt"><span id="langL" data-t="lang"></span><div class="seg" id="langs" role="group" aria-labelledby="langL"></div></div>
     <label class="opt"><span data-t="sound"></span><input type="checkbox" id="optSound"></label>
-    <label class="opt"><span data-t="kit"></span><select id="optKit"><option value="refined" data-t="kitRefined"></option><option value="first" data-t="kitFirst"></option></select></label>
     <div class="opt"><span data-t="photoTitle"></span><button class="btn" id="btnPhoto"></button></div>
   </section>
   <section id="finSec"><h3 id="finT" data-t="finTitle"></h3>
@@ -702,7 +701,6 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 			line: true,
 			showPads: true,
 			showUlt: true,
-			kit: "refined",
 			pads: "auto",
 			lang: "vi",
 			stance: "boxing",
@@ -1183,9 +1181,6 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 				ultKeys: "Khi tắt: đầy nộ thì bấm {0}.",
 				ultNone: "Khi tắt: cần gán phím kết liễu mới ra được finisher.",
 				sound: "Âm thanh",
-				kit: "Bộ âm thanh",
-				kitRefined: "Refined style",
-				kitFirst: "Nhẹ (bản đầu)",
 				shake: "Rung màn hình khi đấm",
 				rumble: "Rung điện thoại, tay cầm",
 				words: "Chữ BỐP, BINH, HỰ",
@@ -1237,7 +1232,7 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 				guideHomeBtn: "Về màn mở đầu. Trong Duel thì nút này nằm trong Cài đặt.",
 				guideSet: [
 					[["lang"], "Tiếng Việt hoặc tiếng Anh."],
-					[["sound", "kit"], "Bật tắt tiếng và chọn một trong hai bộ tiếng đấm."],
+					[["sound"], "Bật tắt tiếng."],
 					[["photoTitle"], "Dán ảnh của bạn lên bao, kéo trên bao để chỉnh vị trí. Ảnh không gửi đi đâu."],
 					[["finTitle"], "Chọn nút 1, 2 hoặc 3 rồi chọn đòn cho nút đó. Bấm Xem thử để xem ngay, không cần đầy nộ. Punch Seriously tắt được chữ và tiếng."],
 					[["keysTitle"], "Bấm vào một phím rồi bấm phím mới. Bấm Esc để huỷ. Cắm tay cầm thì có thêm bảng nút tay cầm ngay bên dưới."],
@@ -1477,9 +1472,6 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 				ultKeys: "When off: once rage is full, press {0}.",
 				ultNone: "When off: you need an unleash key to use a finisher.",
 				sound: "Sound",
-				kit: "Sound set",
-				kitRefined: "Refined style",
-				kitFirst: "Light (original)",
 				shake: "Screen shake on hit",
 				rumble: "Phone and controller vibration",
 				words: "POW, BAM, OOF pop-ups",
@@ -1531,7 +1523,7 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 				guideHomeBtn: "Back to the opening screen. During a duel it is in Settings.",
 				guideSet: [
 					[["lang"], "Vietnamese or English."],
-					[["sound", "kit"], "Turn sound on or off and pick one of two punch sound sets."],
+					[["sound"], "Turn sound on or off."],
 					[["photoTitle"], "Put your own photo on the bag and drag it into place. It is never uploaded."],
 					[["finTitle"], "Pick button 1, 2 or 3, then choose its finisher. Preview plays it right away, no rage needed. Punch Seriously can run without text and voice."],
 					[["keysTitle"], "Click a key, then press the new one. Esc cancels. With a controller connected, its buttons are listed right below."],
@@ -8352,7 +8344,7 @@ void main(){
 			perfect: .075,
 			late: .055,
 			perfectAt: .01,
-			perfectHeavy: .05,
+			perfectHeavy: .06,
 			spam: .26,
 			guardHold: .15,
 			punchDrops: .3,
@@ -9395,26 +9387,6 @@ void main(){
 		hits = ac.createGain();
 		hits.gain.value = 1.5;
 		hits.connect(half);
-		const c1 = ac.createDynamicsCompressor();
-		c1.threshold.value = -14;
-		c1.ratio.value = 5;
-		c1.attack.value = .002;
-		c1.release.value = .12;
-		c1.connect(ac.destination);
-		const i1 = ac.createBuffer(2, sr * .42 | 0, sr);
-		for (let c = 0; c < 2; c++) {
-			const b = i1.getChannelData(c);
-			for (let i = 0; i < b.length; i++) b[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / b.length, 3.2);
-		}
-		firstMix = ac.createGain();
-		firstMix.gain.value = .9;
-		firstMix.connect(c1);
-		const r1 = ac.createConvolver(), g1 = ac.createGain();
-		r1.buffer = i1;
-		g1.gain.value = .16;
-		firstMix.connect(r1);
-		r1.connect(g1);
-		g1.connect(c1);
 	}
 	function burst(type, f0, f1, q, vol, a, d, pan = 0, delay = 0) {
 		const t = ac.currentTime + delay, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), p = ac.createStereoPanner ? ac.createStereoPanner() : ac.createGain();
@@ -9441,15 +9413,12 @@ void main(){
 		const x = kept(kit, [k], n);
 		(R[id] = R[id] || []).push(x);
 	}
-	function queueKit(kit) {
-		if (marks[kit] && !SND_KIT.queued[kit]) {
-			SND_KIT.queued[kit] = true;
-			laterSounds("", [...Object.keys(MIXES).flatMap((k) => [
-				k,
-				k,
-				k
-			]), "blast"].map((k) => kit + ":" + k));
-		}
+	function queueKit() {
+		laterSounds("", [...Object.keys(MIXES).flatMap((k) => [
+			k,
+			k,
+			k
+		]), "blast"].map((k) => "refined:" + k));
 		bgJobs();
 	}
 	function takes(id) {
@@ -9468,7 +9437,7 @@ void main(){
 		return l;
 	}
 	function playKit(k, gain, wet, rate = 1, pan = 0, delay = 0) {
-		const l = takes(opts.kit + ":" + k);
+		const l = takes("refined:" + k);
 		let i = Math.random() * l.length | 0;
 		if (l.length > 1 && i === lastPick) i = (i + 1) % l.length;
 		lastPick = i;
@@ -9488,44 +9457,13 @@ void main(){
 		w.connect(k === "blast" ? hall : room);
 		s.start(t);
 	}
-	function firstHit(tone, p, pan) {
-		const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(), k = tone * rnd(.93, 1.07), v = clamp(.45 + .3 * p, .4, 1.1);
-		o.frequency.setValueAtTime(165 * k, t);
-		o.frequency.exponentialRampToValueAtTime(48 * k, t + .11);
-		env(g, t, .003, v, .17 + .09 * p);
-		o.connect(g);
-		g.connect(firstMix);
-		o.start(t);
-		o.stop(t + .7);
-		burst("lowpass", 1500 * k, 260, .7, .85 * v, .002, .09, pan);
-		burst("bandpass", 2600 * k, 1300, .9, .42 * v, .001, .03, pan);
-	}
-	function firstKO() {
-		const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
-		o.frequency.setValueAtTime(150, t);
-		o.frequency.exponentialRampToValueAtTime(24, t + .55);
-		env(g, t, .003, 1.7, .95);
-		o.connect(g);
-		g.connect(firstMix);
-		o.start(t);
-		o.stop(t + 1.1);
-		burst("highpass", 2600, 900, .6, 1.2, .001, .06);
-		burst("lowpass", 900, 70, .8, 1.5, .002, .5);
-		burst("lowpass", 5200, 180, .6, 1.3, .002, .42);
-		for (let i = 0; i < 7; i++) burst("bandpass", rnd(1400, 3400), rnd(500, 1100), 1.6, .6, .004, rnd(.05, .12), rnd(-.6, .6), .03 + i * rnd(.03, .05));
-		burst("highpass", 2600, 5200, .4, .26, .18, 1.5, 0, .12);
-		chainSound(1);
-	}
-	function hitSound(kind, p, pan, tone1 = KINDS[kind].tone, p1 = p) {
+	function hitSound(kind, p, pan) {
 		if (!live()) return;
 		if (KINDS[kind].hit) KINDS[kind].hit(p, pan);
-		else if (isFirst()) firstHit(tone1, p1, pan);
 		else playKit(kind, clamp(.36 + .13 * p, .36, .75), clamp(.16 + .12 * p, .2, .55), rnd(.95, 1.06) * (p > 2 ? .84 : 1), pan);
 	}
 	function tapSound(kind, pan) {
-		if (!live()) return;
-		if (isFirst()) firstHit(KINDS[kind].tone, .3, pan);
-		else playKit(kind, .3, .2, rnd(1.05, 1.28), pan);
+		if (live()) playKit(kind, .3, .2, rnd(1.05, 1.28), pan);
 	}
 	function cueSound(fn) {
 		const g = ac.createGain();
@@ -9541,19 +9479,15 @@ void main(){
 	}
 	function koSound(wait = .15) {
 		if (!live()) return;
-		if (isFirst()) firstKO();
-		else {
-			playKit("blast", 1.15, .62, 1, 0, wait);
-			chainSound(1);
-		}
+		playKit("blast", 1.15, .62, 1, 0, wait);
+		chainSound(1);
 	}
 	function whoosh(tone, s, p) {
-		if (live()) if (isFirst()) burst("bandpass", 380 * tone, 1500 * tone, 1.3, .13 + .05 * p, .05, .08, s * .4);
-		else burst("bandpass", 650 * tone, 4300 * tone, 1.8, .3 + .08 * p, .05, .05, s * .4);
+		if (live()) burst("bandpass", 650 * tone, 4300 * tone, 1.8, .3 + .08 * p, .05, .05, s * .4);
 	}
 	function landSound() {
 		chainSound(1);
-		hitSound("body", 1.2, 0, .6, .7);
+		hitSound("body", 1.2, 0);
 	}
 	function chainSound(v) {
 		if (!live()) return;
@@ -9564,7 +9498,7 @@ void main(){
 		tone("sine", 2350, 2330, .004, .2, .42);
 		tone("sine", 3530, 3500, .004, .12, .34);
 	}
-	var ROOM, ac, master, firstMix, noise, hits, hall, room, cue, isFirst, bus, env, live, UP_FIR, up2x, toBuf, SND_KIT, EARS, laterSounds, hush, lastPick, tone, windSound, strikeSound;
+	var ROOM, ac, master, noise, hits, hall, room, cue, bus, env, live, UP_FIR, up2x, toBuf, SND_KIT, EARS, laterSounds, hush, lastPick, tone, windSound, strikeSound;
 	var init_audio = __esmMin((() => {
 		init_base();
 		init_actions();
@@ -9579,7 +9513,7 @@ void main(){
 		};
 		ac = null;
 		cue = null;
-		isFirst = () => opts.kit === "first", bus = () => cue || (isFirst() ? firstMix : master);
+		bus = () => cue || master;
 		for (const t of [
 			"touchend",
 			"pointerup",
@@ -9616,7 +9550,6 @@ void main(){
 		SND_KIT = {
 			raw: {},
 			buf: {},
-			queued: {},
 			n: {}
 		};
 		EARS = {};
@@ -9807,14 +9740,12 @@ float bil(vec3 q){return abs(n3(q)*2.-1.);}`;
 	// src/finishers/punch/launch.ts
 	function spLaunch() {
 		if (!live()) return null;
-		const b = takes("launch:go")[0], first = isFirst(), g = ac.createGain(), w = ac.createGain(), t = ac.currentTime + .003, v = first ? 1.3 : .92;
+		const b = takes("launch:go")[0], g = ac.createGain(), w = ac.createGain(), t = ac.currentTime + .003, v = .92;
 		g.gain.value = v;
 		w.gain.value = .2;
-		g.connect(first ? firstMix : hits);
-		if (!first) {
-			g.connect(w);
-			w.connect(hall);
-		}
+		g.connect(hits);
+		g.connect(w);
+		w.connect(hall);
 		for (const c of [0, 1]) {
 			const s = ac.createBufferSource(), p = ac.createStereoPanner ? ac.createStereoPanner() : ac.createGain();
 			s.buffer = b;
@@ -13239,32 +13170,27 @@ void main(){
 		let n = Math.random() * l.length | 0;
 		if (l.length > 1 && n === pmLast) n = (n + 1) % l.length;
 		pmLast = n;
-		const first = isFirst(), s = ac.createBufferSource(), g = ac.createGain(), w = ac.createGain(), q = ac.createStereoPanner ? ac.createStereoPanner() : ac.createGain();
+		const s = ac.createBufferSource(), g = ac.createGain(), w = ac.createGain(), q = ac.createStereoPanner ? ac.createStereoPanner() : ac.createGain();
 		s.buffer = l[n];
 		s.playbackRate.value = rate * rnd(.96, 1.05);
-		g.gain.value = v * (first ? .7 : 1);
+		g.gain.value = v;
 		w.gain.value = .26;
 		if (q.pan) q.pan.value = pan * .7;
 		s.connect(g);
 		g.connect(q);
-		q.connect(first ? firstMix : hits);
-		if (!first) {
-			g.connect(w);
-			w.connect(room);
-		}
+		q.connect(hits);
+		g.connect(w);
+		w.connect(room);
 		s.start();
 	}
 	function pmAwake(v) {
 		if (!live()) return;
-		const b = takes("palm:seal")[0], first = isFirst(), g = ac.createGain(), w = ac.createGain(), t = ac.currentTime + .005;
-		if (first) v *= .6;
+		const b = takes("palm:seal")[0], g = ac.createGain(), w = ac.createGain(), t = ac.currentTime + .005;
 		g.gain.value = v;
 		w.gain.value = .16;
-		g.connect(first ? firstMix : master);
-		if (!first) {
-			g.connect(w);
-			w.connect(hall);
-		}
+		g.connect(master);
+		g.connect(w);
+		w.connect(hall);
 		for (const c of [0, 1]) {
 			const s = ac.createBufferSource(), q = ac.createStereoPanner ? ac.createStereoPanner() : ac.createGain();
 			s.buffer = b;
@@ -15647,7 +15573,7 @@ void main(){ float d=abs(vS.x),k=vS.y; vec3 c=mix(vec3(.04,.90,.27),vec3(.68,1.,
 					game$2.flash = 1;
 					game$2.stop = .12;
 					quake(1.25, 18);
-					hitSound("upper", 2.8, 0, .5, 1.8);
+					hitSound("upper", 2.8, 0);
 					pmSlap(1.05, .74, 0);
 					if (live()) {
 						tone("sine", 124, 24, .004, 1.4, 1.05);
@@ -16385,15 +16311,13 @@ void main(){
 	// src/finishers/shared/play.ts
 	function playTake(k, at, K, id) {
 		if (!live() || at >= K.LEN[k]) return null;
-		const b = [0, 1].map((c) => takes(id + k + c)[0]), first = isFirst(), g = ac.createGain(), w = ac.createGain(), t = ac.currentTime + .003, v = K.GAIN[k] * (first ? 1.35 : 1);
+		const b = [0, 1].map((c) => takes(id + k + c)[0]), g = ac.createGain(), w = ac.createGain(), t = ac.currentTime + .003, v = K.GAIN[k];
 		g.gain.setValueAtTime(at ? 1e-4 : v, t);
 		if (at) g.gain.linearRampToValueAtTime(v, t + .02);
 		w.gain.value = K.HALL[k];
-		g.connect(first ? firstMix : hits);
-		if (!first) {
-			g.connect(w);
-			w.connect(hall);
-		}
+		g.connect(hits);
+		g.connect(w);
+		w.connect(hall);
 		b.forEach((x, c) => {
 			const s = ac.createBufferSource(), p = ac.createStereoPanner ? ac.createStereoPanner() : ac.createGain();
 			s.buffer = x;
@@ -23662,19 +23586,17 @@ void main(){
 		let n = Math.random() * l.length | 0;
 		if (l.length > 1 && n === wsLast[kind + i]) n = (n + 1) % l.length;
 		wsLast[kind + i] = n;
-		const first = isFirst(), s = ac.createBufferSource(), g = ac.createGain(), w = ac.createGain(), q = ac.createStereoPanner ? ac.createStereoPanner() : ac.createGain();
+		const s = ac.createBufferSource(), g = ac.createGain(), w = ac.createGain(), q = ac.createStereoPanner ? ac.createStereoPanner() : ac.createGain();
 		s.buffer = l[n];
 		s.playbackRate.value = rnd(.95, 1.06) * (p > 2 ? .86 : 1);
-		g.gain.value = WS_GAIN[kind][i] * (i === 2 ? clamp(.72 + .26 * p, .72, 1.5) : 1) * (first ? .6 : 1);
+		g.gain.value = WS_GAIN[kind][i] * (i === 2 ? clamp(.72 + .26 * p, .72, 1.5) : 1);
 		w.gain.value = i === 2 ? .3 : .18;
 		if (q.pan) q.pan.value = pan * .6;
 		s.connect(g);
 		g.connect(q);
-		q.connect(first ? firstMix : hits);
-		if (!first) {
-			g.connect(w);
-			w.connect(room);
-		}
+		q.connect(hits);
+		g.connect(w);
+		w.connect(room);
 		s.start();
 	}
 	var WS_GAIN, wsLast;
@@ -25270,6 +25192,7 @@ void main(){float d=abs(vS),w=fwidth(vS)*1.2;vec3 c=mix(uC[1],uC[0],smoothstep(.
 			duRig.v[i] += ((duRig.to[i] - duRig.x[i]) * w * w - duRig.v[i] * w * 1.5) * h;
 			duRig.x[i] += duRig.v[i] * h;
 		}
+		duPads(dt);
 	}
 	function duPoseBag() {
 		const x = duRig.x, M = m3m(rotAxis([
@@ -25297,6 +25220,37 @@ void main(){float d=abs(vS),w=fwidth(vS)*1.2;vec3 c=mix(uC[1],uC[0],smoothstep(.
 			HALF,
 			0
 		]));
+	}
+	function duElbow(i, F) {
+		const s = i ? 1 : -1, S = duSh(s), d = sub(F, S), l = Math.max(len(d), .34), full = (DU_L1 + DU_L2) * .995, k = Math.max(1, l / full), a = DU_L1 * k, b = DU_L2 * k;
+		const z = norm(d), cs = clamp((a * a + l * l - b * b) / (2 * a * l), -1, 1);
+		let po = [
+			s * .8,
+			-.75,
+			-.25
+		];
+		po = norm(sub(po, mul(z, dot(po, z))));
+		return {
+			s,
+			S,
+			E: add(S, add(mul(z, a * cs), mul(po, a * Math.sqrt(1 - cs * cs)))),
+			po,
+			k
+		};
+	}
+	function duPads(dt) {
+		const to = [0, 1].flatMap((i) => {
+			const A = duUpper(i, duRig.x.slice(8 + i * 3, 11 + i * 3)), X = cross(duRestArm[i], A), l = len(X), f = lerp(DU_PAD.follow, DU_PAD.back, clamp((duRestArm[i][2] - A[2]) * 2.5, 0, 1));
+			return l < 1e-4 ? [
+				0,
+				0,
+				0
+			] : mul(X, Math.min(DU_PAD.max, Math.atan2(l, dot(duRestArm[i], A)) * f) / l);
+		}), { w, damp } = DU_PAD, { pad, padV } = duRig;
+		for (let n = Math.max(1, Math.ceil(dt * 240)), h = dt / n; n--;) for (let j = 0; j < 6; j++) {
+			padV[j] += ((to[j] - pad[j]) * w * w - padV[j] * w * damp) * h;
+			pad[j] += padV[j] * h;
+		}
 	}
 	function duParts() {
 		const x = duRig.x;
@@ -25366,21 +25320,11 @@ void main(){float d=abs(vS),w=fwidth(vS)*1.2;vec3 c=mix(uC[1],uC[0],smoothstep(.
 			]);
 		}
 		for (const i of [0, 1]) {
-			const s = i ? 1 : -1, S = duSh(s), F = [
+			const F = [
 				x[8 + i * 3],
 				x[9 + i * 3],
 				x[10 + i * 3]
-			];
-			let d = sub(F, S), l = Math.max(len(d), .34);
-			const full = (DU_L1 + DU_L2) * .995, k = Math.max(1, l / full), a = DU_L1 * k, b = DU_L2 * k;
-			const z = norm(d), cs = clamp((a * a + l * l - b * b) / (2 * a * l), -1, 1);
-			let po = [
-				s * .8,
-				-.75,
-				-.25
-			];
-			po = norm(sub(po, mul(z, dot(po, z))));
-			const E = add(S, add(mul(z, a * cs), mul(po, a * Math.sqrt(1 - cs * cs)))), U = duFrame(sub(E, S), [
+			], { s, S, E, po, k } = duElbow(i, F), U = duFrame(sub(E, S), [
 				0,
 				1,
 				.01
@@ -25398,11 +25342,11 @@ void main(){float d=abs(vS),w=fwidth(vS)*1.2;vec3 c=mix(uC[1],uC[0],smoothstep(.
 				m(W, E, k),
 				i + 1
 			]);
-			const R = rotAxis([
+			const P = duRig.pad.slice(i * 3, i * 3 + 3), q = len(P), R = rotAxis(q < 1e-4 ? [
 				0,
 				0,
 				1
-			], s * (ease(U[2][1], -.5, 1) * .9));
+			] : mul(P, 1 / q), q);
 			out.push([
 				"pad",
 				mat(mul(R.slice(0, 3), s), R.slice(3, 6), R.slice(6, 9), add(S, [
@@ -25507,7 +25451,7 @@ void main(){float d=abs(vS),w=fwidth(vS)*1.2;vec3 c=mix(uC[1],uC[0],smoothstep(.
 			for (const [part, m, arm] of duParts()) put(part, m4m(B, m), arm);
 		}
 	}
-	var DU_PARTS, duMesh, DU_FS, DU_Q_FS, duP, duQuadP, DU_REST, duRig, DU_HIP, duSh, duKick, DU_L1, DU_L2, duFrame, duFist, duDebris, duHash;
+	var DU_PARTS, duMesh, DU_FS, DU_Q_FS, duP, duQuadP, DU_REST, duRig, DU_HIP, duSh, duKick, DU_L1, DU_L2, duFrame, DU_PAD, duUpper, duRestArm, duFist, duDebris, duHash;
 	var init_body = __esmMin((() => {
 		init_base();
 		init_bake();
@@ -25517,7 +25461,6 @@ void main(){float d=abs(vS),w=fwidth(vS)*1.2;vec3 c=mix(uC[1],uC[0],smoothstep(.
 		init_bag();
 		init_state();
 		init_finisher();
-		init_num_bake();
 		DU_PARTS = [
 			"torso",
 			"head",
@@ -25602,6 +25545,22 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 				0,
 				0,
 				0
+			],
+			pad: [
+				0,
+				0,
+				0,
+				0,
+				0,
+				0
+			],
+			padV: [
+				0,
+				0,
+				0,
+				0,
+				0,
+				0
 			]
 		};
 		DU_HIP = [
@@ -25624,6 +25583,16 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 				z
 			];
 		};
+		DU_PAD = {
+			follow: .72,
+			back: .25,
+			max: 1.45,
+			w: 20,
+			damp: 1.05
+		}, duUpper = (i, F) => {
+			const { S, E } = duElbow(i, F);
+			return norm(sub(E, S));
+		}, duRestArm = [0, 1].map((i) => duUpper(i, DU_REST.slice(8 + i * 3, 11 + i * 3)));
 		duFist = (i) => add(bag.pos, m3v(bag.M, duRig.x.slice(8 + i * 3, 11 + i * 3)));
 		duDebris = null;
 		duHash = (i) => {
@@ -25705,7 +25674,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 	}));
 	// src/bosses/wooden/sound.ts
 	function duPlay(k, gain = 1, pan = 0, rate = 1) {
-		const s = ac.createBufferSource(), g = ac.createGain(), w = ac.createGain(), out = isFirst() ? firstMix : hits, big = /perfect|break|roar|fall/.test(k);
+		const s = ac.createBufferSource(), g = ac.createGain(), w = ac.createGain(), big = /perfect|break|roar|fall/.test(k);
 		s.buffer = takes("duelsnd:" + k)[0];
 		s.playbackRate.value = rate;
 		g.gain.value = gain * .85;
@@ -25715,8 +25684,8 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			const p = ac.createStereoPanner();
 			p.pan.value = clamp(pan, -.8, .8);
 			g.connect(p);
-			p.connect(out);
-		} else g.connect(out);
+			p.connect(hits);
+		} else g.connect(hits);
 		g.connect(w);
 		w.connect(big ? hall : room);
 		s.start();
@@ -25728,7 +25697,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		if (!M.bus) {
 			M.bus = ac.createGain();
 			M.bus.gain.value = 0;
-			M.bus.connect(isFirst() ? firstMix : hits);
+			M.bus.connect(hits);
 		}
 		const hush = D.state === "finish" || D.state === "lose";
 		if (!M.on) {
@@ -25908,6 +25877,8 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		});
 		duRig.x = [...DU_REST];
 		duRig.v.fill(0);
+		duRig.pad.fill(0);
+		duRig.padV.fill(0);
 		duRig.w = 11;
 		duSet({});
 		duEl.end.hidden = true;
@@ -27658,7 +27629,6 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		saveOpts = () => store.set("opts", opts), dlg = $("#settings");
 		syncSound = () => {
 			$("#optSound").checked = opts.sound;
-			$("#optKit").disabled = !opts.sound;
 		};
 		$("#optSound").onchange = (e) => {
 			opts.sound = e.target.checked;
@@ -27718,19 +27688,6 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 				applyInput();
 			};
 		}
-		if (!["refined", "first"].includes(opts.kit)) opts.kit = "refined";
-		$("#optKit").value = opts.kit;
-		$("#optKit").onchange = (e) => {
-			opts.kit = e.target.value;
-			saveOpts();
-			queueKit(opts.kit);
-			audioOn();
-			[
-				"straight",
-				"hook",
-				"upper"
-			].forEach((k, i) => setTimeout(() => hitSound(k, .9, 0), 80 + i * 300));
-		};
 		document.addEventListener("pointerup", () => setTimeout(() => {
 			const f = document.activeElement;
 			if (f && f.matches(".tool,.menu button,.sheet button,.sheet input,.pad,.ult")) f.blur();
@@ -27760,7 +27717,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		}
 		for (const c of box ? [l.filter((x) => box.contains(x)), l] : [l]) {
 			const n = nearest(c.map((x) => {
-				const r = x.getBoundingClientRect();
+				const r = area(x).getBoundingClientRect();
 				return {
 					x: r.x,
 					y: r.y,
@@ -27884,7 +27841,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			if (g.index === device.pad || device.pad < 0 || n.some(Boolean)) steer(g, held, now);
 		}
 	}
-	var binds, was, any, sections, browsing, scope, items, focus, enter, steerMenu, waiting$1, ROWS, rowName, heard, dir, again$2;
+	var binds, was, any, sections, browsing, scope, items, focus, enter, area, steerMenu, waiting$1, ROWS, rowName, heard, dir, again$2;
 	var init_gamepad = __esmMin((() => {
 		init_base();
 		init_actions();
@@ -27927,6 +27884,11 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		enter = (s) => {
 			const l = items(s);
 			focus(l.find((e) => e.getAttribute("aria-checked") === "true") ?? l[0]);
+		};
+		/** A row of Settings with a single control counts at its full width, or up and down would skip it for a wider control further on */
+		area = (e) => {
+			const r = e.closest(".opt");
+			return r && r.querySelectorAll("button,input,select").length === 1 ? r : e;
 		};
 		/** The arrow keys in ui/menu.ts move like the D-pad */
 		steerMenu = (d) => {
@@ -28657,7 +28619,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		view.inset = view.insetTo;
 		updateView(0);
 		for (const h of hands) h.pose = idlePose(h, 0);
-		queueKit(opts.kit);
+		queueKit();
 		want = STANCES[opts.stance];
 		order = [.../* @__PURE__ */ new Set([
 			want,
@@ -29404,17 +29366,14 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 	// src/target/ko-sound.ts
 	function koSlamSound() {
 		if (!live()) return;
-		const s = ac.createBufferSource(), g = ac.createGain(), first = isFirst();
+		const s = ac.createBufferSource(), g = ac.createGain(), w = ac.createGain();
 		s.buffer = takes("ko:slam")[0];
-		g.gain.value = first ? 1.08 : .84;
+		g.gain.value = .84;
 		s.connect(g);
-		g.connect(first ? firstMix : hits);
-		if (!first) {
-			const w = ac.createGain();
-			w.gain.value = .16;
-			g.connect(w);
-			w.connect(hall);
-		}
+		g.connect(hits);
+		w.gain.value = .16;
+		g.connect(w);
+		w.connect(hall);
 		s.start(ac.currentTime + .002);
 	}
 	var init_ko_sound = __esmMin((() => {

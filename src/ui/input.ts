@@ -10,7 +10,7 @@ import {measureInset,pxPerUnit} from '../engine/view.ts';
 import {KINDS,STANCES,STANCE_LIST,locked,pickStance,stance,swap} from '../stances/stance.ts';
 import {game,press,punchAt,release,unleash} from '../scenes/game.ts';
 import {target} from '../target/target.ts';
-import {audioOn,hitSound,queueKit} from '../engine/audio.ts';
+import {audioOn,hitSound} from '../engine/audio.ts';
 import {CTRL,photo,savePhotoCfg,toggleSheet} from '../target/photo.ts';
 export const padEl={stance:$('#btnStance')};
 (()=>{
@@ -120,7 +120,7 @@ document.addEventListener('pointerdown',noteHand,true);
 
 /* Settings */
 export const saveOpts=()=>store.set('opts',opts),dlg=$('#settings');
-export const syncSound=()=>{$('#optSound').checked=opts.sound;$('#optKit').disabled=!opts.sound};
+export const syncSound=()=>{$('#optSound').checked=opts.sound};
 $('#optSound').onchange=e=>{opts.sound=e.target.checked;saveOpts();syncSound();if(opts.sound){audioOn();setTimeout(()=>hitSound('straight',.8,0),60)}}; // switched back on: one punch to hear it
 $('#btnSet').onclick=()=>{waiting=null;renderKeys();dlg.showModal()};
 $('#setX').onclick=()=>dlg.close();
@@ -130,11 +130,6 @@ dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
 $('#resetKeys').onclick=()=>{waiting=null;Object.assign(binds,defaults());store.set('binds',binds);renderKeys()};
 $('#padMode').onclick=e=>{const v=e.target.dataset.v;if(v){opts.pads=v;saveOpts();applyInput()}};
 for(const[id,k]of[['#optShake','shake'],['#optWords','words'],['#optLine','line'],['#optRumble','rumble'],['#optShowPads','showPads'],['#optShowUlt','showUlt'],['#optAa','aa']]){$(id).checked=opts[k];$(id).onchange=e=>{opts[k]=e.target.checked;saveOpts();applyInput()}}
-if(!['refined','first'].includes(opts.kit))opts.kit='refined';$('#optKit').value=opts.kit; // an old or unknown sound set goes back to the default
-$('#optKit').onchange=e=>{ // three punches to hear the new set
-  opts.kit=e.target.value;saveOpts();queueKit(opts.kit);
-  audioOn();['straight','hook','upper'].forEach((k,i)=>setTimeout(()=>hitSound(k,.9,0),80+i*300));
-};
 // let go of the focus after a click, so Space still plays a finisher
 document.addEventListener('pointerup',()=>setTimeout(()=>{const f=document.activeElement;if(f&&f.matches('.tool,.menu button,.sheet button,.sheet input,.pad,.ult'))f.blur()},0));
 let toastT;export function toast(s,ms=2400){const t=$('#toast');t.textContent=s;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),ms)}

@@ -114,7 +114,7 @@ syncSound();applyLang();resize();view.inset=view.insetTo;updateView(0);
 for(const h of hands)h.pose=idlePose(h,0);
 /* Loading screen: only wait for what is needed to play right away (need): the stance in use and the three equipped moves, including shaders, meshes and sound (taken from the store or baked by the worker, see src/engine/bake.ts), then dry run each one.
    The other packages, moves and stances carry on in the background after entering the game. After 4 seconds the Play now button appears; it only needs core (shaders used outside finishers, the gloves, the shaders and meshes of the stance in use) */
-queueKit(opts.kit);
+queueKit();
 let want=STANCES[opts.stance];const order=[...new Set([want,...opts.fins.map(id=>FINISHERS[id]).filter(Boolean),...STANCE_LIST,...Object.values(FINISHERS)])]; // want: the chosen stance. While its package has not arrived, Boxing is held for the time being
 let need=order.filter(x=>x===want||opts.fins.includes(x.id)),core=[],needProgs=[],needAll=0;const counted=new WeakSet,needJob=j=>j.id===''||j.id==='glove'||need.some(x=>x.id===j.id);
 const needW=()=>JOBS.reduce((s,j)=>s+(needJob(j)?j.w:0),0),needPacks=()=>(PSC?need:order).filter(x=>x.pack&&x.pack.bad<2); // without PSC every shader compile is a hitch, so load and compile everything here

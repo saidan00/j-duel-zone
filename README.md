@@ -90,7 +90,7 @@ The first item in Settings: Vietnamese (default) or English; the game remembers 
 To add another language: in `src/core/lang.ts`, copy the `en` block in `LANG`, change the code and `name`, and translate. Settings picks up the new language by itself.
 
 ## Sound
-Turn it on or off in Settings. There are two sound sets: Refined style (default), or light like the original version.
+Turn it on or off in Settings.
 
 ## Slow machines
 Turn off **Smooth edges** in Settings: the game runs lighter, at the cost of slightly jagged edges on hands, bag and chain. The game reloads when you close Settings to apply it.
@@ -139,7 +139,7 @@ Bare hands in every stance and every finisher share one builder in `src/stances/
 
 ## Sound sources
 
-The "Refined style" set is mixed from three punch sounds on Pixabay, used under the [Pixabay Content License](https://pixabay.com/service/license-summary/): [Punch](https://pixabay.com/sound-effects/punch-416719/) by soraatwod, [Hard Punch SFX](https://pixabay.com/sound-effects/film-special-effects-hard-punch-sfx-515251/) by DRAGON-STUDIO, [Power Punch](https://pixabay.com/sound-effects/film-special-effects-power-punch-192118/) by Universfield. The light set is synthesized by the game itself. Spirit Weaving's wind, water, fire and thread sounds are also built by the game (`src/stances/weaving/sound.ts`), borrowing only a bit of the punch sounds above for weight when they hit the bag.
+The punch sounds are mixed from three punch sounds on Pixabay, used under the [Pixabay Content License](https://pixabay.com/service/license-summary/): [Punch](https://pixabay.com/sound-effects/punch-416719/) by soraatwod, [Hard Punch SFX](https://pixabay.com/sound-effects/film-special-effects-hard-punch-sfx-515251/) by DRAGON-STUDIO, [Power Punch](https://pixabay.com/sound-effects/film-special-effects-power-punch-192118/) by Universfield. The light set is synthesized by the game itself. Spirit Weaving's wind, water, fire and thread sounds are also built by the game (`src/stances/weaving/sound.ts`), borrowing only a bit of the punch sounds above for weight when they hit the bag.
 
 Sounds embedded in the game are ADPCM-compressed and decompressed by the game itself (the `unpack` function), not by the browser's AAC/MP3 decoder, because some machines running Edge lack the AAC decoder.
 

@@ -4,6 +4,7 @@
      node tests/compare.mjs --a=git:<ref> --b=<folder>   pick the two versions (without --b it builds src/)    --save  save images to tests/.out    --portrait  portrait screen */
 import {mkdir,writeFile} from 'node:fs/promises';import {join} from 'node:path';
 import {ROOT,serve,open,freeze} from './lib.mjs';import {SCENES} from './scenes.mjs';
+const ALLOW={duel:4}; // percent of pixels that may differ on purpose. duel: the boss's shoulder armor follows its arms, in the original it was nearly still
 const argv=process.argv.slice(2),opt=(k,d)=>argv.find(a=>a.startsWith('--'+k+'='))?.slice(k.length+3)??d,has=k=>argv.includes('--'+k);
 const A=opt('a','git:2ad4e69'),B=opt('b',''),lanes=+opt('lanes',3),size=has('portrait')?{w:390,h:780}:{w:960,h:540},names=argv.filter(a=>!a.startsWith('--')),todo=Object.keys(SCENES).filter(n=>!names.length||names.some(x=>n.startsWith(x)));
 const BUILT=join(ROOT,'tests/.out/build-'+process.pid);const weight=n=>/serpent|duel/.test(n)?3:/orbital|inferno|palms|punch/.test(n)?2:1;todo.sort((a,b)=>weight(b)-weight(a));
@@ -18,7 +19,7 @@ async function lane(){
     if(x.s.length!==y.s.length)notes.push('image count '+x.s.length+' / '+y.s.length);
     for(let i=0;i<Math.min(x.s.length,y.s.length);i++){const p=Buffer.from(x.s[i].rgb,'base64'),q=Buffer.from(y.s[i].rgb,'base64');let far=0;for(let j=0;j<p.length;j+=3)if(Math.abs(p[j]-q[j])+Math.abs(p[j+1]-q[j+1])+Math.abs(p[j+2]-q[j+2])>36)far++;const k=far/(p.length/3)*100;if(k>worst[0])worst=[k,x.s[i].name];
       if(has('save'))for(const[t,s]of[['a',x.s[i]],['b',y.s[i]]])await writeFile(join(out,s.name+'.'+t+'.jpg'),Buffer.from(s.jpg.split(',')[1],'base64'))}
-    if(worst[0]>.05)notes.push('image off by '+worst[0].toFixed(2)+'% at '+worst[1]);if(eb.length>ea.length)notes.push('error: '+eb.slice(ea.length).join(' | '));
+    if(worst[0]>(ALLOW[n]??.05))notes.push('image off by '+worst[0].toFixed(2)+'% at '+worst[1]);if(eb.length>ea.length)notes.push('error: '+eb.slice(ea.length).join(' | '));
     if(notes.length)bad++;console.log((notes.length?'FAIL ':'ok    ')+n.padEnd(16)+String(x.s.length).padStart(3)+' images, largest difference '+worst[0].toFixed(2)+'%'+(notes.length?'\n      '+notes.join('\n      '):''));
   }}finally{await a.close();await b.close()}
 }

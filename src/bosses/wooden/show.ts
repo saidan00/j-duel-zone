@@ -34,7 +34,7 @@ export const duTip=(s:string,secs=0)=>{duEl.tip.textContent=s;duEl.tip.hidden=!s
 export function duWarm(){const at=()=>[0,-40,0];for(const k of[0,1,2])duel.fx.push({k,at,r:.1,t:0,life:.3,a:0,c:[1,1,1]});duel.fx.push({k:9,at,n:6,v:.1,c:[1,1,1],s:0,t:0,life:.3,sd:1});duel.lines=.01}
 export function duFresh(){ // the body stands back in guard pose, turn off all unfinished effects
   Object.assign(duel,{white:0,crack:0,core:1,fist:[0,0],cz:0,czTo:0,cr:0,fx:[],lean:0,leanT:0,trail:0,gray:0,grayTo:0,hot:[...DU_HOT[0]]});
-  duRig.x=[...DU_REST];duRig.v.fill(0);duRig.w=11;duSet({});duEl.end.hidden=true;duTip('')}
+  duRig.x=[...DU_REST];duRig.v.fill(0);duRig.pad.fill(0);duRig.padV.fill(0);duRig.w=11;duSet({});duEl.end.hidden=true;duTip('')}
 
 /* ── Tools ── */
 function duWord(s:string,x:number,y:number,k:number,fill:string,life=.62){const c=project([x,y,0]);(FX as Dot[]).push({k:'word',s,x:clamp(c[0],view.W*.31,view.W*.69),y:Math.max(view.aR<.8?275:150,c[1]),size:Math.min(pxPerUnit(BR)*.46*k,view.W*.115*k),rot:rnd(-.08,.08),t:0,life,fill})}

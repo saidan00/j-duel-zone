@@ -16,7 +16,7 @@ import {CUFF_MID,bareArm,drawHand,handAt,makeHand} from '../stances/barehand.ts'
 import {bez,clonePose,gloveScale,hands,idlePose} from '../stances/hands.ts';
 import {game,quake} from '../scenes/game.ts';
 import {burstNo,spawnFx,stars} from '../engine/fx.ts';
-import {ac,burst,chainSound,cueSound,firstMix,hall,hitSound,hits,isFirst,laterSounds,live,master,room,takes,tapSound,tone} from '../engine/audio.ts';
+import {ac,burst,chainSound,cueSound,hall,hitSound,hits,laterSounds,live,master,room,takes,tapSound,tone} from '../engine/audio.ts';
 import {gloveMat} from '../engine/render.ts';
 import {addFinisher,ease,endFinisher,fin,freeHands,keep,overlay,takeHands,soloHit} from './finisher.ts';
 import {JP,rushSpot} from './shared/hud.ts';
@@ -245,12 +245,12 @@ const pmMark=m=>{const a=m.a+(target.body.flying?0:target.body.tw),p=surface(a,m
 laterSounds('palms',['seal','slap','slap','slap','slap','poke','poke','poke','poke'].map(k=>'palm:'+k));
 let pmLast=-1;
 function pmSlap(v,rate,pan,kind='slap'){
-  if(!live())return;const l=takes('palm:'+kind);let n=Math.random()*l.length|0;if(l.length>1&&n===pmLast)n=(n+1)%l.length;pmLast=n;const first=isFirst(),s=ac.createBufferSource(),g=ac.createGain(),w=ac.createGain(),q=ac.createStereoPanner?ac.createStereoPanner():ac.createGain();
-  s.buffer=l[n];s.playbackRate.value=rate*rnd(.96,1.05);g.gain.value=v*(first?.7:1);w.gain.value=.26;if(q.pan)q.pan.value=pan*.7;s.connect(g);g.connect(q);q.connect(first?firstMix:hits);if(!first){g.connect(w);w.connect(room)}s.start();
+  if(!live())return;const l=takes('palm:'+kind);let n=Math.random()*l.length|0;if(l.length>1&&n===pmLast)n=(n+1)%l.length;pmLast=n;const s=ac.createBufferSource(),g=ac.createGain(),w=ac.createGain(),q=ac.createStereoPanner?ac.createStereoPanner():ac.createGain();
+  s.buffer=l[n];s.playbackRate.value=rate*rnd(.96,1.05);g.gain.value=v;w.gain.value=.26;if(q.pan)q.pan.value=pan*.7;s.connect(g);g.connect(q);q.connect(hits);g.connect(w);w.connect(room);s.start();
 }
 const pmCue=fn=>{if(live())PM.cues.push(cueSound(fn))};
 function pmAwake(v){ // the formation awakens: a sound wide on both sides, reverberating far as in a temple hall
-  if(!live())return;const b=takes('palm:seal')[0],first=isFirst(),g=ac.createGain(),w=ac.createGain(),t=ac.currentTime+.005;if(first)v*=.6;g.gain.value=v;w.gain.value=.16;g.connect(first?firstMix:master);if(!first){g.connect(w);w.connect(hall)}
+  if(!live())return;const b=takes('palm:seal')[0],g=ac.createGain(),w=ac.createGain(),t=ac.currentTime+.005;g.gain.value=v;w.gain.value=.16;g.connect(master);g.connect(w);w.connect(hall);
   for(const c of[0,1]){const s=ac.createBufferSource(),q=ac.createStereoPanner?ac.createStereoPanner():ac.createGain();s.buffer=b;if(q.pan)q.pan.value=c?.85:-.85;s.connect(q);q.connect(g);s.start(t,c*PM_SEAL.LEN,PM_SEAL.LEN)}
   PM.cues.push({fade(d=.1){const n=ac.currentTime;g.gain.setValueAtTime(v,n);g.gain.linearRampToValueAtTime(.0001,n+d)}});
 }
@@ -354,7 +354,7 @@ addFinisher({id:'palms',lead:0,hud:false,
       if(opts.shake&&t>PM.LAST)game.quake=Math.max(game.quake,.20*pmGather(t));return}
     const w=surface(0,PM.Y);
     if(!PM.hit){ // move 64, a straight palm strike into the middle of the bag: the picture freezes, the bag folds around the palm
-      PM.hit=true;PM.last=PM.wave=t;PM.pop=1;PM.spot=w;PM.kiss=pmLast64(pmCam(PM.HIT));pmBurst(w,3,1.45,.30);soloHit(0,PM.Y,.19,[0,0,-1],1.2,{at:w});PM.grip.bend(-.26);game.flash=1;game.stop=.12;quake(1.25,18);hitSound('upper',2.8,0,.5,1.8);pmSlap(1.05,.74,0);
+      PM.hit=true;PM.last=PM.wave=t;PM.pop=1;PM.spot=w;PM.kiss=pmLast64(pmCam(PM.HIT));pmBurst(w,3,1.45,.30);soloHit(0,PM.Y,.19,[0,0,-1],1.2,{at:w});PM.grip.bend(-.26);game.flash=1;game.stop=.12;quake(1.25,18);hitSound('upper',2.8,0);pmSlap(1.05,.74,0);
       if(live()){tone('sine',124,24,.004,1.4,1.05);burst('highpass',7000,1800,.8,1.0,.001,.08);burst('lowpass',6400,120,.8,1.6,.004,.85);burst('bandpass',900,220,.7,.9,.03,.70)} // the shockwave roars and spreads
       vibrate([140,50,120,480,420]);
     }

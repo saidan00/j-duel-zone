@@ -413,7 +413,7 @@ A stance maps the 4 fixed move slots to moves (`KINDS`) and draws the player's h
 | `out`, `back` | Seconds (game time) to extend and return |
 | `V` | Hand speed; sets the impulse in `weigh()` (the target knows its own momentum) |
 | `ang`, `y` | Default contact point on the bag |
-| `tone` | Pitch of the swing sound and of the light sound set |
+| `tone` | Pitch of the swing sound |
 | `contact(s)`, `path(s,a,b,power)` | Contact punches: hand direction at impact, two Bézier control points |
 | `cast(h,p,idle)`, `release(h,c)`, `recoil(s)` | Ranged moves instead of `contact`/`path` |
 | `go(h,power)`, `hit(p,pan)` | Own sounds. **`hit` is required unless the kind name exists in `MIXES`** |
@@ -619,16 +619,15 @@ Particles: compute position from `fin.t` and an index hash (`osHash`) instead of
 ### Graph (`audioOn()` in `src/engine/audio.ts`)
 
 ```
-tone(), burst() ─→ bus() ─→ cue gain | master | firstMix
+tone(), burst() ─→ bus() ─→ cue gain | master
 master → compressor → half → soft clip → output        master → hall (6%)
 pre-rendered sounds → hits → half (bypasses the compressor)    + sends to room (short) or hall (long)
-light sound set ('first') → firstMix → own compressor → output
 ```
 
 ### Rules
 
 1. Guard with `if(live())`. With sound off, `ac` is `null` and `tone`/`burst` throw **[measured]**.
-2. Support both sound sets: `isFirst()` → route to `firstMix`, otherwise `hits` plus a reverb send. Copy `osPlay` or `pmSlap`.
+2. Route pre-rendered sounds to `hits` plus a reverb send. Copy `playTake` or `pmSlap`.
 3. Everything that may be cut off must be stoppable: wrap live synthesis in `cueSound(fn)` and keep the result in a `cues` array; it returns `{fade(seconds)}`.
 4. Argument order differs: `burst(type,f0,f1,q,volume,attack,decay,pan,delay)` but `tone(type,f0,f1,attack,volume,decay)`.
 5. Call the sound from the same event that changes the picture, and put the transient in the **first sample** of the buffer (see the header of `src/finishers/orbital/sound.ts`).
@@ -857,7 +856,7 @@ addStance({...STANCES.boxing,id:'demo',
   kinds:{ // only NEW kinds: Boxing's are already in KINDS
     palm:{out:.12,back:.24,V:4.0,ang:.10,y:.10,tone:.9,rage:1.1,glyph:'M12 20V6M7 11l5-5 5 5',
       contact:s=>({f:[-s*.20,.30,-.93],u:[s*.18,.90,.38]}),path:(s,a,b,power)=>[add(a,[s*.05,.02,.22*power]),add(b,[s*.08,-.12,.9])],
-      hit(p,pan){hitSound('body',p,pan,this.tone)}} // borrow Boxing's body-punch sound, both sound sets
+      hit(p,pan){hitSound('body',p,pan)}} // borrow Boxing's body-punch sound
   },
   moves:{...STANCES.boxing.moves,body:['palm','Palm']},
   label:null, // Boxing translates its slot names; null uses the names in moves
@@ -968,7 +967,7 @@ The browser tests open several Chrome windows each: run at most two at a time, o
 
 | More on `npm test` | |
 |---|---|
-| `npm test` | Builds `src/` and compares it frame by frame with the original game (commit `2ad4e69`): every finisher, every stance, the duel. Slow |
+| `npm test` | Builds `src/` and compares it frame by frame with the original game (commit `2ad4e69`): every finisher, every stance, the duel. A scene changed on purpose gets a limit in `ALLOW`. Slow |
 | `npm test -- fin-kame stance-knuckle duel` | Only those scenes (matched by name prefix: `fin-` runs all finishers) |
 | `npm run test:look -- fin-kame` | Same, and saves the frames of both sides to `tests/.out/` |
 | `node tests/compare.mjs fin-kame --portrait` | Portrait screen |
@@ -1002,7 +1001,7 @@ Every browser test takes a build folder, so it can also run on the one-page shap
 - [ ] Works in every stance, and from the preview button in Settings.
 - [ ] Hands fully enter and leave the frame; five clean fingers; no floating forearm.
 - [ ] Checked in landscape, portrait 375x812, and with touch buttons visible.
-- [ ] Sound on (both sound sets) and off. Picture and sound align at charge, impact and explosion. Nothing keeps ringing after a skip.
+- [ ] Sound on and off. Picture and sound align at charge, impact and explosion. Nothing keeps ringing after a skip.
 - [ ] Reduced motion and "shake" off are respected.
 - [ ] Inside the [budget](#budget), measured with `cost()` on an integrated GPU, antialiasing on. Numbers given to the user.
 - [ ] No full-screen pass runs while its effect is invisible, and the scene still reads at `view.q` .47.
