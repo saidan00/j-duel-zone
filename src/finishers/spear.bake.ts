@@ -1,4 +1,4 @@
-// Tiếng chim của Thunder Spear. Mã thuần, chạy được cả ở luồng phụ: chỉ nhập từ tệp *.bake.ts (hoặc core/math.ts)
+// Bird sound of Thunder Spear. Pure code, also runs in a worker: imports only from *.bake.ts files (or core/math.ts)
 // @ts-nocheck
 import {rnd} from '../core/num.bake.ts';
 import {KIT_SR} from '../engine/sound.bake.ts';
