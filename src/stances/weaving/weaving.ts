@@ -10,7 +10,8 @@ import {hurtBag} from '../../target/damage.ts';
 import {CUFF,FIST_WRIST_R,WRIST,WRIST_R,bareArm,bareFist,drawHand,handAt,makeHand} from '../barehand.ts';
 import {blendPose,gloveScale,impact} from '../hands.ts';
 import {addStance,stance} from '../stance.ts';
-import {ease,fin,game,gloveMat,keep,live,onHit,wvSnd} from '../../late.ts';
+import {fin,game,gloveMat,keep,live,onHit,wvSnd} from '../../late.ts';
+import {ease} from '../../core/num.bake.ts';
 const WV={spells:[],puffs:[],hand:{}}; // spells: phép đang bay, puffs: chỗ trúng đang nổ, hand: các thế tay đã dựng lưới
 const WV_EL={ // viền mực, màu chính, màu sáng
   wind: [[.00,.13,.09],[.03,.70,.43],[.56,1.,.76]],

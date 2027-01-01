@@ -13,26 +13,16 @@ import {clonePose,hands,idlePose} from '../../stances/hands.ts';
 import {countHit,game,knockOut,quake} from '../../scenes/game.ts';
 import {addFinisher,ease,endFinisher,fin,freeHands,keep,overlay,takeHands} from '../finisher.ts';
 import {spPx,spTarget} from '../punch/sky.ts';
-import {OC,osBagMesh,osFrameSize,osGrab,osHash,osLineP,osLines,osSeg,osThrow} from '../orbital/orbital.ts';
+import {OC,osBagMesh,osFrameSize,osGrab,osLineP,osLines,osSeg,osThrow} from '../orbital/orbital.ts';
 import {AD,AQ_G,adCurve,adDraw,adEyeP,adEyes,adMeshes,adP,adPose,adRun,adTall,adWay,adX} from './dragon.ts';
 import {AQ_HAND,AQ_SEALS,AQ_WR,aqBones,aqDrawHands,aqHandMesh,aqHandP} from './hands.ts';
 import {aqCue,aqHush} from './sound.ts';
 import {aqBlob,aqBlobP,aqBurst,aqBurstP,aqEye,aqFluid,aqLakeP,aqLayP,aqPost,aqPostP,aqPuff,aqPuffP,aqPuffs,aqTarget,aqWetP} from './stage.ts';
-//@dung hinhnuoc
-export const AQ={SEQ:['rat','ox','tiger','hare','dragon','serpent','horse','ram','monkey','bird','dog','boar','bird','ram','tiger','monkey','horse','hare','dog','ox','serpent','bird','dragon','boar','tiger','ram','rat','horse','dragon','serpent'],at:[],mv:[], // thứ tự các ấn: đủ mười hai con giáp rồi lặp lại nhanh dần, giây ấn khép lại, mất bao lâu để chuyển sang
-  FIRST:.50,ev:0,seed:1,from:null,snd:[],keys:null,X:0,small:null,drops:0,ko:false,C:null,F:null,prev:[]};
-{let t=AQ.FIRST;const n=AQ.SEQ.length;for(let i=0;i<n;i++){const g=i?.056+.100*Math.pow(1-(i-1)/(n-2),1.6):.34;if(i)t+=g;AQ.at.push(t);AQ.mv.push(Math.min(.20,g*.66))}}
-AQ.LAST=AQ.at[AQ.at.length-1];AQ.PART=AQ.LAST+.24; // ấn cuối ghì lại một nhịp rồi hai tay tách ra
-AQ.MASS=AQ.PART+.55;AQ.SHAPE=AQ.PART+1.05;AQ.EYES=AQ.PART+1.50;AQ.DIVE=AQ.PART+2.05;AQ.SINK=AQ.DIVE+.30; // khối nước tụ lại, thành hình rồng, mắt sáng, lao xuống hồ, chạm mặt hồ
-AQ.RISE=AQ.SINK+.34;AQ.UP=AQ.RISE+1.42;AQ.ROAR=AQ.UP-.18;AQ.SLAM=AQ.UP+.72;AQ.REAR=AQ.SLAM+.12;AQ.GO=AQ.REAR+.30;AQ.PASS=AQ.GO+.42;AQ.GONEBY=AQ.PASS+.62;AQ.RUSH=AQ.GONEBY+.26;AQ.BY=AQ.RUSH+.20;AQ.HIT=AQ.BY+.36; // ... rồi bay về phía mình, đầu lướt qua trên đầu, đuôi khuất hẳn, lặng một nhịp, từ sau lưng phóng tới, đầu vượt qua mình, đâm vào bao
-AQ.BOOM=AQ.HIT+.44;AQ.GONE=AQ.HIT+.62;AQ.LATE=.70;AQ.OUT=AQ.HIT+3.88; // khối nước nổ lớn, bao khuất hẳn, chữ K.O dập muộn thêm, hết
-//@het
+import {AQ,aqH,aqPow,aqTick} from './timing.bake.ts';
+export {AQ,aqH,aqPow,aqTick} from './timing.bake.ts';
+import {aqN} from './timing.bake.ts';
+Object.assign(AQ,{ev:0,seed:1,from:null,snd:[],keys:null,X:0,small:null,drops:0,ko:false,C:null,F:null,prev:[]}); // phần đổi theo lúc diễn
 export const AQ_E=[1.2,-AQ_G,-4.35],aqE=()=>[AQ_E[0]*adX(),AQ_E[1],AQ_E[2]],AQ_D=norm([.030,.085,-1]),AQ_Y=.12; // chỗ rồng trồi lên, hướng bao bay, chỗ trúng trên bao
-//@dung hinhnuoc
-const aqN=(t=fin.t)=>{let i=0;while(i<AQ.at.length&&AQ.at[i]<=t)i++;return i}; // đã khép được mấy ấn
-export const aqPow=t=>{const i=aqN(t),n=AQ.at.length,a=i?AQ.at[i-1]:0,b=i<n?AQ.at[i]:AQ.PART,k=(i+clamp((t-a)/(b-a),0,1))/(n+1);return t<AQ.PART?.80*Math.pow(clamp(k,0,1),1.5):Math.min(1,.80+.20*ease(t,AQ.PART,AQ.DIVE))}; // năng lượng 0..1, lên theo từng ấn
-export const aqTick=t=>{const i=aqN(t);return i&&t<AQ.PART+.3?Math.exp(-(t-AQ.at[i-1])*26):0}; // vừa khép ấn xong: 1 rồi tắt nhanh
-//@het
 
 /* ── Hai tay ── mỗi mốc là tư thế trong cảnh của cả hai tay; giữa hai mốc thì cổ tay xoay theo cung ngắn nhất, ngón trỏ đi trước, ngón út theo sau */
 const aqMir=h=>({...h,p:[-h.p[0],h.p[1],h.p[2]],f:[-h.f[0],h.f[1],h.f[2]],u:[-h.u[0],h.u[1],h.u[2]]});
@@ -84,9 +74,6 @@ export function aqSerpent(t){ // con rồng đang ở đâu lúc này: chưa có
 }
 
 /* ── Nước ── vị trí tính thẳng từ thời gian nên tua hay khựng đều đúng */
-//@dung bam
-export const aqH=osHash;
-//@het
 const aqMassAt=()=>[0,-.10,1.62];
 function aqDroplets(){ // lúc kết ấn: giọt nước nhỏ hiện dần quanh hai tay, lơ lửng xoay, mỗi lần khép ấn thì giật nảy ra
   const t=fin.t,pw=aqPow(t),n=Math.min(1,Math.max(0,(aqN(t)-2)/(AQ.SEQ.length-4))),out=ease(t,AQ.PART,AQ.PART+.6);if(n<=0||t>AQ.MASS+.3)return;const c=[0,-.46*view.tan*2.12,2.9],tick=aqTick(t),hw=Math.min(1,view.tan*2.12*view.aR/.95);

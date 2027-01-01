@@ -1,11 +1,12 @@
 /* ───────── WebGL ───────── */
 // @ts-nocheck
-import {$,clamp,lerp,rnd} from '../core/base.ts';
+import {$,lerp,rnd} from '../core/base.ts';
 import {opts} from '../ui/actions.ts';
 import {tr} from '../core/lang.ts';
-import {JOBS,baker,boot,f32,jobsFirst,kept,later,u32} from './bake.ts';
-import {add,len,mul,norm,sub} from '../core/math.ts';
+import {JOBS,boot,f32,jobsFirst,kept,later,u32} from './bake.ts';
+import {add,len,mul,sub} from '../core/math.ts';
 import {game,perf} from '../late.ts';
+export {cap,ell,netData,packMesh,root,smin} from './mesh.bake.ts';
 export const AA=!!opts.aa,glc=$('#gl'), gl=glc.getContext('webgl2',{antialias:AA,alpha:false,powerPreference:'high-performance'}); // khử răng cưa chỉ chọn được ngay lúc này, đổi trong Cài đặt thì phải tải lại trang
 if(!gl){document.body.innerHTML='<p style="padding:32px;font-size:18px;line-height:1.5">'+tr('noGl')+'</p>';throw new Error('WebGL2 required')}
 export const BR=.42, BH=2.5, HALF=BH/2, CHAIN=1.4, SWIVEL=.42;
@@ -274,7 +275,7 @@ export function mesh(P,N,I,A){
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,u32(I),gl.STATIC_DRAW);
   return{vao,n:I.length};
 }
-export const keptMesh=(...a)=>{const d=kept(...a);return mesh(d.P,d.N,d.I,d.A)}; // lưới dựng ở luồng phụ, xem baker() trong src/engine/bake.ts
+export const keptMesh=(...a)=>{const d=kept(...a);return mesh(d.P,d.N,d.I,d.A)}; // lưới dựng ở luồng phụ, xem src/engine/bakes.ts
 export const draw=m=>{gl.bindVertexArray(m.vao);gl.drawElements(gl.TRIANGLES,m.n,gl.UNSIGNED_INT,0)};
 export const grid=(rows,cols,fn)=>{const P=[],N=[],I=[];for(let i=0;i<=rows;i++)for(let j=0;j<=cols;j++){const[p,n]=fn(i/rows,j/cols);P.push(...p);N.push(...n)}
   for(let i=0;i<rows;i++)for(let j=0;j<cols;j++){const a=i*(cols+1)+j,b=a+cols+1;I.push(a,b,a+1,b,b+1,a+1)}return mesh(P,N,I)};
@@ -314,62 +315,7 @@ export const linkMesh=grid(28,8,(u,v)=>{ // mắt xích
 export const armMesh=grid(1,28,(u,v)=>{const a=v*2*Math.PI,c=Math.cos(a),s=Math.sin(a);return[[c,s,u],[c,s,0]]});
 export const ballMesh=grid(16,24,(u,v)=>{const a=v*2*Math.PI,b=u*Math.PI,n=[Math.sin(b)*Math.cos(a),Math.cos(b),Math.sin(b)*Math.sin(a)];return[n,n]});
 
-/* Găng: khối SDF rồi dựng lưới bằng surface nets. x = phía ngón cái, y = mu bàn tay, z = hướng đấm */
-//@dung luoi
-export const packMesh=(P,N,I,A)=>({P:f32(P),N:f32(N),I:u32(I),A:f32(A)}); // lưới gọn lại thành mảng số có kiểu
-export const root=(a,b,c=0)=>Math.sqrt(a*a+b*b+c*c); // Math.hypot chậm hơn nhiều khi gọi hàng trăm nghìn lần
-export const smin=(a,b,k)=>{const h=Math.max(k-Math.abs(a-b),0)/k;return Math.min(a,b)-h*h*k*.25};
-export const ell=(x,y,z,cx,cy,cz,rx,ry,rz)=>{x-=cx;y-=cy;z-=cz;const a=root(x/rx,y/ry,z/rz),b=root(x/rx/rx,y/ry/ry,z/rz/rz);return b<1e-6?-Math.min(rx,ry,rz):a*(a-1)/b};
-export const cap=(x,y,z,A,B,r1,r2)=>{const bx=B[0]-A[0],by=B[1]-A[1],bz=B[2]-A[2],px=x-A[0],py=y-A[1],pz=z-A[2];
-  const t=clamp((px*bx+py*by+pz*bz)/(bx*bx+by*by+bz*bz),0,1);return root(px-bx*t,py-by*t,pz-bz*t)-lerp(r1,r2,t)};
-//@het
-//@dung gang
-const gloveSDF=(()=>{
-  return(x,y,z)=>{
-    let d=smin(ell(x,y,z,-.005,.018,.0,.158,.130,.225),ell(x,y,z,-.012,.022,.130,.176,.150,.160),.09);
-    d=smin(d,cap(x,y,z,[-.095,-.080,.105],[.070,-.080,.110],.083,.083),.045);
-    const th=smin(cap(x,y,z,[.085,-.020,-.125],[.178,-.022,.000],.058,.064),cap(x,y,z,[.178,-.022,.000],[.158,-.040,.135],.064,.056),.03);
-    d=smin(d,th,.020);
-    let c=cap(x,y*1.06,z,[0,0,-.10],[0,0,-.40],.108,.140);
-    const e=-(z+.37);c=Math.max(c,e)+Math.max(0,.015-Math.abs(c-e))*.3;
-    d=smin(d,c,.05);
-    return d+.007*Math.exp(-(((z+.175)/.022)**2))+.003*Math.exp(-(((z+.315)/.020)**2));
-  };
-})();
-const gloveData=()=>netData(gloveSDF,[-.27,-.24,-.41],[.29,.24,.34],.0125);
-//@het
-
-//@dung luoi
-export function netData(sdf,mn,mx,c,e=.003){ // trả về lưới còn ở dạng mảng số: P điểm, N pháp tuyến, A bóng khe, I tam giác. e: tầm lấy pháp tuyến, lớn thì chỗ gập đổ bóng mềm hơn
-  const n=mn.map((a,i)=>Math.ceil((mx[i]-a)/c)+1),[nx,ny,nz]=n;
-  const F=new Float32Array(nx*ny*nz),ID=new Int32Array(nx*ny*nz).fill(-1),at=(x,y,z)=>x+nx*(y+ny*z);
-  const S=4,far=c*S*1.6; // chia khối 4x4x4: khối nào nằm xa bề mặt thì khỏi tính từng điểm
-  for(let Z=0;Z<nz;Z+=S)for(let Y=0;Y<ny;Y+=S)for(let X=0;X<nx;X+=S){
-    const h=(S-1)/2,q=sdf(mn[0]+(X+h)*c,mn[1]+(Y+h)*c,mn[2]+(Z+h)*c),skip=Math.abs(q)>far;
-    for(let z=Z;z<Math.min(nz,Z+S);z++)for(let y=Y;y<Math.min(ny,Y+S);y++)for(let x=X;x<Math.min(nx,X+S);x++)F[at(x,y,z)]=skip?q:sdf(mn[0]+x*c,mn[1]+y*c,mn[2]+z*c)}
-  const P=[],N=[],A=[],I=[],E=[[0,1],[2,3],[4,5],[6,7],[0,2],[1,3],[4,6],[5,7],[0,4],[1,5],[2,6],[3,7]];
-  const grad=(x,y,z)=>{const a=sdf(x+e,y-e,z-e),b=sdf(x-e,y-e,z+e),k=sdf(x-e,y+e,z-e),d=sdf(x+e,y+e,z+e);return norm([a-b-k+d,-a-b+k+d,-a+b-k+d])};
-  for(let z=0;z<nz-1;z++)for(let y=0;y<ny-1;y++)for(let x=0;x<nx-1;x++){
-    const v=[];let m=0;for(let k=0;k<8;k++){v[k]=F[at(x+(k&1),y+(k>>1&1),z+(k>>2))];if(v[k]<0)m|=1<<k}
-    if(m===0||m===255)continue;
-    let s=[0,0,0],q=0;for(const[a,b]of E)if((v[a]<0)!==(v[b]<0)){const t=v[a]/(v[a]-v[b]);
-      s[0]+=lerp(a&1,b&1,t);s[1]+=lerp(a>>1&1,b>>1&1,t);s[2]+=lerp(a>>2,b>>2,t);q++}
-    let p=[mn[0]+(x+s[0]/q)*c,mn[1]+(y+s[1]/q)*c,mn[2]+(z+s[2]/q)*c],g=grad(...p);
-    p=sub(p,mul(g,sdf(...p)*.8));g=grad(...p);
-    ID[at(x,y,z)]=P.length/3;P.push(...p);N.push(...g);
-    let ao=0;for(const h of[.02,.045,.09])ao+=clamp(sdf(p[0]+g[0]*h,p[1]+g[1]*h,p[2]+g[2]*h)/h,0,1)/3;A.push(ao);
-  }
-  const quad=(a,b,c,d)=>{if(a>=0&&b>=0&&c>=0&&d>=0)I.push(a,b,c,a,c,d)};
-  for(let z=1;z<nz-1;z++)for(let y=1;y<ny-1;y++)for(let x=1;x<nx-1;x++){
-    const s=F[at(x,y,z)]<0,g=(i,j,k)=>ID[at(x-i,y-j,z-k)];
-    if(s!==F[at(x+1,y,z)]<0)quad(g(0,1,1),g(0,0,1),g(0,0,0),g(0,1,0));
-    if(s!==F[at(x,y+1,z)]<0)quad(g(1,0,1),g(0,0,1),g(0,0,0),g(1,0,0));
-    if(s!==F[at(x,y,z+1)]<0)quad(g(1,1,0),g(0,1,0),g(0,0,0),g(1,0,0));
-  }
-  return packMesh(P,N,I,A);
-}
-//@het
-baker('glove','toan luoi gang',gloveData);export let gloveMesh=null;later('glove',()=>{gloveMesh=keptMesh('glove')});
+export let gloveMesh=null;later('glove',()=>{gloveMesh=keptMesh('glove')});
 
 export const bagP=program(BAG_VS,BAG_FS),objP=program(OBJ_VS,OBJ_FS),bgP=program(BG_VS,BG_FS),starP=program(STAR_VS,STAR_FS),shardP=program(SHARD_VS,BAG_FS),sandP=program(SAND_VS,SAND_FS),bgVAO=gl.createVertexArray();
 

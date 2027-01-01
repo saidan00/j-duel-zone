@@ -2,8 +2,13 @@
 // @ts-nocheck
 import {clamp,rnd} from '../core/base.ts';
 import {opts} from '../ui/actions.ts';
-import {BAKES,baker,bgJobs,kept,later} from './bake.ts';
+import {BAKES,bgJobs,kept,later} from './bake.ts';
 import {KINDS} from '../stances/stance.ts';
+import {KIT_SR} from './sound.bake.ts';
+import {unpack} from './sample.bake.ts';
+export {KIT_SR,boom,decay,filt,finish,mixIn,noiseArr,pitch} from './sound.bake.ts';
+export {PACK,unpack} from './sample.bake.ts';
+import {MIXES} from './kit.bake.ts';
 const ROOM={decay:.075,wet:1.5};
 export let ac=null,master,firstMix,noise,hits,hall,room; // firstMix: đường tiếng của bộ âm thanh đầu tiên; hits: đường riêng cho tiếng đấm, không qua bộ nén; hall: phòng vang
 export function audioOn(){
@@ -40,77 +45,13 @@ export function burst(type,f0,f1,q,vol,a,d,pan=0,delay=0){
 }
 export const live=()=>opts.sound&&ac&&ac.state==='running';
 /* Bộ tiếng đấm và tiếng nổ: tính sẵn thành sóng âm lúc rảnh, khi đấm chỉ việc phát nên không trễ */
-//@dung tieng
-export const KIT_SR=44100;
-export const noiseArr=n=>{const a=new Float32Array(n);for(let i=0;i<n;i++)a[i]=Math.random()*2-1;return a};
-export function filt(x,type,f0,q=.7,f1=f0,sweep=0){ // bộ lọc 2 cực; f0→f1 trong sweep giây
-  const y=new Float32Array(x.length);let a=0,b=0,g,k=1/q,a1,a2,a3;
-  for(let i=0;i<x.length;i++){
-    if(i%32===0&&(i===0||sweep)){const u=sweep?Math.min(1,i/KIT_SR/sweep):0;g=Math.tan(Math.PI*Math.min(.45,f0*Math.pow(f1/f0,u)/KIT_SR));a1=1/(1+g*(g+k));a2=g*a1;a3=g*a2}
-    const v3=x[i]-b,v1=a1*a+a2*v3,v2=b+a2*a+a3*v3;a=2*v1-a;b=2*v2-b;y[i]=type==='low'?v2:type==='band'?v1*k:x[i]-k*v1-v2;
-  }return y;
-}
-export const decay=(x,tau,at=0)=>{const s=at*KIT_SR|0,y=new Float32Array(x.length);for(let i=s;i<x.length;i++){const t=(i-s)/KIT_SR;y[i]=x[i]*Math.exp(-t/tau)*Math.min(1,t/.0004)}return y};
-export const mixIn=(o,x,g,at=0)=>{const s=at*KIT_SR|0;for(let i=0;i<x.length&&i+s<o.length;i++)o[i+s]+=x[i]*g};
-export const finish=(o,drive,pk=.98)=>{let m=0;for(const v of o)m=Math.max(m,Math.abs(v));let k=0;for(let i=0;i<o.length;i++){o[i]=Math.tanh(o[i]/m*drive);k=Math.max(k,Math.abs(o[i]))}
-  const n=o.length,f=KIT_SR*.03;for(let i=0;i<n;i++)o[i]*=pk/k*Math.min(1,(n-i)/f);return o};
-export const boom=(n,f0,f1,bend,tau)=>{const y=new Float32Array(n);let ph=0;for(let i=0;i<n;i++){const t=i/KIT_SR;ph+=2*Math.PI*(f1+(f0-f1)*Math.exp(-t/bend))/KIT_SR;y[i]=Math.sin(ph)*Math.exp(-t/tau)*Math.min(1,t/.001)}return y};
-//@het
-/* Bộ Refined style: trộn từ ba tiếng đấm trên Pixabay (Pixabay Content License), đã cắt gọn, đổi cao độ và lọc bớt dải siêu trầm.
-   a: "Punch" của soraatwod, b: "Hard Punch SFX" của DRAGON-STUDIO, c: "Power Punch" của Universfield */
-//@dung goc
-const PACK_SRC={
-  a:'@b64 hit-a.adpcm@',
-  b:'@b64 hit-b.adpcm@',
-  c:'@b64 hit-c.adpcm@'
-};
-//@het
-/* Tiếng nhúng sẵn được nén ADPCM (mỗi mẫu 4 bit) và game tự giải nén. Không dùng AAC/MP3 với decodeAudioData:
-   có máy chạy Edge thiếu bộ giải mã AAC nên tiếng im lặng. Bước nhảy: 7·1,1^i, nửa byte thấp đi trước */
-//@dung nen
-const STEP=Array.from({length:89},(_,i)=>Math.round(7*Math.pow(1.1,i))),STEP_ADJ=[-1,-1,-1,-1,2,4,6,8];
-export function unpack(b64){
-  const b=atob(b64),x=new Float32Array(b.length*2);let p=0,i=0;
-  for(let k=0;k<x.length;k++){const c=b.charCodeAt(k>>1)>>(k&1?4:0)&15,m=c&7;p=clamp(p+(c&8?-1:1)*STEP[i]*(m+.5)/4,-32768,32767);i=clamp(i+STEP_ADJ[m],0,88);x[k]=p/32768}return x;
-}
-//@het
 const UP_FIR=Array.from({length:12},(_,j)=>{const t=j+.5;return Math.sin(Math.PI*t)/(Math.PI*t)*(.5+.5*Math.cos(Math.PI*t/12))}); // bộ lọc nội suy, để tiếng 22 kHz không bị rè khi phát
 export const up2x=x=>{const n=x.length,y=new Float32Array(n*2);for(let i=0;i<n;i++){let s=0;for(let j=0;j<12;j++)s+=UP_FIR[j]*((x[i-j]||0)+(x[i+1+j]||0));y[2*i]=x[i];y[2*i+1]=s}return y};
 export const toBuf=x=>{const b=new(window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,1,KIT_SR).createBuffer(1,x.length,KIT_SR);b.getChannelData(0).set(x);return b}; // không cần chờ người chơi chạm
-//@dung goc
-export const PACK={};for(const k in PACK_SRC)PACK[k]=unpack(PACK_SRC[k]);
-//@het
-//@dung tieng
-export const pitch=(x,rate)=>{const y=new Float32Array(x.length/rate|0);for(let i=0;i<y.length;i++){const p=i*rate,j=p|0,f=p-j;y[i]=x[j]+((x[j+1]||0)-x[j])*f}return y};
-//@het
-//@dung bo
-function makeMix(k){
-  const n=k.len*KIT_SR|0,f=KIT_SR*.05,o=new Float32Array(n),t=rnd(.97,1.03);for(const[id,rate,g]of k.mix)mixIn(o,pitch(PACK[id],rate*t*rnd(.985,1.015)),g*rnd(.9,1.1));
-  mixIn(o,filt(o,'high',1700,.7),k.air);const y=filt(o,'high',k.cut,.8);for(let i=0;i<n;i++)y[i]*=Math.min(1,(n-i)/f);return finish(y,k.drive);
-}
-const MIXES={ // mix: [tiếng, cao độ, độ lớn]; cut: lọc bỏ dưới mức này (Hz); air: thêm độ chói
-  straight:{len:.27,mix:[['a',1.10,1],['c',1.15,.30]],            cut:125,air:.25,drive:1.7},
-  hook:    {len:.34,mix:[['a',.99,1], ['c',1,.50]],               cut:110,air:.25,drive:1.8},
-  upper:   {len:.48,mix:[['a',.88,1], ['b',.95,.45],['c',.9,.30]],cut:85, air:.35,drive:1.9},
-  body:    {len:.36,mix:[['a',.82,1], ['b',.85,.60]],             cut:75, air:.35,drive:1.9}
-};
-function makeKiBlast(){ // nổ kiểu tung chưởng: tia rít tụt xuống, ầm, rồi luồng khí gầm rung kéo dài
-  const S=KIT_SR,n=S*3|0,o=new Float32Array(n);
-  mixIn(o,decay(noiseArr(n),.007),3);mixIn(o,pitch(PACK.b,.72),2.4);mixIn(o,pitch(PACK.a,.7),1.6);let ph=0;const pew=new Float32Array(n);
-  for(let i=0;i<S*.55;i++){const t=i/S;ph+=(110+2300*Math.exp(-t/.085))/S;pew[i]=((ph%1)*2-1)*Math.exp(-t/.13)*Math.min(1,t/.002)}mixIn(o,filt(pew,'low',3800,.8),1.1);
-  mixIn(o,boom(n,190,38,.09,.55),2.6);mixIn(o,boom(n,95,42,.2,.8),1.2,.05);
-  const roar=filt(noiseArr(n),'low',7500,.9,240,1.7),mid=filt(noiseArr(n),'band',2600,1,420,1.3),g=new Float32Array(n);
-  for(let i=0;i<n;i++){const t=i/S,d=(.0028-.0016*Math.cos(t*2.6))*S,j=i-d|0,x=roar[i]*1.2+mid[i]*1.5;g[i]=x+(j>=0?.55*(roar[j]*1.2+mid[j]*1.5)+.2*g[j]:0)}
-  for(let i=0;i<n;i++){const t=i/S;o[i]+=g[i]*1.5*Math.min(1,t/.012)*(t<.35?1:Math.exp(-(t-.35)/.62))*(.72+.28*Math.sin(t*6.283*(22-3*t)))}
-  for(const[at,v]of[[.24,.8],[.43,.6],[.70,.42]]){const m=S*.5|0;mixIn(o,boom(m,150,48,.05,.13),v*1.6,at);mixIn(o,decay(filt(noiseArr(m),'low',2400,.8,300,.2),.09),v*2,at)} // nổ dây chuyền
-  return finish(o,2.6,1);
-}
-const kitSound=k=>k==='blast'?makeKiBlast():makeMix(MIXES[k]);
-//@het
 /* Mỗi bộ âm thanh dựng khi cần: mỗi tiếng ba bản khác nhau để đấm dồn không bị lặp */
-baker('refined','toan tieng nen goc bo',kitSound);
+
 const SND_KIT={raw:{},buf:{},queued:{},n:{}};
-/* id là 'bộ:tên', bộ là tên đã khai bằng baker(). Gọi lại cùng id là thêm một bản khác.
+/* id là 'bộ:tên', bộ là tên đã khai ở bakes.ts. Gọi lại cùng id là thêm một bản khác.
    Tiếng tách hai tai (EARS): hàm dựng trả về cả cặp [trái, phải] vì hai tai dùng chung nhiều lớp; id không có đuôi 0 hay 1, cất ra thành 'bộ:tên0' và 'bộ:tên1'. EARS[bộ](tên): các tham số cho hàm dựng */
 export const EARS={};
 function makeSound(id,n=0){ // n: bản thứ mấy

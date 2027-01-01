@@ -32,7 +32,8 @@ import {tr} from '../core/lang.ts';
 import {add} from '../core/math.ts';
 import {hurry,isReady} from '../engine/webgl.ts';
 import {clonePose,hands} from './hands.ts';
-import {audioOn,burst,ease,game,live,renderKeys,renderPads,saveOpts,syncStance,toast} from '../late.ts';
+import {audioOn,burst,game,live,renderKeys,renderPads,saveOpts,syncStance,toast} from '../late.ts';
+import {ease} from '../core/num.bake.ts';
 export const KINDS={},STANCES={},STANCE_LIST=[];export let stance=null;export const setStance=s=>{stance=s};
 export const addStance=s=>{STANCES[s.id]=s;STANCE_LIST.push(s);Object.assign(KINDS,s.kinds);stance??=s};
 

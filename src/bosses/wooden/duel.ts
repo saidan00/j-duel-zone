@@ -17,7 +17,8 @@ import {clonePose,hands} from '../../stances/hands.ts';
 import {KINDS,swap} from '../../stances/stance.ts';
 import {DU_REST,duDraw,duFist,duHash,duKick,duP,duPoseBag,duQuadP,duRig,duSet,duSpring} from './body.ts';
 import {game,quake,setRage} from '../../scenes/game.ts';
-import {FX,audioOn,bagTarget,duDuck,duPlay,duSong,duSongStop,ease,keyName,live,osLineP,osLines,osSeg,prev,spPx,toast} from '../../late.ts';
+import {FX,audioOn,bagTarget,duDuck,duPlay,duSong,duSongStop,keyName,live,osLineP,osLines,osSeg,prev,spPx,toast} from '../../late.ts';
+import {ease} from '../../core/num.bake.ts';
 const DU={HP:420,MY:100,TELL:.27, // máu đối thủ, máu mình, chớp báo trước lúc chạm bao lâu
   EARLY:.17,PERF:.075,LATE:.055, // bấm sớm tối đa bao lâu còn là parry; trong khoảng này là chuẩn; bấm trễ vẫn tính
   SPAM:.26, // bấm dồn nhanh hơn mức này mà cú trước không trúng parry thì cú sau chỉ là đỡ

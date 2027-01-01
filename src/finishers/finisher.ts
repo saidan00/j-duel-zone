@@ -22,13 +22,13 @@
      warm()       đặt trạng thái để vẽ nháp một lần lúc rảnh, cho khỏi khựng; trả về hàm đặt lại như cũ nếu đã sửa gì ngoài fin.cur, fin.t
    Đòn phải tự kết thúc: gọi finalPunch() (cú đấm tay phải) hoặc finalHit() (nổ bao ngay) hoặc knockOut() nếu tự làm cú trúng, và endFinisher(). */
 // @ts-nocheck
-import {clamp} from '../core/base.ts';
 import {Rt} from '../ui/actions.ts';
 import {bgVAO,gl,isReady} from '../engine/webgl.ts';
 import {surface} from '../target/bag.ts';
 import {clonePose,hands,pushBag,throwPunch} from '../stances/hands.ts';
 import {KINDS} from '../stances/stance.ts';
 import {onHit} from '../scenes/game.ts';
+export {ease} from '../core/num.bake.ts';
 export const FINISHERS={},fin={cur:null,t:0,hold:false,last:''}; // hold: giữ cú đấm cuối ở thế lấy đà cho tới khi cảnh diễn xong
 export const addFinisher=f=>{FINISHERS[f.id]=f};
 export function pickFinisher(id){
@@ -44,8 +44,5 @@ export function finalHit(ang,y){ // nổ bao mà không cần tay chạm
   const c={kind:'straight',K:KINDS.straight,power:3,final:true,ang,y,dent:.19},w=surface(ang,y),f=[0,.12,-.99];pushBag(c,w,f,2.2,1);onHit(w,f,3,c,{pose:{pos:w}});
 }
 export const takeHands=()=>{for(const h of hands){h.from=clonePose(h.pose);h.phase='fin';h.queue=h.smear=null}},freeHands=()=>{for(const h of hands){h.cmd??={kind:'straight',K:KINDS.straight,power:1,speed:1};h.from=clonePose(h.pose);h.phase='back';h.t=0}};
-//@dung toan
-export const ease=(x,a=0,b=1)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
-//@het
 export const overlay=fn=>{gl.disable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.bindVertexArray(bgVAO);fn();gl.drawArrays(gl.TRIANGLES,0,3);gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST)}; // một lượt vẽ phủ kín màn hình
 
