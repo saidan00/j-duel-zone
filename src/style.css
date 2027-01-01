@@ -325,7 +325,7 @@ h3{font-size:15px;font-weight:800;margin-bottom:6px}
 #setBody{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;margin:0 -20px -20px;padding:2px 20px 20px}#setBody>div>section:first-child{margin-top:0}
 #guideBody:focus-visible{outline-offset:-3px}
 #guideBody h3{margin:20px 0 6px}#guideBody h3:first-child{margin-top:0}
-#guideBody .note{margin-top:8px}
+#guideBody .note{margin-top:8px;text-wrap:wrap}
 #guideBody ol,#guideBody ul{list-style:none;padding:0}
 .gsteps{counter-reset:s;display:grid;gap:12px;margin-top:16px}
 .gsteps li{counter-increment:s;display:grid;grid-template-columns:28px 1fr;column-gap:12px}
