@@ -9,7 +9,7 @@ Drawn up on 01/01/2027, based on the `thu/parry` branch (`8de4c87`). This docume
 | Gameplay | 1 on 1, first-person view. The number one goal is the hype when attacking, parrying and unleashing a finisher |
 | Modes | The main menu picks **Duel** (a boss fight) or **Training**. Training is today's punching bag, kept as is, only the controls change to the new button set |
 | Progression | Gradual unlocking: beating a boss unlocks the next. A beaten boss can be replayed freely and is ranked |
-| Weapons | Called **stances**; the word "weapon" is not used. Bring 2 stances into a fight, one button switches between them |
+| Weapons | Called **stances**; the word "weapon" is not used. Bring up to 2 stances into a fight, one button switches between them. Bare Knuckle is a look of Boxing, not a stance of its own: whoever owns only Boxing brings one stance |
 | Attack type counters | Quick → Heavy → Guard → Quick (the arrow means "beats") |
 | Dodge | There is a separate dodge button. Some boss attacks cannot be blocked or parried, only dodged, so that parry spam cannot win |
 | Attack buttons | Drop the left-hand and right-hand button pairs. One button per attack kind, the hands alternate by themselves |
@@ -37,7 +37,11 @@ Opening screen ─┬─ Duel ──────── Boss map ── Preparati
 
 - **Opening screen:** a live 3D scene behind it, openable while the rest is still loading.
 - **Boss map:** each boss shows its name, element, best rank and reward. Bosses not yet unlocked show only a black silhouette.
-- **Preparation:** pick 2 stances, attach an element to each, pick 3 finishers. It clearly shows the boss's element and what element it fears. The game remembers the last choice, so a rematch takes a single press.
+- **Preparation** (details settled by the project owner on 01/01/2027, not built yet): pick up to 2 stances, attach an element to each, pick 3 finishers. It shows the boss's element and what element it fears.
+  - Choosing a boss on the map opens it with Start already selected, so going in with the same things takes one more press. Try again after losing and Fight again after winning skip it.
+  - Slot 1 is the stance in hand at the start. With one stance there is nothing to switch to, so the switch button is hidden in that fight.
+  - The player is never told that a choice is wrong or weak: they work it out themselves.
+  - Against boss 1 the element slots are locked: that fight is only about attacking, guarding and dodging.
 - **Illustrated tutorial:** appears by itself before the first fight against each boss, see "Pre-fight tutorial".
 - **Duel:** adds a pause button and a stance switch button (key `Q` as today).
 - **Results:** rank S, A, B, C based on parry rate, remaining health and time; collect the reward; replay or move on. Losing has no results screen, only two buttons: try again at once, or go back to the boss map.
@@ -82,7 +86,7 @@ Player and boss follow the same rules, so learning once covers both sides.
 | You **parry** | Beats a quick attack if timed right, a **heavy** one only if timed perfectly (otherwise it is just a guard). Cannot parry a **grab** |
 | You **dodge** | The only answer to a **grab**. Can dodge other attacks too, but gains no posture on the boss |
 
-**Tell colors:** quick attacks flash **blue**, heavy attacks flash **red**, and the boss's fists or weapon glow the same color from the wind-up. Grabs flash **yellow** with an exclamation mark. These three colors are reserved for attack types on every boss. Elements are shown only through body color, arena, sparks on hit and icons, never through tell color, so that Water and Fire are not confused with quick and heavy. Heavy attacks also flash bigger and have a lower warning sound, so they stay readable even if you cannot tell the colors apart.
+**Tell colors:** quick attacks flash **blue**, heavy attacks flash **red**, and the boss's fists or weapon glow the same color from the wind-up. Grabs flash **yellow** with an exclamation mark. These three colors are reserved for attack types on every boss. Elements are shown only through body color, arena, sparks on hit and icons, never through a flash: the only things that flash are the three kinds of attacks, blue, red and yellow. An element may have any color as long as it does not flash, so that Water and Fire are not confused with quick and heavy. Heavy attacks also flash bigger and have a lower warning sound, so they stay readable even if you cannot tell the colors apart.
 
 Parry sits outside the counter cycle because it is the most hyped moment: the reward for timing must always be greater than the reward for pressing the right button.
 
@@ -146,7 +150,7 @@ Each stance has **four attack kinds, four buttons**. Pressing repeatedly, the ha
 
 ### Element counters
 
-The right element multiplies damage and posture by 1.5; being countered multiplies by 0.7; everything else is unchanged. The factors are that small so that a wrong element pick can still win with good parrying. Hitting with the right element must be visible at once: sparks change color, with their own text and sound.
+The right element multiplies damage and posture by 1.5; being countered multiplies by 0.7; everything else is unchanged. The factors are that small so that a wrong element pick can still win with good parrying. Hitting with the right element must be visible at once: sparks change color, with their own text and sound, without a flash.
 
 While there is no Earth, the ring has two gaps: **Water is not countered by any element yet**, and **Lightning does not counter any element yet**. So the first release has no Water boss, and Lightning is not temporarily linked to Water, so players do not have to relearn later.
 
@@ -190,19 +194,19 @@ An automated test reports an error if, after editing the table, there is a boss 
 | Spirit Weaving | Many elements, about 25% lower damage | Wind, Water | Fire, Wire | Forms a seal to raise a shield |
 | Sword (new) | High damage and posture, harder | Horizontal cut, diagonal cut, thrust | Vertical chop, charged cut | Deflects with the blade, narrow parry window but big reward |
 
-Bare Knuckle becomes a look of Boxing because the moves are identical. In training mode it can still be selected as before.
+Bare Knuckle is a look of Boxing because the moves are identical, and nothing about them changes. In training mode it can still be selected as before.
 
 ### Three bosses
 
 | | Woodclad | Thunder-armored Guardian | Fire Swordsman |
 |---|---|---|---|
-| Element, fears | Wind, fears **Fire** | Lightning, fears **Wind** | Fire, fears **Water**. Phase 2 switches to Lightning, fears **Wind** |
+| Element, fears | None | Lightning, fears **Wind** | Fire, fears **Water**. Phase 2 switches to Lightning, fears **Wind** |
 | Teaches the player | Watch the tell, parry | Read the guard, break it with heavy attacks | Switch stance mid-fight, quick strings, feints |
 | Look | Already done | Big, slow, large shield | Slim, fast, long sword |
 | Phase 2 | Faster, adds guarding | Shield breaks, strikes with both hands | Changes element, changes arena color and music |
-| Reward for winning | Spirit Weaving stance, Wind element | Sword stance, Water element | Lightning element (saved for the Earth boss later), higher difficulty |
+| Reward for winning | Spirit Weaving stance, Fire and Wind elements | Sword stance, Water element | Lightning element (saved for the Earth boss later), higher difficulty |
 
-The player starts with Boxing and the Fire element. This chain always has a solution: Fire counters boss 1; Wind from boss 1 counters boss 2; Water from boss 2 counters boss 3's first phase, then Wind counters the later phase, so the final boss encourages using both stances.
+The player starts with Boxing and no element: boss 1 has none either, so elements begin after it. This chain always has a solution: Wind from boss 1 counters boss 2; Water from boss 2 counters boss 3's first phase, then Wind counters the later phase, so the final boss encourages using both stances.
 
 ## 3. Refactor
 
@@ -378,7 +382,7 @@ In suggested order: the Earth element with an Earth boss (fears Lightning) and a
 | A finisher's visuals or timing drift without anyone noticing | Baseline images and numbers from R0, compared after every step |
 | Storage breaks when the versioning scheme changes, and players have to rebuild everything | R3 is done on its own, measuring the first and second visits before moving on |
 | `main` changes during the refactor | Freeze `main`. Urgent bugs get a small fix on `main`, then carried over to the `refactor` branch |
-| Two layers of counters confuse newcomers | Boss 1 teaches only parry, boss 2 teaches attack types, only boss 3 needs elements too. The preparation screen says outright which element to use |
+| Two layers of counters confuse newcomers | Boss 1 teaches only parry, boss 2 teaches attack types, only boss 3 needs elements too. Elements are locked against boss 1. The preparation screen shows what the boss fears |
 | Too many buttons on a phone | Eight attack slots become four, finishers show only at finishing time, leaving room for Guard, Dodge and Switch stance |
 | Cloud sync overwrites newer progress, or the data shape changes after the database exists | Standardize the data first; merge achievements instead of replacing them; local storage stays the main store |
 | Existing players are used to the left and right button pairs | Keep move power and timing, announce the new button set once, carry over custom keys |
@@ -388,9 +392,9 @@ In suggested order: the Earth element with an Earth boss (fears Lightning) and a
 
 1. Names, elements, looks and rewards of bosses 2 and 3.
 2. Spirit Weaving's Wire counts as the **Lightning** element, because the other three spells are already wind, water and fire. In the first release this spell does not counter any element yet, so it is made up for with the ability to pull the boss off balance.
-3. The player starts with Boxing and the Fire element; the other two stances are rewards. Training mode still has everything open from the start.
+3. The player starts with Boxing; the other two stances and the elements are rewards. Training mode still has everything open from the start.
 4. Element counter factors 1.5 and 0.7, and a cap of six elements.
 5. Finishers have nothing to do with elements, pick them by taste.
-6. Bare Knuckle becomes a look of Boxing in boss mode.
+6. (Decided by the project owner) Bare Knuckle is a look of Boxing.
 7. The key and controller button layout in the Controls section.
 8. The name "grab" and the yellow color for attacks that cannot be parried.
