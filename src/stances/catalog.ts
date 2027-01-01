@@ -1,8 +1,8 @@
-/* Mọi thế đánh, theo thứ tự hiện trong bảng chọn. name luôn là tiếng Anh, icon: nét vẽ 24x24 trên nút chọn thế. load: gói của nó, tên tệp phải trùng với id.
-   Phần còn lại khai trong addStance() của từng thế */
+/* All stances, in the order shown in the picker. name is always English, icon: a 24x24 line drawing on the stance button. load: its package, the file name must match the id.
+   The rest is declared in each stance's addStance() */
 export interface StanceCard { id: string; name: string; icon: string; load?: () => Promise<unknown> }
 export const CATALOG: StanceCard[] = [
-  { id: 'boxing', name: 'Boxing', // nằm sẵn trong phần chính: lúc gói của thế đã chọn chưa về thì cầm tạm thế này
+  { id: 'boxing', name: 'Boxing', // built into the main part: held for the time being while the chosen stance's package has not arrived
     icon: 'M8 20h8.5v-3.4c2.2-1.3 3.5-3.5 3.5-6.3C20 6.5 17.3 4 13.5 4 9.9 4 7.7 5.7 7.3 8.6 5.2 8.5 4 9.7 4 11.4c0 2.2 1.7 3.5 4 3.9zM8 16.6h8.5M7.3 8.6c.2 1.9 1.5 2.9 3.7 2.9' },
   { id: 'knuckle', name: 'Bare Knuckle', load: () => import('./knuckle.ts'),
     icon: 'M5 12V7.5a1.75 1.75 0 0 1 3.5 0V11M8.5 7.5V6a1.75 1.75 0 0 1 3.5 0v5M12 6a1.75 1.75 0 0 1 3.5 0v5M15.5 7.5a1.75 1.75 0 0 1 3.5 0V13c0 2.4-.9 4-2.5 5.2v2.3M9.5 14.5H12a1.75 1.75 0 0 0 0-3.5H7a2 2 0 0 0-2 2v1c0 2 .9 3.4 2.5 4.4v2.1' },

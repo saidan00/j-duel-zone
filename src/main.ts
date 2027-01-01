@@ -1,2 +1,2 @@
-// Điểm bắt đầu. late.ts phải đứng đầu để giữ thứ tự nạp
+// Entry point. late.ts must come first to keep the load order
 import './late.ts';
