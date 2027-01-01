@@ -11,7 +11,7 @@ Done once by the project owner, about half an hour. Everything here is free. The
 
 ## 1. Supabase project
 
-1. Sign in at [supabase.com/dashboard](https://supabase.com/dashboard) and create a project. Plan: Free. Region: Southeast Asia (Singapore).
+1. Sign in at [supabase.com/dashboard](https://supabase.com/dashboard) and create a project. Plan: Free. Region: one near the players; it cannot be changed later, only by starting a new project.
 2. Let it generate the database password and keep it in your password manager. The game never needs it.
 3. If it asks about the Data API, leave it **on**: the game talks to the database through it. Exposing new tables automatically can stay off, `setup.sql` opens exactly what is needed.
 

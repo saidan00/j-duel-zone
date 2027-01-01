@@ -344,7 +344,7 @@ Today the public site serves `index.html` from `main` directly. With many chunks
 
 ### Cloud save (Supabase)
 
-*Plan agreed with the project owner on 02/01/2027. L1 to L4 are done: profile screen, signing in, syncing, deleting the account (`src/cloud/`, `src/ui/profile.ts`, `src/ui/account.ts`, `supabase/`, `privacy.html`). The project runs in the Mumbai region.* Front end and Supabase only, no server of our own. Not tied to N3 to N7.
+*Plan agreed with the project owner on 02/01/2027. L1 to L4 are done: profile screen, signing in, syncing, deleting the account (`src/cloud/`, `src/ui/profile.ts`, `src/ui/account.ts`, `supabase/`, `privacy.html`).* Front end and Supabase only, no server of our own. Not tied to N3 to N7.
 
 **Principles**
 
