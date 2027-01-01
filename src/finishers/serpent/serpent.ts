@@ -7,11 +7,12 @@ import {later} from '../../engine/bake.ts';
 import {add,cross,dot,len,m3m,m3tv,m3v,mat,mix3,mul,norm,rotAxis,sub} from '../../core/math.ts';
 import {BR,ballMesh,gl,glc,objP} from '../../engine/webgl.ts';
 import {view} from '../../engine/view.ts';
-import {bag,dents,surface} from '../../target/bag.ts';
+import {hold,surface,target} from '../../target/target.ts';
+import {defeat} from '../../scenes/battle.ts';
 import {handAt} from '../../stances/barehand.ts';
 import {clonePose,hands,idlePose} from '../../stances/hands.ts';
-import {countHit,game,knockOut,quake} from '../../scenes/game.ts';
-import {addFinisher,ease,endFinisher,fin,freeHands,keep,overlay,takeHands} from '../finisher.ts';
+import {game,quake} from '../../scenes/game.ts';
+import {addFinisher,ease,endFinisher,fin,freeHands,keep,overlay,takeHands,soloHit} from '../finisher.ts';
 import {spPx,spTarget} from '../punch/sky.ts';
 import {OC,osBagMesh,osFrameSize,osGrab,osLineP,osLines,osSeg,osThrow} from '../orbital/orbital.ts';
 import {AD,AQ_G,adCurve,adDraw,adEyeP,adEyes,adMeshes,adP,adPose,adRun,adTall,adWay,adX} from './dragon.ts';
@@ -124,7 +125,7 @@ function aqScene(){
   spTarget();aqTarget();const t=fin.t,u=aqLakeP.u,E=aqE(),X=adX(),glow=ease(t,AQ.PART,AQ.EYES)*.10+ease(t,AQ.SINK-.05,AQ.RISE-.02)*(1-ease(t,AQ.RISE+.2,AQ.RISE+1.3))*.95+.10*ease(t,AQ.RISE,AQ.UP)*(1-ease(t,AQ.HIT,AQ.HIT+.6)),c=spPx([0,-.36,2.9]),D=AQ.D;
   const ring=(T0,c,v,am,life)=>{const q=t-T0;return q<=0||q>life?[0,0,0,0]:[c[0],c[2],.3+v*q,am*(1-q/life)**1.3]},slam=[-1.5*X,0,-5.9],dg=[];for(let i=0;i<10;i++){const p=D&&D.q.big&&AD.pts&&t<AQ.HIT?AD.pts[Math.min(AD.N-1,2+i*11)]:null;dg.push(...p?[p[0],p[1],p[2],p[1]>-AQ_G+.1?.62:0]:[0,0,0,0])}
   overlay(()=>{if(aqCovers(t))gl.disable(gl.BLEND);gl.useProgram(aqLakeP.p);aqEye(u);gl.uniform2f(u.uRes,glc.width,glc.height);gl.uniform4f(u.uK,t,aqPow(t)*(1-.45*ease(t,AQ.BOOM+.8,AQ.OUT)),ease(t,AQ.UP-.9,AQ.UP)*.35*(t<AQ.HIT?1:0)+ease(t,AQ.BOOM+.4,AQ.BOOM+.9)*(1-ease(t,AQ.OUT-1.2,AQ.OUT-.3)),aqFade(t));
-    gl.uniform4f(u.uE,E[0],E[2],glow,ease(t,AQ.RISE-.08,AQ.RISE+.25)*(1-ease(t,AQ.HIT+.9,AQ.OUT-.4))*.95);gl.uniform4f(u.uB,bag.pos[0],bag.pos[1],bag.pos[2],t<AQ.HIT+.05?1:0);
+    gl.uniform4f(u.uE,E[0],E[2],glow,ease(t,AQ.RISE-.08,AQ.RISE+.25)*(1-ease(t,AQ.HIT+.9,AQ.OUT-.4))*.95);gl.uniform4f(u.uB,...target.body.pos,t<AQ.HIT+.05?1:0);
     gl.uniform4fv(u.uRp,[...ring(AQ.SINK,E,2.4,.55,1.0),...ring(AQ.RISE,E,3.6,1.0,2.2),...ring(AQ.SLAM,slam,4.2,1.0,2.0),...ring(AQ.HIT+.02,[0,0,0],6.2,1.25,2.8)]);gl.uniform4fv(u.uDg,dg);gl.uniform4f(u.uSh,c[0],c[1],aqShow(t),Math.exp(-Math.max(0,t-AQ.RISE)*3)*(t>AQ.RISE?.8:0)+(t>AQ.HIT?1.4*Math.exp(-(t-AQ.HIT)*3):0))});
 }
 const aqLight=t=>{const p=t<AQ.PART+.4?[0,-.36,2.75]:t<AQ.DIVE?aqMassAt():null;return p}; // chỗ nước phát sáng gần tay
@@ -132,7 +133,7 @@ const aqLight=t=>{const p=t<AQ.PART+.4?[0,-.36,2.75]:t<AQ.DIVE?aqMassAt():null;r
 /* ── Diễn biến ── */
 const aqRun=f=>f<=.05?0:62*(f-.05-.11*(1-Math.exp(-(f-.05)/.11)));
 function aqBag(t){ // bao bị đâm văng đi, vừa lộn vừa nhỏ dần rồi mất hút trong màn nước
-  const f=t-AQ.HIT,A=AQ.from,w=add(A.p,mul(AQ_D,.35*(1-Math.exp(-f/.02))+aqRun(f))),r=sub(w,view.cam),k=Math.min(1,22/len(r)),z=k*(1-ease(f,.42,AQ.GONE-AQ.HIT)),R=m3m(rotAxis(norm([1,.24,.30]),-17*Math.max(0,f-.01)),A.R);bag.tw=bag.twv=0;bag.bend=[0,0];bag.fly={p:add(view.cam,mul(r,k)),R:R.map(v=>v*Math.max(z,1e-4)),k:1,far:z};
+  const f=t-AQ.HIT,A=AQ.from,w=add(A.p,mul(AQ_D,.35*(1-Math.exp(-f/.02))+aqRun(f))),r=sub(w,view.cam),k=Math.min(1,22/len(r)),z=k*(1-ease(f,.42,AQ.GONE-AQ.HIT)),R=m3m(rotAxis(norm([1,.24,.30]),-17*Math.max(0,f-.01)),A.R);AQ.grip.fly({p:add(view.cam,mul(r,k)),R:R.map(v=>v*Math.max(z,1e-4)),k:1,far:z},true);
 }
 const AQ_EV=[ // [giây, việc cần làm]
   [0,()=>aqCue('seals',fin.t)],
@@ -146,20 +147,20 @@ const AQ_EV=[ // [giây, việc cần làm]
   [AQ.PASS,()=>quake(1.0,14)], // cả dòng nước ào qua trên đầu
   [AQ.RUSH,()=>{aqHush(.10);aqCue('rush');game.slow=1}],
   [AQ.BY,()=>quake(1.1,16)],
-  [AQ.HIT,()=>{const h=surface(0,AQ_Y);AQ.from={p:[...bag.pos],R:[...bag.M],hit:h};AQ.C=m3tv(bag.M,sub(h,bag.pos));AQ.F=norm(m3tv(bag.M,AQ_D));for(const d of dents)d.a=d.v=0;aqHush(.02);aqCue('hit');countHit();quake(1.7,26);if(navigator.vibrate&&document.body.dataset.input==='touch')navigator.vibrate([190,40,520])}],
+  [AQ.HIT,()=>{const h=surface(0,AQ_Y),B=target.body;AQ.from={p:[...B.pos],R:[...B.M],hit:h};AQ.C=m3tv(B.M,sub(h,B.pos));AQ.F=norm(m3tv(B.M,AQ_D));soloHit(0,AQ_Y,0,AQ_D,0,{effect:'crush'});AQ.grip.smooth();aqHush(.02);aqCue('hit');quake(1.7,26);if(navigator.vibrate&&document.body.dataset.input==='touch')navigator.vibrate([190,40,520])}],
   [AQ.BOOM,()=>quake(1.6,24)],
-  [AQ.GONE,()=>{aqBag(AQ.GONE);bag.fly.k=1e-4;AQ.ko=true;knockOut({late:AQ.LATE,mute:true});game.slow=1;game.kz=game.kv=0;game.wave=0;game.flash=0;game.stop=0}]
+  [AQ.GONE,()=>{aqBag(AQ.GONE);AQ.grip.shards(1e-4);AQ.ko=true;defeat({late:AQ.LATE,mute:true});game.slow=1;game.kz=game.kv=0;game.wave=0;game.flash=0;game.stop=0}]
 ];
 addFinisher({id:'serpent',name:'Aqua Serpent',lead:0,hud:false,
   get hands(){return fin.t<.12}, // hai tay của thế đang dùng tụt xuống, tay trần đưa lên
-  start(){aqHandMesh();adMeshes();osBagMesh();Object.assign(AQ,{ev:0,seed:rnd(1,9),from:null,snd:[],ko:false,D:null});AD.pts=null;game.slow=.35;game.kzTo=0;takeHands()},
+  start(){aqHandMesh();adMeshes();osBagMesh();Object.assign(AQ,{ev:0,seed:rnd(1,9),from:null,snd:[],ko:false,D:null,grip:hold('serpent')});AD.pts=null;game.slow=.35;game.kzTo=0;takeHands()},
   skip(){const t=fin.t,to=t<AQ.PART-.1?AQ.PART-.02:t<AQ.RISE-.15?AQ.RISE-.05:t<AQ.GO-.12?AQ.GO-.05:t<AQ.RUSH-.15?AQ.RUSH-.05:0;if(!to)return;aqHush(.06);while(AQ.ev<AQ_EV.length&&AQ_EV[AQ.ev][0]<to)AQ.ev++;fin.t=to;if(to<AQ.PART)aqCue('seals',to)}, // bấm nữa thì tua tới đoạn kế tiếp
   pose(h){const e=ease(fin.t,0,.16);h.pose.pos=add(h.from.pos,[0,-1.4*e,.1*e])},
   cam(){game.heat*=1-ease(fin.t,0,.5);const g=aqPull(fin.t);view.cam[2]+=AQ_CAM.back*g;view.pitch-=AQ_CAM.tilt*g},
   step(raw){
     const t=fin.t;while(AQ.ev<AQ_EV.length&&t>=AQ_EV[AQ.ev][0])AQ_EV[AQ.ev++][1]();const q=aqSerpent(t);AQ.D=q?adPose(q):null;
     if(t<AQ.PART-.2&&AQ.snd[0]&&Math.abs(AQ.snd[0].lag(t))>.045){aqHush(.03);aqCue('seals',t)} // máy khựng làm hình chậm hơn tiếng thì chỉnh lại cho khớp từng ấn
-    if(t<AQ.HIT){const k=Math.exp(-raw*5);for(let i=0;i<2;i++){bag.w1[i]*=k;bag.w2[i]*=k;bag.a1[i]*=k;bag.a2[i]*=k}bag.twv*=k;bag.tw*=k;const w=aqPow(t);if(!REDUCED){bag.w2[0]+=Math.sin(t*2.6)*.5*w*raw*(t>AQ.PART?4:1);if(t>AQ.RISE)bag.w1[1]+=.9*raw*Math.sin(t*3.1)}
+    if(t<AQ.HIT){const k=Math.exp(-raw*5);AQ.grip.still({swing:k,angle:k,spin:k,twist:k});const w=aqPow(t);if(!REDUCED){AQ.grip.sway([0,t>AQ.RISE?.9*raw*Math.sin(t*3.1):0],[Math.sin(t*2.6)*.5*w*raw*(t>AQ.PART?4:1),0])}
       if(opts.shake)game.quake=Math.max(game.quake,.035*aqTick(t)*(.4+w)+(t>AQ.PART?.05*w:0)+.20*ease(t,AQ.SINK,AQ.RISE)*(1-ease(t,AQ.RISE,AQ.RISE+.1))+(t>AQ.RISE&&t<AQ.UP?.12:0)+.22*ease(t,AQ.GO,AQ.PASS)*(1-ease(t,AQ.PASS+.3,AQ.GONEBY))+.10*ease(t,AQ.GONEBY,AQ.RUSH)+.34*ease(t,AQ.RUSH,AQ.HIT));return}
     if(!AQ.ko)aqBag(t);if(opts.shake&&t<AQ.HIT+1.2)game.quake=Math.max(game.quake,.55*Math.exp(-(t-AQ.HIT)*2.6));
     if(t>=AQ.OUT){for(const h of hands)h.pose=clonePose({...h.pose,pos:add(idlePose(h,game.time).pos,[0,-1.2,.1])});freeHands();endFinisher()}

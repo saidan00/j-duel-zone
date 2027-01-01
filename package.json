@@ -13,7 +13,8 @@
     "check": "node tools/check.mjs && tsc -p .",
     "test:rules": "node tests/rules-parity.mjs",
     "test:all": "sh tests/all.sh",
-    "test:bakes": "node tests/bakes.mjs"
+    "test:bakes": "node tests/bakes.mjs",
+    "test:targets": "vite build --mode test --outDir tests/.out/build --emptyOutDir --logLevel error && node tests/targets.mjs"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

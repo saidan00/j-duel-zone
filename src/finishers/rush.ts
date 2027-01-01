@@ -5,17 +5,17 @@ import {opts} from '../ui/actions.ts';
 import {mix3,mul,norm,sub} from '../core/math.ts';
 import {BR,gl} from '../engine/webgl.ts';
 import {project,pxPerUnit,view} from '../engine/view.ts';
-import {bag,surface} from '../target/bag.ts';
-import {REACH,pushBag} from '../stances/hands.ts';
+import {surface,target} from '../target/target.ts';
+import {REACH} from '../stances/hands.ts';
 import {stance} from '../stances/stance.ts';
-import {countHit,game} from '../scenes/game.ts';
+import {game} from '../scenes/game.ts';
 import {FX,bigText,burstNo,stars} from '../engine/fx.ts';
 import {burst,live,tapSound} from '../engine/audio.ts';
-import {addFinisher,ease,endFinisher,fin,finalPunch,keep} from './finisher.ts';
+import {addFinisher,ease,endFinisher,fin,finalPunch,keep,soloHit} from './finisher.ts';
 import {kiP,kiPass} from './kame.ts';
 const RUSH=1.55,rush={g:[],next:0,n:0,m:0,pop:0}; // giây; g: các nắm đấm đang bay
 function rushHit(g){
-  const w=surface(g.ang,g.y);rush.n++;rush.pop=1;countHit();pushBag({ang:g.ang,y:g.y,dent:.10},w,[g.f[0]*.9,.02,g.f[2]*.42],.13,g.s);
+  const w=surface(g.ang,g.y);rush.n++;rush.pop=1;soloHit(g.ang,g.y,.10,[g.f[0]*.9,.02,g.f[2]*.42],.13,{at:w,side:g.s,power:.5});
   game.shake=Math.min(.9,game.shake+.20);game.flash=Math.min(.45,game.flash+.12);if(opts.shake)game.quake=Math.max(game.quake,.10);
   const p=project(w),u=pxPerUnit(BR);stars.push({x:p[0],y:p[1],r:u*rnd(.42,.66),rot:rnd(0,6.28),n:burstNo(),t:0,life:.12});
   if(rush.n%3===0)tapSound(g.kind,clamp(w[0]*1.4,-.8,.8));
@@ -46,5 +46,5 @@ addFinisher({id:'rush',name:'Godspeed Barrage',lead:4,hands:false,
   progs:[kiP], // quầng sáng mượn của Hyperblast
   warm(){const a=keep(rush,'g');fin.t=.2;rush.g=[];return a}
 });
-export function rushSpot(){const u=pxPerUnit(BR),c=project(bag.pos),wide=view.W>view.H*.9;return{x:wide?c[0]+u*1.12:view.W*.76,y:wide?c[1]-u*.62:Math.max(150,c[1]-u*1.02),size:Math.min(u*.40,view.W*.19)}}
+export function rushSpot(){const u=pxPerUnit(BR),c=project(target.body.pos),wide=view.W>view.H*.9;return{x:wide?c[0]+u*1.12:view.W*.76,y:wide?c[1]-u*.62:Math.max(150,c[1]-u*1.02),size:Math.min(u*.40,view.W*.19)}}
 

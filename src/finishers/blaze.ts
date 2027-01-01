@@ -5,14 +5,14 @@ import {Rt,opts} from '../ui/actions.ts';
 import {add,mix3,mul,norm,sub} from '../core/math.ts';
 import {BG_VS,BR,NOISE,gl,glc,program} from '../engine/webgl.ts';
 import {project,pxPerUnit,view} from '../engine/view.ts';
-import {bag,surface} from '../target/bag.ts';
-import {REACH,bez,blendPose,clonePose,gloveScale,hands,idlePose,pushBag} from '../stances/hands.ts';
-import {countHit,game,quake} from '../scenes/game.ts';
+import {hold,surface,target} from '../target/target.ts';
+import {REACH,bez,blendPose,clonePose,gloveScale,hands,idlePose} from '../stances/hands.ts';
+import {game,quake} from '../scenes/game.ts';
 import {burstNo,stars} from '../engine/fx.ts';
 import {burst,cueSound,hitSound,live,tapSound,tone} from '../engine/audio.ts';
-import {addFinisher,ease,endFinisher,fin,finalHit,freeHands,overlay,takeHands} from './finisher.ts';
+import {addFinisher,ease,endFinisher,fin,finalHit,freeHands,overlay,takeHands,soloHit} from './finisher.ts';
 import {flareSound} from './punch/punch.ts';
-const BC={UP:.39,HIT:.47,D1:.64,D2:.88,D3:1.04,TOP:1.71,FL:1.75,GO:1.95,OUT:.45,ev:0,tap:0,n:0,hit:false,ko:false,cues:[]}; // giây: vung lên, trúng bao, ba cú dập mạnh dần, tới đỉnh, tia loé, nổ, tan
+let grip;const BC={UP:.39,HIT:.47,D1:.64,D2:.88,D3:1.04,TOP:1.71,FL:1.75,GO:1.95,OUT:.45,ev:0,tap:0,n:0,hit:false,ko:false,cues:[]}; // giây: vung lên, trúng bao, ba cú dập mạnh dần, tới đỉnh, tia loé, nổ, tan
 const BC_FS=`#version 300 es
 precision highp float; out vec4 o; uniform vec2 uRes; uniform vec4 uB,uG,uS; uniform float uT,uX,uIm,uFl; uniform highp int uPass;
 // uB: tâm bao, bán kính bao (pixel), độ xoay của cảnh; uG: găng, cỡ găng (pixel), lửa trên găng; uS: nền tối, độ dày lốc, lửa leo tới đâu, còn lại; uX: nổ bung; uIm: khung hình mực; uFl: tia loé trên găng
@@ -62,8 +62,8 @@ void main(){
 }`;
 const bcP=program(BG_VS,BC_FS);
 function bcPass(pass){
-  overlay(()=>{const u=bcP.u,k=glc.width/view.W,t=fin.t,g=t-BC.GO,h=hands[Rt].pose,b=project([bag.pos[0],bag.pos[1],bag.pos[2]]),q=project(h.pos),z=pxPerUnit(h.pos[2])*gloveScale(h.pos[2]),x=clamp(g/BC.OUT,0,1);gl.useProgram(bcP.p);
-    gl.uniform2f(u.uRes,glc.width,glc.height);gl.uniform4f(u.uB,b[0]*k,(view.H-b[1])*k,pxPerUnit(bag.pos[2])*BR*k,ease(t,BC.UP-.05,BC.HIT+.08)*(1-x));
+  overlay(()=>{const u=bcP.u,k=glc.width/view.W,t=fin.t,g=t-BC.GO,h=hands[Rt].pose,b=project(target.body.pos),q=project(h.pos),z=pxPerUnit(h.pos[2])*gloveScale(h.pos[2]),x=clamp(g/BC.OUT,0,1);gl.useProgram(bcP.p);
+    gl.uniform2f(u.uRes,glc.width,glc.height);gl.uniform4f(u.uB,b[0]*k,(view.H-b[1])*k,pxPerUnit(target.body.pos[2])*BR*k,ease(t,BC.UP-.05,BC.HIT+.08)*(1-x));
     gl.uniform4f(u.uG,q[0]*k,(view.H-q[1])*k,z*.215*k,ease(t,.16,.34)*(1-ease(g,.05,BC.OUT*.7)));gl.uniform4f(u.uS,ease(t,0,.18)*.97,ease(t,BC.HIT-.08,BC.HIT+.30),ease(t,.07,BC.HIT-.03)*.34+ease(t,BC.HIT-.03,BC.HIT+.50)*.66,1-ease(g,BC.OUT*.35,BC.OUT));
     gl.uniform1f(u.uT,t);gl.uniform1f(u.uX,g>0?1-Math.pow(1-x,2.2):0);const a=t-BC.HIT;gl.uniform1f(u.uIm,REDUCED?0:a>=0&&a<.10?(a<.05?1:2):0);const l=t-BC.FL;gl.uniform1f(u.uFl,l>0&&g<.06?ease(l,0,.05)*Math.exp(-Math.max(0,l-.05)*6):0);gl.uniform1i(u.uPass,pass)});
 }
@@ -87,7 +87,7 @@ function bcArm(){ // đường đi của tay phải: hạ xuống bên hông, qu
   return{coil,on};
 }
 addFinisher({id:'blaze',name:'Blazing Cyclone',hud:false,
-  start(){Object.assign(BC,{ev:0,tap:0,n:0,hit:false,ko:false,cues:[]});game.slow=.35;game.kzTo=.10;takeHands()},
+  start(){Object.assign(BC,{ev:0,tap:0,n:0,hit:false,ko:false,cues:[]});grip=hold('blaze');game.slow=.35;game.kzTo=.10;takeHands()},
   skip(){if(fin.t<BC.TOP){for(const c of BC.cues)c.fade(.05);BC.cues=[];BC.ev=BC_EV.length;BC.hit=true;game.slow=1;fin.t=BC.GO-.12}},
   pose(h){
     const t=fin.t,idle=idlePose(h,game.time),g=t-BC.GO;
@@ -106,11 +106,11 @@ addFinisher({id:'blaze',name:'Blazing Cyclone',hud:false,
     if(t<BC.HIT){if(opts.shake)game.quake=Math.max(game.quake,.12*ease(t,.13,BC.UP));return}
     if(t>BC.D3&&t<BC.FL&&opts.shake)game.quake=Math.max(game.quake,.20+.42*ease(t,BC.D3,BC.FL)); // rung dâng dần rồi khựng lại
     const star=(r,life)=>{const h=hands[Rt].pose,p=project(add(h.pos,mul(h.f,.12)));stars.push({x:p[0],y:p[1],r:pxPerUnit(BR)*r,rot:rnd(0,6.28),n:burstNo(),t:0,life})};
-    if(!BC.hit){BC.hit=true;const w=surface(0,-.66);pushBag({ang:0,y:-.66,dent:.19,kind:'upper'},w,[.02,.92,-.38],1.5,1);countHit();star(1.05,.26);game.flash=1;game.stop=.11;quake(.8,10);hitSound('upper',2.3,.1);if(navigator.vibrate&&document.body.dataset.input==='touch')navigator.vibrate([90,30,420])}
+    if(!BC.hit){BC.hit=true;soloHit(0,-.66,.19,[.02,.92,-.38],1.5,{effect:'burn'});star(1.05,.26);game.flash=1;game.stop=.11;quake(.8,10);hitSound('upper',2.3,.1);if(navigator.vibrate&&document.body.dataset.input==='touch')navigator.vibrate([90,30,420])}
     if(!BC.ko){
-      const e=ease(t,BC.HIT,BC.TOP);bag.vy=(.10+.62*e-bag.y)*15;bag.y=Math.max(bag.y,.002);bag.twv=lerp(bag.twv,15,.2);for(let i=0;i<2;i++){bag.w1[i]*=.90;bag.w2[i]*=.90} // lốc cuốn bao lên và xoay tít
-      if((BC.tap-=raw)<=0&&t>BC.D1+.14&&t<BC.TOP){BC.tap=.11;const a=rnd(-.4,.4),y=rnd(-.5,.5);pushBag({ang:a,y,dent:.10},surface(a,y),[rnd(-.5,.5),.1,-.7],.12,1);countHit();star(rnd(.40,.56),.13);if(opts.shake)game.quake=Math.max(game.quake,.26);tapSound(BC.n++%2?'hook':'upper',rnd(-.5,.5))}
-      if(t>=BC.GO){BC.ko=true;for(const c of BC.cues)c.fade(.12);if(live())bcBoom();game.kzTo=.10;finalHit(0,.20)}
+      const e=ease(t,BC.HIT,BC.TOP);grip.raise(.10+.62*e,15);grip.still({swing:.90}); // lốc cuốn bao lên và xoay tít
+      if((BC.tap-=raw)<=0&&t>BC.D1+.14&&t<BC.TOP){BC.tap=.11;const a=rnd(-.4,.4),y=rnd(-.5,.5);soloHit(a,y,.10,[rnd(-.5,.5),.1,-.7],.12,{power:.5,effect:'burn'});star(rnd(.40,.56),.13);if(opts.shake)game.quake=Math.max(game.quake,.26);tapSound(BC.n++%2?'hook':'upper',rnd(-.5,.5))}
+      if(t>=BC.GO){BC.ko=true;for(const c of BC.cues)c.fade(.12);if(live())bcBoom();game.kzTo=.10;finalHit(0,.20,'burn')}
     }
     if(t>=BC.GO+BC.OUT){for(const h of hands)h.pose=clonePose({...h.pose,pos:add(idlePose(h,game.time).pos,[0,-1.2,.1])});freeHands();endFinisher()}
   },

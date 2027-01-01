@@ -7,12 +7,13 @@ import {later} from '../../engine/bake.ts';
 import {add,cross,dot,len,m3m,m3tv,m3v,mat,mix3,mul,norm,rotAxis,sub} from '../../core/math.ts';
 import {BG_VS,BH,BR,CHAIN,HALF,NOISE,STAR_VS,SWIVEL,bgVAO,gl,glc,grid,program} from '../../engine/webgl.ts';
 import {view} from '../../engine/view.ts';
-import {bag,dents,surface} from '../../target/bag.ts';
+import {hold,surface,target} from '../../target/target.ts';
+import {defeat} from '../../scenes/battle.ts';
 import {CUFF_MID,bareArm,drawHand,handAt,makeHand} from '../../stances/barehand.ts';
 import {clonePose,hands,idlePose} from '../../stances/hands.ts';
-import {countHit,game,knockOut,quake} from '../../scenes/game.ts';
+import {game,quake} from '../../scenes/game.ts';
 import {linkAt} from '../../engine/render.ts';
-import {addFinisher,ease,endFinisher,fin,freeHands,keep,overlay,takeHands} from '../finisher.ts';
+import {addFinisher,ease,endFinisher,fin,freeHands,keep,overlay,takeHands,soloHit} from '../finisher.ts';
 import {spPx} from '../punch/sky.ts';
 import {OSK,OS_N3,osBoomP,osDustP,osTarget} from './dust.ts';
 import {OW,OW_TR,osEye,osForest,osForestReady,osLandP,owMergeP} from './forest.ts';
@@ -136,7 +137,7 @@ function osPlace(t){ // đặt bao: ghì, rồi lao đi vừa xoay vừa kéo d�
   if(f<=0){const q=clamp(g/osHeld,0,1),j=(.004+.006*Math.exp(-g/.2)+.005*q)*Math.sin(t*131);R=m3m(rotAxis([1,0,0],-.05*q+j),m3m(rotAxis([0,1,0],.10*q*q+j),A.R))}
   else{const a=-15*(f-.10*(1-Math.exp(-f/.10))),st=1+.75*Math.exp(-f/.13)*(1-Math.exp(-f/.02)),lt=1/Math.sqrt(st),D=OS.D;R=m3m(rotAxis(norm([1,.20,.34]),a-.05),m3m(rotAxis([0,1,0],.10+5*f),A.R));
     for(let c=0;c<3;c++){const v=R.slice(c*3,c*3+3),d=dot(v,D),n=add(mul(v,lt),mul(D,d*(st-lt)));for(let i=0;i<3;i++)R[c*3+i]=n[i]}}
-  OS.k=k;bag.tw=bag.twv=0;bag.bend=[0,0];bag.fly={p:add(view.cam,mul(r,k)),R:R.map(v=>v*k),k:1,far:k};
+  OS.k=k;OS.grip.fly({p:add(view.cam,mul(r,k)),R:R.map(v=>v*k),k:1,far:k},true);
 }
 function osCrush(){ // 16 số cho BAG_VS
   const t=fin.t,g=osG(t)+.012,f=Math.max(0,osF(t)),on=f<=0,q=clamp(g/osHeld,0,1),[bv,bs]=osBeat(g),in1=1-Math.exp(-g/.016),ring=Math.exp(-g/.055)*Math.cos(g*62)*.20,rel=on?1:Math.exp(-f/.15)*Math.cos(f*21)+.22*Math.exp(-f/.8)*(1-Math.exp(-f/.1));
@@ -156,7 +157,7 @@ const OS_LN=14,osTaut=(a,b,n,out,k=1)=>{const d=sub(b,a),st=Math.max(1,len(d)/n/
 function osLinks(out,pv,sw,gone){
   const t=fin.t,f=osF(t),k=OS.k;
   if(!gone&&k>.12){
-    const top=osBend([0,HALF,0]),ax=norm(sub(osBend([0,HALF+.1,0]),top)),wp=v=>add(bag.pos,m3v(bag.M,v)),up=norm(m3v(bag.M,ax)),pull=f<0?norm(sub(pv,wp(top))):norm(add(mul(OS.D,-1),mul(up,.9*Math.exp(-f/.05)+.35*Math.sin(f*31)))),dir=norm(add(up,mul(pull,f<0?1.4:2.2*ease(f,0,.06)))); // khớp nối bị kéo về phía chỗ treo, bay đi rồi thì rớt lại phía sau
+    const top=osBend([0,HALF,0]),ax=norm(sub(osBend([0,HALF+.1,0]),top)),B=target.body,wp=v=>add(B.pos,m3v(B.M,v)),up=norm(m3v(B.M,ax)),pull=f<0?norm(sub(pv,wp(top))):norm(add(mul(OS.D,-1),mul(up,.9*Math.exp(-f/.05)+.35*Math.sin(f*31)))),dir=norm(add(up,mul(pull,f<0?1.4:2.2*ease(f,0,.06)))); // khớp nối bị kéo về phía chỗ treo, bay đi rồi thì rớt lại phía sau
     const j=add(wp(top),mul(dir,SWIVEL*k*(f<0?1.10:1)));sw.splice(0,3,...j);for(let i=0;i<4;i++){const a=Math.PI/4+i*Math.PI/2;osTaut(wp(osBend([Math.sin(a)*(BR-.07),HALF,Math.cos(a)*(BR-.07)])),j,7,out,k)}
     if(f<0)osTaut(j,pv,OS_LN,out);else{const e=norm(add(dir,[.5*Math.sin(f*40),.5*Math.cos(f*33),0]));osTaut(j,add(j,mul(e,.20*k)),3,out,k)}
   }
@@ -167,7 +168,7 @@ function osSnap(){ // đứt ở gần khớp nối
   OS.rope=Array.from({length:n-1},(_,i)=>{const p=add(pv,mul(d,i/n)),v=mul(add(mul(d,-5.5),[rnd(-1.2,1.2),1.5,3.2]),(i/n)**1.5/60);return{p,o:sub(p,v)}});OS.bits=Array.from({length:6},()=>({p:add(pv,mul(d,.95)),v:[rnd(-2.6,2.6),rnd(-.5,2.6),rnd(.2,3.4)],w:rnd(-24,24),r:rnd(0,6),life:rnd(.5,.9)}));
 }
 function osRope(raw){
-  const n=OS.rope;if(!n)return;const pv=[0,HALF+CHAIN+bag.lift,0],m=Math.max(1,Math.round(raw*180));
+  const n=OS.rope;if(!n)return;const pv=target.body.anchor,m=Math.max(1,Math.round(raw*180));
   for(let s=0;s<m;s++){for(const q of n){const v=mul(sub(q.p,q.o),.992);q.o=q.p;q.p=add(add(q.p,v),[0,-9/180/180*3,0])}for(let k=0;k<6;k++){n[0].p=pv;for(let i=0;i<n.length-1;i++){const d=sub(n[i+1].p,n[i].p),l=len(d)||1,e=(l-.070)/l;if(i)n[i].p=add(n[i].p,mul(d,e*.5));n[i+1].p=sub(n[i+1].p,mul(d,e*(i?.5:1)))}}}
 }
 
@@ -280,28 +281,28 @@ const OS_EV=[ // [giây, việc cần làm]
   [OS.FULL,()=>{game.flash=Math.max(game.flash,.40);if(opts.shake)game.quake=Math.max(game.quake,.30)}],
   [OS.GO,()=>{game.slow=1}],
   [OS.HIT,()=>{ // chạm: tiếng và nét lõm đầu tiên nằm trong cùng một khung hình
-    const h=surface(0,OS.Y);OS.from={p:[...bag.pos],R:[...bag.M],hit:h};OS.C=m3tv(bag.M,sub(h,bag.pos));OS.F=norm(m3tv(bag.M,OS.D));for(const d of dents)d.a=d.v=0;osHush(.03);osCue('hit');countHit();quake(1.5,20);if(navigator.vibrate&&document.body.dataset.input==='touch')navigator.vibrate([150,30,960])}],
+    const h=surface(0,OS.Y),B=target.body;OS.from={p:[...B.pos],R:[...B.M],hit:h};OS.C=m3tv(B.M,sub(h,B.pos));OS.F=norm(m3tv(B.M,OS.D));soloHit(0,OS.Y,0,OS.D,0,{effect:'crush'});OS.grip.smooth();osHush(.03);osCue('hit');quake(1.5,20);if(navigator.vibrate&&document.body.dataset.input==='touch')navigator.vibrate([150,30,960])}],
   [OS.OFF,()=>{osPlace(OS.OFF);osCrush();osSnap();osCue('fly');quake(1.6,22)}], // xích đứt, bao vọt đi
-  [OS.BOOM,()=>{osPlace(OS.BOOM);bag.fly.k=1.35/OS.k;osHush(.12);osCue('boom');knockOut({late:OS.LATE,mute:true});game.slow=1;game.kz=game.kv=0;game.flash=0;game.stop=0;quake(.9,12);if(navigator.vibrate&&document.body.dataset.input==='touch')navigator.vibrate([70,180,560])}],
+  [OS.BOOM,()=>{osPlace(OS.BOOM);OS.grip.shards(1.35/OS.k);osHush(.12);osCue('boom');defeat({late:OS.LATE,mute:true});game.slow=1;game.kz=game.kv=0;game.flash=0;game.stop=0;quake(.9,12);if(navigator.vibrate&&document.body.dataset.input==='touch')navigator.vibrate([70,180,560])}],
   [OS.BOOM+.30,()=>quake(1.5,18)] // sóng nổ dội về tới chỗ mình
 ];
 addFinisher({id:'orbital',name:'Orbital Energy Sphere',hud:false,
   get hands(){return fin.t<.20}, // hai tay của thế đang dùng tụt xuống, tay trần đưa lên
   ready(){return osForestReady()}, // ảnh rừng của khung hình hiện tại đã nằm trên GPU chưa; chưa có thì bắt đầu giải mã
-  start(){OS_TH.forEach((_,i)=>osHands(i));osBagMesh();Object.assign(OS,{fresh:true,wood:0,ev:0,seed:rnd(1,9),from:null,rope:null,bits:[],snd:[],k:1});game.slow=.35;game.kzTo=0;takeHands()},
+  start(){OS_TH.forEach((_,i)=>osHands(i));osBagMesh();Object.assign(OS,{fresh:true,wood:0,ev:0,seed:rnd(1,9),from:null,rope:null,bits:[],snd:[],k:1,grip:hold('orbital')});game.slow=.35;game.kzTo=0;takeHands()},
   skip(){const t=fin.t,to=t<OS.GO-.12?OS.GO-.06:t>OS.HIT+.20&&t<OS.OFF-.15?OS.OFF-.05:t>OS.OFF+.10&&t<OS.BOOM-.12?OS.BOOM-.10:0;if(!to)return;osHush(.06);while(OS.ev<OS_EV.length&&OS_EV[OS.ev][0]<Math.min(to,OS.GO-.05))OS.ev++;fin.t=to;if(to<OS.GO)osCue('charge',to)}, // đang tụ lực thì tua tới cú đẩy, đang ghì thì tua tới lúc bao bật đi, bao đang bay thì tua tới lúc nổ
   pose(h){const e=ease(fin.t,0,.20);h.pose.pos=add(h.from.pos,[0,-1.3*e,.1*e])},
   cam(){game.heat*=1-ease(fin.t,0,.5)}, // nền trở về màu thường, không ngả đỏ như các đòn khác
   step(raw){
     const t=fin.t;OS.wood=Math.min(osWood(t),OS.wood+raw*5);while(OS.ev<OS_EV.length&&t>=OS_EV[OS.ev][0])OS_EV[OS.ev++][1]();
     if(t<OS.GO-.2&&OS.snd[0]&&Math.abs(OS.snd[0].lag(t))>.07){osHush(.03);osCue('charge',t)} // máy khựng làm hình chậm hơn tiếng thì chỉnh lại cho khớp
-    if(t<OS.HIT){const k=Math.exp(-raw*5);for(let i=0;i<2;i++){bag.w1[i]*=k;bag.w2[i]*=k;bag.a1[i]*=k;bag.a2[i]*=k}bag.twv*=k;bag.tw*=k; // bao đứng yên chờ, chỉ lay nhẹ theo gió hút
-      const w=osWild(t);if(w>0&&!REDUCED){bag.w2[0]+=Math.sin(t*23)*.35*w*raw*8;bag.w1[1]+=.5*w*raw}if(opts.shake)game.quake=Math.max(game.quake,(.05+.17*w)*osPower(t)+.14*osPulse(t)*osPower(t));return}
+    if(t<OS.HIT){const k=Math.exp(-raw*5);OS.grip.still({swing:k,angle:k,spin:k,twist:k}); // bao đứng yên chờ, chỉ lay nhẹ theo gió hút
+      const w=osWild(t);if(w>0&&!REDUCED){OS.grip.sway([0,.5*w*raw],[Math.sin(t*23)*.35*w*raw*8,0])}if(opts.shake)game.quake=Math.max(game.quake,(.05+.17*w)*osPower(t)+.14*osPulse(t)*osPower(t));return}
     if(t<OS.BOOM){osPlace(t);if(opts.shake)game.quake=Math.max(game.quake,t<OS.OFF?.20+.35*Math.exp(-osG(t)/.16)+.20*(osG(t)/osHeld)**2+.22*osBeat(osG(t))[0]:.50*Math.exp(-osF(t)*3))}
     if(t>=OS.OFF)osRope(raw);
     if(t>=OS.BOOM+OS.OUT){for(const h of hands)h.pose=clonePose({...h.pose,pos:add(idlePose(h,game.time).pos,[0,-1.2,.1])});freeHands();endFinisher()}
   },
-  lamp(){const t=fin.t,f=osF(t);if(t>=OS.BOOM)return{at:[...osAt(0),1.2*Math.exp(-(t-OS.BOOM)*.8)],c:[.10,.48,1]};if(t<OS.IGN||f>.5)return null;const O=osOrb(Math.min(t,OS.OFF)),p=OS.k<1?bag.pos:f>0?sub(bag.pos,mul(OS.D,.7)):O.p;return{at:[...p,(.55*osPower(t)*(1+.8*osPulse(t))+1.1*ease(t,OS.GO,OS.HIT))*(f>0?Math.exp(-f*7):1)],c:[.10,.48,1]}},
+  lamp(){const t=fin.t,f=osF(t);if(t>=OS.BOOM)return{at:[...osAt(0),1.2*Math.exp(-(t-OS.BOOM)*.8)],c:[.10,.48,1]};if(t<OS.IGN||f>.5)return null;const O=osOrb(Math.min(t,OS.OFF)),p=OS.k<1?target.body.pos:f>0?sub(target.body.pos,mul(OS.D,.7)):O.p;return{at:[...p,(.55*osPower(t)*(1+.8*osPulse(t))+1.1*ease(t,OS.GO,OS.HIT))*(f>0?Math.exp(-f*7):1)],c:[.10,.48,1]}},
   crush(){return OS.from&&fin.t<OS.BOOM?{v:osCrush(),mesh:osBagMesh()}:null},
   links:osLinks,sand:false, // nổ thành năng lượng, không tung cát
   drawBack:osScene,

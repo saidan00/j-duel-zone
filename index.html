@@ -5702,7 +5702,19 @@ void main(){
 	// src/target/target.ts
 	var target;
 	var setTarget = (t) => {
+		releaseHold();
 		target = t;
+	};
+	var surface = (ang, y) => target.surface(ang, y);
+	var held = null;
+	/** Finisher mượn quyền đặt vị trí mục tiêu. endFinisher() tự trả; đòn khác hay màn khác giành lấy thì cũng tự trả */
+	var hold = (by) => {
+		releaseHold();
+		return held = target.hold(by);
+	};
+	var releaseHold = () => {
+		held?.release();
+		held = null;
 	};
 	/** Nền phòng tập: dark 0 là phòng sáng, 1 là sân đấu tối; blink loé sáng lên một nhịp */
 	var stage = {
@@ -5862,11 +5874,41 @@ void main(){
 			c
 		]);
 	}
-	var surface = (ang, y) => add(bag.pos, m3v(bag.T, [
+	var bagSurface = (ang, y) => add(bag.pos, m3v(bag.T, [
 		BR * Math.sin(ang),
 		y,
 		BR * Math.cos(ang)
 	]));
+	var bagBody = {
+		get pos() {
+			return bag.pos;
+		},
+		get T() {
+			return bag.T;
+		},
+		get M() {
+			return bag.M;
+		},
+		get tw() {
+			return bag.tw;
+		},
+		get anchor() {
+			return [
+				0,
+				HALF + CHAIN + bag.lift,
+				0
+			];
+		},
+		get flying() {
+			return !!bag.fly;
+		},
+		get broken() {
+			return ko.on;
+		},
+		get moving() {
+			return !!bag.move;
+		}
+	};
 	function pushBag(c, w, f, J, s) {
 		const F = [f[0] * J, f[2] * J], hh = HALF - c.y;
 		for (let i = 0; i < 2; i++) {
@@ -5890,12 +5932,112 @@ void main(){
 		d.v = 0;
 		d.hold = .04;
 	}
-	function impact(c, w, f, s) {
-		const V = c.K.V, hh = HALF - c.y, vx = CHAIN * bag.w1[0] + hh * bag.w2[0], vz = CHAIN * bag.w1[1] + hh * bag.w2[1];
-		const J = .27 * clamp(V - (vx * f[0] + vz * f[2]), V * .4, V * 1.8) * c.power * (c.final ? 1.55 : 1);
-		pushBag(c, w, f, J, s);
-		return clamp(J / 1.6, .4, 3);
+	function weigh(hit) {
+		if (hit.push != null) return hit;
+		const V = hit.speed, f = hit.dir, hh = HALF - hit.spot.y, vx = CHAIN * bag.w1[0] + hh * bag.w2[0], vz = CHAIN * bag.w1[1] + hh * bag.w2[1];
+		const J = .27 * clamp(V - (vx * f[0] + vz * f[2]), V * .4, V * 1.8) * hit.power * (hit.final ? 1.55 : 1);
+		return {
+			...hit,
+			push: J,
+			power: clamp(J / 1.6, .4, 3)
+		};
 	}
+	var takeForce = (e) => {
+		if (e.push) pushBag({
+			...e.spot,
+			dent: e.dent,
+			K: e.cmd && e.cmd.K
+		}, e.at, e.dir, e.push, e.side || 1);
+	};
+	function holdBag(by, wound = () => {}) {
+		let on = true;
+		const g = (fn) => (...a) => {
+			if (on) fn(...a);
+		};
+		return {
+			by,
+			still: g(({ swing: s = 1, angle: a = 1, spin: p = 1, twist: t = 1 }) => {
+				for (let i = 0; i < 2; i++) {
+					bag.w1[i] *= s;
+					bag.w2[i] *= s;
+					bag.a1[i] *= a;
+					bag.a2[i] *= a;
+				}
+				bag.twv *= p;
+				bag.tw *= t;
+			}),
+			sway: g((t, f) => {
+				for (let i = 0; i < 2; i++) {
+					bag.w1[i] += t[i];
+					bag.w2[i] += f[i];
+				}
+			}),
+			raise: g((y, spin) => {
+				bag.vy = (y - bag.y) * 15;
+				bag.y = Math.max(bag.y, .002);
+				bag.twv = lerp(bag.twv, spin, .2);
+			}),
+			bend: g((z, v) => {
+				if (z != null) bag.bend[1] = z;
+				if (v != null) bag.bv[1] = v;
+			}),
+			smooth: g(() => {
+				for (const d of dents) d.a = d.v = 0;
+			}),
+			fly: g((f, flat) => {
+				bag.tw = bag.twv = 0;
+				if (flat) bag.bend = [0, 0];
+				bag.fly = { ...f };
+			}),
+			shards: g((k) => {
+				if (bag.fly) bag.fly.k = k;
+			}),
+			wound: g(wound),
+			release() {
+				if (!on) return;
+				on = false;
+				if (!ko.on) bag.fly = null;
+			}
+		};
+	}
+	function shatterBag() {
+		ko.on = true;
+		ko.t = 0;
+		ko.hit = [...dents[(dentI + 5) % 6].p];
+		const k = bag.fly ? bag.fly.k : 1;
+		ko.M = mat(mul(bag.M.slice(0, 3), k), mul(bag.M.slice(3, 6), k), mul(bag.M.slice(6, 9), k), bag.pos);
+	}
+	var leaveBag = () => {
+		bag.move = 1;
+		bag.lv = 0;
+	};
+	function renewBag() {
+		ko.on = false;
+		bag.fly = null;
+		for (const k of [
+			"a1",
+			"w1",
+			"a2",
+			"w2",
+			"bend",
+			"bv"
+		]) bag[k] = [0, 0];
+		bag.tw = bag.twv = bag.y = bag.vy = 0;
+		for (const d of dents) d.a = d.v = 0;
+		bag.lift = LIFT;
+		bag.lv = 0;
+		bag.move = -1;
+	}
+	/** Thân con lắc dùng chung: bao cát và boss gỗ cùng đứng trên nó */
+	var pendulum = {
+		body: bagBody,
+		surface: bagSurface,
+		take: takeForce,
+		hold: (by) => holdBag(by),
+		shatter: shatterBag,
+		leave: leaveBag,
+		renew: renewBag
+	};
 	// src/target/damage.ts
 	var MARK = {
 		slash: 0,
@@ -6002,7 +6144,7 @@ void main(){
 			1
 		];
 		const id = Math.round(a * 2) + "," + Math.round(y * 3), n = hurt.spot[id] = (hurt.spot[id] || 0) + power;
-		if (n > 2.2) hurtSand(surface(ang, y), Math.min(10, 2 + n | 0));
+		if (n > 2.2) hurtSand(bagSurface(ang, y), Math.min(10, 2 + n | 0));
 	}
 	function hurtSand(w, n) {
 		const at = project(w), u = pxPerUnit(BR);
@@ -6042,7 +6184,7 @@ void main(){
 	};
 	var holeR = (a) => 1 + .1 * Math.sin(a * 3 + 1) + .07 * Math.sin(a * 7 + 2.6) + .045 * Math.sin(a * 13 + .4);
 	function punchHole(ang, y, r, dir) {
-		const p = m3tv(bag.M, sub(surface(ang, y), bag.pos)), d = norm(m3tv(bag.M, dir)), X = norm(cross([
+		const p = m3tv(bag.M, sub(bagSurface(ang, y), bag.pos)), d = norm(m3tv(bag.M, dir)), X = norm(cross([
 			0,
 			1,
 			0
@@ -6124,6 +6266,11 @@ void main(){
 			]);
 			gl.blendEquation(gl.FUNC_ADD);
 		}
+	}
+	var scar = ({ mark: m, spot: s }) => m.kind === "hole" ? punchHole(s.ang, s.y, m.r, m.dir) : hurtBag(m.kind, m.ang ?? s.ang, s.y, m.seed, m.r, m.power, m.side);
+	function wound({ glow, leak }) {
+		if (glow != null) hole.glow = glow;
+		if (leak != null) hole.leak = leak;
 	}
 	// src/stances/barehand.ts
 	function makeHand(F, T, close = 0, S = [
@@ -6334,6 +6481,82 @@ void main(){
 		if (cloth) gl.uniform3fv(o.uGlowC, cloth);
 		drawSleeve(o, A, el, sh, cuff);
 	}
+	// src/combat/events.ts
+	/** Số nhỏ chạy trước. body: mục tiêu nhận lực và dấu. Điểm đếm đầu tiên vì máy quay cần số combo; finish: cú chốt, sau khi mọi phần đã xong */
+	var PRIORITY = {
+		body: 5,
+		score: 10,
+		camera: 20,
+		audio: 30,
+		vfx: 40,
+		target: 50,
+		finish: 60
+	};
+	var EventQueue = class {
+		subs = /* @__PURE__ */ new Map();
+		queue = [];
+		flushing = false;
+		onError;
+		limit;
+		/** limit: số sự kiện tối đa trong một lần flush, quá thì coi là vòng lặp vô tận */
+		constructor(onError, limit = 1e3) {
+			this.onError = onError;
+			this.limit = limit;
+		}
+		/** Cùng priority thì theo thứ tự đăng ký. Trả về hàm huỷ đăng ký. */
+		on(type, fn, priority = 0) {
+			const sub = {
+				fn,
+				priority
+			}, list = [...this.subs.get(type) ?? [], sub].sort((a, b) => a.priority - b.priority);
+			this.subs.set(type, list);
+			return () => {
+				this.subs.set(type, (this.subs.get(type) ?? []).filter((s) => s !== sub));
+			};
+		}
+		emit(type, data) {
+			this.queue.push({
+				type,
+				data
+			});
+		}
+		/** Sự kiện phát ra trong lúc flush được xử lý luôn, xếp sau các sự kiện đang chờ */
+		flush() {
+			if (this.flushing) return;
+			this.flushing = true;
+			try {
+				for (let i = 0; i < this.queue.length; i++) {
+					const { type, data } = this.queue[i];
+					if (i >= this.limit) {
+						const recent = this.queue.slice(i - 6, i + 1).map((e) => String(e.type)).join(" → ");
+						throw new Error(`EventQueue: quá ${this.limit} sự kiện trong một lần flush, có vòng lặp? (${recent})`);
+					}
+					for (const s of this.subs.get(type) ?? []) try {
+						s.fn(data);
+					} catch (error) {
+						try {
+							this.onError(error, type, data);
+						} catch {}
+					}
+				}
+			} finally {
+				this.queue.length = 0;
+				this.flushing = false;
+			}
+		}
+	};
+	// src/scenes/battle.ts
+	var battle = new EventQueue((e, type) => console.error("sự kiện " + String(type), e));
+	/** Mọi cú trúng của người chơi đi qua đây. Mục tiêu trả lời cú đó ra sao (resolve), rồi từng phần nghe và làm việc của mình, ngay trong khung hình này, thứ tự theo PRIORITY */
+	function strike(hit) {
+		battle.emit("hit-resolved", target.resolve(hit));
+		battle.flush();
+	}
+	/** Finisher đánh xong: hạ mục tiêu, chữ K.O, rồi cái mới vào */
+	function defeat(f = {}) {
+		battle.emit("finish", f);
+		battle.flush();
+	}
 	// src/stances/hands.ts
 	var gloveScale = (z) => lerp(1.42, 1.02, clamp((z - .6) / 2.1, 0, 1)), REACH = .4473;
 	var side = (h) => h === 0 ? -1 : 1;
@@ -6428,7 +6651,7 @@ void main(){
 			return;
 		}
 		if (h.phase === "guard") {
-			duHand(h);
+			target.guardPose(h);
 			return;
 		}
 		const c = h.cmd, K = c.K, s = h.s;
@@ -6504,6 +6727,24 @@ void main(){
 			} else if (p >= 1) h.phase = "idle";
 		}
 	}
+	var moveHit = (c, w, f, from = w) => ({
+		move: c.kind,
+		by: "player",
+		type: c.K.type || "fast",
+		at: w,
+		dir: f,
+		power: c.power,
+		speed: c.K.V,
+		effect: c.K.effect || "blunt",
+		final: !!c.final,
+		spot: {
+			ang: c.ang,
+			y: c.y
+		},
+		dent: c.dent,
+		cmd: c,
+		from: add(from, mul(f, .1))
+	});
 	function land(h, to) {
 		const c = h.cmd, w = to.point, f = to.f;
 		h.phase = "hold";
@@ -6514,7 +6755,10 @@ void main(){
 			return;
 		}
 		h.squash = 1;
-		onHit(w, f, impact(c, w, f, h.s), c, h);
+		strike({
+			...moveHit(c, w, f, h.pose.pos),
+			side: h.s
+		});
 	}
 	// src/stances/stance.ts
 	var KINDS = {}, STANCES = {}, STANCE_LIST = [];
@@ -7380,11 +7624,21 @@ void main(){
 	function wvHit(q) {
 		const c = q.c, K = c.K, w = surface(c.ang, c.y);
 		q.hit = true;
-		if (ko.on || bag.move) return;
-		if (K.pull) c.power *= clamp(1.15 - bag.pos[2] * 1.5, .2, 1);
-		const f = norm(K.push(q.s)), seed = rnd(1, 9), v = .75 + .25 * c.power;
-		hurtBag(K.mark, c.kind === "wire" ? c.ang * .4 : c.ang, c.y, seed, K.puff ? WV_PUFF[c.kind].r * v * (K.mark === "burn" ? .82 : 1) : .4, c.power, q.s);
-		onHit(w, f, impact(c, w, f, q.s), c, { pose: { pos: w } });
+		if (target.body.broken || target.body.moving) return;
+		if (K.pull) c.power *= clamp(1.15 - target.body.pos[2] * 1.5, .2, 1);
+		const f = norm(K.push(q.s)), seed = rnd(1, 9), v = .75 + .25 * c.power, mark = {
+			kind: K.mark,
+			ang: c.kind === "wire" ? c.ang * .4 : c.ang,
+			seed,
+			r: K.puff ? WV_PUFF[c.kind].r * v * (K.mark === "burn" ? .82 : 1) : .4,
+			power: c.power,
+			side: q.s
+		};
+		strike({
+			...moveHit(c, w, f),
+			side: q.s,
+			mark
+		});
 		if (K.puff) WV.puffs.push({
 			k: c.kind,
 			a: c.ang,
@@ -7446,7 +7700,7 @@ void main(){float d=abs(vS),w=fwidth(vS)*1.2;vec3 c=mix(uC[1],uC[0],smoothstep(.
 		gl.uniform3fv(wvRope.u.uC, WV_EL.wire.flat());
 		gl.bindVertexArray(wvRopeVao);
 		gl.bindBuffer(gl.ARRAY_BUFFER, wvRopeBuf);
-		if (wrap > 0 && !ko.on) for (let r = 0; r < 3; r++) wvStrand(Array.from({ length: 23 }, (_, j) => ring(r, (j / 22 - .5) * 3 * wrap * (1 - out))), k);
+		if (wrap > 0 && !target.body.broken) for (let r = 0; r < 3; r++) wvStrand(Array.from({ length: 23 }, (_, j) => ring(r, (j / 22 - .5) * 3 * wrap * (1 - out))), k);
 		q.tips.forEach((a, i) => {
 			const b = ring([
 				1,
@@ -7480,6 +7734,7 @@ void main(){float d=abs(vS),w=fwidth(vS)*1.2;vec3 c=mix(uC[1],uC[0],smoothstep(.
 		kinds: {
 			wind: {
 				mark: "slash",
+				effect: "slash",
 				often: true,
 				a: .42,
 				sign: [
@@ -7563,6 +7818,7 @@ void main(){float d=abs(vS),w=fwidth(vS)*1.2;vec3 c=mix(uC[1],uC[0],smoothstep(.
 			},
 			water: {
 				mark: "blade",
+				effect: "slash",
 				twist: 1.15,
 				a: .45,
 				sign: [
@@ -7652,6 +7908,7 @@ void main(){float d=abs(vS),w=fwidth(vS)*1.2;vec3 c=mix(uC[1],uC[0],smoothstep(.
 			},
 			fire: {
 				mark: "burn",
+				effect: "burn",
 				a: .62,
 				sign: [
 					"claw",
@@ -7740,6 +7997,7 @@ void main(){float d=abs(vS),w=fwidth(vS)*1.2;vec3 c=mix(uC[1],uC[0],smoothstep(.
 			},
 			wire: {
 				mark: "coil",
+				effect: "crush",
 				pull: true,
 				a: .5,
 				sign: [
@@ -8384,71 +8642,6 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			for (const [part, m, arm] of duParts()) put(part, m4m(B, m), arm);
 		}
 	}
-	// src/combat/events.ts
-	/** Số nhỏ chạy trước. Điểm đếm đầu tiên vì máy quay cần số combo; finish: cú chốt, sau khi mọi phần đã xong */
-	var PRIORITY = {
-		score: 10,
-		camera: 20,
-		audio: 30,
-		vfx: 40,
-		target: 50,
-		finish: 60
-	};
-	var EventQueue = class {
-		subs = /* @__PURE__ */ new Map();
-		queue = [];
-		flushing = false;
-		onError;
-		limit;
-		/** limit: số sự kiện tối đa trong một lần flush, quá thì coi là vòng lặp vô tận */
-		constructor(onError, limit = 1e3) {
-			this.onError = onError;
-			this.limit = limit;
-		}
-		/** Cùng priority thì theo thứ tự đăng ký. Trả về hàm huỷ đăng ký. */
-		on(type, fn, priority = 0) {
-			const sub = {
-				fn,
-				priority
-			}, list = [...this.subs.get(type) ?? [], sub].sort((a, b) => a.priority - b.priority);
-			this.subs.set(type, list);
-			return () => {
-				this.subs.set(type, (this.subs.get(type) ?? []).filter((s) => s !== sub));
-			};
-		}
-		emit(type, data) {
-			this.queue.push({
-				type,
-				data
-			});
-		}
-		/** Sự kiện phát ra trong lúc flush được xử lý luôn, xếp sau các sự kiện đang chờ */
-		flush() {
-			if (this.flushing) return;
-			this.flushing = true;
-			try {
-				for (let i = 0; i < this.queue.length; i++) {
-					const { type, data } = this.queue[i];
-					if (i >= this.limit) {
-						const recent = this.queue.slice(i - 6, i + 1).map((e) => String(e.type)).join(" → ");
-						throw new Error(`EventQueue: quá ${this.limit} sự kiện trong một lần flush, có vòng lặp? (${recent})`);
-					}
-					for (const s of this.subs.get(type) ?? []) try {
-						s.fn(data);
-					} catch (error) {
-						try {
-							this.onError(error, type, data);
-						} catch {}
-					}
-				}
-			} finally {
-				this.queue.length = 0;
-				this.flushing = false;
-			}
-		}
-	};
-	// src/scenes/battle.ts
-	var battle = new EventQueue((e, type) => console.error("sự kiện " + String(type), e));
 	// src/scenes/game.ts
 	var game = {
 		hits: 0,
@@ -8494,34 +8687,22 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			});
 		}
 	}
-	function onHit(w, f, p, c, h) {
-		battle.emit("hit-resolved", target.resolve({
-			move: c.kind,
-			by: "player",
-			type: c.K.type || "fast",
-			at: w,
-			dir: f,
-			power: p,
-			effect: c.K.effect || "blunt",
-			final: !!c.final,
-			side: h.s,
-			speed: c.K.V,
-			cmd: c,
-			from: add(h.pose.pos, mul(f, .1))
-		}));
-		battle.flush();
-	}
-	battle.on("hit-resolved", ({ cmd }) => {
+	var full = (fn) => (e) => {
+		if (!e.solo) fn(e);
+	};
+	battle.on("hit-resolved", (e) => target.take(e), PRIORITY.body);
+	battle.on("hit-resolved", ({ cmd, tap }) => {
+		if (tap) return;
 		countHit();
 		if (!game.busy && target.training) setRage(game.rage + (3.2 + Math.min(game.combo, 20) * .09) * (cmd.K.rage || 1));
 	}, PRIORITY.score);
-	battle.on("hit-resolved", ({ power: p, dir, final }) => {
+	battle.on("hit-resolved", full(({ power: p, dir, final }) => {
 		game.stop = final ? .2 : game.combo > 6 ? .012 + .012 * p : .016 + .022 * p;
 		game.shake = Math.min(1.6, game.shake + (final ? 1.5 : .22 * p));
 		game.flash = Math.min(1, game.flash + (final ? 1 : .24 * p));
 		game.lean = clamp(game.lean + dir[0] * .5 * p, -1, 1);
-	}, PRIORITY.camera);
-	battle.on("hit-resolved", ({ move, power: p, at, final }) => {
+	}), PRIORITY.camera);
+	battle.on("hit-resolved", full(({ move, power: p, at, final }) => {
 		hitSound(move, p, clamp(at[0] * 1.4, -.8, .8));
 		if (p > .8 && Math.random() < .6) chainSound(.25 * p);
 		if (navigator.vibrate && document.body.dataset.input === "touch") navigator.vibrate(final ? [
@@ -8531,16 +8712,17 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			30,
 			160
 		] : Math.round(10 + 14 * p));
-	}, PRIORITY.audio);
-	battle.on("hit-resolved", (e) => spawnFx(e.at, e.power, e.cmd, e.from), PRIORITY.vfx);
+	}), PRIORITY.audio);
+	battle.on("hit-resolved", full((e) => spawnFx(e.at, e.power, e.cmd, e.from)), PRIORITY.vfx);
 	battle.on("hit-resolved", (e) => {
 		if (target.react && !game.busy) target.react(e);
 	}, PRIORITY.target);
 	battle.on("hit-resolved", (e) => {
 		if (!e.final) return;
 		const f = fin.cur;
-		f && f.struck ? f.struck() : knockOut(e.cmd);
+		f && f.struck ? f.struck() : knockOut();
 	}, PRIORITY.finish);
+	battle.on("finish", (f) => knockOut(f));
 	function setRage(v) {
 		game.rage = clamp(v, 0, 100);
 		const b = $("#pads"), full = game.rage >= 100;
@@ -8593,7 +8775,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			return { transform: `translate(${rnd(-k, k)}px,${rnd(-k, k)}px)` };
 		}), { duration: v * 620 });
 	}
-	function knockOut(c) {
+	function knockOut(c = {}) {
 		if (c.pierce) {
 			game.slow = 1;
 			setRage(game.keep);
@@ -8601,16 +8783,13 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			koEnd(.52, -.62);
 			return;
 		}
-		ko.on = true;
-		ko.t = 0;
-		ko.hit = [...dents[(dentI + 5) % 6].p];
-		const k = bag.fly ? bag.fly.k : 1;
-		ko.M = mat(mul(bag.M.slice(0, 3), k), mul(bag.M.slice(3, 6), k), mul(bag.M.slice(6, 9), k), bag.pos);
+		target.shatter();
+		const fly = target.body.flying;
 		game.slow = .5;
 		setRage(game.keep);
 		game.keep = 0;
-		if (!c.mute) koSound(bag.fly ? .05 : .15);
-		game.kz = bag.fly ? .22 : -.62;
+		if (!c.mute) koSound(fly ? .05 : .15);
+		game.kz = fly ? .22 : -.62;
 		game.kv = 0;
 		game.kzTo = 0;
 		game.wave = .001;
@@ -8652,30 +8831,10 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			}
 		}, {
 			t: 1.82 + d,
-			fn: () => {
-				bag.move = 1;
-				bag.lv = 0;
-			}
+			fn: () => target.leave()
 		}, {
 			t: 2.42 + d,
-			fn: () => {
-				ko.on = false;
-				bag.fly = null;
-				hurtClear();
-				for (const k of [
-					"a1",
-					"w1",
-					"a2",
-					"w2",
-					"bend",
-					"bv"
-				]) bag[k] = [0, 0];
-				bag.tw = bag.twv = bag.y = bag.vy = 0;
-				for (const d of dents) d.a = d.v = 0;
-				bag.lift = LIFT;
-				bag.lv = 0;
-				bag.move = -1;
-			}
+			fn: () => target.renew()
 		});
 	}
 	function act(a) {
@@ -8701,7 +8860,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 	function punchAt(x, y) {
 		audioOn();
 		if (game.busy || swap.to || target.stuck && target.stuck()) return;
-		const c = project(bag.pos), k = pxPerUnit(BR), lx = (x - c[0]) / k, ly = clamp((c[1] - y) / k, -1.05, 1.05), ang = Math.asin(clamp(lx / BR, -.95, .95));
+		const c = project(target.body.pos), k = pxPerUnit(BR), lx = (x - c[0]) / k, ly = clamp((c[1] - y) / k, -1.05, 1.05), ang = Math.asin(clamp(lx / BR, -.95, .95));
 		const i = Math.abs(lx) > .12 ? lx < 0 ? 0 : 1 : 1 - lastTap;
 		lastTap = i;
 		const m = stance.aim(ang, ly);
@@ -9837,6 +9996,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		"lose"
 	].includes(duel.state);
 	function duResolveHit(hit) {
+		hit = weigh(hit);
 		if (duDeaf()) return {
 			...hit,
 			result: "hit",
@@ -9853,7 +10013,35 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			kill: !!hit.final
 		};
 	}
-	function duReact({ at: w, power: p, side: s = 0, damage, posture }) {
+	var DU_REACT = {
+		blunt: {
+			back: 1,
+			twist: 1
+		},
+		slash: {
+			back: .7,
+			twist: 1.5,
+			chip: [
+				.75,
+				.62,
+				.4
+			]
+		},
+		burn: {
+			back: 1.1,
+			twist: .7,
+			chip: [
+				1,
+				.45,
+				.1
+			]
+		},
+		crush: {
+			back: -.6,
+			twist: .8
+		}
+	};
+	function duReact({ effect, at: w, power: p, side: s = 0, damage, posture }) {
 		const D = duel;
 		if (duDeaf()) return;
 		const stag = D.state === "stag", soft = D.state === "atk" ? .25 : stag ? 1.25 : 1;
@@ -9861,10 +10049,12 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		D.post += posture;
 		D.hype = Math.min(stag ? 99 : 70, D.hype + (stag ? 1.6 : .5));
 		D.white = Math.max(D.white, stag ? .55 : .32);
-		duKick(2, -1.5 * p * soft);
-		duKick(4, -1.3 * p * soft, s * .7 * p * soft);
-		duKick(3, s * 1.1 * p * soft);
-		duKick(6, -2 * p * soft, -s * 1.6 * p * soft);
+		const { back: b, twist: q, chip } = DU_REACT[effect] || DU_REACT.blunt;
+		duKick(2, -1.5 * p * soft * b);
+		duKick(4, -1.3 * p * soft * b, s * .7 * p * soft * q);
+		duKick(3, s * 1.1 * p * soft * q);
+		duKick(6, -2 * p * soft * b, -s * 1.6 * p * soft * q);
+		if (chip) duSparks(w, 4, 1.4, chip);
 		if (stag) duSparks(w, 7, 2.2, [
 			1,
 			.55,
@@ -10139,6 +10329,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		return duel.stun > 0 || duel.state === "finish";
 	};
 	var duTarget = {
+		...pendulum,
 		id: "wooden",
 		training: false,
 		resolve: duResolveHit,
@@ -10151,6 +10342,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		heat: duHeat,
 		stuck: duStuck,
 		guard: duGuard,
+		guardPose: duHand,
 		noFinisher: () => duel.state === "finish" ? null : "duNoFin"
 	};
 	steps.push(duStep);
@@ -11643,6 +11835,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 	function endFinisher() {
 		fin.cur = null;
 		fin.hold = false;
+		releaseHold();
 		document.body.classList.remove("cut");
 	}
 	function finalPunch() {
@@ -11657,23 +11850,47 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			}
 		});
 	}
-	function finalHit(ang, y) {
-		const c = {
-			kind: "straight",
-			K: KINDS.straight,
-			power: 3,
-			final: true,
-			ang,
-			y,
-			dent: .19
-		}, w = surface(ang, y), f = [
-			0,
-			.12,
-			-.99
-		];
-		pushBag(c, w, f, 2.2, 1);
-		onHit(w, f, 3, c, { pose: { pos: w } });
+	function finalHit(ang, y, effect = "blunt") {
+		strike({
+			...moveHit({
+				kind: "straight",
+				K: KINDS.straight,
+				power: 3,
+				final: true,
+				ang,
+				y,
+				dent: .19
+			}, surface(ang, y), [
+				0,
+				.12,
+				-.99
+			]),
+			push: 2.2,
+			effect
+		});
 	}
+	var soloHit = (ang, y, dent, dir, push, o = {}) => strike({
+		move: fin.cur.id,
+		by: "player",
+		type: "heavy",
+		effect: "blunt",
+		at: o.at || surface(ang, y),
+		dir,
+		power: 3,
+		push,
+		dent,
+		spot: {
+			ang,
+			y
+		},
+		solo: true,
+		...o
+	});
+	var tapHit = (ang, y, dent, dir, push, o = {}) => soloHit(ang, y, dent, dir, push, {
+		power: .3,
+		tap: true,
+		...o
+	});
 	var takeHands = () => {
 		for (const h of hands) {
 			h.from = clonePose(h.pose);
@@ -11856,14 +12073,24 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		}
 	}
 	var bagTarget = {
+		...pendulum,
 		id: "bag",
 		training: true,
 		pose: swingPose,
 		draw: drawBag,
 		drawRig: drawChain,
 		drawFx: drawDust,
+		take(e) {
+			if (e.mark) scar(e);
+			takeForce(e);
+		},
+		hold: (by) => holdBag(by, wound),
+		renew() {
+			hurtClear();
+			renewBag();
+		},
 		resolve: (hit) => ({
-			...hit,
+			...weigh(hit),
 			result: "hit",
 			damage: 0,
 			posture: 0,
@@ -12274,11 +12501,11 @@ void main(){
 			});
 		}],
 		[SP.BOOM, () => {
-			bag.fly.k = 3.4 / SP.k;
+			SP.grip.shards(3.4 / SP.k);
 			for (const c of SP.cues) c.fade(.05);
 			SP.cues = [];
 			spDebris();
-			knockOut({ late: SP.LATE });
+			defeat({ late: SP.LATE });
 			game.flash = 0;
 			game.stop = 0;
 			if (live()) {
@@ -12312,7 +12539,8 @@ void main(){
 		SP.fist = clonePose(hands[1].pose);
 		SP.left = clonePose(hands[0].pose);
 		takeHands();
-		bag.bend[1] = -.3;
+		SP.grip = hold("punch");
+		SP.grip.bend(-.3);
 		game.stop = SP.OFF + .03;
 		game.kzTo = 0;
 		if (navigator.vibrate && document.body.dataset.input === "touch") navigator.vibrate([
@@ -12326,10 +12554,10 @@ void main(){
 		if (t < 0) return;
 		while (SP.ev < SP_EV.length && t >= SP_EV[SP.ev][0]) {
 			if (t >= SP.OFF && !SP.from) SP.from = {
-				p: [...bag.pos],
-				R: [...bag.M]
+				p: [...target.body.pos],
+				R: [...target.body.M]
 			};
-			if (t >= SP.BOOM && !ko.on) spPlace(SP.BOOM);
+			if (t >= SP.BOOM && !target.body.broken) spPlace(SP.BOOM);
 			SP_EV[SP.ev++][1]();
 		}
 		if (t >= SP.OFF && t < SP.BOOM) {
@@ -12353,8 +12581,7 @@ void main(){
 	function spPlace(t) {
 		const q = spNear(spRun(t));
 		SP.k = q.k;
-		bag.tw = bag.twv = 0;
-		bag.fly = {
+		SP.grip.fly({
 			p: q.p,
 			R: m3m(rotAxis(norm([
 				1,
@@ -12363,7 +12590,7 @@ void main(){
 			]), -17 * Math.max(0, t - SP.OFF)), SP.from.R).map((v) => v * q.k),
 			k: 1,
 			far: q.k
-		};
+		});
 	}
 	function spPose(h) {
 		const t = spT(), f = Math.max(0, t - SP.OFF), R = h.s > 0, F = R ? SP.fist : SP.left, go = R ? .78 * (1 - Math.exp(-f / .11)) : 0, dn = Math.pow(ease(f, .14, .82), 1.25), n = (k) => Math.sin(t * k) * .016 * Math.exp(-f * 7);
@@ -13023,21 +13250,16 @@ void main(){
 			if (!beam.ko) {
 				if ((beam.tap -= raw) <= 0 && t > .05) {
 					beam.tap = .055;
-					const a = rnd(-.25, .25), y = KI_HIT[1] + rnd(-.18, .18);
-					pushBag({
-						ang: a,
-						y,
-						dent: .13
-					}, surface(a, y), [
+					tapHit(rnd(-.25, .25), KI_HIT[1] + rnd(-.18, .18), .13, [
 						rnd(-.35, .35),
 						.05,
 						-.9
-					], .16, 1);
+					], .16, { effect: "burn" });
 					if (opts.shake) game.quake = Math.max(game.quake, .36);
 				}
 				if (t >= KI_FIRE) {
 					beam.ko = true;
-					finalHit(...KI_HIT);
+					finalHit(...KI_HIT, "burn");
 				}
 			}
 			if (t >= KI_FIRE + KI_OUT) {
@@ -13122,16 +13344,15 @@ void main(){
 		const w = surface(g.ang, g.y);
 		rush.n++;
 		rush.pop = 1;
-		countHit();
-		pushBag({
-			ang: g.ang,
-			y: g.y,
-			dent: .1
-		}, w, [
+		soloHit(g.ang, g.y, .1, [
 			g.f[0] * .9,
 			.02,
 			g.f[2] * .42
-		], .13, g.s);
+		], .13, {
+			at: w,
+			side: g.s,
+			power: .5
+		});
 		game.shake = Math.min(.9, game.shake + .2);
 		game.flash = Math.min(.45, game.flash + .12);
 		if (opts.shake) game.quake = Math.max(game.quake, .1);
@@ -13276,7 +13497,7 @@ void main(){
 		}
 	});
 	function rushSpot() {
-		const u = pxPerUnit(BR), c = project(bag.pos), wide = view.W > view.H * .9;
+		const u = pxPerUnit(BR), c = project(target.body.pos), wide = view.W > view.H * .9;
 		return {
 			x: wide ? c[0] + u * 1.12 : view.W * .76,
 			y: wide ? c[1] - u * .62 : Math.max(150, c[1] - u * 1.02),
@@ -13759,21 +13980,16 @@ void main(){
 			if (!HP.ko) {
 				if ((HP.tap -= raw) <= 0 && g > .12) {
 					HP.tap = .06;
-					const a = rnd(-.3, .3), y = rnd(-.2, .3);
-					pushBag({
-						ang: a,
-						y,
-						dent: .12
-					}, surface(a, y), [
+					tapHit(rnd(-.3, .3), rnd(-.2, .3), .12, [
 						rnd(-.35, .35),
 						.05,
 						-.9
-					], .15, 1);
+					], .15, { effect: "crush" });
 					if (opts.shake) game.quake = Math.max(game.quake, .42);
 				}
 				if (g >= HP.HOLD) {
 					HP.ko = true;
-					finalHit(0, .05);
+					finalHit(0, .05, "crush");
 				}
 			}
 			if (g >= HP.HOLD + HP.OUT) {
@@ -13855,6 +14071,7 @@ void main(){
 		}
 	});
 	// src/finishers/blaze.ts
+	var grip$1;
 	var BC = {
 		UP: .39,
 		HIT: .47,
@@ -13921,14 +14138,10 @@ void main(){
 }`);
 	function bcPass(pass) {
 		overlay(() => {
-			const u = bcP.u, k = glc.width / view.W, t = fin.t, g = t - BC.GO, h = hands[1].pose, b = project([
-				bag.pos[0],
-				bag.pos[1],
-				bag.pos[2]
-			]), q = project(h.pos), z = pxPerUnit(h.pos[2]) * gloveScale(h.pos[2]), x = clamp(g / BC.OUT, 0, 1);
+			const u = bcP.u, k = glc.width / view.W, t = fin.t, g = t - BC.GO, h = hands[1].pose, b = project(target.body.pos), q = project(h.pos), z = pxPerUnit(h.pos[2]) * gloveScale(h.pos[2]), x = clamp(g / BC.OUT, 0, 1);
 			gl.useProgram(bcP.p);
 			gl.uniform2f(u.uRes, glc.width, glc.height);
-			gl.uniform4f(u.uB, b[0] * k, (view.H - b[1]) * k, pxPerUnit(bag.pos[2]) * BR * k, ease(t, BC.UP - .05, BC.HIT + .08) * (1 - x));
+			gl.uniform4f(u.uB, b[0] * k, (view.H - b[1]) * k, pxPerUnit(target.body.pos[2]) * BR * k, ease(t, BC.UP - .05, BC.HIT + .08) * (1 - x));
 			gl.uniform4f(u.uG, q[0] * k, (view.H - q[1]) * k, z * .215 * k, ease(t, .16, .34) * (1 - ease(g, .05, BC.OUT * .7)));
 			gl.uniform4f(u.uS, ease(t, 0, .18) * .97, ease(t, BC.HIT - .08, BC.HIT + .3), ease(t, .07, BC.HIT - .03) * .34 + ease(t, BC.HIT - .03, BC.HIT + .5) * .66, 1 - ease(g, BC.OUT * .35, BC.OUT));
 			gl.uniform1f(u.uT, t);
@@ -14045,6 +14258,7 @@ void main(){
 				ko: false,
 				cues: []
 			});
+			grip$1 = hold("blaze");
 			game.slow = .35;
 			game.kzTo = .1;
 			takeHands();
@@ -14131,17 +14345,11 @@ void main(){
 			};
 			if (!BC.hit) {
 				BC.hit = true;
-				pushBag({
-					ang: 0,
-					y: -.66,
-					dent: .19,
-					kind: "upper"
-				}, surface(0, -.66), [
+				soloHit(0, -.66, .19, [
 					.02,
 					.92,
 					-.38
-				], 1.5, 1);
-				countHit();
+				], 1.5, { effect: "burn" });
 				star(1.05, .26);
 				game.flash = 1;
 				game.stop = .11;
@@ -14154,26 +14362,19 @@ void main(){
 				]);
 			}
 			if (!BC.ko) {
-				bag.vy = (.1 + .62 * ease(t, BC.HIT, BC.TOP) - bag.y) * 15;
-				bag.y = Math.max(bag.y, .002);
-				bag.twv = lerp(bag.twv, 15, .2);
-				for (let i = 0; i < 2; i++) {
-					bag.w1[i] *= .9;
-					bag.w2[i] *= .9;
-				}
+				const e = ease(t, BC.HIT, BC.TOP);
+				grip$1.raise(.1 + .62 * e, 15);
+				grip$1.still({ swing: .9 });
 				if ((BC.tap -= raw) <= 0 && t > BC.D1 + .14 && t < BC.TOP) {
 					BC.tap = .11;
-					const a = rnd(-.4, .4), y = rnd(-.5, .5);
-					pushBag({
-						ang: a,
-						y,
-						dent: .1
-					}, surface(a, y), [
+					soloHit(rnd(-.4, .4), rnd(-.5, .5), .1, [
 						rnd(-.5, .5),
 						.1,
 						-.7
-					], .12, 1);
-					countHit();
+					], .12, {
+						power: .5,
+						effect: "burn"
+					});
 					star(rnd(.4, .56), .13);
 					if (opts.shake) game.quake = Math.max(game.quake, .26);
 					tapSound(BC.n++ % 2 ? "hook" : "upper", rnd(-.5, .5));
@@ -14183,7 +14384,7 @@ void main(){
 					for (const c of BC.cues) c.fade(.12);
 					if (live()) bcBoom();
 					game.kzTo = .1;
-					finalHit(0, .2);
+					finalHit(0, .2, "burn");
 				}
 			}
 			if (t >= BC.GO + BC.OUT) {
@@ -14219,6 +14420,7 @@ void main(){
 		}
 	});
 	// src/finishers/spear.ts
+	var grip;
 	var TS = {
 		TIP: .92,
 		COCK: 1.26,
@@ -14401,7 +14603,7 @@ void main(){
 				0
 			]))[0] - px(p)[0]) * 10;
 			const p = tsPose(), E = surface(0, TS.Y), z = gloveScale(p.pos[2]), hit = t >= TS.HIT, left = 1 - ease(t, TS.END - .4, TS.END + .24), fade = 1 - ease(t, TS.PULL + .45, TS.END + .05), charge = ease(t, .22, TS.TIP) * fade, grow = ease(t, .34, TS.TIP + .14) * fade, W = .228 * z * per(p.pos) * grow * (1 + .07 * Math.sin(t * 61));
-			const wr = add(p.pos, mul(p.f, -.26 * z)), tip = add(p.pos, mul(p.f, (.44 + .27 * grow + .05 * Math.sin(t * 47) * grow) * z)), a = sub(wr, bag.pos), d = sub(tip, wr), qa = d[0] * d[0] + d[2] * d[2], qb = a[0] * d[0] + a[2] * d[2], D = qb * qb - qa * (a[0] * a[0] + a[2] * a[2] - BR * BR), cut = D > 0 ? Math.min(2, (-qb - Math.sqrt(D)) / qa) : 2;
+			const wr = add(p.pos, mul(p.f, -.26 * z)), tip = add(p.pos, mul(p.f, (.44 + .27 * grow + .05 * Math.sin(t * 47) * grow) * z)), a = sub(wr, target.body.pos), d = sub(tip, wr), qa = d[0] * d[0] + d[2] * d[2], qb = a[0] * d[0] + a[2] * d[2], D = qb * qb - qa * (a[0] * a[0] + a[2] * a[2] - BR * BR), cut = D > 0 ? Math.min(2, (-qb - Math.sqrt(D)) / qa) : 2;
 			const pulse = t < TS.SURGE ? 0 : Math.exp(-(t - TS.SURGE) * 7), im = t - TS.HIT;
 			gl.useProgram(tsP.p);
 			gl.uniform2f(u.uRes, glc.width, glc.height);
@@ -14576,6 +14778,7 @@ void main(){
 				out: false,
 				cues: []
 			});
+			grip = hold("spear");
 			game.slow = .35;
 			game.kzTo = .12;
 			takeHands();
@@ -14609,16 +14812,16 @@ void main(){
 			while (TS.ev < TS_EV.length && t >= TS_EV[TS.ev][0]) TS_EV[TS.ev++][1]();
 			if (t < TS.END) {
 				const k = Math.exp(-raw * (t < TS.HIT ? 3 : 11));
-				for (let i = 0; i < 2; i++) {
-					bag.w1[i] *= k;
-					bag.w2[i] *= k;
-					if (t < TS.HIT) {
-						bag.a1[i] *= k;
-						bag.a2[i] *= k;
-					}
-				}
-				bag.twv *= k;
-				if (t < TS.HIT) bag.tw *= k;
+				if (t < TS.HIT) grip.still({
+					swing: k,
+					angle: k,
+					spin: k,
+					twist: k
+				});
+				else grip.still({
+					swing: k,
+					spin: k
+				});
 			}
 			if (t < TS.HIT) {
 				if (opts.shake) game.quake = Math.max(game.quake, .16 * ease(t, .25, TS.COCK));
@@ -14648,11 +14851,6 @@ void main(){
 			if (!TS.hit) {
 				TS.hit = true;
 				const l = tsLine(), x = project(add(l.M, mul(l.f, BR * 1.1))), v = pxPerUnit(BR);
-				punchHole(0, TS.Y, TS.R, [
-					0,
-					0,
-					-1
-				]);
 				for (let i = 0; i < 34; i++) FX.push({
 					k: "dot",
 					sand: true,
@@ -14669,16 +14867,23 @@ void main(){
 						"#f6dfae"
 					][i % 3]
 				});
-				pushBag({
-					ang: 0,
-					y: TS.Y,
-					dent: .11
-				}, E, [
+				soloHit(0, TS.Y, .11, [
 					0,
 					.03,
 					-1
-				], .42, 1);
-				countHit();
+				], .42, {
+					at: E,
+					effect: "pierce",
+					mark: {
+						kind: "hole",
+						r: TS.R,
+						dir: [
+							0,
+							0,
+							-1
+						]
+					}
+				});
 				const p = project(E);
 				stars.push({
 					x: p[0],
@@ -14706,43 +14911,41 @@ void main(){
 					620
 				]);
 			}
-			if (t < TS.END - .25) hole.glow = 1.4;
+			if (t < TS.END - .25) grip.wound({ glow: 1.4 });
 			if (t < TS.PULL) {
 				if ((TS.tap -= raw) <= 0) {
 					TS.tap = .07;
 					spark(3);
-					pushBag({
-						ang: 0,
-						y: TS.Y,
-						dent: .03
-					}, E, [
+					tapHit(0, TS.Y, .03, [
 						rnd(-.5, .5),
 						0,
 						rnd(-.6, .2)
-					], .1, 1);
+					], .1, {
+						at: E,
+						effect: "shock"
+					});
 					if (opts.shake) game.quake = Math.max(game.quake, .3);
 				}
 			} else if (!TS.pull) {
 				TS.pull = true;
 				game.kzTo = 0;
-				hole.leak = TS.END - TS.PULL + 2.6;
+				grip.wound({ leak: TS.END - TS.PULL + 2.6 });
 				if (live()) tsPull();
 			} else if (t < TS.END) {
 				if ((TS.tap -= raw) <= 0) {
 					TS.tap = .11;
-					pushBag({
-						ang: 0,
-						y: TS.Y,
-						dent: .02
-					}, E, [
+					tapHit(0, TS.Y, .02, [
 						rnd(-.15, .15),
 						0,
 						.9
-					], .09, 1);
+					], .09, {
+						at: E,
+						effect: "shock"
+					});
 				}
 			} else if (!TS.out) {
 				TS.out = true;
-				knockOut({ pierce: true });
+				defeat({ pierce: true });
 			}
 			if (t >= TS.END + TS.OUT) {
 				for (const h of hands) h.pose = clonePose({
@@ -15305,7 +15508,7 @@ void main(){ float d=abs(vS.x),k=vS.y; vec3 c=mix(vec3(.04,.90,.27),vec3(.68,1.,
 		};
 	}
 	function pmTouch(C, s, ang, y, tau, sink = 0) {
-		const P = surface(ang, y), N = m3v(bag.T, [
+		const P = surface(ang, y), N = m3v(target.body.T, [
 			Math.sin(ang),
 			0,
 			Math.cos(ang)
@@ -15511,7 +15714,7 @@ void main(){ float d=abs(vS.x),k=vS.y; vec3 c=mix(vec3(.04,.90,.27),vec3(.68,1.,
 		gl.bindTexture(gl.TEXTURE_2D, seal);
 		gl.activeTexture(gl.TEXTURE0);
 		overlay(() => {
-			const u = pmP.u, t = fin.t, [X, Y, Z] = view.axes, k = view.tan / view.k, E = pmHeat(t), c = pmPx(pass === 0 && PM.hit && !PM.boom ? bag.pos : PM.spot || surface(0, PM.Y)), im = t - PM.HIT, H = [];
+			const u = pmP.u, t = fin.t, [X, Y, Z] = view.axes, k = view.tan / view.k, E = pmHeat(t), c = pmPx(pass === 0 && PM.hit && !PM.boom ? target.body.pos : PM.spot || surface(0, PM.Y)), im = t - PM.HIT, H = [];
 			for (const s of [-1, 1]) {
 				const p = pmHand(s, t), { M, z } = pmMat(s, p), at = (v) => handAt(M, v), e = add(at([
 					0,
@@ -15641,8 +15844,8 @@ void main(){ float d=abs(vS.x),k=vS.y; vec3 c=mix(vec3(.04,.90,.27),vec3(.68,1.,
 		return p.m < .5 ? p.pos : add(p.pos, mul(pmFrame(p).f, .38 * pmScale(p.pos[2])));
 	};
 	var pmMark = (m) => {
-		const a = m.a + (bag.fly ? 0 : bag.tw), p = surface(a, m.y);
-		return dot(m3v(bag.T, [
+		const a = m.a + (target.body.flying ? 0 : target.body.tw), p = surface(a, m.y);
+		return dot(m3v(target.body.T, [
 			Math.sin(a),
 			0,
 			Math.cos(a)
@@ -15748,16 +15951,15 @@ void main(){ float d=abs(vS.x),k=vS.y; vec3 c=mix(vec3(.04,.90,.27),vec3(.68,1.,
 		]), t = PM.at[i];
 		PM.pop = 1;
 		PM.last = t;
-		countHit();
-		pushBag({
-			ang: h.ang,
-			y: h.y,
-			dent: h.tip ? .045 + .02 * k : .085 + .04 * k
-		}, w, [
+		soloHit(h.ang, h.y, h.tip ? .045 + .02 * k : .085 + .04 * k, [
 			f[0] * 1.5,
 			f[1],
 			f[2] * .5
-		], lerp(.32, .15, k) * (call ? 1.5 : 1) * (h.tip ? .75 : 1.15), h.s);
+		], lerp(.32, .15, k) * (call ? 1.5 : 1) * (h.tip ? .75 : 1.15), {
+			at: w,
+			side: h.s,
+			power: .6
+		});
 		if (h.tip) {
 			const { f: d, u } = pmFrame(pmPoke(pmCam(t), h.s, h.ang, h.y, h.tau, h.yaw)), x = cross(u, d), L = rnd(2, 2.8), e = norm(add(d, pmTurn(pmCam(t), [
 				-h.s * rnd(.1, .45),
@@ -15802,7 +16004,7 @@ void main(){ float d=abs(vS.x),k=vS.y; vec3 c=mix(vec3(.04,.90,.27),vec3(.68,1.,
 		}
 		pmBurst(w, h.tip ? .5 : .9, (h.tip ? .62 : 1) * (call ? 1.3 : 1), lerp(.22, .14, k), i < 18 || call || i % 4 === 0);
 		PM.marks.push({
-			a: h.ang - bag.tw,
+			a: h.ang - target.body.tw,
 			y: h.y,
 			t,
 			tip: h.tip,
@@ -17555,6 +17757,7 @@ void main(){ float d=abs(vS.x),k=vS.y; vec3 c=mix(vec3(.04,.90,.27),vec3(.68,1.,
 			pmHands();
 			pmSeal();
 			Object.assign(PM, {
+				grip: hold("palms"),
 				n: 0,
 				ev: 0,
 				tap: 0,
@@ -17640,18 +17843,11 @@ void main(){ float d=abs(vS.x),k=vS.y; vec3 c=mix(vec3(.04,.90,.27),vec3(.68,1.,
 			PM.streak = PM.streak.filter((f) => t - f.t < .2);
 			if (t < PM.HIT) {
 				const k = Math.exp(-raw * (t < PM.FIRST || t > PM.LAST ? 5 : 2.6));
-				for (let i = 0; i < 2; i++) {
-					bag.w1[i] *= k;
-					bag.w2[i] *= k;
-				}
-				bag.twv *= k;
-				if (t > PM.LAST) {
-					const q = Math.exp(-raw * 4);
-					for (let i = 0; i < 2; i++) {
-						bag.a1[i] *= q;
-						bag.a2[i] *= q;
-					}
-				}
+				PM.grip.still({
+					swing: k,
+					spin: k,
+					angle: t > PM.LAST ? Math.exp(-raw * 4) : 1
+				});
 				if (opts.shake && t > PM.LAST) game.quake = Math.max(game.quake, .2 * pmGather(t));
 				return;
 			}
@@ -17662,18 +17858,13 @@ void main(){ float d=abs(vS.x),k=vS.y; vec3 c=mix(vec3(.04,.90,.27),vec3(.68,1.,
 				PM.pop = 1;
 				PM.spot = w;
 				PM.kiss = pmLast64(pmCam(PM.HIT));
-				countHit();
 				pmBurst(w, 3, 1.45, .3);
-				pushBag({
-					ang: 0,
-					y: PM.Y,
-					dent: .19
-				}, w, [
+				soloHit(0, PM.Y, .19, [
 					0,
 					0,
 					-1
-				], 1.2, 1);
-				bag.bend[1] = -.26;
+				], 1.2, { at: w });
+				PM.grip.bend(-.26);
 				game.flash = 1;
 				game.stop = .12;
 				quake(1.25, 18);
@@ -17696,11 +17887,10 @@ void main(){ float d=abs(vS.x),k=vS.y; vec3 c=mix(vec3(.04,.90,.27),vec3(.68,1.,
 			if (!PM.boom && t >= PM.OFF) {
 				if (!PM.from) {
 					PM.from = {
-						p: [...bag.pos],
-						R: [...bag.M]
+						p: [...target.body.pos],
+						R: [...target.body.M]
 					};
-					bag.tw = bag.twv = 0;
-					bag.bv[1] = -3;
+					PM.grip.bend(null, -3);
 					game.kzTo = .1;
 					if (live()) {
 						chainSound(1);
@@ -17712,7 +17902,7 @@ void main(){ float d=abs(vS.x),k=vS.y; vec3 c=mix(vec3(.04,.90,.27),vec3(.68,1.,
 					}
 				}
 				const u = Math.min(1, (t - PM.OFF) / (PM.BOOM - PM.OFF));
-				bag.fly = pmFly(u);
+				PM.grip.fly(pmFly(u));
 				if (opts.shake) game.quake = Math.max(game.quake, .42 * (1 - u));
 				while (PM.ring < PM_RINGS.length && u >= PM_RINGS[PM.ring]) {
 					const k = PM.ring++;
@@ -17727,9 +17917,9 @@ void main(){ float d=abs(vS.x),k=vS.y; vec3 c=mix(vec3(.04,.90,.27),vec3(.68,1.,
 				}
 				if (u >= 1) {
 					PM.boom = true;
-					PM.spot = [...bag.pos];
+					PM.spot = [...target.body.pos];
 					for (const c of PM.cues) c.fade(.1);
-					knockOut({});
+					defeat();
 					game.flash = 1;
 					PM.debris = Array.from({ length: 26 }, (_, i) => {
 						const a = i / 26 * 6.2831853 + rnd(-.12, .12), v = rnd(10, 24);
@@ -18526,14 +18716,12 @@ void main(){
 			}
 		}
 		OS.k = k;
-		bag.tw = bag.twv = 0;
-		bag.bend = [0, 0];
-		bag.fly = {
+		OS.grip.fly({
 			p: add(view.cam, mul(r, k)),
 			R: R.map((v) => v * k),
 			k: 1,
 			far: k
-		};
+		}, true);
 	}
 	function osCrush() {
 		const t = fin.t, g = osG(t) + .012, f = Math.max(0, osF(t)), on = f <= 0, q = clamp(g / osHeld, 0, 1), [bv, bs] = osBeat(g), in1 = 1 - Math.exp(-g / .016), ring = Math.exp(-g / .055) * Math.cos(g * 62) * .2, rel = on ? 1 : Math.exp(-f / .15) * Math.cos(f * 21) + .22 * Math.exp(-f / .8) * (1 - Math.exp(-f / .1));
@@ -18636,7 +18824,7 @@ void main(){
 				0,
 				HALF + .1,
 				0
-			]), top)), wp = (v) => add(bag.pos, m3v(bag.M, v)), up = norm(m3v(bag.M, ax)), dir = norm(add(up, mul(f < 0 ? norm(sub(pv, wp(top))) : norm(add(mul(OS.D, -1), mul(up, .9 * Math.exp(-f / .05) + .35 * Math.sin(f * 31)))), f < 0 ? 1.4 : 2.2 * ease(f, 0, .06))));
+			]), top)), B = target.body, wp = (v) => add(B.pos, m3v(B.M, v)), up = norm(m3v(B.M, ax)), dir = norm(add(up, mul(f < 0 ? norm(sub(pv, wp(top))) : norm(add(mul(OS.D, -1), mul(up, .9 * Math.exp(-f / .05) + .35 * Math.sin(f * 31)))), f < 0 ? 1.4 : 2.2 * ease(f, 0, .06))));
 			const j = add(wp(top), mul(dir, SWIVEL * k * (f < 0 ? 1.1 : 1)));
 			sw.splice(0, 3, ...j);
 			for (let i = 0; i < 4; i++) {
@@ -18706,11 +18894,7 @@ void main(){
 	function osRope(raw) {
 		const n = OS.rope;
 		if (!n) return;
-		const pv = [
-			0,
-			HALF + CHAIN + bag.lift,
-			0
-		], m = Math.max(1, Math.round(raw * 180));
+		const pv = target.body.anchor, m = Math.max(1, Math.round(raw * 180));
 		for (let s = 0; s < m; s++) {
 			for (const q of n) {
 				const v = mul(sub(q.p, q.o), .992);
@@ -19375,18 +19559,18 @@ void main(){
 			game.slow = 1;
 		}],
 		[OS.HIT, () => {
-			const h = surface(0, OS.Y);
+			const h = surface(0, OS.Y), B = target.body;
 			OS.from = {
-				p: [...bag.pos],
-				R: [...bag.M],
+				p: [...B.pos],
+				R: [...B.M],
 				hit: h
 			};
-			OS.C = m3tv(bag.M, sub(h, bag.pos));
-			OS.F = norm(m3tv(bag.M, OS.D));
-			for (const d of dents) d.a = d.v = 0;
+			OS.C = m3tv(B.M, sub(h, B.pos));
+			OS.F = norm(m3tv(B.M, OS.D));
+			soloHit(0, OS.Y, 0, OS.D, 0, { effect: "crush" });
+			OS.grip.smooth();
 			osHush(.03);
 			osCue("hit");
-			countHit();
 			quake(1.5, 20);
 			if (navigator.vibrate && document.body.dataset.input === "touch") navigator.vibrate([
 				150,
@@ -19403,10 +19587,10 @@ void main(){
 		}],
 		[OS.BOOM, () => {
 			osPlace(OS.BOOM);
-			bag.fly.k = 1.35 / OS.k;
+			OS.grip.shards(1.35 / OS.k);
 			osHush(.12);
 			osCue("boom");
-			knockOut({
+			defeat({
 				late: OS.LATE,
 				mute: true
 			});
@@ -19445,7 +19629,8 @@ void main(){
 				rope: null,
 				bits: [],
 				snd: [],
-				k: 1
+				k: 1,
+				grip: hold("orbital")
 			});
 			game.slow = .35;
 			game.kzTo = 0;
@@ -19480,19 +19665,14 @@ void main(){
 			}
 			if (t < OS.HIT) {
 				const k = Math.exp(-raw * 5);
-				for (let i = 0; i < 2; i++) {
-					bag.w1[i] *= k;
-					bag.w2[i] *= k;
-					bag.a1[i] *= k;
-					bag.a2[i] *= k;
-				}
-				bag.twv *= k;
-				bag.tw *= k;
+				OS.grip.still({
+					swing: k,
+					angle: k,
+					spin: k,
+					twist: k
+				});
 				const w = osWild(t);
-				if (w > 0 && !REDUCED) {
-					bag.w2[0] += Math.sin(t * 23) * .35 * w * raw * 8;
-					bag.w1[1] += .5 * w * raw;
-				}
+				if (w > 0 && !REDUCED) OS.grip.sway([0, .5 * w * raw], [Math.sin(t * 23) * .35 * w * raw * 8, 0]);
 				if (opts.shake) game.quake = Math.max(game.quake, (.05 + .17 * w) * osPower(t) + .14 * osPulse(t) * osPower(t));
 				return;
 			}
@@ -19527,7 +19707,7 @@ void main(){
 			if (t < OS.IGN || f > .5) return null;
 			const O = osOrb(Math.min(t, OS.OFF));
 			return {
-				at: [...OS.k < 1 ? bag.pos : f > 0 ? sub(bag.pos, mul(OS.D, .7)) : O.p, (.55 * osPower(t) * (1 + .8 * osPulse(t)) + 1.1 * ease(t, OS.GO, OS.HIT)) * (f > 0 ? Math.exp(-f * 7) : 1)],
+				at: [...OS.k < 1 ? target.body.pos : f > 0 ? sub(target.body.pos, mul(OS.D, .7)) : O.p, (.55 * osPower(t) * (1 + .8 * osPulse(t)) + 1.1 * ease(t, OS.GO, OS.HIT)) * (f > 0 ? Math.exp(-f * 7) : 1)],
 				c: [
 					.1,
 					.48,
@@ -23404,7 +23584,7 @@ void main(){
 			gl.uniform2f(u.uRes, glc.width, glc.height);
 			gl.uniform4f(u.uK, t, aqPow(t) * (1 - .45 * ease(t, AQ.BOOM + .8, AQ.OUT)), ease(t, AQ.UP - .9, AQ.UP) * .35 * (t < AQ.HIT ? 1 : 0) + ease(t, AQ.BOOM + .4, AQ.BOOM + .9) * (1 - ease(t, AQ.OUT - 1.2, AQ.OUT - .3)), aqFade(t));
 			gl.uniform4f(u.uE, E[0], E[2], glow, ease(t, AQ.RISE - .08, AQ.RISE + .25) * (1 - ease(t, AQ.HIT + .9, AQ.OUT - .4)) * .95);
-			gl.uniform4f(u.uB, bag.pos[0], bag.pos[1], bag.pos[2], t < AQ.HIT + .05 ? 1 : 0);
+			gl.uniform4f(u.uB, ...target.body.pos, t < AQ.HIT + .05 ? 1 : 0);
 			gl.uniform4fv(u.uRp, [
 				...ring(AQ.SINK, E, 2.4, .55, 1),
 				...ring(AQ.RISE, E, 3.6, 1, 2.2),
@@ -23433,14 +23613,12 @@ void main(){
 			.24,
 			.3
 		]), -17 * Math.max(0, f - .01)), A.R);
-		bag.tw = bag.twv = 0;
-		bag.bend = [0, 0];
-		bag.fly = {
+		AQ.grip.fly({
 			p: add(view.cam, mul(r, k)),
 			R: R.map((v) => v * Math.max(z, 1e-4)),
 			k: 1,
 			far: z
-		};
+		}, true);
 	}
 	var AQ_EV = [
 		[0, () => aqCue("seals", fin.t)],
@@ -23472,18 +23650,18 @@ void main(){
 		}],
 		[AQ.BY, () => quake(1.1, 16)],
 		[AQ.HIT, () => {
-			const h = surface(0, AQ_Y);
+			const h = surface(0, AQ_Y), B = target.body;
 			AQ.from = {
-				p: [...bag.pos],
-				R: [...bag.M],
+				p: [...B.pos],
+				R: [...B.M],
 				hit: h
 			};
-			AQ.C = m3tv(bag.M, sub(h, bag.pos));
-			AQ.F = norm(m3tv(bag.M, AQ_D));
-			for (const d of dents) d.a = d.v = 0;
+			AQ.C = m3tv(B.M, sub(h, B.pos));
+			AQ.F = norm(m3tv(B.M, AQ_D));
+			soloHit(0, AQ_Y, 0, AQ_D, 0, { effect: "crush" });
+			AQ.grip.smooth();
 			aqHush(.02);
 			aqCue("hit");
-			countHit();
 			quake(1.7, 26);
 			if (navigator.vibrate && document.body.dataset.input === "touch") navigator.vibrate([
 				190,
@@ -23494,9 +23672,9 @@ void main(){
 		[AQ.BOOM, () => quake(1.6, 24)],
 		[AQ.GONE, () => {
 			aqBag(AQ.GONE);
-			bag.fly.k = 1e-4;
+			AQ.grip.shards(1e-4);
 			AQ.ko = true;
-			knockOut({
+			defeat({
 				late: AQ.LATE,
 				mute: true
 			});
@@ -23525,7 +23703,8 @@ void main(){
 				from: null,
 				snd: [],
 				ko: false,
-				D: null
+				D: null,
+				grip: hold("serpent")
 			});
 			AD.pts = null;
 			game.slow = .35;
@@ -23565,19 +23744,14 @@ void main(){
 			}
 			if (t < AQ.HIT) {
 				const k = Math.exp(-raw * 5);
-				for (let i = 0; i < 2; i++) {
-					bag.w1[i] *= k;
-					bag.w2[i] *= k;
-					bag.a1[i] *= k;
-					bag.a2[i] *= k;
-				}
-				bag.twv *= k;
-				bag.tw *= k;
+				AQ.grip.still({
+					swing: k,
+					angle: k,
+					spin: k,
+					twist: k
+				});
 				const w = aqPow(t);
-				if (!REDUCED) {
-					bag.w2[0] += Math.sin(t * 2.6) * .5 * w * raw * (t > AQ.PART ? 4 : 1);
-					if (t > AQ.RISE) bag.w1[1] += .9 * raw * Math.sin(t * 3.1);
-				}
+				if (!REDUCED) AQ.grip.sway([0, t > AQ.RISE ? .9 * raw * Math.sin(t * 3.1) : 0], [Math.sin(t * 2.6) * .5 * w * raw * (t > AQ.PART ? 4 : 1), 0]);
 				if (opts.shake) game.quake = Math.max(game.quake, .035 * aqTick(t) * (.4 + w) + (t > AQ.PART ? .05 * w : 0) + .2 * ease(t, AQ.SINK, AQ.RISE) * (1 - ease(t, AQ.RISE, AQ.RISE + .1)) + (t > AQ.RISE && t < AQ.UP ? .12 : 0) + .22 * ease(t, AQ.GO, AQ.PASS) * (1 - ease(t, AQ.PASS + .3, AQ.GONEBY)) + .1 * ease(t, AQ.GONEBY, AQ.RUSH) + .34 * ease(t, AQ.RUSH, AQ.HIT));
 				return;
 			}
@@ -24709,8 +24883,8 @@ void main(){
 		} else {
 			const v = ease(b, .35, .9) * (1 - ease(b, 1.75, 2.9));
 			if (v <= 0) return;
-			if (!bag.move) for (let i = 0; i < 4; i++) {
-				const a = i * .62 - .95, p = add(bag.pos, m3v(bag.M, [
+			if (!target.body.moving) for (let i = 0; i < 4; i++) {
+				const a = i * .62 - .95, p = add(target.body.pos, m3v(target.body.M, [
 					Math.sin(a) * BR * .9,
 					.93 + .04 * Math.sin(a * 5),
 					Math.cos(a) * BR * .9
@@ -25152,23 +25326,13 @@ void main(){
 			]);
 		}],
 		[IA.HIT, () => {
-			const w = surface(0, IA_E[1]);
-			pushBag({
-				kind: "straight",
-				K: KINDS.straight,
-				power: 3,
-				final: true,
-				ang: 0,
-				y: IA_E[1],
-				dent: .19
-			}, w, [
+			soloHit(0, IA_E[1], .19, [
 				0,
 				.12,
 				-.99
-			], 2.2, 1);
+			], 2.2, { effect: "burn" });
 			iaCue("blast");
-			countHit();
-			knockOut({
+			defeat({
 				late: IA.LATE,
 				mute: true
 			});
@@ -25207,7 +25371,8 @@ void main(){
 			Object.assign(IA, {
 				ev: 0,
 				seed: rnd(1, 9),
-				snd: []
+				snd: [],
+				grip: hold("inferno")
 			});
 			game.slow = .35;
 			game.kzTo = 0;
@@ -25242,14 +25407,12 @@ void main(){
 			}
 			if (t < IA.HIT) {
 				const k = Math.exp(-raw * 5);
-				for (let i = 0; i < 2; i++) {
-					bag.w1[i] *= k;
-					bag.w2[i] *= k;
-					bag.a1[i] *= k;
-					bag.a2[i] *= k;
-				}
-				bag.twv *= k;
-				bag.tw *= k;
+				IA.grip.still({
+					swing: k,
+					angle: k,
+					spin: k,
+					twist: k
+				});
 				if (opts.shake) game.quake = Math.max(game.quake, t < IA.HUSH ? .03 * iaPow(t) + .11 * ease(t, IA.CORE, IA.HUSH) : t < IA.GO ? .01 : .2);
 				return;
 			}

@@ -7,6 +7,8 @@ export type Effect = 'blunt' | 'slash' | 'pierce' | 'burn' | 'freeze' | 'shock' 
 export type Vec3 = readonly [number, number, number];
 export type Side = -1 | 1;
 
+export interface Mark { kind: 'slash' | 'blade' | 'burn' | 'coil' | 'hole'; r: number; ang?: number; seed?: number; power?: number; side?: number; dir?: Vec3 }
+
 /** Đòn phát ra: chỉ mô tả cú đánh */
 export interface Hit {
   move: string; by: 'player' | 'boss';
@@ -17,6 +19,12 @@ export interface Hit {
   side?: Side;     // tay nào ra đòn; không có thì là phép hoặc finisher
   speed?: number;  // tốc độ tay, quyết định mất bao nhiêu thế
   from?: Vec3;     // tia lửa nở ra từ đâu
+  spot?: { ang: number; y: number }; // trúng chỗ nào trên thân: góc quanh thân, độ cao
+  dent?: number;   // lõm sâu bao nhiêu
+  push?: number;   // lực đẩy cố định; không có thì mục tiêu tự tính theo tốc độ tay và đà của mình
+  mark?: Mark;     // dấu để lại trên thân, mục tiêu nào có thì mới in
+  solo?: boolean;  // đòn tự lo tiếng, hình, máy quay; chỉ còn đẩy mục tiêu và đếm điểm
+  tap?: boolean;   // một trong chuỗi cú giật liên tiếp: chỉ đẩy, không đếm điểm
   cmd?: any;       // đòn đang ra của hands.ts, cho phần hình và tiếng; luật không đọc
 }
 /** Luật đấu trả lời */
@@ -28,6 +36,9 @@ export interface HitResolved extends Hit {
   perfect?: boolean; // parry chuẩn
 }
 
+/** late: chữ K.O muộn thêm bao nhiêu giây; mute: đòn tự lo tiếng nổ; pierce: mục tiêu còn nguyên, chỉ bị xuyên thủng */
+export interface Finish { late?: number; mute?: boolean; pierce?: boolean }
+
 /** Bậc hype: 1 đấm trúng · 2 parry · 3 parry chuẩn, phá thế · 4 đổi giai đoạn · 5 kết liễu */
 export type HypeLevel = 1 | 2 | 3 | 4 | 5;
 
@@ -35,6 +46,7 @@ export interface Beat { index: number; move: string; type: AttackType; side: Sid
 
 export interface CombatEvents {
   'hit-resolved': HitResolved;
+  'finish': Finish;        // đòn kết đã xong phần đánh: mục tiêu vỡ, chữ K.O
   'hype': { level: HypeLevel };
   'beat-start': Beat;      // boss vào thế lấy đà
   'tell': Beat;            // chớp báo
@@ -51,8 +63,8 @@ export interface CombatEvents {
 
 export type CombatEvent = { [K in keyof CombatEvents]: { type: K; data: CombatEvents[K] } }[keyof CombatEvents];
 
-/** Số nhỏ chạy trước. Điểm đếm đầu tiên vì máy quay cần số combo; finish: cú chốt, sau khi mọi phần đã xong */
-export const PRIORITY = { score: 10, camera: 20, audio: 30, vfx: 40, target: 50, finish: 60 } as const;
+/** Số nhỏ chạy trước. body: mục tiêu nhận lực và dấu. Điểm đếm đầu tiên vì máy quay cần số combo; finish: cú chốt, sau khi mọi phần đã xong */
+export const PRIORITY = { body: 5, score: 10, camera: 20, audio: 30, vfx: 40, target: 50, finish: 60 } as const;
 
 export type Handler<T> = (data: T) => void;
 export type OnError<M> = (error: unknown, type: keyof M, data: M[keyof M]) => void;

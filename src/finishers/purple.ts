@@ -1,18 +1,18 @@
 /* ───── Hollow Purple: tay trần, cầu xanh 蒼 và cầu đỏ 赫 cuộn vào nhau thành cầu tím 茈, rồi búng ngón tay phóng đi ───── */
 // @ts-nocheck
+import {surface} from '../target/target.ts';
 import {REDUCED,clamp,lerp,rnd} from '../core/base.ts';
 import {opts} from '../ui/actions.ts';
 import {later} from '../engine/bake.ts';
 import {add,mix3,mul,norm,sub} from '../core/math.ts';
 import {BG_VS,BR,NOISE,gl,glc,program} from '../engine/webgl.ts';
 import {fx,project,pxPerUnit,view} from '../engine/view.ts';
-import {surface} from '../target/bag.ts';
 import {WRIST,bareArm,drawHand,handAt,makeHand} from '../stances/barehand.ts';
-import {clonePose,hands,idlePose,pushBag} from '../stances/hands.ts';
+import {clonePose,hands,idlePose} from '../stances/hands.ts';
 import {game,quake} from '../scenes/game.ts';
 import {ac,burst,bus,cueSound,live,toBuf,tone,unpack,up2x} from '../engine/audio.ts';
 import {gloveMat} from '../engine/render.ts';
-import {addFinisher,ease,endFinisher,fin,finalHit,freeHands,overlay,takeHands} from './finisher.ts';
+import {addFinisher,ease,endFinisher,fin,finalHit,freeHands,overlay,takeHands,tapHit} from './finisher.ts';
 import {JP} from './punch/punch.ts';
 const HP={A:.25,B:.86,JOIN:1.48,PU:2.08,GO:3.12,HOLD:.78,OUT:.42,shot:false,ko:false,ev:0,tap:0,cues:[],hand:null,voice:null}; // giây: xanh, đỏ, nhập, thành tím, búng, giữ, tan
 const HP_FS=`#version 300 es
@@ -124,8 +124,8 @@ addFinisher({id:'purple',name:'Hollow Purple',hud:false,
     const g=fin.t-HP.GO;if(g<0){if(opts.shake)game.quake=Math.max(game.quake,.10*ease(fin.t,HP.JOIN,HP.PU)*(fin.t<HP.PU?1:0));return}
     if(!HP.shot){HP.shot=true;game.slow=1;game.kzTo=-.26;quake(.8,10);if(live())hpFire();if(navigator.vibrate&&document.body.dataset.input==='touch')navigator.vibrate([40,40,520])}
     if(!HP.ko){
-      if((HP.tap-=raw)<=0&&g>.12){HP.tap=.06;const a=rnd(-.3,.3),y=rnd(-.2,.3);pushBag({ang:a,y,dent:.12},surface(a,y),[rnd(-.35,.35),.05,-.9],.15,1);if(opts.shake)game.quake=Math.max(game.quake,.42)}
-      if(g>=HP.HOLD){HP.ko=true;finalHit(0,.05)}
+      if((HP.tap-=raw)<=0&&g>.12){HP.tap=.06;const a=rnd(-.3,.3),y=rnd(-.2,.3);tapHit(a,y,.12,[rnd(-.35,.35),.05,-.9],.15,{effect:'crush'});if(opts.shake)game.quake=Math.max(game.quake,.42)}
+      if(g>=HP.HOLD){HP.ko=true;finalHit(0,.05,'crush')}
     }
     if(g>=HP.HOLD+HP.OUT){for(const h of hands)h.pose=clonePose({...h.pose,pos:add(idlePose(h,game.time).pos,[0,-1.2,.1])});freeHands();endFinisher()}
   },

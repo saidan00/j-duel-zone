@@ -17,6 +17,7 @@
      glyph, tint  nét vẽ trên nút, màu riêng của đòn (nút, sao va chạm), dot, fill: màu hạt và màu chữ
      out, back    thời gian vung ra và rút về (giây)    V  tốc độ tay, quyết định lực    tone  độ cao của tiếng
      ang, y       điểm chạm trên bao                    often  đòn ra liên tục, chữ chỉ hiện một nửa số lần
+     effect       nhãn cách đánh (blunt, slash, burn, crush...), mục tiêu chọn phản ứng theo nhãn này. Mặc định blunt
      mark         dấu để lại trên bao: slash, blade, burn, coil (xem src/target/damage.ts)
      twist, pull  làm bao xoay, kéo bao về phía mình    rage   hệ số nộ (đòn chậm thì nhiều hơn 1)
      go(h,power), hit(p,pan)   tiếng riêng lúc ra đòn và lúc trúng, không có thì dùng tiếng đấm
@@ -24,7 +25,7 @@
      contact(s)   hướng tay lúc chạm {f: hướng tới, u: mu bàn tay}, s là -1 tay trái, 1 tay phải
      path(s,a,b,power)  hai điểm uốn của đường tay từ a tới b
    Đòn phóng từ xa:
-     cast(h,p,idle)     tự đặt tay (h.pose) khi p chạy từ 0 tới 1       release(h,c)  thả phép, lúc trúng tự gọi impact() và onHit()
+     cast(h,p,idle)     tự đặt tay (h.pose) khi p chạy từ 0 tới 1       release(h,c)  thả phép, lúc trúng tự gọi strike(moveHit(...))
      recoil(s)          tay giật đi đâu lúc rút về */
 // @ts-nocheck
 import {opts} from '../ui/actions.ts';

@@ -7,8 +7,8 @@ import {linkAt} from '../engine/render.ts';
 import {hands} from '../stances/hands.ts';
 import {game} from '../scenes/game.ts';
 import {fin} from '../finishers/finisher.ts';
-import {bag,dents,ko,swingPose} from './bag.ts';
-import {hole,hurt} from './damage.ts';
+import {bag,dents,holdBag,ko,pendulum,renewBag,swingPose,takeForce,weigh} from './bag.ts';
+import {hole,hurt,hurtClear,scar,wound} from './damage.ts';
 import {photo} from './photo.ts';
 import {setTarget} from './target.ts';
 const NO_CRUSH=new Float32Array(16);
@@ -44,7 +44,8 @@ function drawDust(F){ // bụi mờ phủ lên sau cùng
     gl.bindVertexArray(sandMesh.vao);gl.drawArrays(gl.POINTS,SAND,DUST);gl.depthMask(true);gl.disable(gl.BLEND);
   }
 }
-export const bagTarget={id:'bag',training:true,pose:swingPose,draw:drawBag,drawRig:drawChain,drawFx:drawDust,
-  resolve:hit=>({...hit,result:'hit',damage:0,posture:0,kill:!!hit.final}), // bao không có máu, chỉ vỡ khi dính cú chốt
+export const bagTarget={...pendulum,id:'bag',training:true,pose:swingPose,draw:drawBag,drawRig:drawChain,drawFx:drawDust,
+  take(e){if(e.mark)scar(e);takeForce(e)},hold:by=>holdBag(by,wound),renew(){hurtClear();renewBag()},
+  resolve:hit=>({...weigh(hit),result:'hit',damage:0,posture:0,kill:!!hit.final}), // bao không có máu, chỉ vỡ khi dính cú chốt
   heat:()=>Math.pow(game.rage/100,3)*.8};
 setTarget(bagTarget);

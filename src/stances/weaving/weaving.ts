@@ -5,12 +5,12 @@ import {later} from '../../engine/bake.ts';
 import {add,mix3,mul,norm,sub} from '../../core/math.ts';
 import {BR,NOISE,bgVAO,gl,glc,objP,program} from '../../engine/webgl.ts';
 import {project,pxPerUnit,view} from '../../engine/view.ts';
-import {bag,ko,surface} from '../../target/bag.ts';
-import {hurtBag} from '../../target/damage.ts';
+import {surface,target} from '../../target/target.ts';
+import {strike} from '../../scenes/battle.ts';
 import {CUFF,FIST_WRIST_R,WRIST,WRIST_R,bareArm,bareFist,drawHand,handAt,makeHand} from '../barehand.ts';
-import {blendPose,gloveScale,impact} from '../hands.ts';
+import {blendPose,gloveScale,moveHit} from '../hands.ts';
 import {addStance,stance} from '../stance.ts';
-import {fin,game,gloveMat,keep,live,onHit,wvSnd} from '../../late.ts';
+import {fin,game,gloveMat,keep,live,wvSnd} from '../../late.ts';
 import {ease} from '../../core/num.bake.ts';
 const WV={spells:[],puffs:[],hand:{}}; // spells: phép đang bay, puffs: chỗ trúng đang nổ, hand: các thế tay đã dựng lưới
 const WV_EL={ // viền mực, màu chính, màu sáng
@@ -112,10 +112,10 @@ function wvRelease(h,c){
 }
 const WV_WIRE={ON:.07,PULL:.115,OFF:.27,END:.38}; // giây: tơ tới bao, giật, buông, tan hết
 function wvHit(q){
-  const c=q.c,K=c.K,w=surface(c.ang,c.y);q.hit=true;if(ko.on||bag.move)return; // bao đã nổ thì thôi
-  if(K.pull)c.power*=clamp(1.15-bag.pos[2]*1.5,.2,1); // bao đang ở sát mình rồi thì kéo nhẹ lại
-  const f=norm(K.push(q.s)),seed=rnd(1,9),v=.75+.25*c.power;hurtBag(K.mark,c.kind==='wire'?c.ang*.4:c.ang,c.y,seed,K.puff?WV_PUFF[c.kind].r*v*(K.mark==='burn'?.82:1):.4,c.power,q.s);
-  onHit(w,f,impact(c,w,f,q.s),c,{pose:{pos:w}});if(K.puff)WV.puffs.push({k:c.kind,a:c.ang,y:c.y,t:0,seed,v});
+  const c=q.c,K=c.K,w=surface(c.ang,c.y);q.hit=true;if(target.body.broken||target.body.moving)return; // bao đã nổ thì thôi
+  if(K.pull)c.power*=clamp(1.15-target.body.pos[2]*1.5,.2,1); // bao đang ở sát mình rồi thì kéo nhẹ lại
+  const f=norm(K.push(q.s)),seed=rnd(1,9),v=.75+.25*c.power,mark={kind:K.mark,ang:c.kind==='wire'?c.ang*.4:c.ang,seed,r:K.puff?WV_PUFF[c.kind].r*v*(K.mark==='burn'?.82:1):.4,power:c.power,side:q.s};
+  strike({...moveHit(c,w,f),side:q.s,mark});if(K.puff)WV.puffs.push({k:c.kind,a:c.ang,y:c.y,t:0,seed,v});
 }
 /* Tơ vàng: năm sợi buộc vào năm đầu ngón, quấn ba vòng quanh bao. Là dải mỏng trong cảnh, vẽ sau bao và trước tay, nên ngón tay che đúng phần dây nằm sau nó */
 function wvTips(h){const n=wvSign(h),N=wvHand(n).N,M=wvFist(h,h.pose.pos,WV_GRIP[n]||0);return[0,1,2,3,4].map(i=>handAt(M,[0,1,2].map(j=>N.p[i*3+j]+N.d[i*3+j]*.022)))} // chóp ngón trỏ, giữa, áp út, út, cái theo thế tay đang hiện
@@ -135,29 +135,29 @@ function wvWires(q){
   if(q.h.cmd===c&&stance.id==='weaving')q.tips=wvTips(q.h);
   if(!q.tips)return;const ring=(r,g)=>surface(g+c.ang*.4,c.y+(r-1)*.21+.07*Math.sin(g*1.6+r*2));
   gl.useProgram(wvRope.p);gl.uniform2f(wvRope.u.uRes,glc.width,glc.height);gl.uniform3fv(wvRope.u.uC,WV_EL.wire.flat());gl.bindVertexArray(wvRopeVao);gl.bindBuffer(gl.ARRAY_BUFFER,wvRopeBuf);
-  if(wrap>0&&!ko.on)for(let r=0;r<3;r++)wvStrand(Array.from({length:23},(_,j)=>ring(r,(j/22-.5)*3*wrap*(1-out))),k);
+  if(wrap>0&&!target.body.broken)for(let r=0;r<3;r++)wvStrand(Array.from({length:23},(_,j)=>ring(r,(j/22-.5)*3*wrap*(1-out))),k);
   q.tips.forEach((a,i)=>{const b=ring([1,2,2,1,0][i],q.s*[.55,1.05,.55,1.15,1.00][i]),j0=Math.round(out*20),l=[]; // buộc vào ba vòng quấn ở phía bên tay kéo, xếp theo độ cao đầu ngón để các sợi không bắt chéo
     for(let j=j0;j<=20;j++){const u=j/20*ext,m=Math.sin(u*Math.PI)*(1-ten),z=mix3(a,b,u);l.push([z[0]+m*.045*Math.sin(u*5+i*2+t*30),z[1]+m*(.06*Math.cos(u*4+i*1.7)+.03*(i-2)),z[2]])}wvStrand(l,k,out>0?.25:1)});
 }
 const wvPan=s=>s*.4;
 addStance({id:'weaving',name:'Spirit Weaving',icon:'M8.7 20.5c-2.3-1.2-3.7-3.4-3.7-6v-2.2a1.5 1.5 0 0 1 3 0M8 13V4.5a1.5 1.5 0 0 1 3 0V11M11 11V3.5a1.5 1.5 0 0 1 3 0V12M14 12.5a1.5 1.5 0 0 1 3 0v2.5c0 2.3-1 4.3-2.8 5.5M19.5 3v4M17.5 5h4',
   kinds:{
-    wind:{mark:'slash',often:true,a:.42,sign:['seal','seal','seal'],tip:[.03,.0,.38],out:.125,back:.20,fly:.095,V:2.7,ang:.14,y:.36,tone:1.1,puff:true,tint:[.45,1,.72],dot:'#c9ffe2',fill:['#fff','#8dffc4','#2fe08f'],
+    wind:{mark:'slash',effect:'slash',often:true,a:.42,sign:['seal','seal','seal'],tip:[.03,.0,.38],out:.125,back:.20,fly:.095,V:2.7,ang:.14,y:.36,tone:1.1,puff:true,tint:[.45,1,.72],dot:'#c9ffe2',fill:['#fff','#8dffc4','#2fe08f'],
       glyph:'M3 9h11a3 3 0 1 0-3-3M3 14h14.5a3 3 0 1 1-3 3M3 19h6',
       cast:wvCast((s,hh,hw,i)=>({pos:add(i.pos,[-s*.03,.17,.10]),f:[-s*.10,.98,.14],u:[s*.25,-.10,.96]}),(s,hh)=>({pos:[s*.25,-.34*hh,2.44],f:[-s*.14,.52,-.84],u:[s*.20,.80,.50]})),
       push:s=>[-s*.18,.12,-.96],release:wvRelease,
       go(h){wvSnd('wind',0,wvPan(h.s))},off(s){wvSnd('wind',1,wvPan(s))},hit(p,pan){wvSnd('wind',2,pan,p)}},
-    water:{mark:'blade',twist:1.15,a:.45,sign:['blade','blade','blade'],tip:[.02,-.03,.36],out:.20,back:.28,fly:.12,V:4.7,ang:.40,y:.16,tone:.86,puff:true,rage:1.15,tint:[.40,.82,1],dot:'#bfeaff',fill:['#fff','#7fdcff','#2f9bff'],
+    water:{mark:'blade',effect:'slash',twist:1.15,a:.45,sign:['blade','blade','blade'],tip:[.02,-.03,.36],out:.20,back:.28,fly:.12,V:4.7,ang:.40,y:.16,tone:.86,puff:true,rage:1.15,tint:[.40,.82,1],dot:'#bfeaff',fill:['#fff','#7fdcff','#2f9bff'],
       glyph:'M12 3.5c3.6 4.2 6.2 7.2 6.2 10.5a6.2 6.2 0 0 1-12.4 0c0-3.3 2.6-6.3 6.2-10.5zM9.3 14.5a2.8 2.8 0 0 0 2.7 2.7',
       cast:wvCast((s,hh,hw)=>({pos:[s*Math.min(.82,hw*.92),-.36*hh,2.74],f:[s*.50,.55,-.66],u:[s*.10,.75,.62]}),(s,hh)=>({pos:[-s*.02,-.44*hh,2.46],f:[-s*.80,.30,-.52],u:[0,.90,.42]})),
       push:s=>[-s*.80,.05,-.56],release:wvRelease,recoil:s=>[-s*.16,-.02,.02],
       go(h){wvSnd('water',0,wvPan(h.s))},off(s){wvSnd('water',1,wvPan(s))},hit(p,pan){wvSnd('water',2,pan,p)}},
-    fire:{mark:'burn',a:.62,sign:['claw','claw','claw'],tip:[.02,-.17,.12],out:.32,back:.32,fly:.13,V:6.8,ang:.08,y:-.04,tone:.72,puff:true,rage:1.7,tint:[1,.55,.12],dot:'#ffd27a',fill:['#fff','#ffcf3f','#ff5a1f'],
+    fire:{mark:'burn',effect:'burn',a:.62,sign:['claw','claw','claw'],tip:[.02,-.17,.12],out:.32,back:.32,fly:.13,V:6.8,ang:.08,y:-.04,tone:.72,puff:true,rage:1.7,tint:[1,.55,.12],dot:'#ffd27a',fill:['#fff','#ffcf3f','#ff5a1f'],
       glyph:'M12 21c-4 0-6.5-2.6-6.5-6 0-3.6 3.2-5.2 3.3-9.5 2.6 1.2 3.7 3.3 3.6 5.3 1-.5 1.6-1.5 1.7-2.8 2.5 1.7 4.4 4.1 4.4 7 0 3.4-2.5 6-6.5 6z',
       cast:wvCast((s,hh,hw)=>({pos:[s*Math.min(.36,hw*.52),-.66*hh,2.90],f:[-s*.42,.46,-.78],u:[s*.10,-.86,-.50]}),(s,hh)=>({pos:[s*.18,-.34*hh,2.30],f:[-s*.10,.93,-.34],u:[s*.05,.30,.95]})),
       push:s=>[-s*.08,.58,-.80],release:wvRelease,recoil:s=>[s*.06,.04,.24],
       go(h){wvSnd('fire',0,wvPan(h.s))},off(s){wvSnd('fire',1,wvPan(s))},hit(p,pan){wvSnd('fire',2,pan,p)}},
-    wire:{mark:'coil',pull:true,a:.50,sign:['strum','strum',h=>h.t<.25?['strum','grip1','grip2','grip3','fist'][Math.round(4*ease(h.t,.06,.135))]:['fist','open1','open2','relax'][Math.round(3*ease(h.t,.25,.33))]],tip:[.0,-.02,.30],out:.15,back:.38,V:6.2,ang:.10,y:-.30,tone:.8,rage:1.3,tint:[1,.80,.22],dot:'#ffe9a0',fill:['#fff','#ffe15a','#ffb01a'],
+    wire:{mark:'coil',effect:'crush',pull:true,a:.50,sign:['strum','strum',h=>h.t<.25?['strum','grip1','grip2','grip3','fist'][Math.round(4*ease(h.t,.06,.135))]:['fist','open1','open2','relax'][Math.round(3*ease(h.t,.25,.33))]],tip:[.0,-.02,.30],out:.15,back:.38,V:6.2,ang:.10,y:-.30,tone:.8,rage:1.3,tint:[1,.80,.22],dot:'#ffe9a0',fill:['#fff','#ffe15a','#ffb01a'],
       glyph:'M4 20 11.5 3.5M4 20 18 6M4 20l16.5-7.5M9.5 7.9c3.2.7 5.9 3.4 6.6 6.6',
       cast:wvCast((s,hh,hw,i)=>({pos:add(i.pos,[s*.08,.12,.16]),f:[s*.16,.97,.10],u:[s*.20,-.10,.96]}),(s,hh)=>({pos:[s*.27,-.32*hh,2.38],f:[-s*.12,.62,-.78],u:[s*.14,.76,.62]})),
       push:s=>[s*.22,.06,.95],release:wvRelease,recoil:s=>[s*.07,-.02,.58], // nắm chặt rồi giật về phía mình

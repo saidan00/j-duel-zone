@@ -6,9 +6,10 @@ import {L,Rt,opts} from '../../ui/actions.ts';
 import {add,len,m3m,mix3,mul,norm,rotAxis,sub} from '../../core/math.ts';
 import {BG_VS,BR,NOISE,bgVAO,gl,glc,program} from '../../engine/webgl.ts';
 import {fx,project,pxPerUnit,view} from '../../engine/view.ts';
-import {bag,ko} from '../../target/bag.ts';
+import {hold,target} from '../../target/target.ts';
+import {defeat} from '../../scenes/battle.ts';
 import {blendPose,clonePose,hands,idlePose} from '../../stances/hands.ts';
-import {game,knockOut,quake} from '../../scenes/game.ts';
+import {game,quake} from '../../scenes/game.ts';
 import {burst,chainSound,cueSound,live,tone} from '../../engine/audio.ts';
 import {ease,endFinisher,fin,freeHands,overlay,takeHands} from '../finisher.ts';
 import {SPL,spLaunch} from './launch.ts';
@@ -162,21 +163,21 @@ const SP_EV=[ // [giây từ lúc chạm, việc cần làm]
   [SP.OFF,()=>{game.flash=1;game.kv-=5;quake(1.5,22);spCue(()=>chainSound(1))}], // bao đứt xích vút đi, mây rẽ ra hai bên
   [SP.GLINT,()=>{for(const c of SP.cues)c.fade(.22);SP.cues=[];spCue(()=>{tone('sine',3136,3130,.004,.20,.40);tone('sine',4698,4690,.004,.11,.32)})}], // lặng hẳn, chỉ còn một chấm loé
   [SP.BOOM,()=>{
-    bag.fly.k=3.4/SP.k;for(const c of SP.cues)c.fade(.05);SP.cues=[];spDebris();knockOut({late:SP.LATE});game.flash=0;game.stop=0;
+    SP.grip.shards(3.4/SP.k);for(const c of SP.cues)c.fade(.05);SP.cues=[];spDebris();defeat({late:SP.LATE});game.flash=0;game.stop=0;
     if(live()){tone('sine',92,17,.005,1.7,1.9);burst('highpass',7600,1600,.8,.9,.001,.10);burst('lowpass',5600,80,.7,1.6,.012,1.9);for(let i=0;i<7;i++)burst('lowpass',1700,220,.8,.42,.004,.17,rnd(-.7,.7),.16+i*.08);spStereo(900,110,.95,.10,1.1,SP.WAVE-.10)}
     if(navigator.vibrate&&document.body.dataset.input==='touch')navigator.vibrate([60,220,520])}],
   [SP.BOOM+SP.WAVE,()=>{game.kv+=4.2;quake(1.7,24)}] // sóng nổ quật tới
 ];
-export function spStruck(){ // nắm đấm vừa chạm bao, onHit gọi thay cho cú nổ tại chỗ
-  Object.assign(SP,{t0:fin.t,ev:0,from:null,debris:[],cues:[],seed:rnd(1,9),k:1});SP.fist=clonePose(hands[Rt].pose);SP.left=clonePose(hands[L].pose);takeHands();bag.bend[1]=-.30;game.stop=SP.OFF+.03;game.kzTo=0;
+export function spStruck(){ // nắm đấm vừa chạm bao, cú chốt (fin.cur.struck) gọi thay cho cú nổ tại chỗ
+  Object.assign(SP,{t0:fin.t,ev:0,from:null,debris:[],cues:[],seed:rnd(1,9),k:1});SP.fist=clonePose(hands[Rt].pose);SP.left=clonePose(hands[L].pose);takeHands();SP.grip=hold('punch');SP.grip.bend(-.30);game.stop=SP.OFF+.03;game.kzTo=0;
   if(navigator.vibrate&&document.body.dataset.input==='touch')navigator.vibrate([170,40,260]);
 }
 export function spStep(){
-  const t=spT();if(t<0)return;while(SP.ev<SP_EV.length&&t>=SP_EV[SP.ev][0]){if(t>=SP.OFF&&!SP.from)SP.from={p:[...bag.pos],R:[...bag.M]};if(t>=SP.BOOM&&!ko.on)spPlace(SP.BOOM);SP_EV[SP.ev++][1]()}
+  const t=spT();if(t<0)return;while(SP.ev<SP_EV.length&&t>=SP_EV[SP.ev][0]){if(t>=SP.OFF&&!SP.from)SP.from={p:[...target.body.pos],R:[...target.body.M]};if(t>=SP.BOOM&&!target.body.broken)spPlace(SP.BOOM);SP_EV[SP.ev++][1]()}
   if(t>=SP.OFF&&t<SP.BOOM){spPlace(t);if(opts.shake)game.quake=Math.max(game.quake,.55*Math.exp(-(t-SP.OFF)*3.2))}
   if(t>=SP.BOOM+SP.OUT){for(const h of hands)h.pose=clonePose({...h.pose,pos:add(idlePose(h,game.time).pos,[0,-1.2,.1])});freeHands();SP.t0=-1;endFinisher()}
 }
-function spPlace(t){const q=spNear(spRun(t));SP.k=q.k;bag.tw=bag.twv=0;bag.fly={p:q.p,R:m3m(rotAxis(norm([1,.16,.30]),-17*Math.max(0,t-SP.OFF)),SP.from.R).map(v=>v*q.k),k:1,far:q.k}} // xoay tít về phía sau
+function spPlace(t){const q=spNear(spRun(t));SP.k=q.k;SP.grip.fly({p:q.p,R:m3m(rotAxis(norm([1,.16,.30]),-17*Math.max(0,t-SP.OFF)),SP.from.R).map(v=>v*q.k),k:1,far:q.k})} // xoay tít về phía sau
 export function spPose(h){ // bao văng đi thì nắm đấm còn đà nên lao thêm tới trước, rồi hạ xuống ra khỏi khung hình trước lúc loé cuối trời, tay kia rút xuống theo (cùng nhịp với osArm)
   const t=spT(),f=Math.max(0,t-SP.OFF),R=h.s>0,F=R?SP.fist:SP.left,go=R?.78*(1-Math.exp(-f/.11)):0,dn=Math.pow(ease(f,.14,.82),1.25),n=k=>Math.sin(t*k)*.016*Math.exp(-f*7);
   const hw=view.tan*2.9*view.aR,E=R?[Math.min(.74,hw*.62),0,2.1]:[...F.pos];E[1]=-(2-view.k)*view.tan/view.k*(5-E[2])-.85; // dưới mép khung hình

@@ -9,15 +9,16 @@ import {later} from '../engine/bake.ts';
 import {add,cross,dot,m3m,m3v,mix3,mul,norm,rotAxis,sub} from '../core/math.ts';
 import {BG_VS,BR,NOISE,aniso,bgVAO,gl,glc,program} from '../engine/webgl.ts';
 import {fx,project,pxPerUnit,view} from '../engine/view.ts';
-import {bag,surface} from '../target/bag.ts';
+import {hold,surface,target} from '../target/target.ts';
+import {defeat} from '../scenes/battle.ts';
 import {CUFF_MID,bareArm,drawHand,handAt,makeHand} from '../stances/barehand.ts';
-import {bez,clonePose,gloveScale,hands,idlePose,pushBag} from '../stances/hands.ts';
+import {bez,clonePose,gloveScale,hands,idlePose} from '../stances/hands.ts';
 import {WV_VS} from '../stances/weaving/weaving.ts';
-import {countHit,game,knockOut,quake} from '../scenes/game.ts';
+import {game,quake} from '../scenes/game.ts';
 import {burstNo,spawnFx,stars} from '../engine/fx.ts';
 import {ac,burst,chainSound,cueSound,firstMix,hall,hitSound,hits,isFirst,laterSounds,live,master,room,takes,tapSound,tone} from '../engine/audio.ts';
 import {gloveMat} from '../engine/render.ts';
-import {addFinisher,ease,endFinisher,fin,freeHands,keep,overlay,takeHands} from './finisher.ts';
+import {addFinisher,ease,endFinisher,fin,freeHands,keep,overlay,takeHands,soloHit} from './finisher.ts';
 import {JP} from './punch/punch.ts';
 import {rushSpot} from './rush.ts';
 import {PM_SEAL} from './palms.bake.ts';
@@ -177,7 +178,7 @@ function pmFrame(p){ // từ hướng cẳng tay suy ra hướng ngón và mu b�
   const i=p.m<.18?(p.th<.65?0:p.th<1.14?1:2):p.m<.53?3:p.m<.85?4:p.th>.32?5:6,b=PM_SET[i][1],c=Math.cos(b),n=Math.sin(b),e=norm(sub(p.g,mul(p.a,dot(p.g,p.a))));return{i,f:add(mul(p.a,-c),mul(e,n)),u:add(mul(p.a,n),mul(e,c))};
 }
 function pmTouch(C,s,ang,y,tau,sink=0){ // lòng bàn tay áp vào bao, cẳng tay thẳng về phía vai
-  const P=surface(ang,y),N=m3v(bag.T,[Math.sin(ang),0,Math.cos(ang)]),S=add(C.p,pmTurn(C,[s*.52,-1.30,-.35])),p={pos:P,a:norm(add(norm(sub(S,P)),mul(N,Math.min(.6,Math.abs(ang))))),g:[s*Math.sin(tau),Math.cos(tau),.05],th:1.40,m:0},{f,u}=pmFrame(p),z=pmScale(P[2]); // đánh bên hông thì cẳng tay đi từ ngoài vào cho lòng tay áp đúng mặt cong
+  const P=surface(ang,y),N=m3v(target.body.T,[Math.sin(ang),0,Math.cos(ang)]),S=add(C.p,pmTurn(C,[s*.52,-1.30,-.35])),p={pos:P,a:norm(add(norm(sub(S,P)),mul(N,Math.min(.6,Math.abs(ang))))),g:[s*Math.sin(tau),Math.cos(tau),.05],th:1.40,m:0},{f,u}=pmFrame(p),z=pmScale(P[2]); // đánh bên hông thì cẳng tay đi từ ngoài vào cho lòng tay áp đúng mặt cong
   p.pos=add(P,add(mul(u,.062*z-sink),mul(N,Math.max(0,-dot(f,N))*.33*z)));return p; // ngón tay nghiêng về phía bao thì lùi tay ra, không cho ngón chui vào bao
 }
 const PM_TIP=[.053,.004,.403]; // chỗ giữa hai đầu ngón của dáng điểm chỉ
@@ -218,7 +219,7 @@ const pmRadius=()=>clamp(view.tan*5*view.aR*.80,1.55,2.55); // màn hình dọc 
 const pmAura=(s,t)=>ease(t,s<0?.30:.36,.80)*(.42+.75*pmHeat(t))*(1+(s>0?.75:.10)*pmGather(t)+(s>0&&t>=PM.GO?.55*(1-ease(t,PM.OFF,PM.BOOM)):0))*(1-ease(t,PM.BOOM+.2,PM.BOOM+PM.OUT-.1));
 function pmPass(pass){
   const seal=pmSeal();gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,seal);gl.activeTexture(gl.TEXTURE0);
-  overlay(()=>{const u=pmP.u,t=fin.t,[X,Y,Z]=view.axes,k=view.tan/view.k,E=pmHeat(t),c=pmPx(pass===0&&PM.hit&&!PM.boom?bag.pos:PM.spot||surface(0,PM.Y)),im=t-PM.HIT,H=[];
+  overlay(()=>{const u=pmP.u,t=fin.t,[X,Y,Z]=view.axes,k=view.tan/view.k,E=pmHeat(t),c=pmPx(pass===0&&PM.hit&&!PM.boom?target.body.pos:PM.spot||surface(0,PM.Y)),im=t-PM.HIT,H=[];
     for(const s of[-1,1]){const p=pmHand(s,t),{M,z}=pmMat(s,p),at=v=>handAt(M,v),e=add(at([0,0,-.12]),mul(p.a,(PM_ARM+.22)*z));for(const[q,r]of[[at([.05*p.m,0,lerp(.30,.46,p.m)]),lerp(.060,.012,p.m)],[at([.02*p.m,0,lerp(.05,.07,p.m)]),lerp(.125,.098,p.m)],[at([0,0,-.12]),.078],[e,.105]]){const a=pmPx(q);H.push(a[0],a[1],r*z*a[2])}}
     gl.useProgram(pmP.p);gl.uniform2f(u.uRes,glc.width,glc.height);gl.uniform1i(u.uTex,2);gl.uniform3fv(u.uCam,view.cam);gl.uniform3fv(u.uR,[...mul(X,view.tan*view.aR),...mul(Y,k),...sub(mul(Y,-(1-view.k)*k),Z)]);gl.uniform3fv(u.uH,H);gl.uniform2f(u.uHS,pmAura(-1,t),pmAura(1,t));
     gl.uniform4f(u.uS,ease(t,0,.24)*.98,1-ease(t,PM.BOOM+.52,PM.BOOM+PM.OUT),E,pmCount());
@@ -236,7 +237,7 @@ const pmSpots=fn=>{gl.disable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl
 function pmStar(w,k,life){const q=pmPx(w),z=glc.width/view.W;stars.push({x:q[0]/z,y:view.H-q[1]/z,r:q[2]/z*k,rot:rnd(0,6.28),n:burstNo(),t:0,life,tint:PM_GRN})} // vành gai mực, k: bán kính theo đơn vị thế giới
 function pmBurst(w,power,k,life,dots=true){if(dots){spawnFx(w,power,{K:{tint:PM_GRN,dot:'#c9ffd2'}},w);stars.pop()}pmStar(w,(.64+.14*power)*k,life)} // chỗ trúng nổ y như Wind: vành gai và hạt văng, cỡ tính theo máy quay của cảnh này
 const pmPoint=(s,t)=>{const p=pmHand(s,t);return p.m<.5?p.pos:add(p.pos,mul(pmFrame(p).f,.38*pmScale(p.pos[2])))}; // đầu vệt: lòng bàn tay, hoặc hai đầu ngón
-const pmMark=m=>{const a=m.a+(bag.fly?0:bag.tw),p=surface(a,m.y);return dot(m3v(bag.T,[Math.sin(a),0,Math.cos(a)]),norm(sub(view.cam,p)))>.10?p:null}; // huyệt đã điểm xoay theo bao, khuất ra sau thì thôi
+const pmMark=m=>{const a=m.a+(target.body.flying?0:target.body.tw),p=surface(a,m.y);return dot(m3v(target.body.T,[Math.sin(a),0,Math.cos(a)]),norm(sub(view.cam,p)))>.10?p:null}; // huyệt đã điểm xoay theo bao, khuất ra sau thì thôi
 
 /* Tiếng: chưởng là bàn tay mở nên chát và dày, có hơi gió quét theo; điểm chỉ thì ngắn, mảnh và cao hơn, nghe như mũi nhọn chọc vào da. Không có nốt nhạc nào ngân */
 /* Tiếng trận bát quái khai mở, chỉ mô phỏng nhạc khí và gió thật, không có tiếng điện tử: trống đại rung dồn cùng hơi hít sâu, lặng một khắc, rồi phách gỗ, trống và chuông đồng cùng bật ra, cuối cùng là gió lướt qua sân đền.
@@ -262,13 +263,13 @@ const PM_EV=[ // [giây, việc cần làm]
   [PM.GO,()=>{game.slow=1;game.kzTo=-.40;pmCue(()=>burst('bandpass',520,5400,1,1.1,.07,.05,.2))}]
 ];
 function pmStrike(i){ // một chưởng trong loạt dồn
-  const h=PM.hits[i],k=i/PM.N,w=surface(h.ang,h.y),call=PM_CALL.some(c=>c[0]===i+1),f=norm([-h.s*.30,.03,-.95]),t=PM.at[i];PM.pop=1;PM.last=t;countHit();
-  pushBag({ang:h.ang,y:h.y,dent:h.tip?.045+.02*k:.085+.04*k},w,[f[0]*1.5,f[1],f[2]*.5],lerp(.32,.15,k)*(call?1.5:1)*(h.tip?.75:1.15),h.s);
+  const h=PM.hits[i],k=i/PM.N,w=surface(h.ang,h.y),call=PM_CALL.some(c=>c[0]===i+1),f=norm([-h.s*.30,.03,-.95]),t=PM.at[i];PM.pop=1;PM.last=t;
+  soloHit(h.ang,h.y,h.tip?.045+.02*k:.085+.04*k,[f[0]*1.5,f[1],f[2]*.5],lerp(.32,.15,k)*(call?1.5:1)*(h.tip?.75:1.15),{at:w,side:h.s,power:.6});
   if(h.tip){ // điểm chỉ: hai tia thẳng, mảnh, song song theo hai ngón, và mũi kim xuyên dọc hướng đâm
     const p=pmPoke(pmCam(t),h.s,h.ang,h.y,h.tau,h.yaw),{f:d,u}=pmFrame(p),x=cross(u,d),L=rnd(2.0,2.8),e=norm(add(d,pmTurn(pmCam(t),[-h.s*rnd(.10,.45),rnd(-.34,.10),0])));PM.streak.push({t,k,tip:true,pts:[-1,1].map(j=>Array.from({length:12},(_,i)=>add(w,add(mul(x,j*(.024+.03*(1-i/11))),mul(e,lerp(-L,.10,i/11))))))});
     PM.flash.push({k:2,a:h.ang,y:h.y,d,t,r:lerp(.50,.64,k)*(call?1.25:1),life:lerp(.25,.16,k),seed:rnd(1,9)});
   }else{const C=pmCam(t),o=rnd(.75,1.5),b=add(w,[0,0,.05]),a=add(b,pmTurn(C,[h.s*o,rnd(-.75,.10)+.2*(h.y<0?1:0),rnd(.9,1.5)])),c=add(mix3(a,b,.55),pmTurn(C,[h.s*rnd(.10,.35),rnd(.10,.45),.2]));PM.streak.push({t,k,pts:Array.from({length:14},(_,j)=>bez(a,c,c,b,j/13))});} // chưởng: vệt dày quét vòng theo tay từ ngoài vào, toé rộng
-  pmBurst(w,h.tip?.5:.9,(h.tip?.62:1)*(call?1.3:1),lerp(.22,.14,k),i<18||call||i%4===0);PM.marks.push({a:h.ang-bag.tw,y:h.y,t,tip:h.tip,seed:rnd(1,9)});
+  pmBurst(w,h.tip?.5:.9,(h.tip?.62:1)*(call?1.3:1),lerp(.22,.14,k),i<18||call||i%4===0);PM.marks.push({a:h.ang-target.body.tw,y:h.y,t,tip:h.tip,seed:rnd(1,9)});
   game.shake=Math.min(.95,game.shake+.16+.06*k);game.flash=Math.min(.40,game.flash+.07+.06*k);if(opts.shake)game.quake=Math.max(game.quake,.06+.16*k);
   const pan=clamp(w[0]*1.6,-.8,.8),gap=(PM.at[i+1]||9)-t;if(gap>.045||i%2===0)pmSlap(lerp(.25,.33,k)*(call?1.35:1)*(h.tip?1.05:1),lerp(.94,h.tip?1.12:1.18,k),pan,h.tip?'poke':'slap');if(gap>.075&&live())burst('bandpass',h.tip?2600:900,h.tip?7200:4600,h.tip?2:1.5,.22,h.tip?.018:.03,h.tip?.022:.04,h.s*.4);
   if(call){PM.wave=t;game.flash=Math.max(game.flash,.42);tapSound(i>9?'upper':'hook',pan);}
@@ -340,7 +341,7 @@ function pmCall(s,x,y,size,at,fill,j){ // một hàng chữ dọc viết bút l�
 }
 addFinisher({id:'palms',name:'Sixty-Four Strikes',lead:0,hud:false,
   get hands(){return fin.t<.20}, // hai tay của thế đang dùng tụt xuống, tay trần đưa lên
-  start(){pmHands();pmSeal();Object.assign(PM,{n:0,ev:0,tap:0,hit:false,boom:false,hits:pmPlan(),marks:[],flash:[],streak:[],pops:[],cues:[],pop:0,last:-9,wave:-9,kiss:null,spot:null,from:null,ring:0,debris:[],
+  start(){pmHands();pmSeal();Object.assign(PM,{grip:hold('palms'),n:0,ev:0,tap:0,hit:false,boom:false,hits:pmPlan(),marks:[],flash:[],streak:[],pops:[],cues:[],pop:0,last:-9,wave:-9,kiss:null,spot:null,from:null,ring:0,debris:[],
     mote:Array.from({length:46},(_,i)=>({ring:i%2,a:rnd(0,6.28),r:rnd(.45,1),d:rnd(0,.24),m:Math.random()*PM.N|0,s:rnd(-1,1)}))});game.slow=.35;game.kzTo=.10;takeHands()},
   skip(){if(fin.t<PM.GO-.16){for(const c of PM.cues)c.fade(.05);PM.cues=[];PM.ev=PM_EV.length-1;for(let i=PM.n;i<PM.N;i++)PM.marks.push({a:PM.hits[i].ang,y:PM.hits[i].y,t:PM.GO-.3,tip:PM.hits[i].tip,seed:rnd(1,9)});PM.n=PM.N;fin.t=PM.GO-.14}},
   pose(h){const e=ease(fin.t,0,.20);h.pose.pos=add(h.from.pos,[0,-1.3*e,.1*e])},
@@ -350,20 +351,20 @@ addFinisher({id:'palms',name:'Sixty-Four Strikes',lead:0,hud:false,
     const t=fin.t;while(PM.ev<PM_EV.length&&t>=PM_EV[PM.ev][0])PM_EV[PM.ev++][1]();
     while(PM.n<PM.N&&t>=PM.at[PM.n])pmStrike(PM.n++);
     PM.pop*=Math.exp(-raw*14);PM.flash=PM.flash.filter(f=>t-f.t<f.life);PM.pops=PM.pops.filter(q=>t<q.t||pmStar(q.p,q.k,.26));PM.streak=PM.streak.filter(f=>t-f.t<.20);
-    if(t<PM.HIT){const k=Math.exp(-raw*(t<PM.FIRST||t>PM.LAST?5:2.6));for(let i=0;i<2;i++){bag.w1[i]*=k;bag.w2[i]*=k}bag.twv*=k;if(t>PM.LAST){const q=Math.exp(-raw*4);for(let i=0;i<2;i++){bag.a1[i]*=q;bag.a2[i]*=q}} // giữ bao trước mặt, lúc dồn lực thì bao treo gần như đứng yên
+    if(t<PM.HIT){const k=Math.exp(-raw*(t<PM.FIRST||t>PM.LAST?5:2.6));PM.grip.still({swing:k,spin:k,angle:t>PM.LAST?Math.exp(-raw*4):1}); // giữ bao trước mặt, lúc dồn lực thì bao treo gần như đứng yên
       if(opts.shake&&t>PM.LAST)game.quake=Math.max(game.quake,.20*pmGather(t));return}
     const w=surface(0,PM.Y);
     if(!PM.hit){ // đòn thứ 64, chưởng thẳng vào giữa bao: hình khựng lại, bao gập quanh lòng bàn tay
-      PM.hit=true;PM.last=PM.wave=t;PM.pop=1;PM.spot=w;PM.kiss=pmLast64(pmCam(PM.HIT));countHit();pmBurst(w,3,1.45,.30);pushBag({ang:0,y:PM.Y,dent:.19},w,[0,0,-1],1.2,1);bag.bend[1]=-.26;game.flash=1;game.stop=.12;quake(1.25,18);hitSound('upper',2.8,0,.5,1.8);pmSlap(1.05,.74,0);
+      PM.hit=true;PM.last=PM.wave=t;PM.pop=1;PM.spot=w;PM.kiss=pmLast64(pmCam(PM.HIT));pmBurst(w,3,1.45,.30);soloHit(0,PM.Y,.19,[0,0,-1],1.2,{at:w});PM.grip.bend(-.26);game.flash=1;game.stop=.12;quake(1.25,18);hitSound('upper',2.8,0,.5,1.8);pmSlap(1.05,.74,0);
       if(live()){tone('sine',124,24,.004,1.4,1.05);burst('highpass',7000,1800,.8,1.0,.001,.08);burst('lowpass',6400,120,.8,1.6,.004,.85);burst('bandpass',900,220,.7,.9,.03,.70)} // sóng xung kích gầm lên rồi lan đi
       if(navigator.vibrate&&document.body.dataset.input==='touch')navigator.vibrate([140,50,120,480,420]);
     }
     if(!PM.boom&&t>=PM.OFF){ // xích đứt, bao bay tít ra xa, mỗi quãng để lại một vòng khí
-      if(!PM.from){PM.from={p:[...bag.pos],R:[...bag.M]};bag.tw=bag.twv=0;bag.bv[1]=-3;game.kzTo=.10;if(live()){chainSound(1);burst('highpass',5200,2400,1.2,.5,.001,.05);burst('bandpass',3400,260,1.1,1.0,.05,.80);burst('lowpass',900,110,.8,.8,.04,.80);burst('lowpass',420,190,.8,.75,.50,.45);burst('bandpass',620,300,.9,.40,.62,.30)}} // tiếng vút xa dần, trầm dần, gió vẫn ù ù tới lúc nổ
-      const u=Math.min(1,(t-PM.OFF)/(PM.BOOM-PM.OFF));bag.fly=pmFly(u);if(opts.shake)game.quake=Math.max(game.quake,.42*(1-u));
+      if(!PM.from){PM.from={p:[...target.body.pos],R:[...target.body.M]};PM.grip.bend(null,-3);game.kzTo=.10;if(live()){chainSound(1);burst('highpass',5200,2400,1.2,.5,.001,.05);burst('bandpass',3400,260,1.1,1.0,.05,.80);burst('lowpass',900,110,.8,.8,.04,.80);burst('lowpass',420,190,.8,.75,.50,.45);burst('bandpass',620,300,.9,.40,.62,.30)}} // tiếng vút xa dần, trầm dần, gió vẫn ù ù tới lúc nổ
+      const u=Math.min(1,(t-PM.OFF)/(PM.BOOM-PM.OFF));PM.grip.fly(pmFly(u));if(opts.shake)game.quake=Math.max(game.quake,.42*(1-u));
       while(PM.ring<PM_RINGS.length&&u>=PM_RINGS[PM.ring]){const k=PM.ring++;PM.flash.push({k:3,p:pmFly(PM_RINGS[k]).p,t,r:1.5+.42*k,life:.50+.05*k,seed:rnd(1,9)})}
       if(u>=1){ // nổ giữa không trung
-        PM.boom=true;PM.spot=[...bag.pos];for(const c of PM.cues)c.fade(.1);knockOut({});game.flash=1;
+        PM.boom=true;PM.spot=[...target.body.pos];for(const c of PM.cues)c.fade(.1);defeat();game.flash=1;
         PM.debris=Array.from({length:26},(_,i)=>{const a=i/26*6.2831853+rnd(-.12,.12),v=rnd(10,24);return{v:[Math.cos(a)*v,Math.sin(a)*v+2,rnd(0,10)],w:rnd(.06,.13),life:rnd(.50,.95)}});
         for(let i=0;i<7;i++){const a=rnd(0,6.28),d=rnd(1.6,3.8);PM.pops.push({p:add(PM.spot,[Math.cos(a)*d,Math.sin(a)*d,rnd(-.5,1.5)]),t:t+.08+i*.034,k:rnd(1.4,2.5)})} // nổ dây chuyền quanh quả cầu lửa
         if(live()){tone('sine',96,22,.006,1.3,1.5);burst('lowpass',5200,140,.7,1.3,.01,1.5);for(let i=0;i<6;i++)burst('lowpass',1500,240,.8,.42,.004,.16,rnd(-.6,.6),.14+i*.075)}

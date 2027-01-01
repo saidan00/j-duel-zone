@@ -4,9 +4,9 @@ import {clamp,lerp,rnd} from '../core/base.ts';
 import {L,Rt} from '../ui/actions.ts';
 import {add,dot,m3tv,mix3,mul,norm,sub} from '../core/math.ts';
 import {BR,CHAIN,HALF} from '../engine/webgl.ts';
-import {impact,surface} from '../target/bag.ts';
-export {impact,pushBag} from '../target/bag.ts'; // finisher còn lấy từ đây, chuyển dần ở R4.6
-import {KINDS,duHand,fin,game,onHit,stance,strikeSound,swapPose,whoosh,windSound} from '../late.ts';
+import {surface,target} from '../target/target.ts';
+import {strike} from '../scenes/battle.ts';
+import {KINDS,fin,game,stance,strikeSound,swapPose,whoosh,windSound} from '../late.ts';
 // găng phóng to dần khi vươn xa, để lúc chạm bao vẫn thấy rõ
 export const gloveScale=z=>lerp(1.42,1.02,clamp((z-.6)/2.1,0,1)), REACH=.315*1.42;
 const side=h=>h===L?-1:1;
@@ -39,7 +39,7 @@ export function stepHand(h,dt,time){
   if(h.phase==='idle'){h.pose=idle;return}
   if(h.phase==='swap'){swapPose(h,idle);return}
   if(h.phase==='fin'){if(fin.cur&&fin.cur.pose)fin.cur.pose(h);return}
-  if(h.phase==='guard'){duHand(h);return}
+  if(h.phase==='guard'){target.guardPose(h);return}
   const c=h.cmd,K=c.K,s=h.s;
   if(h.phase==='wind'){ // cú kết: thu tay về lấy đà rồi mới quất
     const p=Math.min(h.t/WIND,1),e=1-Math.pow(1-p,3);
@@ -61,9 +61,11 @@ export function stepHand(h,dt,time){
     if(h.queue&&p>.22){const[k,o]=h.queue;throwPunch(h.i,k,{...o,speed:1.35})}else if(p>=1)h.phase='idle'; // đấm dồn thì tay nhanh hơn
   }
 }
+/* Một cú đánh thường của stance: c đòn đang ra, w điểm chạm, f hướng, from chỗ tia lửa nở ra. Lực thật do mục tiêu tính theo tốc độ tay (K.V) */
+export const moveHit=(c,w,f,from=w)=>({move:c.kind,by:'player',type:c.K.type||'fast',at:w,dir:f,power:c.power,speed:c.K.V,effect:c.K.effect||'blunt',final:!!c.final,spot:{ang:c.ang,y:c.y},dent:c.dent,cmd:c,from:add(from,mul(f,.10))});
 function land(h,to){
   const c=h.cmd,w=to.point,f=to.f;h.phase='hold';h.t=0;
   if(w[2]<-1.15&&!c.force){h.phase='back';h.from=clonePose(h.pose);return} // bao văng xa quá: đấm hụt
-  h.squash=1;onHit(w,f,impact(c,w,f,h.s),c,h);
+  h.squash=1;strike({...moveHit(c,w,f,h.pose.pos),side:h.s});
 }
 

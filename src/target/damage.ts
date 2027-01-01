@@ -7,7 +7,7 @@ import {clamp,lerp,rnd} from '../core/base.ts';
 import {add,cross,m3tv,m3v,mul,norm,sub} from '../core/math.ts';
 import {BR,HALF,NOISE,bgVAO,gl,grid,program} from '../engine/webgl.ts';
 import {project,pxPerUnit} from '../engine/view.ts';
-import {bag,surface} from './bag.ts';
+import {bag,bagSurface as surface} from './bag.ts';
 import {FX} from '../late.ts';
 const MARK={slash:0,blade:1,burn:2,coil:3},DMG=1024;
 export const hurt={on:false,dry:0,wet:0,ember:Array.from({length:4},()=>[0,0,1,0]),n:0,spot:{}}; // ember: chỗ còn đỏ than [góc, cao, bán kính, độ nóng]; spot: mỗi vùng đã trúng bao nhiêu
@@ -73,3 +73,6 @@ export function stepHurt(dt){
   if(hurt.wet>0&&(hurt.dry+=dt)>.1){hurt.dry=0;hurt.wet-=.1;gl.blendEquation(gl.FUNC_REVERSE_SUBTRACT);hurtDraw(4,[0,0,Math.PI,HALF],[3/255,1,1,0]);gl.blendEquation(gl.FUNC_ADD)}
 }
 
+
+export const scar=({mark:m,spot:s})=>m.kind==='hole'?punchHole(s.ang,s.y,m.r,m.dir):hurtBag(m.kind,m.ang??s.ang,s.y,m.seed,m.r,m.power,m.side);
+export function wound({glow,leak}){if(glow!=null)hole.glow=glow;if(leak!=null)hole.leak=leak}

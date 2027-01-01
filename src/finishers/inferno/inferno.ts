@@ -7,13 +7,13 @@ import {later} from '../../engine/bake.ts';
 import {add,dot,len,m3v,mix3,mul,norm,sub} from '../../core/math.ts';
 import {BR,bgVAO,gl,glc} from '../../engine/webgl.ts';
 import {view} from '../../engine/view.ts';
-import {bag,surface} from '../../target/bag.ts';
+import {hold,surface,target} from '../../target/target.ts';
+import {defeat} from '../../scenes/battle.ts';
 import {CUFF_MID,bareArm,drawHand,handAt,makeHand} from '../../stances/barehand.ts';
-import {clonePose,hands,idlePose,pushBag} from '../../stances/hands.ts';
-import {KINDS} from '../../stances/stance.ts';
-import {countHit,game,knockOut,quake} from '../../scenes/game.ts';
+import {clonePose,hands,idlePose} from '../../stances/hands.ts';
+import {game,quake} from '../../scenes/game.ts';
 import {gloveMat} from '../../engine/render.ts';
-import {addFinisher,ease,endFinisher,fin,freeHands,keep,overlay,takeHands} from '../finisher.ts';
+import {addFinisher,ease,endFinisher,fin,freeHands,keep,overlay,takeHands,soloHit} from '../finisher.ts';
 import {spPx} from '../punch/sky.ts';
 import {pmMixN} from '../palms.ts';
 import {OSK,osTarget} from '../orbital/dust.ts';
@@ -75,7 +75,7 @@ function iaFlames(t){ // khai các nguồn lửa của lúc này
     }
   }else{ // tàn lửa: mép vỏ bao còn treo bén lửa, vài đám lơ lửng quanh chỗ nổ
     const v=ease(b,.35,.9)*(1-ease(b,1.75,2.9));if(v<=0)return;
-    if(!bag.move)for(let i=0;i<4;i++){const a=i*.62-.95,p=add(bag.pos,m3v(bag.M,[Math.sin(a)*BR*.9,.93+.04*Math.sin(a*5),Math.cos(a)*BR*.9]));iaSrc(p,add(p,[.05,.03,0]),.085+.03*Math.sin(i*5),.060,v*(.60+.12*Math.sin(t*9+i*2)),.26)}
+    if(!target.body.moving)for(let i=0;i<4;i++){const a=i*.62-.95,p=add(target.body.pos,m3v(target.body.M,[Math.sin(a)*BR*.9,.93+.04*Math.sin(a*5),Math.cos(a)*BR*.9]));iaSrc(p,add(p,[.05,.03,0]),.085+.03*Math.sin(i*5),.060,v*(.60+.12*Math.sin(t*9+i*2)),.26)}
     for(let i=0;i<6;i++){const h=j=>osHash(i*7.7+IA.seed+j*13),a=i*1.047+h(1),r=.55+.75*h(2),q=b+.2*h(3),p=[Math.cos(a)*r*(1+.10*q),Math.sin(a)*r*.75+.10-.16*q*q*h(4),.3+.7*h(5)];iaSrc(p,add(p,[.10*(h(8)-.5),.05,0]),.075+.060*h(6),.055,.66*v*(1-ease(b,1.2+.8*h(7),2.0+.9*h(7))),.27)}
   }
 }
@@ -141,21 +141,21 @@ const IA_EV=[ // [giây, việc cần làm]
   [IA.IGN+.12,()=>{game.flash=Math.max(game.flash,.18)}],
   [IA.CORE,()=>{game.flash=Math.max(game.flash,.35);if(opts.shake)game.quake=Math.max(game.quake,.24)}],
   [IA.GO,()=>{iaHush(.04);iaCue('shot');game.slow=1;game.kzTo=-.10;game.kv+=2.6;quake(.75,9);iaBuzz([40,20,120])}],
-  [IA.HIT,()=>{const w=surface(0,IA_E[1]),f=[0,.12,-.99];pushBag({kind:'straight',K:KINDS.straight,power:3,final:true,ang:0,y:IA_E[1],dent:.19},w,f,2.2,1);iaCue('blast');countHit();knockOut({late:IA.LATE,mute:true});game.stop=0;game.kzTo=0;game.kz=.05;game.kv=5.2;quake(1.9,26);iaBuzz([190,40,620])}],
+  [IA.HIT,()=>{soloHit(0,IA_E[1],.19,[0,.12,-.99],2.2,{effect:'burn'});iaCue('blast');defeat({late:IA.LATE,mute:true});game.stop=0;game.kzTo=0;game.kz=.05;game.kv=5.2;quake(1.9,26);iaBuzz([190,40,620])}],
   [IA.HIT+.17,()=>quake(1.2,14)],[IA.HIT+.50,()=>{if(opts.shake)game.quake=Math.max(game.quake,.5)}],
-  [IA.HIT+1.56,()=>{game.slow=1}] // các đợt nổ sau; hết quay chậm (knockOut() đợi tới sau LATE mới trả lại, quá lâu)
+  [IA.HIT+1.56,()=>{game.slow=1}] // các đợt nổ sau; hết quay chậm (defeat() đợi tới sau LATE mới trả lại, quá lâu)
 ];
 const iaCovered=t=>!IA.dry&&t>IA.CUT+.15&&t<IA.HUSH; // cảnh cắt đã kín cả màn hình: khỏi vẽ cảnh chính bên dưới
 addFinisher({id:'inferno',name:'Infernal Arrow',hud:false,sand:false,
   rope:9,get hands(){return fin.t<.20}, // tay của thế đang dùng tụt xuống, tay trần đưa lên
-  start(){for(let i=0;i<=IA_GN+1;i++)iaMesh(i);for(const k in IA_FIG)iaFig(k);Object.assign(IA,{ev:0,seed:rnd(1,9),snd:[]});game.slow=.35;game.kzTo=0;takeHands()},
+  start(){for(let i=0;i<=IA_GN+1;i++)iaMesh(i);for(const k in IA_FIG)iaFig(k);Object.assign(IA,{ev:0,seed:rnd(1,9),snd:[],grip:hold('inferno')});game.slow=.35;game.kzTo=0;takeHands()},
   skip(){if(fin.t>=IA.GO-.12)return;iaHush(.05);IA.ev=IA_EV.findIndex(e=>e[0]===IA.GO);fin.t=IA.GO-.07}, // tua tới ngay trước lúc phóng
   pose(h){const e=ease(fin.t,0,.20);h.pose.pos=add(h.from.pos,[0,-1.3*e,.1*e])},
   cam(){game.heat*=1-ease(fin.t,0,.5);const b=iaBack(fin.t);view.cam[2]+=b;view.cam[1]-=IA_LOW*b},
   step(raw){
     const t=fin.t;while(IA.ev<IA_EV.length&&t>=IA_EV[IA.ev][0])IA_EV[IA.ev++][1]();
     if(t<IA.HUSH-.1&&IA.snd[0]&&Math.abs(IA.snd[0].lag(t))>.07){iaHush(.03);iaCue('charge',t)} // máy khựng làm hình chậm hơn tiếng thì chỉnh lại cho khớp
-    if(t<IA.HIT){const k=Math.exp(-raw*5);for(let i=0;i<2;i++){bag.w1[i]*=k;bag.w2[i]*=k;bag.a1[i]*=k;bag.a2[i]*=k}bag.twv*=k;bag.tw*=k;if(opts.shake)game.quake=Math.max(game.quake,t<IA.HUSH?.03*iaPow(t)+.11*ease(t,IA.CORE,IA.HUSH):t<IA.GO?.01:.2);return}
+    if(t<IA.HIT){const k=Math.exp(-raw*5);IA.grip.still({swing:k,angle:k,spin:k,twist:k});if(opts.shake)game.quake=Math.max(game.quake,t<IA.HUSH?.03*iaPow(t)+.11*ease(t,IA.CORE,IA.HUSH):t<IA.GO?.01:.2);return}
     if(opts.shake&&t<IA.HIT+1.6)game.quake=Math.max(game.quake,.34*Math.exp(-(t-IA.HIT)*1.9));
     if(t>=IA.HIT+IA.OUT){for(const h of hands)h.pose=clonePose({...h.pose,pos:add(idlePose(h,game.time).pos,[0,-1.2,.1])});freeHands();endFinisher()}
   },

@@ -5,15 +5,15 @@ import {opts} from '../ui/actions.ts';
 import {later} from '../engine/bake.ts';
 import {add,mix3,mul,norm,sub} from '../core/math.ts';
 import {BG_VS,BR,NOISE,gl,glc,program} from '../engine/webgl.ts';
+import {surface} from '../target/target.ts';
 import {project,pxPerUnit,view} from '../engine/view.ts';
-import {surface} from '../target/bag.ts';
 import {WRIST,bareArm,drawHand,handAt,makeHand} from '../stances/barehand.ts';
-import {clonePose,hands,idlePose,pushBag} from '../stances/hands.ts';
+import {clonePose,hands,idlePose} from '../stances/hands.ts';
 import {game,quake} from '../scenes/game.ts';
 import {bigText} from '../engine/fx.ts';
 import {ac,burst,bus,cueSound,live,toBuf,tone,unpack} from '../engine/audio.ts';
 import {gloveMat} from '../engine/render.ts';
-import {addFinisher,ease,endFinisher,fin,finalHit,freeHands,overlay,takeHands} from './finisher.ts';
+import {addFinisher,ease,endFinisher,fin,finalHit,freeHands,overlay,takeHands,tapHit} from './finisher.ts';
 const KI_CH=1.72,KI_FIRE=.80,KI_OUT=.36; // giây: gom, bắn, tan
 const KI_WORDS=[['KA',.22],['ME',.58],['HA',.94],['ME',1.30]]; // tiếng hô và lúc hiện
 const KI_FS=`#version 300 es
@@ -91,8 +91,8 @@ addFinisher({id:'kame',name:'Hyperblast',hud:false,
     if(t<0){if(opts.shake)game.quake=Math.max(game.quake,.13*ease(fin.t,.3,KI_CH));return}
     if(!beam.shot){beam.shot=true;game.slow=1;game.flash=1;game.kzTo=-.22;quake(.6,7);if(beam.cue)beam.cue.fade(.04);if(live())kiFire();if(navigator.vibrate&&document.body.dataset.input==='touch')navigator.vibrate(500)}
     if(!beam.ko){
-      if((beam.tap-=raw)<=0&&t>.05){beam.tap=.055;const a=rnd(-.25,.25),y=KI_HIT[1]+rnd(-.18,.18);pushBag({ang:a,y,dent:.13},surface(a,y),[rnd(-.35,.35),.05,-.9],.16,1);if(opts.shake)game.quake=Math.max(game.quake,.36)}
-      if(t>=KI_FIRE){beam.ko=true;finalHit(...KI_HIT)}
+      if((beam.tap-=raw)<=0&&t>.05){beam.tap=.055;const a=rnd(-.25,.25),y=KI_HIT[1]+rnd(-.18,.18);tapHit(a,y,.13,[rnd(-.35,.35),.05,-.9],.16,{effect:'burn'});if(opts.shake)game.quake=Math.max(game.quake,.36)}
+      if(t>=KI_FIRE){beam.ko=true;finalHit(...KI_HIT,'burn')}
     }
     if(t>=KI_FIRE+KI_OUT){for(const h of hands)h.pose=clonePose({...h.pose,pos:add(idlePose(h,game.time).pos,[0,-1.2,.1])});freeHands();endFinisher()}
   },

@@ -10,7 +10,7 @@ import {tr} from '../../core/lang.ts';
 import {add,m3tv,mix3,mul,norm,sub} from '../../core/math.ts';
 import {BR,bgVAO,gl,glc,hurry,isReady} from '../../engine/webgl.ts';
 import {measureInset,project,pxPerUnit,view} from '../../engine/view.ts';
-import {LIFT,bag} from '../../target/bag.ts';
+import {LIFT,bag,pendulum,weigh} from '../../target/bag.ts';
 import {setTarget,stage,steps} from '../../target/target.ts';
 import {hurtClear} from '../../target/damage.ts';
 import {clonePose,hands} from '../../stances/hands.ts';
@@ -156,13 +156,21 @@ function duFinish(){ // hết máu: im bặt, chờ finisher
 }
 const duDeaf=()=>['rage','finish','drop','lose'].includes(duel.state); // lúc này đấm không ăn thua
 function duResolveHit(hit){ // tay mình đấm nó mất bao nhiêu máu, bao nhiêu thế
-  if(duDeaf())return{...hit,result:'hit',damage:0,posture:0,kill:!!hit.final};const open=duel.state==='open',stag=duel.state==='stag';
+  hit=weigh(hit);  if(duDeaf())return{...hit,result:'hit',damage:0,posture:0,kill:!!hit.final};const open=duel.state==='open',stag=duel.state==='stag';
   return{...hit,result:'hit',damage:3*hit.power*(stag?2.3:open?1.35:.42),posture:(hit.speed>4.5?2.6:1.1)*(open?1.5:1)*(stag?0:1),kill:!!hit.final};
 }
-function duReact({at:w,power:p,side:s=0,damage,posture}){ // gọi khi không phải lúc diễn finisher
+/* Cú trúng thuộc loại nào thì võ sĩ gỗ phản ứng ra sao. Chọn theo nhãn effect, không theo tên đòn; nhãn không có ở đây thì theo blunt.
+   back: bật ngửa, twist: vặn người, chip: màu vụn bắn ra */
+const DU_REACT={
+  blunt:{back:1,twist:1},
+  slash:{back:.7,twist:1.5,chip:[.75,.62,.40]},
+  burn:{back:1.1,twist:.7,chip:[1,.45,.10]},
+  crush:{back:-.6,twist:.8},
+};
+function duReact({effect,at:w,power:p,side:s=0,damage,posture}){ // gọi khi không phải lúc diễn finisher
   const D=duel;if(duDeaf())return;const stag=D.state==='stag',soft=D.state==='atk'?.25:stag?1.25:1;
   D.hp-=damage;D.post+=posture;D.hype=Math.min(stag?99:70,D.hype+(stag?1.6:.5));D.white=Math.max(D.white,stag?.55:.32);
-  duKick(2,-1.5*p*soft);duKick(4,-1.3*p*soft,s*.7*p*soft);duKick(3,s*1.1*p*soft);duKick(6,-2*p*soft,-s*1.6*p*soft);if(stag)duSparks(w,7,2.2,[1,.55,.2]);
+  const{back:b,twist:q,chip}=DU_REACT[effect]||DU_REACT.blunt;duKick(2,-1.5*p*soft*b);duKick(4,-1.3*p*soft*b,s*.7*p*soft*q);duKick(3,s*1.1*p*soft*q);duKick(6,-2*p*soft*b,-s*1.6*p*soft*q);if(chip)duSparks(w,4,1.4,chip);if(stag)duSparks(w,7,2.2,[1,.55,.2]);
   setRage(D.hype);if(D.phase===1&&D.hp<=DU.HP/2){D.hp=DU.HP/2;duPhase()}else if(D.hp<=0)duFinish();else if(D.post>=100&&D.state!=='stag')duBreak();
 }
 
@@ -214,5 +222,5 @@ function duHud(){const D=duel,set=(k,v)=>{v=Math.round(clamp(v,0,1)*400)/400;if(
 $('#btnDuel').onclick=duToggle;
 for(const t of['blur','pagehide'])addEventListener(t,()=>duGuard(false));
 const duStuck=()=>{if(duel.state==='lose'){if(duel.t>.5)duAgain();return true}return duel.stun>0||duel.state==='finish'}; // đang gục, hết sức, hoặc chờ kết liễu thì không đấm được
-const duTarget={id:'wooden',training:false,resolve:duResolveHit,react:duReact,pose:duPoseBag,landed:duLand,draw:duDraw,drawFx:duDrawFx,camera:duCam,heat:duHeat,stuck:duStuck,guard:duGuard,noFinisher:()=>duel.state==='finish'?null:'duNoFin'};
+const duTarget={...pendulum,id:'wooden',training:false,resolve:duResolveHit,react:duReact,pose:duPoseBag,landed:duLand,draw:duDraw,drawFx:duDrawFx,camera:duCam,heat:duHeat,stuck:duStuck,guard:duGuard,guardPose:duHand,noFinisher:()=>duel.state==='finish'?null:'duNoFin'};
 steps.push(duStep);

@@ -179,13 +179,15 @@ So inside `step()`, `surface()`, `bag.pos`, `project()` and `view.VP` still hold
 | `src/core/math.ts` | Vectors as arrays, 3x3 and 4x4 matrices |
 | `src/engine/webgl.ts` | GL context, bag/hand/background shaders, `program`, `mesh`, `grid`, `keptMesh`, `netData`, SDF helpers |
 | `src/engine/view.ts` | Camera (`view`), `project`, `pxPerUnit` |
-| `src/target/bag.ts` | Bag physics, `bag`, `ko`, `dents`, `surface` |
+| `src/target/target.ts` | What attacks may know about the opponent: `target`, `target.body`, `surface`, `hold` (types `Target`, `Body`, `Hold`) |
+| `src/target/bag.ts` | Pendulum body shared by the bag and the wooden boss (`pendulum`, `weigh`, `holdBag`), `bag`, `ko`, `dents`. Never import it from a finisher or stance |
 | `src/target/damage.ts` | Persistent marks on the bag (`MARK`, `hurtBag`), pierced hole (`punchHole`) |
 | `src/stances/barehand.ts` | Bare-hand rig: `makeHand`, `drawHand`, `bakedHand`, `bareArm` |
 | `src/stances/hands.ts` | Hand state machine, `throwPunch`, `land` |
 | `src/stances/stance.ts` | `addStance`, `KINDS`, `STANCES`, switching. **Header comment documents the stance and move fields** |
 | `src/stances/boxing.ts`, `src/stances/knuckle.ts`, `src/stances/weaving/weaving.ts` | The three stances |
-| `src/scenes/game.ts` | `game` state, rage, `unleash`, `onHit`, `knockOut`, `koEnd`, `act` |
+| `src/scenes/battle.ts` | `battle` event queue, `strike(hit)`, `defeat({late,mute,pierce})` |
+| `src/scenes/game.ts` | `game` state, rage, `unleash`, who listens to hits, K.O. schedule (`knockOut`, `koEnd`), `act` |
 | `src/engine/fx.ts` | 2D dots, hit words, K.O text, `bigText` |
 | `src/engine/audio.ts`, `src/target/ko-sound.ts`, `src/stances/weaving/sound.ts` | Audio graph, synth helpers, sound building blocks |
 | `src/target/photo.ts`, `src/ui/input.ts` | Photo on the bag; buttons, keys, touch, settings toggles |
@@ -215,21 +217,21 @@ finisher button/key → act(a) → unleash(slot)            scenes/game.ts      
      fin.cur=f, fin.t=0, body.cut if hud:false, f.start()
      (unleash() first refuses, with a toast and without spending rage, if the finisher is not isReady())
   → every frame: f.step(raw), f.cam(), draw hooks
-  → impact: finalHit() | finalPunch() | knockOut()
-  → knockOut(): bag shatters, rage reset, koEnd() schedules K.O and the new bag
+  → impact: finalHit() | finalPunch() | soloHit() then defeat()
+  → defeat() → knockOut(): target.shatter(), rage reset, koEnd() schedules K.O and the new bag
   → f.step() calls freeHands() + endFinisher()           finisher is over, the K.O. sequence continues
   → stepLift(): new bag lands → game.busy = false        ONLY place that unlocks the game
 ```
 
-Schedule set by `knockOut()` → `koEnd(late)`, in real seconds after `knockOut()`; add `late` to each:
+Schedule set by `defeat()` → `koEnd(late)`, in real seconds after `defeat()`; add `late` to each:
 
 | Second | What happens |
 |---|---|
 | 0 | `ko.on=true`, `game.slow=.5`, blast sound (unless `mute`), camera kick |
 | .66 | `game.slow=1` |
 | .80 / .88 / 1.00 | K.O. slam sound / text appears / shake and flash |
-| 1.82 | Torn stump is pulled up (`bag.move=1`) |
-| 2.42 | `ko.on=false`, `bag.fly=null`, `hurtClear()`, physics reset, new bag starts to drop |
+| 1.82 | `target.leave()`: torn stump is pulled up |
+| 2.42 | `target.renew()`: body, dents, marks and physics reset, the new one starts to drop |
 | ≈ 2.97 | Bag lands, `game.busy=false` **[measured]** |
 
 ### Hooks
@@ -257,10 +259,10 @@ Contract of the object passed to `addFinisher`. Only `id`, `name` and `start` ar
 | `lit()` | `render` | Light from below on the bag: `[r,g,b,strength]` (`palms`) |
 | `lamp()` | `render` | Coloured lamp near the bag: `{at:[x,y,z,brightness], c:[r,g,b]}` or `null` (`orbital`) |
 | `crush()` | `render` | Deforms the bag: `{v:16 numbers for uCr, mesh}` or `null` (`orbital`) |
-| `links(out,pv,sw,gone)` | `render`, only while `bag.fly` is set | Custom chain (`orbital`) |
+| `links(out,pv,sw,gone)` | `render`, only while the body is flying | Custom chain (`orbital`) |
 | `sand:false` | `render` | Bag bursts without sand and dust (`orbital`) |
 | `covers()` | `render`, before `drawBack` | Return true when `drawBack` paints every pixel opaquely this frame: the gym background is then not drawn (`serpent`) |
-| `struck()` | `onHit` | `finalPunch()` has landed; the finisher takes over and calls `knockOut()` itself (`punch`) |
+| `struck()` | the `finish` listener in `scenes/game.ts` | `finalPunch()` has landed; the finisher takes over and calls `defeat()` itself (`punch`) |
 | `rope` | `render`, chain above the hook | Height the chain reaches, 4.6 by default. Raise it while the camera looks up, or the chain's end shows (`serpent`) |
 | `progs` | `isReady`, startup | Array of **every** program the finisher draws with, borrowed ones included (`serpent` lists `osLineP`). Required if it uses any |
 | `ready()` | `isReady` | Optional: returns `false` while non-shader assets are still loading; calling it must start the load. Polled on the loading screen until `true`, and asked again at trigger time (it may turn `false` again, e.g. after a rotation; no second warm-up) |
@@ -270,12 +272,12 @@ Contract of the object passed to `addFinisher`. Only `id`, `name` and `start` ar
 
 | Approach | Effect | Used by | Prefer when |
 |---|---|---|---|
-| `finalHit(ang,y)` | Shatters in place, no hand contact. Runs `pushBag` → `onHit` → `knockOut` | `kame`, `purple`, `blaze` | Default for energy or ranged hits |
+| `finalHit(ang,y,effect)` | Shatters in place, no hand contact. Runs `strike` → `knockOut` | `kame`, `purple`, `blaze` | Default for energy or ranged hits |
 | `finalPunch()` | The stance's right hand winds up and lands the last punch | `none`, `rush`, `punch` (with `struck()`) | The player's own fist must connect |
-| `knockOut({late,mute})` | You did the impact yourself; set `bag.fly` first if the bag was launched | `palms`, `orbital`, `punch` | Bag flies away, or fully custom impact |
-| `knockOut({pierce:true})` | Bag stays whole with a hole from `punchHole()` | `spear` | Piercing attacks |
+| `defeat({late,mute})` | You did the impact yourself with `soloHit`; `hold().fly()` first if the target was launched | `palms`, `orbital`, `punch` | Target flies away, or fully custom impact |
+| `defeat({pierce:true})` | Target stays whole with a hole (`mark:{kind:'hole',r,dir}` on the hit) | `spear` | Piercing attacks |
 
-`knockOut` options: `late` delays the K.O. text and new bag, `mute` skips the stock blast sound, `pierce` keeps the bag.
+`defeat` options: `late` delays the K.O. text and new bag, `mute` skips the stock blast sound, `pierce` keeps the bag.
 
 ### Existing finishers and measured timing
 
@@ -306,8 +308,8 @@ Phases are plain constants compared with `fin.t`, not a state machine. `OS` in `
 | Preparation | 0 → `IGN` .34 | Stance hands drop out, bare hand rises, background fades in |
 | Charging | → `FULL` 1.62 → `GO` 2.84 | Energy grows, `PULSE` beats drive picture and sound together |
 | Execution | `GO` → `HIT` 2.95 | Fast thrust, `game.slow=1` |
-| Impact | `HIT` → `OFF` 4.10 | `crush()`, `GRIND` beats, then chain snaps and `bag.fly` starts |
-| Finish | `BOOM` 5.49 | `knockOut({late:OS.LATE,mute:true})` |
+| Impact | `HIT` → `OFF` 4.10 | `crush()`, `GRIND` beats, then chain snaps and `OS.grip.fly()` takes over |
+| Finish | `BOOM` 5.49 | `defeat({late:OS.LATE,mute:true})` |
 | Recovery | `BOOM`+`OUT` (3.05) | Scene fades to the normal background, `freeHands()`, `endFinisher()` |
 
 One-shot events live in a sorted table and fire exactly once, whatever the frame rate:
@@ -329,15 +331,15 @@ if(t>=END){for(const h of hands)h.pose=clonePose({...h.pose,pos:add(idlePose(h,g
 
 It parks both hands below the frame so they rise back to idle. What you must guarantee:
 
-- `knockOut()` runs exactly once on every path, including after `skip()`.
+- `defeat()` (or a final hit) runs exactly once on every path, including after `skip()`.
 - `takeHands()` in `start()` is matched by `freeHands()` at the end.
-- `endFinisher()` runs **before** the new bag lands: less than 2.97 + `late` seconds after `knockOut()`.
+- `endFinisher()` runs **before** the new bag lands: less than 2.97 + `late` seconds after `defeat()`.
 - With `finalPunch()` and no `struck()`, call `endFinisher()` right away and let the punch cause the K.O., as `none` and `rush` do. No `takeHands()`/`freeHands()` in that case.
 - With `sand:false`, or anything else that relies on your hooks while the bag is broken, `endFinisher()` runs **after** `ko.on` clears: at least 2.42 + `late`. `orbital` uses 3.05 with `late` .60 for this reason.
 - Fade your background to transparent before ending, as `osFade` and `spFade` do, or the scene pops.
 - Fade running sounds (`cue.fade(d)`) on skip and before the impact.
 
-`koEnd()` already resets `bag.fly`, dents, marks, the hole and bag physics. Do not duplicate that.
+`target.renew()` already resets flight, dents, marks, the hole and body physics. Do not duplicate that.
 
 ## 4. Stance Implementation Architecture
 
@@ -347,7 +349,7 @@ A stance maps the 8 fixed punch slots to moves (`KINDS`) and draws the player's 
 |---|---|---|
 | `boxing` | `src/stances/boxing.ts` | Contact punches, glove mesh. Registered first, so it is the default |
 | `knuckle` | `src/stances/knuckle.ts` | `{...STANCES.boxing, …}`: Boxing's moves with other hands. **Best start for a contact stance** |
-| `weaving` | `src/stances/weaving/weaving.ts` | Projectiles: `cast` → `release` → own `step()` → `impact()` + `onHit()`. **Best start for a ranged stance** |
+| `weaving` | `src/stances/weaving/weaving.ts` | Projectiles: `cast` → `release` → own `step()` → `strike({...moveHit(c,w,f),side,mark})`. **Best start for a ranged stance** |
 
 ### Stance fields
 
@@ -372,7 +374,7 @@ A stance maps the 8 fixed punch slots to moves (`KINDS`) and draws the player's 
 |---|---|
 | `glyph` | SVG path on the button. Required |
 | `out`, `back` | Seconds (game time) to extend and return |
-| `V` | Hand speed; sets the impulse in `impact()` |
+| `V` | Hand speed; sets the impulse in `weigh()` (the target knows its own momentum) |
 | `ang`, `y` | Default contact point on the bag |
 | `tone` | Pitch of the swing sound and of the light sound set |
 | `contact(s)`, `path(s,a,b,power)` | Contact punches: hand direction at impact, two Bézier control points |
@@ -380,7 +382,7 @@ A stance maps the 8 fixed punch slots to moves (`KINDS`) and draws the player's 
 | `go(h,power)`, `hit(p,pan)` | Own sounds. **`hit` is required unless the kind name exists in `MIXES`** |
 | `rage`, `twist`, `pull`, `often` | Rage multiplier, spin, pull toward the player, fewer hit words |
 | `tint`, `dot`, `fill` | Impact star, particle and word colours |
-| `mark` | Weaving only: read by `wvHit()`, which calls `hurtBag()`. Contact punches ignore it |
+| `mark` | Weaving only: read by `wvHit()`, sent as `mark` on the hit. Contact punches ignore it |
 
 ### Activation, switching, deactivation
 
@@ -442,11 +444,14 @@ A pose is `{pos, f, u}`: position, forward (finger/knuckle) direction, up (back 
 - The poses in `AQ_SEALS` were solved offline for contact and no interpenetration; hand-edited values will clip through the other hand.
 - `makeHand` took 44 to 80 ms per mesh on a desktop **[measured]**. Build during idle time (section 6).
 
-### Moving the bag
+### Moving the target
 
-- Nudge: `pushBag(c,w,f,J,s)` with `c={ang,y,dent}`, world point `w`, direction `f`, impulse `J`.
-- Hold still before a hit: damp `bag.w1/w2/a1/a2/tw/twv` each frame (`step` in `spear`, `orbital`).
-- Launch: set `bag.fly={p,R,k,far}` **every frame** in `step()`. Physics then stops posing the bag.
+A finisher never touches the body directly. It borrows control: `grip=hold('id')` in `start()` (or `struck()`), then calls it from `step()`. `endFinisher()` gives it back, and a released hold does nothing.
+
+- Nudge: `tapHit(ang,y,dent,dir,push,{effect})`. Scored hit without the stock sound and VFX: `soloHit(...)`, same arguments.
+- Hold still before a hit: `grip.still({swing:k,angle:k,spin:k,twist:k})` each frame, `k=Math.exp(-raw*5)`. Small drift: `grip.sway(top,foot)`.
+- Lift and spin: `grip.raise(y,spin)`. Fold around the impact: `grip.bend(z)`.
+- Launch: `grip.fly({p,R,k,far})` **every frame**; physics then stops posing the body.
 - The camera's far plane is 30 units. Past about 22 units, pull the bag closer and shrink it by the same factor (`osPlace`, `spNear`). For short flights, `pmFly` skips this.
 
 ## 6. VFX Implementation
@@ -455,7 +460,19 @@ A pose is `{pos, f, u}`: position, forward (finger/knuckle) direction, up (back 
 
 Shared code never asks whether a boss fight is on. It talks to `target` (`src/target/target.ts`): the bag (`bagTarget`) or the wooden boss (`duTarget` in `src/bosses/wooden/duel.ts`). A new opponent is one object that follows `Target`, selected with `setTarget()`.
 
-`onHit(w,f,p,c,h)` in `src/scenes/game.ts` is the only way a player hit lands: it builds a `Hit`, `target.resolve(hit)` answers with a `HitResolved` (computes only, changes nothing), and `battle` delivers `'hit-resolved'` in the same frame, in `PRIORITY` order: score, camera, audio, vfx, target (`target.react`, skipped while a finisher plays), finish (`struck()` or `knockOut()`). To react to hits, add `battle.on('hit-resolved', fn, PRIORITY.…)`; do not add calls inside `onHit`. Some finishers still call `pushBag`, `countHit` and `knockOut` themselves; they are being moved over.
+**Finishers and stances do not know what stands in front of them.** They read `target.body` and `surface(ang,y)`, and act only through `strike`, `defeat` and `hold`. `npm run check` rejects an import of `target/bag.ts`, `target/damage.ts` or `bosses/` there, and `tests/targets.mjs` plays every attack against a dummy target and against the boss.
+
+`strike(hit)` in `src/scenes/battle.ts` is the only way a player hit lands. `target.resolve(hit)` answers with a `HitResolved` (computes only, changes nothing), and `battle` delivers `'hit-resolved'` in the same frame, in `PRIORITY` order: body (`target.take`: force, dent, mark), score, camera, audio, vfx, target (`target.react`, skipped while a finisher plays), finish (`struck()` or `knockOut()`). To react to hits, add `battle.on('hit-resolved', fn, PRIORITY.…)`.
+
+| `Hit` field | Meaning |
+|---|---|
+| `effect` | How it hits: `blunt`, `slash`, `pierce`, `burn`, `freeze`, `shock`, `crush`. **Targets choose their reaction by this tag, never by move name** (`DU_REACT` in `duel.ts`; missing tags fall back to `blunt`) |
+| `spot`, `dent`, `push` | Where on the body, how deep, how hard. Without `push` the target works it out from `speed` and its own momentum. `push:0`: no force and no dent |
+| `mark` | Lasting mark; only targets that can show it do (the bag can, the wooden boss ignores it) |
+| `solo` | The attack does its own sound, VFX and camera |
+| `tap` | One jolt of a series: pushes, does not score |
+
+A new opponent that swings like the bag starts from `{...pendulum, id, training, resolve, draw, heat}`; anything else implements `body`, `surface`, `take`, `hold`, `shatter`, `leave` and `renew` itself. `renew` must end with `game.busy=false` once the new one is in place.
 
 ### Render order (`render()` in `src/engine/render.ts`)
 
@@ -622,7 +639,7 @@ A background with parallax or a horizon must use the live camera: pass `view.axe
 - Every keyboard and button input goes through `act(a)`; clicks on the bag go through `punchAt(x,y)`. Do not add key listeners for combat.
 - `game.busy` blocks punches, stance changes and new finishers from `unleash()` until the new bag lands. `swap.to` blocks punches and finishers while hands are going down.
 - During a finisher the only live input is a finisher button or key, which calls `skip()` once `fin.t>.2`.
-- Rage: each hit adds `(3.2+Math.min(combo,20)*.09)*(K.rage||1)`; combo window 1.4 s. `knockOut()` resets rage to `game.keep`. The preview button sets `game.keep` so it does not cost rage.
+- Rage: each hit adds `(3.2+Math.min(combo,20)*.09)*(K.rage||1)`; combo window 1.4 s. `defeat()` resets rage to `game.keep`. The preview button sets `game.keep` so it does not cost rage.
 - Touch with hidden finisher buttons: holding the bag for .42 s at full rage picks a random slot.
 - `opts.fins` holds three finisher ids or `'random'`; unknown ids fall back to `punch`, `kame`, `blaze`.
 
@@ -646,10 +663,10 @@ Use these; do not write another version.
 | Vectors, matrices | `add sub mul dot cross len norm mix3 m3v m3tv m3m mat rotAxis tilt` | `src/core/math.ts` |
 | GL | `program mesh draw grid keptMesh netData overlay bgVAO ballMesh armMesh` | `src/engine/webgl.ts`, `src/finishers/finisher.ts` |
 | SDF | `smin ell cap root` | `src/engine/webgl.ts` |
-| Projection | `project pxPerUnit spPx surface handAt` | `src/engine/view.ts`, `src/finishers/punch/sky.ts`, `src/target/bag.ts`, `src/stances/barehand.ts` |
+| Projection | `project pxPerUnit spPx surface handAt` | `src/engine/view.ts`, `src/finishers/punch/sky.ts`, `src/target/target.ts`, `src/stances/barehand.ts` |
 | Hands | `makeHand drawHand bareArm bareFist gloveMat clonePose blendPose idlePose bez` | `src/stances/barehand.ts`, `src/stances/hands.ts`, `src/engine/render.ts` |
-| Finisher control | `takeHands freeHands finalHit finalPunch knockOut endFinisher` | `src/finishers/finisher.ts`, `src/scenes/game.ts` |
-| Impact | `pushBag impact onHit countHit quake hurtBag punchHole chainSound` | `src/target/bag.ts`, `src/scenes/game.ts`, `src/target/damage.ts`, `src/engine/audio.ts` |
+| Finisher control | `takeHands freeHands finalHit finalPunch soloHit tapHit endFinisher`, `hold`, `defeat` | `src/finishers/finisher.ts`, `src/target/target.ts`, `src/scenes/battle.ts` |
+| Impact | `strike moveHit quake chainSound` | `src/scenes/battle.ts`, `src/stances/hands.ts`, `src/scenes/game.ts`, `src/engine/audio.ts` |
 | Chain | `linkAt chain osTaut` | `src/engine/render.ts`, `src/target/bag-view.ts`, `src/finishers/orbital/orbital.ts` |
 | Text | `bigText hpKanji JP pmGlyph` | `src/engine/fx.ts`, `src/finishers/purple.ts`, `src/finishers/punch/punch.ts`, `src/finishers/palms.ts` |
 
@@ -711,7 +728,7 @@ import {opts} from '../ui/actions.ts';
 import {later} from '../engine/bake.ts';
 import {BG_VS,BR,NOISE,gl,glc,program} from '../engine/webgl.ts';
 import {view} from '../engine/view.ts';
-import {surface} from '../target/bag.ts';
+import {surface} from '../target/target.ts';
 import {WRIST,bareArm,drawHand,handAt,makeHand} from '../stances/barehand.ts';
 import {clonePose,hands,idlePose} from '../stances/hands.ts';
 import {game} from '../scenes/game.ts';
@@ -731,7 +748,7 @@ later('demo',()=>{dmHand()},3); // sculpt on the loading screen, not on the firs
 const dmCue=fn=>{if(live())DM.cues.push(cueSound(fn))},dmHush=d=>{for(const c of DM.cues)c.fade(d);DM.cues=[]};
 const DM_EV=[ // [second, action], sorted
   [0,()=>dmCue(()=>burst('bandpass',300,2600,1.2,.5,DM.HIT*.9,.08))],
-  [DM.HIT,()=>{dmHush(.05);game.slow=1;finalHit(0,.10)}] // finalHit → onHit → knockOut
+  [DM.HIT,()=>{dmHush(.05);game.slow=1;finalHit(0,.10)}] // finalHit → strike → knockOut
 ];
 addFinisher({id:'demo',name:'Demo Finisher',hud:false,
   get hands(){return fin.t<.20}, // the stance's hands drop away, then we draw our own
@@ -755,7 +772,7 @@ addFinisher({id:'demo',name:'Demo Finisher',hud:false,
 });
 ```
 
-To launch the bag instead of bursting it in place, replace `finalHit` with this pattern from `orbital`: store the start (`OS.from={p:[...bag.pos],R:[...bag.M],…}`), set `bag.fly` every frame, then at the end set `bag.fly.k` (shard size) and call `knockOut({late})`.
+To launch the target instead of bursting it in place, replace `finalHit` with this pattern from `orbital`: `OS.grip=hold('orbital')` in `start()`; at the impact `soloHit(...)` and store the start (`OS.from={p:[...target.body.pos],R:[...target.body.M],…}`); call `OS.grip.fly(...)` every frame; at the end `OS.grip.shards(k)` and `defeat({late})`.
 
 ## 13. Step-by-Step: Adding a New Stance
 
@@ -798,9 +815,9 @@ A new persistent bag mark needs three edits: an id in `MARK`, a branch in the `h
 
 | Mistake | Result |
 |---|---|
-| Finisher ends without `knockOut()` | `game.busy` stays true and the game is locked **[measured]** |
+| Finisher ends without `defeat()` or a final hit | `game.busy` stays true and the game is locked **[measured]** |
 | Forgetting `freeHands()` | Hands stay frozen in phase `fin` |
-| Ending later than 2.97 + `late` s after `knockOut()` | The player can already punch while your finisher still owns the hands |
+| Ending later than 2.97 + `late` s after `defeat()` | The player can already punch while your finisher still owns the hands |
 | Ending `sand:false` finishers before 2.42 + `late` s | Sand and dust suddenly appear, because `render()` falls back to the default |
 | Not resetting state in `start()` | Values from the previous run leak in; `warm()` only runs once, and may run before or never for a given finisher |
 | Two exports with one name | `late.ts` cannot re-export it; `npm run check` fails (`tsc`) |

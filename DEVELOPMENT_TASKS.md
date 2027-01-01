@@ -39,13 +39,13 @@ Chia nhỏ từ [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md). Lý do và thiết k
 ### R4. Tách đòn và mục tiêu
 - [x] R4.1 Kiểu `Hit`, `HitResolved` và hàng đợi sự kiện, kèm bài kiểm tra thứ tự
 - [x] R4.2 Giao diện `Target`, bảng phản ứng theo nhãn; bao cát theo trước
-- [ ] R4.3 Đòn thường của ba stance phát `Hit` thay vì tự đẩy bao
+- [x] R4.3 Đòn thường của ba stance phát `Hit` thay vì tự đẩy bao
 - [x] R4.4 Tiếng, hình, máy quay, điểm, combo chuyển sang nghe `HitResolved`
-- [ ] R4.5 `hold()`: mượn quyền đặt vị trí, tự trả khi đòn xong hay bị huỷ
-- [ ] R4.6 Chuyển từng finisher sang `Hit` và `hold()`, mỗi đòn một commit
-- [ ] R4.7 Võ sĩ giáp gỗ theo `Target`, có bảng phản ứng riêng
-- [ ] R4.8 Mục tiêu giả trong bộ kiểm tra: mọi đòn đánh được mà không sửa đòn nào
-- [ ] **Chốt:** finisher và stance không còn đụng tới `bag` hay `duel`; 11 finisher chạy với cả bao và boss; hình trùng bộ gốc
+- [x] R4.5 `hold()`: mượn quyền đặt vị trí, tự trả khi đòn xong hay bị huỷ
+- [x] R4.6 Chuyển từng finisher sang `Hit` và `hold()`, mỗi đòn một commit
+- [x] R4.7 Võ sĩ giáp gỗ theo `Target`, có bảng phản ứng riêng
+- [x] R4.8 Mục tiêu giả trong bộ kiểm tra: mọi đòn đánh được mà không sửa đòn nào
+- [x] **Chốt:** finisher và stance không còn đụng tới `bag` hay `duel`; 11 finisher chạy với cả bao và boss; hình trùng bộ gốc
 
 ### R5. Luật đấu và chuyển màn
 - [ ] R5.1 Tách luật ra `combat/`, không dính tới vẽ và tiếng, kèm bài kiểm tra
