@@ -1,5 +1,5 @@
 /* Every finisher, in the order shown in Settings. name is always English. load: its package, the file name must match the id (tools/vite-game.ts relies on that).
-   random: false keeps it out of the random list; options: id of its own options block in Settings. The rest is declared in each move's addFinisher() */
+   random: false keeps it out of the random list; options: id of its own options block on the Skill screen. The rest is declared in each move's addFinisher() */
 export interface FinisherCard { id: string; name: string; random?: false; options?: string; load?: () => Promise<unknown> }
 export const CATALOG: FinisherCard[] = [
   { id: 'none', name: 'Straight Punch', random: false }, // already inside the main part: straight.ts

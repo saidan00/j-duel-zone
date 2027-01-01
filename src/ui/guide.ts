@@ -1,14 +1,13 @@
 /* ───── Guide and project notice: the book button in the corner, four tabs. The text is in LANG (src/core/lang.ts), this file only lays it out.
    Rebuilt each time it opens, so language, bindings and stance are always right ───── */
 // @ts-nocheck
-import {$} from '../core/base.ts';
+import {$,el} from '../core/base.ts';
 import {ACT,binds,padBinds} from './actions.ts';
 import {tr} from '../core/lang.ts';
 import {STANCE_LIST,stance} from '../stances/stance.ts';
 import {device,how,keyName} from './device.ts';
 import {padLabel,padName} from './pad-map.ts';
 import {actName} from './input.ts';
-import {el} from './settings.ts';
 import {home} from '../scenes/home.ts';
 import {match,openLesson} from '../scenes/match.ts';
 import {ROSTER} from '../bosses/catalog.ts';
@@ -38,7 +37,7 @@ import {target} from '../target/target.ts';
         el('p','note',tr('guideHands')+(touch?'':' '+tr('guideRebind'))),...pad?[el('p','note',tr('guidePadMenu','D-pad',...[0,1,9,8].map(b=>padName(device.kind,b))))]:[],
         el('h3','',tr('guideZones')),table(...tr('guideZone').map((z,i)=>i&&zones[i]===zones[0]?'':el('tr','',head(z),cell(1,names(zones[i]))))),
         el('h3','',tr('guideStances')),
-        row(icon($('#btnGuide svg').innerHTML),tr('guide'),tr('guideBtn')),row(icon($('#btnHome svg').innerHTML),tr('playLeave'),tr('guideHomeBtn')),row(icon(path(stance.icon)),tr('stance'),tr('guideStanceBtn')),row(icon($('#btnSet svg').innerHTML),tr('settings'),tr('guideSetBtn')),
+        row(icon($('#btnGuide svg').innerHTML),tr('guide'),tr('guideBtn')),row(icon($('#btnHome svg').innerHTML),tr('playLeave'),tr('guideHomeBtn')),row(icon($('#btnSkill svg').innerHTML),tr('mSkill'),tr('guideSkillBtn')),row(icon(path(stance.icon)),tr('stance'),tr('guideStanceBtn')),row(icon($('#btnPhoto svg').innerHTML),tr('photoTitle'),tr('guidePhotoBtn')),row(icon($('#btnSet svg').innerHTML),tr('settings'),tr('guideSetBtn')),
         el('h3','',tr('guideStanceList')),el('div','gstances',...STANCE_LIST.map(s=>row(icon(path(s.icon)),s.name,tr('stanceAbout')[s.id]||'')))]},
     ()=>[el('dl','gset',...tr('guideSet').flatMap(([k,t])=>[el('dt','',k.map(x=>tr(x)).join(', ')),el('dd','',t)]))],
     ()=>[

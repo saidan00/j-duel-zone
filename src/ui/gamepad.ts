@@ -1,6 +1,6 @@
 /* ───── Controller ─────
    Browsers do not announce a button press, they only let us look once per frame. pollPads() runs at the top of every frame (scenes/loop.ts), finds what changed and turns it into the same press(id) and release(id) as every other device.
-   Menus: the D-pad or left stick moves between items, the bottom button selects, the right one goes back, the right stick scrolls. Menu opens Settings, View opens the Guide, the D-pad during play goes up to the buttons in the corner */
+   Menus: the D-pad or left stick moves between items, the bottom button selects, the right one goes back, the right stick scrolls, LB and RB change tabs. Menu opens Settings, View opens the Guide, the D-pad during play goes up to the buttons in the corner */
 import {$,store} from '../core/base.ts';
 import {ACTIONS,opts,padBinds,padDefaults} from './actions.ts';
 import {tr} from '../core/lang.ts';
@@ -32,7 +32,7 @@ function nudge(e:Element|null,d:1|-1){ // left and right on a slider or a list c
 /** A row of Settings with a single control counts at its full width, or up and down would skip it for a wider control further on */
 const area=(e:HTMLElement)=>{const r=e.closest('.opt');return r&&r.querySelectorAll('button,input,select').length===1?r:e};
 function move(s:HTMLElement,d:Dir){
-  const l=items(s),e=document.activeElement as HTMLElement,tall=d==='up'||d==='down',box=e.closest('#setBody');
+  const l=items(s),e=document.activeElement as HTMLElement,tall=d==='up'||d==='down',box=e.closest('#setBody,#loadout');
   if(!l.includes(e))return enter(s);if(!tall&&nudge(e,d==='right'?1:-1))return;
   if(e.id==='guideBody'&&tall){const y=e.scrollTop;e.scrollTop+=d==='down'?90:-90;if(e.scrollTop!==y)return}
   for(const c of box?[l.filter(x=>box.contains(x)),l]:[l]){ // first inside the scrolling part: what has scrolled away sits behind the header
@@ -67,8 +67,10 @@ let heard=false; // told once that the browser still blocks sound
 function down(b:number,held:(b:number)=>boolean,at:number){
   audioOn();if(!heard&&opts.sound){heard=true;setTimeout(()=>{if(opts.sound&&!live())toast(tr('padSound'))},700)} // some browsers only allow sound after a key, click or touch
   if(boot.on){const go=$('#loadGo');if(b===B.ok&&!go.hidden)go.click();return}
+  if(waiting&&!$('#padKeys').getClientRects().length)waitFor(null); // its tab was left
   if(waiting)return bind(b);
-  const s=scope();
+  const s=scope(),tabs=s&&(b===B.l1||b===B.r1)?[...s.querySelectorAll<HTMLElement>('.tabs>button')]:[];
+  if(tabs.length){const t=tabs[tabs.findIndex(t=>t.getAttribute('aria-pressed')==='true')+(b===B.r1?1:-1)];if(t){t.click();focus(t)}return}
   if(b===B.menu||b===B.view){if(s&&s.id!=='menu')back(s);else $(b===B.menu?'#btnSet':'#btnGuide').click();return}
   if(b>=B.up&&b<=B.right)return; // see steer()
   if(s){if(b===B.ok)choose(s);else if(b===B.back)back(s);return}
@@ -78,7 +80,7 @@ let dir:Dir|null=null,again=0;
 function steer(g:Gamepad,held:(b:number)=>boolean,now:number){ // D-pad or left stick: one step, then repeats while held
   const s=scope(),[x=0,y=0,,ry=0]=g.axes,far=dir?.35:.6,stick:Dir|null=!s||Math.max(Math.abs(x),Math.abs(y))<far?null:Math.abs(x)>Math.abs(y)?(x<0?'left':'right'):y<0?'up':'down';
   const d:Dir|null=held(B.up)?'up':held(B.down)?'down':held(B.left)?'left':held(B.right)?'right':stick;
-  if(s&&Math.abs(ry)>.2)(s.querySelector('#setBody,#guideBody')??s).scrollTop+=ry*16;
+  if(s&&Math.abs(ry)>.2)([...s.querySelectorAll('#setBody,#guideBody,#loadout')].find(e=>e.getClientRects().length)??s).scrollTop+=ry*16;
   if(d!==dir)again=now+380;else if(!d||now<again)return;else again=now+110;
   dir=d;if(!d||waiting||boot.on)return;using('pad',{pad:g});
   if(s)move(s,d);else if(!document.body.classList.contains('cut'))browse(true);

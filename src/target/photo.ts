@@ -3,8 +3,8 @@ import {$,clamp,store} from '../core/base.ts';
 import {tr} from '../core/lang.ts';
 import {BH,BR,aniso,decalTex,gl} from '../engine/webgl.ts';
 import {measureInset} from '../engine/view.ts';
-import {goTo,scene} from '../scenes/scene.ts';
-import {dlg,toast} from '../late.ts';
+import {scene} from '../scenes/scene.ts';
+import {toast} from '../late.ts';
 type Mode='full'|'circle'|'wrap';
 interface Fit { x:number; y:number; z:number }
 interface PhotoCfg { mode:Mode; full:Fit; circle:Fit; wrap:Fit }
@@ -60,16 +60,16 @@ export async function restorePhoto(){
     if(photo.src)return;photo.src=cv;photo.alpha=s.alpha;photo.cfg=Object.assign(newCfg('circle'),store.get('photoCfg',{}));photo.dirty=true;syncPhoto()}catch{store.del('photo')}
 }
 export function syncPhoto(){
-  const has=!!photo.src,m=photo.cfg.mode;$('#photoCtl').hidden=!has;$('#btnPhoto').textContent=tr(has?'photoEdit':'photoAdd');$('#dropNote').hidden=has&&innerWidth<=640;
+  const has=!!photo.src,m=photo.cfg.mode;$('#photoCtl').hidden=!has;$('#dropNote').hidden=has&&innerWidth<=640;
   if(has){document.querySelectorAll<HTMLElement>('#modes button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.m===m) as unknown as string));$<HTMLInputElement>('#zoom').value=zoomTo(m,photo.cfg[m].z) as unknown as string}
   measureInset();
 }
-export function toggleSheet(on:boolean){if(on&&(scene.now as unknown as {id:string}).id==='home')goTo('training'); // the photo is moved on the bag itself
- 
-  $('#sheet').hidden=!on;document.body.classList.toggle('sheet-open',on);syncPhoto();
+export function toggleSheet(on:boolean){
+  $('#sheet').hidden=!on;$('#btnPhoto').setAttribute('aria-expanded',String(on));document.body.classList.toggle('sheet-open',on);syncPhoto();
 }
 export const CTRL=/Mac|iPhone|iPad/.test(navigator.platform||navigator.userAgent)?'⌘':'Ctrl+';
-$('#btnPhoto').onclick=()=>{(dlg as HTMLDialogElement).close();toggleSheet(true)}; // the photo panel sits outside Settings because the photo still has to be dragged on the bag itself
+$('#btnPhoto').onclick=()=>toggleSheet(!!$('#sheet').hidden); // only in training: the photo is dragged on the bag itself
+const training=()=>(scene.now as unknown as {id:string}).id==='training'&&!document.body.classList.contains('at-menu');
 $('#sheetX').onclick=()=>toggleSheet(false);
 $('#pick').onclick=()=>$('#file').click();
 $('#file').onchange=e=>{const f=(e.target as HTMLInputElement).files![0];(e.target as HTMLInputElement).value='';if(f)setPhoto(f)};
@@ -83,12 +83,12 @@ $('#modes').onclick=e=>{const m=(e.target as HTMLElement).dataset.m as Mode|unde
 $('#zoom').oninput=e=>{const m=photo.cfg.mode;photo.cfg[m].z=zoomFrom(m,+(e.target as HTMLInputElement).value);photo.dirty=true};
 $('#zoom').onchange=savePhotoCfg;
 addEventListener('paste',e=>{
-  const it=[...(e.clipboardData?.items||[])].find(i=>i.type.startsWith('image/'));
+  if(!training())return;const it=[...(e.clipboardData?.items||[])].find(i=>i.type.startsWith('image/'));
   if(it){e.preventDefault();setPhoto(it.getAsFile())}else toast(tr('pasteNone'));
 });
 let dragN=0;const hasFiles=(e:DragEvent)=>[...(e.dataTransfer?.types||[])].includes('Files');
-addEventListener('dragenter',e=>{if(hasFiles(e)){dragN++;document.body.classList.add('dropping')}});
+addEventListener('dragenter',e=>{if(hasFiles(e)){dragN++;document.body.classList.toggle('dropping',training())}});
 addEventListener('dragleave',e=>{if(hasFiles(e)&&--dragN<=0){dragN=0;document.body.classList.remove('dropping')}});
 addEventListener('dragover',e=>e.preventDefault());
-addEventListener('drop',e=>{e.preventDefault();dragN=0;document.body.classList.remove('dropping');const f=[...(e.dataTransfer?.files||[])].find(f=>f.type.startsWith('image/'));f?setPhoto(f):toast(tr('dropBad'))});
+addEventListener('drop',e=>{e.preventDefault();dragN=0;document.body.classList.remove('dropping');if(!training()){toast(tr('photoWhere'));return}const f=[...(e.dataTransfer?.files||[])].find(f=>f.type.startsWith('image/'));f?setPhoto(f):toast(tr('dropBad'))});
 

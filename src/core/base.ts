@@ -2,6 +2,7 @@ import {upgrade} from './save.ts';
 import {lerp} from './num.bake.ts';
 export {clamp,lerp,rnd} from './num.bake.ts';
 export const $=<T extends Element=HTMLElement>(s:string)=>document.querySelector(s) as T;
+export const el=(tag:string,cls:string,...kids:(Node|string)[]):HTMLElement=>{const e=document.createElement(tag);e.className=cls;e.append(...kids);return e};
 type Nest=number|Nest[];
 export const mixN=<T extends Nest>(a:T,b:T,k:number):T=>(Array.isArray(a)?a.map((x,i)=>mixN(x,(b as Nest[])[i]!,k)):lerp(a as number,b as number,k)) as T; // blend two nested arrays of the same shape
 export const REDUCED=matchMedia('(prefers-reduced-motion:reduce)').matches;

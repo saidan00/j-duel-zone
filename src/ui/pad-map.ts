@@ -8,7 +8,7 @@ const NAMES: Record<PadKind, string[]> = {
   ps: ['✕', '○', '□', '△', 'L1', 'R1', 'L2', 'R2', 'Create', 'Options', 'L3', 'R3', ...ARROWS],
   nintendo: ['B', 'A', 'Y', 'X', 'L', 'R', 'ZL', 'ZR', '−', '+', 'LS', 'RS', ...ARROWS],
 };
-export const B = { ok: 0, back: 1, view: 8, menu: 9, up: 12, down: 13, left: 14, right: 15 } as const;
+export const B = { ok: 0, back: 1, l1: 4, r1: 5, view: 8, menu: 9, up: 12, down: 13, left: 14, right: 15 } as const;
 /** The names printed on this controller, from the id string the browser gives */
 export const padKind = (id: string): PadKind => /054c|playstation|dualshock|dualsense|sony/i.test(id) ? 'ps' : /057e|nintendo|joy-?con|switch pro/i.test(id) ? 'nintendo' : 'xbox';
 export const padName = (kind: PadKind, b: number | null | undefined): string => b == null ? '' : NAMES[kind][b] ?? String(b);

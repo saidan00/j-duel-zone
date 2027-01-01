@@ -228,14 +228,16 @@ So inside `step()`, `surface()`, `bag.pos`, `project()` and `view.VP` still hold
 | `src/scenes/scene.ts` | `addScene`, `goTo(id)`, `scene.now`: switching between the menus, training and the bosses |
 | `src/scenes/home.ts` | The live scene behind the menus: background only, no hands, the bag pulled up out of sight |
 | `src/scenes/match.ts` | One boss fight from the map to the results: `startFight`, `retryFight`, `goHome`, `openLesson` (tutorial cards), counting, saving, `locked` stances |
-| `src/ui/menu.ts` | Opening screen, boss map, results, the tutorial card panel, and the pause buttons at the top of Settings |
+| `src/ui/menu.ts` | Opening screen, Skill screen, boss map, results, the tutorial card panel, and the pause buttons at the top of Settings |
+| `src/scenes/preview.ts` | Preview of a finisher: to training, play it with the HUD away, back to the menu. Leaving early runs the rest fast behind a curtain (`body.quiet`) with the sound cut (`mute`) |
 | `src/combat/score.ts`, `src/bosses/progress.ts` | Pure, unit tested: rank of a fight; what is beaten, unlocked and rewarded |
 | `src/target/bag-view.ts` | The bag as a `Target`: body, shatter, chain, dust |
 | `src/scenes/battle.ts` | `battle`, the event queue of the fight |
 | `src/finishers/finisher.ts` | `addFinisher`, `fin`, shared finisher helpers. **Header comment documents every finisher hook** |
 | `src/finishers/` | Finishers (section 3), one package each; large ones have their own folder |
 | `src/finishers/shared/` | What several finishers use: `targets.ts` (`spTarget`, `osTarget`, `osGrab`, `OS_N3`, `SKY`), `post.ts` (`osPostP`), `bag-mesh.ts` (`osBagMesh`), `play.ts` (`playTake`), `hud.ts` (`JP`, `rushSpot`) |
-| `src/ui/settings.ts` | `FIN_IMG` thumbnails, finisher cards, preview button |
+| `src/ui/loadout.ts` | `#loadout`: stance cards, the three finisher slots, `FIN_IMG` thumbnails and finisher cards. One component that edits the saved `opts.stance` and `opts.fins`; reuse it, do not build a second picker |
+| `src/ui/settings.ts` | The three tabs of Settings. Put a new setting in the tab it belongs to; what you fight with goes to the Skill screen, what belongs to the bag goes to training |
 | `src/ui/guide.ts` | In-game Guide dialog; reads `STANCE_LIST` and `stance.moves` |
 | `src/scenes/loop.ts` | `tick`, `warmCore`/`warmOne`/`warmNext`, adaptive resolution, startup (`loadStep`, `enterGame`) |
 | `src/data/` | `fin-*.jpg` thumbnails, `forest-*` scenery, `*.adpcm` audio, `*.mesh` baked hands |
@@ -691,7 +693,7 @@ A background with parallax or a horizon must use the live camera: pass `view.axe
 - **New action** (`dodge` is an example): one line in `ACTIONS` with its default `key` and `pad` button, a branch in `press` (and `release` if it is held), its name in `LANG`, and an on-screen button in `src/ui/input.ts`. Key lists, rebinding and controller labels follow. Saved bindings that already use the default leave the new action empty.
 - **Naming a button on screen:** always `label(id)`; wording per device: `tr('duTip'+how(),label('guard'))` with the texts `duTipKeys`, `duTipPad`, `duTipTouch`.
 - **Controller:** browsers only let you look once per frame. `pollPads()` runs at the top of `tick`, and passes `at`, the middle of the last frame, so timing (the parry window) is not half a frame late. Finishers are: hold `burst`, press the button of move 1 to 3. View, Menu, the D-pad and the `Esc` key belong to the menus and cannot be bound.
-- **Menus need no controller code** as long as they are made of `button`, `a[href]`, `input` and `select` in a `dialog`, `#sheet` or `#stances`: the D-pad moves to the nearest one. A new kind of panel must be added to `scope()` in `src/ui/gamepad.ts`. A new screen is a `<section>` in `#menu` and an entry in `PAGES` (`src/ui/menu.ts`); its back button has `data-back`. Arrow keys move like the D-pad.
+- **Menus need no controller code** as long as they are made of `button`, `a[href]`, `input` and `select` in a `dialog`, `#sheet`, `#stances` or `#menu`: the D-pad moves to the nearest one. LB and RB step through any row of buttons with the class `tabs`. A new kind of panel must be added to `scope()` in `src/ui/gamepad.ts`. A new screen is a `<section>` in `#menu` and an entry in `PAGES` (`src/ui/menu.ts`); its back button has `data-back`. Arrow keys move like the D-pad.
 - **Button layout:** the four moves sit like the keys `J K L` with `I` above `K`, on every device; with a controller in use they follow its face buttons instead (`placeMoves()` in `src/ui/input.ts`). On a phone every cell is `--pad` wide. Left thumb: stance and the three finishers; in a fight guard with dodge beside it, and the finishers again while `body.finishing`. `npm run test:input` fails when buttons overlap, leave the screen or get too small at eight screen sizes.
 - `body.dataset.input` (`touch`, `keys`) is the button style, `body.dataset.pad` is set while a controller is in use. For lighter rendering on phones ask `handheld()`.
 - `game.busy` blocks punches, stance changes and new finishers from `unleash()` until the new bag lands. `swap.to` blocks punches and finishers while hands are going down.
@@ -772,7 +774,7 @@ Hard-coded on purpose: visual tuning inside shaders, and the K.O. schedule in `k
 1. Pick a reference from the table in section 3. For a cinematic with bare hands start from `purple` (simple) or `orbital` (full).
 2. Add a line to `src/finishers/catalog.ts` (`{ id: 'demo', name: 'Demo Finisher', load: () => import('./demo.ts') }`), then create `src/finishers/<id>.ts` from the template below. Split shaders, sound or scenery into `src/finishers/<id>/<part>.ts` when large; the entry imports them. Nothing goes into `late.ts`.
 3. Write the timeline constants first, then the `_EV` table, then pose functions of `t`, then drawing, then sound.
-4. Add the thumbnail and its `FIN_IMG` line in `src/ui/settings.ts`. A missing entry does not crash, the card is just blank.
+4. Add the thumbnail and its `FIN_IMG` line in `src/ui/loadout.ts`. A missing entry does not crash, the card is just blank.
 5. Update `README.md`: the finisher list and the count in the "Random" line.
 6. Run `npm run check` and `node build.mjs`, validate with section 15 (add the id to `FINS` in `tests/scenes.mjs`), and commit `src/` together with `index.html`.
 7. Update this guide if you introduced a new pattern, plus the table in section 3.
@@ -1000,7 +1002,7 @@ Every browser test takes a build folder, so it can also run on the one-page shap
 
 - [ ] Ends at `game.busy===false` when skipped early and when skipped in each later phase (the full play is covered by its `fin-<id>` scene).
 - [ ] Two runs in a row look the same (state reset).
-- [ ] Works in every stance, and from the preview button in Settings.
+- [ ] Works in every stance, and from Preview on the Skill screen, also when you go back in the middle of it: everything it changed must be undone by the time it calls `endFinisher()`.
 - [ ] Hands fully enter and leave the frame; five clean fingers; no floating forearm.
 - [ ] Checked in landscape, portrait 375x812, and with touch buttons visible.
 - [ ] Sound on and off. Picture and sound align at charge, impact and explosion. Nothing keeps ringing after a skip.

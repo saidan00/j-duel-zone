@@ -45,7 +45,9 @@
 <div class="tools">
   <button class="tool" id="btnGuide" data-ta="guide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10 4.9 7 4.3 3 4.5v13.3c4-.2 7 .4 9 2 2-1.6 5-2.2 9-2V4.5c-4-.2-7 .4-9 2zM12 6.5v13.3"/></svg></button>
   <button class="tool" id="btnHome" data-ta="playLeave"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5L12 4.5l8 7M6.5 10v9h11v-9"/></svg></button>
+  <button class="tool" id="btnSkill" data-ta="mSkill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2.5L4.5 13.5h6.2L9.5 21.5l9.5-12h-6.4z"/></svg></button>
   <button class="tool" id="btnStance" aria-haspopup="menu" aria-expanded="false" aria-controls="stances"><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg><kbd></kbd></button>
+  <button class="tool" id="btnPhoto" data-ta="photoTitle" aria-expanded="false" aria-controls="sheet"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><circle cx="9" cy="10" r="1.7"/><path d="M4 17l5-4 3.5 2.6L16 12l4.5 4"/></svg></button>
   <button class="tool" id="btnSet" data-ta="settings"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.7"/><circle cx="8" cy="17" r="2.7"/></svg></button>
   <div class="menu" id="stances" role="menu" data-ta="stances" hidden></div>
 </div>
@@ -65,9 +67,22 @@
     <div class="modes">
     <button class="go main" id="goBoss"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l11 11M20 4L9 15M6.5 20.5l3-3M17.5 20.5l-3-3M5.5 14.5l4 4M18.5 14.5l-4 4"/></svg><b data-t="mBoss"></b></button>
     <button class="go" id="goTrain"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5v3M8 8.5l4-3 4 3M8 8.5h8v10a3 3 0 0 1-3 3h-2a3 3 0 0 1-3-3zM8 12h8"/></svg><b data-t="mTrain"></b></button>
+    <button class="go" id="goSkill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2.5L4.5 13.5h6.2L9.5 21.5l9.5-12h-6.4z"/></svg><b data-t="mSkill"></b></button>
     <div class="row"><button class="btn" id="goGuide" data-t="guide"></button><button class="btn" id="goSet" data-t="settings"></button></div>
     </div>
   </section>
+  <section id="mSkill" hidden>
+    <header><button class="x" data-back data-ta="back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2 data-t="mSkill"></h2></header>
+    <div id="loadout">
+      <section aria-labelledby="stanceT"><h3 id="stanceT" data-t="skStance"></h3><div id="stanceCards" role="group" aria-labelledby="stanceT"></div></section>
+      <section aria-labelledby="finT"><h3 id="finT">Finisher</h3>
+        <div class="slotBar"><div id="slots" role="group" data-ta="finSlots"></div><button class="btn main" id="finTry" data-t="finTry"></button></div>
+        <div class="fins" id="fins" role="group" aria-labelledby="finT"></div>
+        <div id="lineOpts"><label class="opt"><span data-t="punchOpt"></span><input type="checkbox" id="optLine"></label></div>
+      </section>
+    </div>
+  </section>
+  <section id="mTry" hidden><button class="btn" data-back><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><span data-t="back"></span></button></section>
   <section id="mMap" hidden>
     <header><button class="x" data-back data-ta="back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2 data-t="mMap"></h2><button class="btn" id="mapHelp" data-ta="learnAgain"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10 4.9 7 4.3 3 4.5v13.3c4-.2 7 .4 9 2 2-1.6 5-2.2 9-2V4.5c-4-.2-7 .4-9 2zM12 6.5v13.3"/></svg></button></header>
     <div id="bosses"></div>
@@ -106,39 +121,34 @@
 
 <dialog id="settings" aria-labelledby="setT">
   <header><h2 id="setT" data-t="settings"></h2><button class="x" id="setX" data-ta="close"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button></header>
-  <div id="setBody">
   <section id="playRow" class="row"><button class="btn main" id="playOn" data-t="playOn"></button><button class="btn" id="playAgain" data-t="endAgain"></button><button class="btn" id="playLeave"></button></section>
-  <section>
+  <div class="seg tabs" id="setTabs" role="group" aria-labelledby="setT"><button data-t="tabGeneral"></button><button data-t="tabControls"></button><button data-t="tabDisplay"></button></div>
+  <div id="setBody">
+  <div><section>
     <div class="opt"><span id="langL" data-t="lang"></span><div class="seg" id="langs" role="group" aria-labelledby="langL"></div></div>
     <label class="opt"><span data-t="sound"></span><input type="checkbox" id="optSound"></label>
-    <div class="opt"><span data-t="photoTitle"></span><button class="btn" id="btnPhoto"></button></div>
-  </section>
-  <section id="finSec"><h3 id="finT" data-t="finTitle"></h3>
-    <p class="note" data-t="finHint"></p>
-    <div class="slots" id="slots" role="group" data-ta="finSlots"></div>
-    <div class="fins" id="fins" role="radiogroup" aria-labelledby="finT"></div>
-    <div id="lineOpts"><label class="opt"><span data-t="punchOpt"></span><input type="checkbox" id="optLine"></label></div>
-    <button class="btn" id="finTry" data-t="finTry" style="margin-top:10px;width:100%"></button>
+  </section></div>
+  <div><section>
+    <div class="opt"><span id="padL" data-t="pads"></span><div class="seg" id="padMode" role="group" aria-labelledby="padL"><button data-v="auto" data-t="padsAuto"></button><button data-v="touch" data-t="padsShow"></button><button data-v="keys" data-t="padsHide"></button></div></div>
+    <label class="opt"><span data-t="showPads"></span><input type="checkbox" id="optShowPads"></label>
+    <label class="opt"><span><span data-t="showUlt"></span><small id="ultNote"></small></span><input type="checkbox" id="optShowUlt"></label>
+    <label class="opt"><span data-t="rumble"></span><input type="checkbox" id="optRumble"></label>
   </section>
   <section><h3 data-t="keysTitle"></h3><div class="keys" id="keys"></div>
     <button class="btn" id="resetKeys" data-t="resetKeys" style="margin-top:8px;width:100%"></button></section>
   <section id="padSec" hidden><h3 data-t="padTitle"></h3><div class="keys" id="padKeys"></div>
-    <button class="btn" id="resetPad" data-t="resetPad" style="margin-top:8px;width:100%"></button></section>
-  <section>
-    <div class="opt"><span id="padL" data-t="pads"></span><div class="seg" id="padMode" role="group" aria-labelledby="padL"><button data-v="auto" data-t="padsAuto"></button><button data-v="touch" data-t="padsShow"></button><button data-v="keys" data-t="padsHide"></button></div></div>
-    <label class="opt"><span data-t="showPads"></span><input type="checkbox" id="optShowPads"></label>
-    <label class="opt"><span><span data-t="showUlt"></span><small id="ultNote"></small></span><input type="checkbox" id="optShowUlt"></label>
+    <button class="btn" id="resetPad" data-t="resetPad" style="margin-top:8px;width:100%"></button></section></div>
+  <div><section>
     <label class="opt"><span data-t="shake"></span><input type="checkbox" id="optShake"></label>
-    <label class="opt"><span data-t="rumble"></span><input type="checkbox" id="optRumble"></label>
     <label class="opt"><span data-t="words"></span><input type="checkbox" id="optWords"></label>
     <label class="opt"><span><span data-t="aa"></span><small data-t="aaNote"></small></span><input type="checkbox" id="optAa"></label>
-  </section>
+  </section></div>
   </div>
 </dialog>
 
 <dialog id="guide" aria-labelledby="guideT">
   <header><h2 id="guideT" data-t="guide"></h2><button class="x" id="guideX" data-ta="close"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button></header>
-  <div class="seg" id="guideTabs" role="group" aria-labelledby="guideT"></div>
+  <div class="seg tabs" id="guideTabs" role="group" aria-labelledby="guideT"></div>
   <div id="guideBody" tabindex="0" role="region" aria-labelledby="guideT"></div>
 </dialog>
 

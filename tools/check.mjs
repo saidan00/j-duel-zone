@@ -7,7 +7,7 @@
    6. core/, combat/, target/ and bosses/ are strictly type-checked: no // @ts-nocheck allowed */
 import {readFileSync,writeFileSync,mkdirSync,rmSync,readdirSync} from 'node:fs';import {spawnSync} from 'node:child_process';
 import {join,dirname,resolve,posix} from 'node:path';import {fileURLToPath} from 'node:url';
-const LATE_MAX=49;
+const LATE_MAX=48;
 const ROOT=resolve(fileURLToPath(new URL('..',import.meta.url))),TMP=join(ROOT,'tests/.out/check-'+process.pid),files=readdirSync(join(ROOT,'src'),{recursive:true}).filter(f=>f.endsWith('.ts')).map(f=>f.replaceAll('\\','/')),bad=[];
 let late=0;
 for(const f of files){

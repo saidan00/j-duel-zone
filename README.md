@@ -10,7 +10,7 @@ Or open `index.html` in Chrome, Edge, Firefox or Safari and play, with no networ
 
 ## How to play
 
-The opening screen has two modes: **Duel** and **Training**. `Esc` (Menu on a controller, the Settings button on a phone) pauses; from there you can leave or start the fight again.
+The opening screen has two modes, **Duel** and **Training**, and **Skills**, where you choose your stance and three finishers. `Esc` (Menu on a controller, the Settings button on a phone) pauses; from there you can leave or start the fight again.
 
 ### Training
 
@@ -55,7 +55,7 @@ Finishers contain fast flashes. If they bother you, choose Straight Punch (no sc
 
 One button per move. Press again and again and your hands take turns: left, right, left. If one hand is still busy, the other one punches.
 
-**Controller:** plug it in and press any button; the buttons on screen change to the names on your controller. In menus the D-pad or left stick moves, A / ✕ selects, B / ○ goes back. Menu / Options opens Settings, View / Create opens the Guide, and during play the D-pad reaches the buttons at the top. Its buttons can be changed in Settings once it is connected, where vibration can be turned off too. Some browsers only allow sound after one key press, click or tap.
+**Controller:** plug it in and press any button; the buttons on screen change to the names on your controller. In menus the D-pad or left stick moves, A / ✕ selects, B / ○ goes back, LB and RB / L1 and R1 change tabs. Menu / Options opens Settings, View / Create opens the Guide, and during play the D-pad reaches the buttons at the top. Its buttons can be changed in Settings once it is connected, where vibration can be turned off too. Some browsers only allow sound after one key press, click or tap.
 
 The three unleash buttons play one finisher each. All three share one rage bar: until it is full the pictures are dim and gray, once full they light up in full color and any of them can be pressed. After a finisher comes the K.O., the bag bursts (except with Thunder Spear, where the bag stays whole and only gets a hole) and a new bag drops in. Press one of the three buttons again to skip the scene. Change keys with the Settings button at the top right.
 Clicking or tapping the bag itself hits that exact spot: the middle alternates your hands, the sides use the hand on that side. Phones have touch buttons ready: the four moves under the right thumb, placed like the keys `J K L` with `I` above `K`, finishers and stance under the left.
@@ -64,7 +64,7 @@ For a clean screen, turn off **Show attack buttons** and **Show finisher buttons
 
 ## Finishers
 
-In Settings, pick button 1, 2 or 3, then choose the finisher for that button. Press **Preview** to see the selected button's finisher right away without filling the rage bar:
+On the **Skills** screen (from the opening screen, or the lightning button in Training), pick slot 1, 2 or 3, then choose the finisher for it. Press **Preview** to see it right away without filling the rage bar; afterwards you are back on the same screen:
 
 - **Punch Seriously**: an anime eye close-up cuts across, a fist rushes at the screen, then the punch sends the bag flying off to the horizon: a shockwave splits the sea of clouds in two, leaving a clear lane of sky behind, and the bag bursts at the end of it. As soon as the bag flies off, the punching arm carries on with its momentum and then lowers out of frame. This move also has an option for the text and the line 「お前はもう死んでいる」 (turning it off makes it faster).
 - **Hyperblast**: both hands gather energy at the hip, then blast straight into the bag, with a shout timed to the text.
@@ -81,7 +81,7 @@ In Settings, pick button 1, 2 or 3, then choose the finisher for that button. Pr
 
 Finisher names are always in English, whichever language is selected.
 
-To add a new move: declare one line in `src/finishers/catalog.ts`, write `src/finishers/<id>.ts` with an `addFinisher({...})` block (a working template is in section 12 of `AI_IMPLEMENTATION_GUIDE.md`), then add a picture to `src/data` and `FIN_IMG` (`src/ui/settings.ts`). Each move is a separate download chunk. Finishers do not belong to any stance; every stance can use them.
+To add a new move: declare one line in `src/finishers/catalog.ts`, write `src/finishers/<id>.ts` with an `addFinisher({...})` block (a working template is in section 12 of `AI_IMPLEMENTATION_GUIDE.md`), then add a picture to `src/data` and `FIN_IMG` (`src/ui/loadout.ts`). Each move is a separate download chunk. Finishers do not belong to any stance; every stance can use them.
 
 ## Language
 
@@ -97,7 +97,7 @@ Turn off **Smooth edges** in Settings: the game runs lighter, at the cost of sli
 
 ## Photo on the bag
 
-In Settings press **Upload photo**, drag and drop a file onto the page, or copy an image and press `⌘V` / `Ctrl+V`. The photo is stored in the browser itself and is not sent anywhere.
+In Training, press the picture button at the top right and choose a photo, drag and drop a file onto the page, or copy an image and press `⌘V` / `Ctrl+V`. The photo is stored in the browser itself and is not sent anywhere.
 
 ## Playing on a phone
 
@@ -105,7 +105,7 @@ Open https://saidan00.github.io/j-punching-bag/ and play. The first visit takes 
 
 ## Stances
 
-The button next to Settings opens the stance picker; the game remembers the choice for next time. You cannot switch while a finisher is playing.
+Choose one on the **Skills** screen, or switch on the spot in Training with the stance button at the top or `Q`; the game remembers the choice for next time. Blue dots mark quick moves, red dots heavy ones. You cannot switch while a finisher is playing.
 
 - **Boxing** (default): gloves on, four kinds of punches.
 - **Bare Knuckle**: separately sculpted bare fists, no gloves, a tight guard on both sides of the bag. Moves, power, sounds and keys are the same as Boxing.

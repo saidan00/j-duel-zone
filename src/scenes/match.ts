@@ -36,7 +36,7 @@ export const match={
 const wear=(id:string)=>{const s=(STANCES as Record<string,{id:string}|undefined>)[id];if(s&&s!==stance&&isReady(s)){setStance(s);renderPads();renderKeys()}};
 /* Anything that has to wait for a finisher or a falling target to end. A finisher that can be skipped is skipped */
 let waiting:(()=>void)|null=null;
-const whenFree=(fn:()=>void)=>{waiting=fn;const f=fin.cur as {skip?():void}|null;if(f?.skip&&fin.t>.2)f.skip()};
+export const whenFree=(fn:()=>void)=>{waiting=fn;const f=fin.cur as {skip?():void}|null;if(f?.skip&&fin.t>.2)f.skip()};
 const lose=(on:boolean)=>{if(match.lost!==on){match.lost=on;match.lose(on)}};
 /** Returns null once the fight has begun, or the name of a hint in LANG saying why not yet: ask again */
 export function startFight(b:BossCard,watch=false):string|null{ // watch: only the tutorial cards, then back to the menu
@@ -61,8 +61,8 @@ export const retryFight=()=>whenFree(()=>{const b=match.boss;if(b)startFight(b)}
 /** After losing: get up where you are, so the next try starts at once */
 let again=false;
 export function rematch(){if(!match.lost)return;lose(false);if(target.stuck)again=true;else retryFight()}
-/** Back to the menu, from training or out of a fight */
-export const goHome=()=>whenFree(()=>{const dark=!!match.boss;home.dark=dark;if(!goTo('home'))close()});
+/** Back to the menu, from training or out of a fight. first: run right before leaving */
+export const goHome=(first?:()=>void)=>whenFree(()=>{first?.();const dark=!!match.boss;home.dark=dark;if(!goTo('home'))close()});
 function close(){again=match.lost=wanted=only=false;if(match.teaching){match.teaching=false;match.learn(false)}match.boss=null;match.live=false;locked.clear();wear(opts.stance as string);renderPads()} // back to the stance chosen for training
 afterKO.run=()=>{ // the boss is gone and the next one would drop in now
   const b=match.boss;if(!b)return false;

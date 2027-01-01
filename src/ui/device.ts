@@ -30,7 +30,7 @@ export const how=():'Touch'|'Pad'|'Keys'=>device.now==='pad'?'Pad':document.body
 
 /* ── Vibration ── opts.rumble turns all of it off */
 /** Phone only: a pattern for navigator.vibrate */
-const quiet=()=>document.body.classList.contains('learning'); // the tutorial clips are only to look at
+const quiet=()=>/\b(learning|quiet)\b/.test(document.body.className); // tutorial clips are only to look at, a preview that was left is out of sight
 export const vibrate=(p:number|number[])=>{if(opts.rumble&&!quiet()&&device.now!=='pad'&&document.body.dataset.input==='touch')navigator.vibrate?.(p)};
 const LEVELS=[[0,0],[.12,.30],[.30,.45],[.55,.60],[.85,.80],[1,1]]; // level 1 to 5: [heavy motor, light motor]
 let level=0,until=0;

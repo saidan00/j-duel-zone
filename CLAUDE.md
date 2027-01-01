@@ -8,6 +8,20 @@
 - `src/` is ES modules. Core files load in the order of `src/late.ts`. Each finisher, stance and boss is its own package, listed in its folder's `catalog.ts` and never imported by the core. Run `npm run check` before you finish.
 - **English only, except the game's own language text.** Docs, code comments, commit messages, workflow names, and tool and test output are in English. Vietnamese belongs only in what the player reads in the game (`LANG` in `src/core/lang.ts` and the loading screen in `src/index.html`). Older Vietnamese comments and docs are still being converted: when you touch one, translate it.
 
+## Testing
+
+Run only the checks of the part you changed, not every suite. `npm run check` always (seconds). Most browser suites need a fresh test build first: `npx vite build --mode test --outDir tests/.out/build --emptyOutDir --logLevel error`.
+
+| You changed | Run |
+|---|---|
+| Menus, Settings, texts, layout (`src/ui`, `src/index.html`, `src/style.css`) | `tests/menu.mjs`; also `tests/input.mjs` for keys, touch or controller |
+| One finisher or stance | `node tests/compare.mjs fin-<id>` or `stance-<id>`; `tests/sounds.mjs` if its sound or timing changed |
+| A boss or the duel rules | `npm run test:unit`, `tests/duel-play.mjs`, `node tests/compare.mjs duel` |
+| Bag, damage, `src/target` | `tests/targets.mjs` |
+| Scene switching | `tests/scene-leak.mjs`, `tests/menu.mjs` |
+| Packages, service worker, build tools | `tests/packs.mjs` (also needs `npx vite build`) |
+| Something every move uses (shared shaders, hands, camera, loop) | `sh tests/all.sh tests/.out/build`, plus the rows it touches |
+
 ## Sub agents
 
 The user has asked for this: spawn Sonnet sub agents (`model: "sonnet"`) without asking again. The main agent makes the decisions; sub agents carry them out.

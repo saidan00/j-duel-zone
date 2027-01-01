@@ -1,7 +1,7 @@
 /* ═════════ FINISHER ═════════
    Each finisher is a self-contained block, usable in every stance, registered with addFinisher({...}). Each move is its own lazily loaded package (engine/packs.ts): declare id and name in catalog.ts, then copy an existing move's file and edit it;
    the selection card in Settings, random, skip and the Preview button pick it up by themselves, nothing else needs editing.
-     id           same as the id in catalog.ts. The illustration comes from FIN_IMG[id] in ui/settings.ts
+     id           same as the id in catalog.ts. The illustration comes from FIN_IMG[id] in ui/loadout.ts
      lead         number of punches in the flurry before the move starts (default 10, 0 goes straight in)
      hud:false    hide score and buttons during the scene       hands:false  hide both of the player's hands
      start()      begin                                         step(raw)    every frame, fin.t is the seconds elapsed

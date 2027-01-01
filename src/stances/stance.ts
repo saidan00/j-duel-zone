@@ -33,6 +33,7 @@ import {tr} from '../core/lang.ts';
 import {add} from '../core/math.ts';
 import {hurry,isReady} from '../engine/webgl.ts';
 import {fill,packed} from '../engine/packs.ts';
+import {stage} from '../target/target.ts';
 import {clonePose,hands} from './hands.ts';
 import {CATALOG} from './catalog.ts';
 import {audioOn,burst,game,live,renderKeys,renderPads,saveOpts,syncStance,toast} from '../late.ts';
@@ -51,6 +52,7 @@ export function pickStance(id){
   if(game.busy){toast(tr('stanceBusy'));return}
   if(!isReady(STANCES[id])){hurry(STANCES[id]);toast(tr('stanceLoading'));return}
   opts.stance=id;saveOpts();audioOn();
+  if(!stage.hands){stance=STANCES[id];renderPads();renderKeys();return} // in a menu: nobody sees the hands change
   if(!swap.to){swap.t=0;for(const h of hands){h.from=clonePose(h.pose);h.phase='swap';h.t=0;h.queue=h.smear=null}if(live())burst('bandpass',1500,420,1.1,.30,.03,.12)}
   swap.to=id;syncStance();
 }

@@ -69,7 +69,7 @@ export function renderKeys(){
     b.onclick=()=>{waiting=waiting===a.id?null:a.id;renderKeys();$('#keys').children[ACTIONS.indexOf(a)].querySelector('button').focus()};d.append(s,b);return d}));ultNote();
 }
 addEventListener('keydown',e=>{
-  if(boot.on)return;using('hand');
+  if(boot.on)return;using('hand');if(waiting&&!$('#keys').getClientRects().length)waiting=null; // its tab was left
   if(waiting){
     e.preventDefault();e.stopImmediatePropagation();if(e.repeat)return;const id=waiting,i=ACTIONS.indexOf(ACT[id]);
     if(e.code!=='Escape'){

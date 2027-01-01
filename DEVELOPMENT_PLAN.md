@@ -44,7 +44,7 @@ Opening screen ─┬─ Duel ──────── Boss map ── Preparati
 
 ### Skill menu and a smaller Settings
 
-*Approved by the project owner on 01/01/2027. Nothing is built yet; work starts when they say so.*
+*Approved by the project owner and built on 01/01/2027.*
 
 Settings has grown into a mix of three things: what you fight with, what belongs to the punching bag, and how the game runs. Each moves to where it is used.
 
@@ -59,7 +59,7 @@ Settings has grown into a mix of three things: what you fight with, what belongs
 
 **Skill menu.** A full page like the boss map, opened from the opening screen and from a corner button in Training. Two parts:
 
-1. **Stance:** one card per stance with its picture, role, and which of its moves are quick and heavy. A stance not won yet can be picked for Training and says so; in a duel Boxing stands in for it, as today.
+1. **Stance:** one card per stance with its icon, role, and its quick and heavy moves behind a blue and a red dot. A stance not won yet can be picked for Training and says so; in a duel Boxing stands in for it, as today.
 2. **Finishers:** three numbered slots, the 11 finishers and Random below, and Preview on the selected one, which plays on the bag in Training and then returns to this menu.
 
 - **One component, two places.** The Preparation screen of N3 shows the same cards with the boss and its element on top. What is picked in one shows in the other, since both edit the same saved choice; nothing is chosen twice. N3 then adds the second stance and the elements to this one component.
