@@ -8,7 +8,7 @@ function trips(stance){
   const snap=()=>{TT.step(150);zero();TG.game.time=100;TG.game.rot=0;TT.step(1);const{hits,best,last,time,rot,...g}=TG.game;
     return near({g,bag:{...TG.bag,pos:0,T:0,M:0,top:0},hands:TG.hands.map(h=>[h.phase,h.queue,h.smear,h.squash,h.pose.pos]),target:TG.target.id,scene:TG.scene.now.id,stage:TG.stage,fx:TG.FX.length,steps:TG.steps.length,on:TG.duel.on,guard:TG.duel.guard,
       dfx:TG.duel.on?0:TG.duel.fx.length,fin:TG.fin.cur,cls:document.body.className,hud:document.querySelector('#duel').hidden,btn:document.querySelector('#btnDuel').getAttribute('aria-pressed'),cam:TG.view.cam,roll:TG.view.roll,gl:live})};
-  TT.reset();TT.idle();TG.pickStance(stance);TT.step(200);const ids=Object.keys(TG.STANCES[stance].moves),hit=i=>TG.act(TG.ACTIONS.find(a=>a.id===ids[i%ids.length]));
+  TT.reset();TT.idle();TG.pickStance(stance);TT.step(200);const ids=Object.keys(TG.STANCES[stance].moves),hit=i=>TG.act(ids[i%ids.length]);
   const visit=i=>{const go=()=>{let n=0;while(TG.scene.now.id!=='duel'&&n++<900){TG.du.duToggle();TT.step()}};go();
     if(i%5!==4)TT.idle();TT.step(10+i*13);if(i%3===0)for(let j=0;j<8;j++){hit(j);TT.step(6)}if(i%4===1)TG.du.duGuard(true);if(i%5===2){TG.du.duGo('stag');TG.duel.wait=9;TG.duel.phase=2;TG.duel.hp=.5;hit(0);TT.step(40);if(TG.duel.state==='finish'){TG.opts.fins[0]='none';TG.unleash(0)}}
     if(i%5===3){TG.duel.my=.1;TG.duel.press=-9;TG.du.duGo('atk');TG.duel.seq=[{k:'jab',wind:.1}];TG.duel.bi=0;TG.du.duBeat();TT.step(40)}hit(i);TT.step(i%7);
@@ -22,10 +22,10 @@ await Promise.all([
   ...['boxing','weaving'].map(async st=>{const errors=[],g=await open(s.url,{w:240,h:140,errors});await freeze(g.p);const r=await g.p.evaluate(trips,st);await g.close();say(!r.out.length&&!errors.length&&r.scene==='training','20 switches, '+st,'\n  '+r.out.slice(0,4).join('\n  ')+JSON.stringify(errors.slice(0,3)))}),
   (async()=>{
     const errors=[],g=await open(s.url,{w:240,h:140,errors,opts:OLD.opts,init:`if(sessionStorage.bad){localStorage.setItem('punchbag.save','{broken');delete sessionStorage.bad}for(const[k,v]of Object.entries(${JSON.stringify({binds:OLD.binds,best:OLD.best})}))localStorage.getItem('punchbag.'+k)||localStorage.setItem('punchbag.'+k,JSON.stringify(v))`}),p=g.p;
-    const read=()=>p.evaluate(()=>({lang:TG.opts.lang,fins:TG.opts.fins,stance:TG.opts.stance,shake:TG.opts.shake,best:TG.game.best,jab:TG.binds.jab,hook:TG.binds.hookL,save:JSON.parse(localStorage.getItem('punchbag.save')),old:localStorage.getItem('punchbag.best')}));
-    const a=await read();say(a.lang==='en'&&a.fins.join()==='kame,punch,blaze'&&a.stance==='weaving'&&a.shake===false&&a.best===37&&a.jab==='KeyP'&&a.hook==='KeyD'&&a.save?.v===1&&a.old==='37','old settings preserved',JSON.stringify(a));
+    const read=()=>p.evaluate(()=>({lang:TG.opts.lang,fins:TG.opts.fins,stance:TG.opts.stance,shake:TG.opts.shake,best:TG.game.best,jab:TG.binds.straight,hook:TG.binds.hook,save:JSON.parse(localStorage.getItem('punchbag.save')),old:localStorage.getItem('punchbag.best')}));
+    const a=await read();say(a.lang==='en'&&a.fins.join()==='kame,punch,blaze'&&a.stance==='weaving'&&a.shake===false&&a.best===37&&a.jab==='KeyP'&&a.hook==='KeyD'&&a.save?.v===2&&a.old==='37','old settings preserved',JSON.stringify(a));
     const again=async()=>{await p.reload();await p.waitForFunction(()=>document.querySelector('#load')===null&&window.TG,null,{timeout:30000,polling:100});return read()};
     await p.evaluate(()=>{TG.opts.lang='vi';TG.store.set('opts',TG.opts);TG.game.best=50;TG.store.set('best',50)});const b=await again();say(b.lang==='vi'&&b.best===50&&b.jab==='KeyP','changes remembered after reopening',JSON.stringify(b));
-    await p.evaluate(()=>sessionStorage.bad=1);const c=await again();say(c.best===37&&c.lang==='en'&&c.save.v===1,'broken save is restored from the old keys',JSON.stringify(c));if(errors.length)say(false,'page error',JSON.stringify(errors));await g.close()})(),
+    await p.evaluate(()=>sessionStorage.bad=1);const c=await again();say(c.best===37&&c.lang==='en'&&c.save.v===2,'broken save is restored from the old keys',JSON.stringify(c));if(errors.length)say(false,'page error',JSON.stringify(errors));await g.close()})(),
 ]);
 s.close();console.log(bad?'ERRORS FOUND':'all passed');process.exit(bad);

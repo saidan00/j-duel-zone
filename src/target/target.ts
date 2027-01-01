@@ -72,7 +72,7 @@ export interface Target {
   heat(): number;
   /** The player currently cannot punch (exhausted, down, awaiting the finishing blow). May handle that press itself, for example press to rematch */
   stuck?(): boolean;
-  guard?(on: boolean): void;
+  guard?(on: boolean, at?: number): void;
   /** The player's hand while guarding (h.phase === 'guard') */
   guardPose?(h: any): void;
   /** If a finisher cannot be used yet, returns the name of a hint in LANG */

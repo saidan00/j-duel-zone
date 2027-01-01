@@ -1,0 +1,56 @@
+/* Keys, taps and a pretend controller in the real game: node tests/input.mjs [--mode test build folder] [--look folder: also save pictures of the button layout]
+   The rules behind them (whose turn it is, which button means what, moving old keys) have unit tests; this checks that the game listens to them */
+import {mkdirSync} from 'node:fs';import {join} from 'node:path';import {serve,open,freeze} from './lib.mjs';
+const at=process.argv.indexOf('--look'),LOOK=at>0&&process.argv[at+1],dir=process.argv[2]&&at!==2?process.argv[2]:'tests/.out/build';
+const s=await serve(dir);let bad=0;const say=(ok,n,x='')=>{if(!ok)bad=1;console.log((ok?'ok    ':'FAIL  ')+n+(ok?'':' '+JSON.stringify(x)))};
+if(LOOK)mkdirSync(LOOK,{recursive:true});
+const PAD=`(()=>{const mk=()=>({pressed:false,value:0}),P=window.PAD={index:0,id:'Xbox 360 Controller (XInput STANDARD GAMEPAD)',connected:true,mapping:'standard',axes:[0,0,0,0],buttons:Array.from({length:17},mk),vibrationActuator:{playEffect(k,o){PAD.buzz.push(o);return Promise.resolve()}},buzz:[],
+  plug(){navigator.getGamepads=()=>[P];const e=new Event('gamepadconnected');e.gamepad=P;dispatchEvent(e)},set(b,on){P.buttons[b]={pressed:on,value:+on}}}})()`;
+async function play(){
+  const errors=[],g=await open(s.url,{w:900,h:600,errors,init:PAD}),p=g.p;await freeze(p);const E=(f,a)=>p.evaluate(f,a),key=k=>p.keyboard.press(k);
+  await E(()=>{window.hit=[];const r=TG.hands;window.out=()=>r.map(h=>h.phase==='out'||h.queue?1:0);window.tap=(b,n=3)=>{PAD.set(b,true);TT.step();PAD.set(b,false);TT.step(n)};
+    window.thrown=()=>r.map(h=>h.cmd&&h.phase!=='idle'?h.cmd.kind:'')});
+  // keys
+  const seq=[];for(const k of['j','j','k']){await key(k);seq.push(await E(()=>{const o=TG.hands.map(h=>h.phase==='out'&&h.t===0?h.cmd.kind:'').join();TT.step(1);return o}))}
+  say(seq[0]==='straight,'&&seq[1]===',straight','J J: left, then right',seq);
+  say(await E(()=>TG.hands.some(h=>h.queue&&h.queue[0]==='hook')),'K while both hands are busy waits for its turn');await E(()=>TT.step(120));
+  await key('i');say(await E(()=>thrown()[0]==='upper'),'after a rest the left hand starts again',await E(()=>thrown()));await E(()=>TT.step(120));
+  // taps
+  const tapAt=async(dx)=>{const[x,y]=await E(()=>{const r=TG.glc.getBoundingClientRect();return[r.width/2,r.height*.45]});await p.mouse.click(x+dx,y);return E(()=>{const t=thrown();TT.step(120);return t.map(x=>x?1:0).join('')})};
+  say(await tapAt(0)==='10'&&await tapAt(70)==='01'&&await tapAt(-70)==='10','taps: the middle starts left, the sides use their own hand');
+  // controller
+  await E(()=>{PAD.plug();TT.step()});await E(()=>tap(2,0));say(await E(()=>thrown()[0]==='straight'&&document.body.dataset.pad==='xbox'&&document.querySelector('#pads .left+.right .pad kbd').textContent==='X'),'X punches, the buttons now show X Y B A');
+  await E(()=>TT.step(120));await E(()=>{TG.opts.fins=['none','none','none'];TG.setRage(100);PAD.set(7,true);TT.step();tap(3)});say(await E(()=>TG.game.busy),'RT + Y plays a finisher');
+  await E(()=>{PAD.set(7,false);TT.idle();TT.step(60)});say(await E(()=>PAD.buzz.length>1&&PAD.buzz.some(b=>b.strongMagnitude===1)),'the controller rumbles, hardest on the finisher',await E(()=>PAD.buzz));
+  await E(()=>{PAD.buzz.length=0;TG.opts.rumble=false;tap(2,30)});say(await E(()=>!PAD.buzz.length),'rumble can be turned off');await E(()=>{TG.opts.rumble=true});
+  // menus without a mouse
+  const on=()=>E(()=>document.activeElement.id||document.activeElement.textContent.trim());
+  await E(()=>tap(9));say(await E(()=>document.querySelector('#settings').open),'Menu opens Settings');
+  const wantSound=await E(()=>{for(let i=0;i<40&&document.activeElement.id!=='optSound';i++)tap(13);const was=TG.opts.sound;if(document.activeElement.id!=='optSound')return 0;tap(0);return TG.opts.sound!==was?1:2});say(wantSound===1,'down to Sound, A switches it',[wantSound,await on()]);await E(()=>{TG.opts.sound=false});
+  const walk=await E(()=>{const seen=new Set;for(const b of[13,12])for(let i=0;i<60;i++){tap(b);seen.add(document.activeElement)}const all=[...document.querySelectorAll('#setBody button,#setBody input,#setBody select')].filter(e=>e.getClientRects().length&&!e.disabled),reach=new Set(seen);for(const e of seen)for(const b of[15,14]){e.focus();for(let i=0;i<6;i++){if(document.activeElement.matches('select'))break;tap(b);reach.add(document.activeElement)}}return all.filter(e=>!reach.has(e)).map(e=>e.id||e.textContent||e.value)});say(!walk.length,'every setting can be reached with the D-pad',walk);
+  await E(()=>{const b=document.querySelectorAll('#padKeys button')[0];b.focus();tap(0);tap(5)});say(await E(()=>TG.padBinds.straight===5&&document.querySelectorAll('#padKeys button')[0].textContent==='RB'&&TG.store.get('padBinds').straight===5),'a button can be changed from the controller');
+  await E(()=>{document.querySelector('#resetPad').focus();tap(0);tap(1)});say(await E(()=>TG.padBinds.straight===2&&!document.querySelector('#settings').open&&document.activeElement===document.body),'reset, B closes, and the focus is let go');
+  await E(()=>{tap(12)});say(await E(()=>!!document.activeElement.closest('.tools')),'the D-pad goes up to the corner buttons',await on());
+  await E(()=>{for(let i=0;i<5&&document.activeElement.id!=='btnStance';i++)tap(15);tap(0);tap(13);tap(0)});say(await E(()=>{TT.step(60);return TG.stance.id==='knuckle'&&document.querySelector('#stances').hidden}),'pick a stance from the menu',await E(()=>TG.stance.id));
+  await E(()=>{tap(6);TT.step(60)});say(await E(()=>TG.stance.id==='weaving'),'LT goes to the next stance');await E(()=>{TG.pickStance('boxing');TT.step(60)});
+  await E(()=>{PAD.id='DualSense Wireless Controller';tap(8)});say(await E(()=>document.querySelector('#guide').open&&document.body.dataset.pad==='ps'),'another controller changes the names, View opens the Guide');
+  const names=await E(()=>{document.querySelectorAll('#guideTabs button')[1].click();return document.querySelector('#guideBody').textContent});say(/□/.test(names)&&/R2\+△/.test(names)&&/L1/.test(names),'the Guide shows this controller',names.slice(0,200));await E(()=>tap(1));
+  // guard timing: a press seen now counts from the middle of the last frame
+  const g1=await E(async()=>{TG.du.duToggle();TT.idle();TT.step(30);const c=TG.duel.clk;PAD.set(4,true);TT.step(1,40);const on=TG.duel.guard,d=TG.duel.press-c;PAD.set(4,false);TT.step();return{on,d,off:TG.duel.guard}});say(g1.on&&!g1.off&&Math.abs(g1.d-.02)<.002,'L1 guards, half a frame is given back',g1);
+  await E(()=>{TG.duel.hp=.5;TG.duel.phase=2;TG.du.duGo('stag');TG.duel.wait=9;tap(2,40)});say(await E(()=>TG.duel.state==='finish'&&document.body.classList.contains('finishing')&&/R2\+□/.test(document.querySelector('#duTip').textContent)),'the finish prompt names the buttons',await E(()=>[TG.duel.state,document.querySelector('#duTip').textContent]));
+  await E(()=>{TG.du.duToggle();TT.step(30)});await key('j');say(await E(()=>!document.body.dataset.pad&&!document.body.classList.contains('finishing')),'back to keys: key names again');
+  say(!errors.length,'no page errors',errors.slice(0,3));await g.close();
+}
+/* Buttons must not overlap each other or leave the screen, and must be big enough for a thumb */
+async function layout(){
+  const errors=[],g=await open(s.url,{w:375,h:812,errors,opts:{pads:'touch'}}),p=g.p;await freeze(p);
+  const SIZES=[[320,568],[375,812],[430,932],[768,1024],[568,320],[812,375],[932,430],[1024,768]];
+  for(const mode of['touch','keys'])for(const[w,h]of mode==='touch'?SIZES:[[1280,720],[1000,700],[700,800]])for(const where of['train','fight','finish']){
+    await p.setViewportSize({width:w,height:h});
+    const r=await p.evaluate(({mode,where})=>{document.querySelectorAll('#padMode button')[mode==='touch'?1:2].click();TG.resize();if((TG.scene.now.id==='duel')!==(where!=='train')){TG.du.duToggle();TT.idle()}document.body.classList.toggle('finishing',where==='finish');TT.step(20);TG.render();
+      const l=[...document.querySelectorAll('#pads button,.tools>button'),...document.querySelectorAll('#duel .mine,#duel .foe')].filter(e=>e.getClientRects().length).map(e=>{const r=e.getBoundingClientRect();return{n:(e.className+e.id).slice(0,14),x:r.x,y:r.y,r:r.right,b:r.bottom}}),out=[];
+      for(const a of l){if(a.x<-.5||a.y<-.5||a.r>innerWidth+.5||a.b>innerHeight+.5)out.push(a.n+' off screen');if(mode==='touch'&&Math.min(a.r-a.x,a.b-a.y)<31&&!/mine|foe/.test(a.n))out.push(a.n+' small '+Math.min(a.r-a.x,a.b-a.y));for(const b of l)if(a!==b&&a.n<=b.n&&a.x<b.r-1&&b.x<a.r-1&&a.y<b.b-1&&b.y<a.b-1)out.push(a.n+' over '+b.n)}return{out,n:l.length}},{mode,where});
+    say(!r.out.length,`${mode} ${w}x${h} ${where}, ${r.n} items`,r.out);if(LOOK)await p.screenshot({path:join(LOOK,`${mode}-${w}x${h}-${where}.png`)})}
+  await p.evaluate(()=>document.body.classList.remove('finishing'));say(!errors.length,'no page errors',errors.slice(0,3));await g.close();
+}
+await Promise.all([play(),layout()]);s.close();console.log(bad?'FAILED':'all passed');process.exit(bad);

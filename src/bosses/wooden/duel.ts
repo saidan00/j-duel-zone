@@ -31,13 +31,13 @@ interface React { back:number; twist:number; chip?:number[] }
 Object.defineProperty(duel,'progs',{get:()=>[duP,duQuadP,osLineP]});
 
 /* Chỗ duy nhất đổi trạng thái trận. Thanh nộ trong trận chính là hype */
-function commit(s:DuelState){const h=duel.s.hype;duel.s=s;if(s.hype!==h)setRage(s.hype)}
+function commit(s:DuelState){const{hype,status}=duel.s;duel.s=s;if(s.hype!==hype)setRage(s.hype);if(s.status!==status)document.body.classList.toggle('finishing',s.status==='finish')} // finishing: a phone swaps the guard button for the finishers
 function act(a:Action,first?:(was:DuelState)=>void){ // first: việc phải làm trước khi các sự kiện được diễn
   const was=duel.s,{state,events}=reduce(was,a,Math.random);commit(state);if(first)first(was);emitAll(battle,events);battle.flush();return was;
 }
 
 /* ── Vào, ra, hiệp mới ── */
-const show=(on:boolean)=>{duel.on=on;document.body.classList.toggle('dueling',on);duEl.box.hidden=!on;$('#btnDuel').setAttribute('aria-pressed',on as unknown as string);duel.slow=0;duel.s={...createDuel(),parries:duel.parries};duFresh();duSongStop();measureInset()}; // parries: đã biết parry rồi thì khỏi nhắc nút nữa
+const show=(on:boolean)=>{duel.on=on;document.body.classList.toggle('dueling',on);document.body.classList.remove('finishing');duEl.box.hidden=!on;$('#btnDuel').setAttribute('aria-pressed',on as unknown as string);duel.slow=0;duel.s={...createDuel(),parries:duel.parries};duFresh();duSongStop();measureInset()}; // parries: đã biết parry rồi thì khỏi nhắc nút nữa
 addScene({id:'duel',target:()=>duTarget,dark:1,ready(){if(isReady(duel))return null;hurry(duel);return'duLoading'},enter(){show(true);duWarm()},exit(){show(false)}});
 function duLand(){ // vừa chạm đất
   act({type:'land'});duGreet();
@@ -45,9 +45,9 @@ function duLand(){ // vừa chạm đất
 
 /* ── Nút bấm ── */
 const again=(was:DuelState)=>{if(was.status==='lose'&&duel.state!=='lose')game.slow=1}; // vừa đấu lại
-export function duGuard(on:boolean){
+export function duGuard(on:boolean,at=performance.now()){ // at: when the button was really pressed, earlier than now on a controller (ui/gamepad.ts)
   const D=duel;if(!on){act({type:'guard',down:false});return}if(!D.on)return;
-  const offset=clamp((performance.now()-prev)/1000,0,.05)*D.rate; // phần lẻ từ khung hình trước tới lúc bấm
+  const offset=clamp((at-prev)/1000,0,.05)*D.rate; // the part of a frame between the last tick and the press
   again(act({type:'guard',down:true,offset,busy:!!(game.busy||swap.to)},was=>{if(D.press===was.press||was.status==='lose')return;duGuardUp()}));
 }
 const duStuck=()=>{if(duel.state!=='lose')return!canPunch(duel.s);again(act({type:'punch-pressed'}));return true}; // đang gục, hết sức, hoặc chờ kết liễu thì không đấm được

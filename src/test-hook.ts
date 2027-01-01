@@ -1,12 +1,13 @@
 // @ts-nocheck
-// Cửa cho bộ kiểm tra (chỉ có trong bản dựng --mode test): cùng hình dạng với tests/hook.js
+// A door for the tests (only in --mode test builds): same shape as tests/hook.js
 import './late.ts';
 import {TUNING,startBeat} from './combat/rules.ts';
 import {emitAll} from './combat/events.ts';
 import {battle} from './scenes/battle.ts';
-import {game,unleash,setRage,act} from './scenes/game.ts';
+import {game,unleash,setRage,press,release} from './scenes/game.ts';
 import {fin,FINISHERS} from './finishers/finisher.ts';
-import {opts,ACTIONS,binds} from './ui/actions.ts';
+import {opts,ACTIONS,binds,padBinds} from './ui/actions.ts';
+import {device} from './ui/device.ts';
 import {hands,requestPunch} from './stances/hands.ts';
 import {bag} from './target/bag.ts';
 import {bagTarget} from './target/bag-view.ts';
@@ -21,9 +22,11 @@ import {boot,JOBS} from './engine/bake.ts';
 import {KINDS,STANCES,pickStance,stance,STANCE_LIST} from './stances/stance.ts';
 import {glc,gl,isReady,hurry} from './engine/webgl.ts';
 import {render} from './engine/render.ts';
-// Kịch bản viết cho bản gốc nên đặt thẳng duel.hp, duel.state... và gọi đòn là k, K: ở đây cho phép, ngoài game thì không
+// The scenarios were written for the original, so they set duel.hp, duel.state... directly and call a move k, K: allowed here, not in the game
+// The old version had one button per hand: act('jab') here is the same punch by the same hand
+const OLD_SLOT={jab:['straight',0],cross:['straight',1],hookL:['hook',0],hookR:['hook',1],upL:['upper',0],upR:['upper',1],bodyL:['body',0],bodyR:['body',1]};
 let duel=null,asked=false;const du={DU_MOVES:TUNING.combos,DU_HIT:TUNING.attacks,duToggle:()=>$('#btnDuel').onclick()};
-async function openDuel(){ // boss là gói tải riêng: chỉ mở khi game đã tự tải xong, để không làm đổi thứ tự tải
+async function openDuel(){ // the boss is a package: only open it once the game has loaded everything by itself, so the load order stays the same
   const{duGuard,duRig,duel:D}=await import('./bosses/wooden/duel.ts');duel=D;
 for(const k of Object.keys(duel.s)){const n=k==='status'?'state':k,set=v=>{duel.s={...duel.s,[k]:v}};
   Object.defineProperty(duel,n,k==='seq'?{get:()=>duel.s.seq.map(b=>({...b,k:b.move,K:TUNING.attacks[b.move]})),set:l=>set(l.map(b=>({move:b.k,wind:b.wind,side:1})))}:{get:()=>duel.s[k],set})}
@@ -31,7 +34,8 @@ Object.defineProperty(duel,'seen',{get:()=>({parry:duel.parries})});
 Object.assign(du,{duGuard,duRig,duGo(s){duel.state=s;duel.t=0},duBeat(){const{state,events}=startBeat(duel.s);duel.s=state;emitAll(battle,events);battle.flush()}});
 }
 window.TG={
-  get duel(){return duel},get stance(){return stance},get target(){return target},setTarget,bagTarget,scene,goTo,stage,binds,store,FX,steps,game,fin,opts,hands,bag,view,perf,boot,KINDS,STANCES,FINISHERS,ACTIONS,glc,fxc,gl,tick,render,resize,isReady,hurry,unleash,setRage,requestPunch,act,pickStance,
+  get duel(){return duel},get stance(){return stance},get target(){return target},setTarget,bagTarget,scene,goTo,stage,binds,store,FX,steps,game,fin,opts,hands,bag,view,perf,boot,KINDS,STANCES,FINISHERS,ACTIONS,glc,fxc,gl,tick,render,resize,isReady,hurry,unleash,setRage,requestPunch,press,release,pickStance,padBinds,device,
+  act(id){const k=OLD_SLOT[id];press(k?k[0]:id,k?{hand:k[1]}:{})},
   ready(){if(boot.on||JOBS.length||packsLeft()||![...STANCE_LIST,...Object.values(FINISHERS)].every(isReady))return false;if(!asked){asked=true;openDuel()}return!!duel&&isReady(duel)},
   calm:loopTest.calm,clock:loopTest.clock,du,
 };

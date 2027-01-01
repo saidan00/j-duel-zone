@@ -1,18 +1,20 @@
-/* ───── Hướng dẫn và giới thiệu dự án: nút ? ở góc trên, bốn thẻ. Chữ nằm trong LANG (src/core/lang.ts), ở đây chỉ xếp chỗ.
-   Dựng lại mỗi lần mở nên luôn đúng ngôn ngữ, phím đang gán và thế đang dùng ───── */
+/* ───── Guide and project notice: the ? button in the corner, four tabs. The text is in LANG (src/core/lang.ts), this file only lays it out.
+   Rebuilt each time it opens, so language, bindings and stance are always right ───── */
 // @ts-nocheck
 import {$} from '../core/base.ts';
-import {binds} from './actions.ts';
+import {ACT,binds,padBinds} from './actions.ts';
 import {tr} from '../core/lang.ts';
 import {STANCE_LIST,stance} from '../stances/stance.ts';
-import {keyName} from './input.ts';
+import {device,how,keyName} from './device.ts';
+import {padLabel,padName} from './pad-map.ts';
+import {actName} from './input.ts';
 import {el} from './settings.ts';
 {
   const box=$('#guide'),body=$('#guideBody'),tabs=$('#guideTabs'),REPO='https://github.com/saidan00/j-punching-bag';let tab=0;
   const icon=(d,tint)=>{const s=el('span','gicon');s.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;if(tint)s.style.color=tint;return s},path=d=>`<path d="${d}"/>`;
   const row=(pic,name,about)=>el('div','grow',pic,el('b','',name),el('small','',about));
   const link=(c,href,...k)=>{const a=el('a',c,...k);a.href=href;a.target='_blank';a.rel='noopener noreferrer';return a};
-  const key=id=>el('kbd','',binds[id]?keyName(binds[id]):'–'),table=(...rows)=>el('table','gtable',el('tbody','',...rows)),head=t=>{const h=el('th','',t);h.scope='row';return h};
+  const key=id=>el('kbd','',binds[id]?keyName(binds[id]):'–'),btn=id=>el('kbd','',padLabel(device.kind,padBinds,id)||'–'),table=(...rows)=>el('table','gtable',el('tbody','',...rows)),head=t=>{const h=el('th','',t);h.scope='row';return h};
   const cell=(span,...k)=>{const d=el('td','',el('div','',...k));d.colSpan=span;return d};
   const names=kind=>[...new Set(Object.values(stance.moves).filter(m=>m[0]===kind).map(m=>m[1]))].join(' / ');
   const pages=[
@@ -21,12 +23,12 @@ import {el} from './settings.ts';
       el('ol','gsteps',...tr('guideSteps').map(([a,b])=>el('li','',el('b','',a),el('span','',b)))),
       el('h3','',tr('guideTips')),el('ul','gtips',...tr('guideTipList').map(t=>el('li','',t)))],
     ()=>{
-      const touch=document.body.dataset.input==='touch',zones=[[0,0],[1.2,0],[0,.9],[0,-.9]].map(([a,y])=>stance.aim(a,y).kind),[left,right]=['guideLeft','guideRight'].map(k=>{const h=el('th','',tr(k));h.scope='col';return h});
+      const touch=how()==='Touch',pad=!$('#padSec').hidden,col=t=>{const h=el('th','',t);h.scope='col';return h},rowOf=(name,...ids)=>el('tr','',head(name),cell(pad?1:2,...ids.map(key)),...pad?[cell(1,...ids.map(btn))]:[]),zones=[[0,0],[1.2,0],[0,.9],[0,-.9]].map(([a,y])=>stance.aim(a,y).kind);
       return[
         el('h3','',tr('guideMoves',stance.name)),
-        touch?el('p','',tr('guideTouch')):table(el('tr','',el('td',''),left,right),...[['jab','cross'],['hookL','hookR'],['upL','upR'],['bodyL','bodyR']].map(([a,b])=>el('tr','',head(names(stance.moves[a][0])),cell(1,key(a)),cell(1,key(b)))),
-          el('tr','',head(tr('guideFins')),cell(2,key('rage'),key('rage2'),key('rage3'))),el('tr','',head(tr('stance')),cell(2,key('stance')))),
-        ...touch?[]:[el('p','note',tr('guideRebind'))],
+        touch?el('p','',tr('guideTouch')):table(...pad?[el('tr','',el('td',''),col(tr('guideKeys')),col(tr('guidePad')))]:[],...Object.keys(stance.moves).map(id=>rowOf(actName(ACT[id]),id)),
+          rowOf(tr('guard'),'guard'),rowOf(tr('guideFins'),'rage','rage2','rage3'),rowOf(tr('stance'),'stance')),
+        el('p','note',tr('guideHands')+(touch?'':' '+tr('guideRebind'))),...pad?[el('p','note',tr('guidePadMenu','D-pad',...[0,1,9,8].map(b=>padName(device.kind,b))))]:[],
         el('h3','',tr('guideZones')),table(...tr('guideZone').map((z,i)=>i&&zones[i]===zones[0]?'':el('tr','',head(z),cell(1,names(zones[i]))))),
         el('h3','',tr('guideStances')),
         row(icon($('#btnGuide svg').innerHTML),tr('guide'),tr('guideBtn')),row(icon(path(stance.icon)),tr('stance'),tr('guideStanceBtn')),row(icon($('#btnSet svg').innerHTML),tr('settings'),tr('guideSetBtn')),

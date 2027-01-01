@@ -18,7 +18,7 @@ addStance({id:'boxing',label:a=>tr(a.id),
     body:{out:.125,back:.22,V:4.2,ang:.5,y:-.62,tone:.7,glyph:'M5 5c8 0 12 4 12 14M11 14l6 5 4-7',
       contact:s=>({f:[-s*.52,.06,-.85],u:[s*.45,.85,.1]}),path:(s,a,b)=>[[s*.62,-.85,2.75],add(b,[s*.40,-.05,.75])]}
   },
-  moves:{jab:['straight','Jab'],cross:['straight','Cross'],hookL:['hook','Hook'],hookR:['hook','Hook'],upL:['upper','Uppercut'],upR:['upper','Uppercut'],bodyL:['body','Body'],bodyR:['body','Body']},
+  moves:{straight:['straight','Straight'],hook:['hook','Hook'],upper:['upper','Uppercut'],body:['body','Body']},
   aim:(ang,y)=>Math.abs(ang)>.85?{kind:'hook',ang:Math.sign(ang)*1.08}:{kind:y<-.45?'body':'straight',ang},
   lead:['straight','straight','hook','hook','body','body','straight','straight','upper','upper'],
   idle(h,t){

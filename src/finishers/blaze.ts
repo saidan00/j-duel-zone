@@ -1,5 +1,6 @@
 /* ───── Blazing Cyclone: crouch to wind up, the glove catches fire, an uppercut hook sweeps the bag up inside a swirling fire cyclone, and it blows apart at the top ───── */
 // @ts-nocheck
+import {vibrate} from '../ui/device.ts';
 import {REDUCED,clamp,lerp,rnd} from '../core/base.ts';
 import {Rt,opts} from '../ui/actions.ts';
 import {add,mix3,mul,norm,sub} from '../core/math.ts';
@@ -105,7 +106,7 @@ addFinisher({id:'blaze',hud:false,
     if(t<BC.HIT){if(opts.shake)game.quake=Math.max(game.quake,.12*ease(t,.13,BC.UP));return}
     if(t>BC.D3&&t<BC.FL&&opts.shake)game.quake=Math.max(game.quake,.20+.42*ease(t,BC.D3,BC.FL)); // the shake builds up, then freezes
     const star=(r,life)=>{const h=hands[Rt].pose,p=project(add(h.pos,mul(h.f,.12)));stars.push({x:p[0],y:p[1],r:pxPerUnit(BR)*r,rot:rnd(0,6.28),n:burstNo(),t:0,life})};
-    if(!BC.hit){BC.hit=true;soloHit(0,-.66,.19,[.02,.92,-.38],1.5,{effect:'burn'});star(1.05,.26);game.flash=1;game.stop=.11;quake(.8,10);hitSound('upper',2.3,.1);if(navigator.vibrate&&document.body.dataset.input==='touch')navigator.vibrate([90,30,420])}
+    if(!BC.hit){BC.hit=true;soloHit(0,-.66,.19,[.02,.92,-.38],1.5,{effect:'burn'});star(1.05,.26);game.flash=1;game.stop=.11;quake(.8,10);hitSound('upper',2.3,.1);vibrate([90,30,420])}
     if(!BC.ko){
       const e=ease(t,BC.HIT,BC.TOP);grip.raise(.10+.62*e,15);grip.still({swing:.90}); // the cyclone sweeps the bag up and spins it fast
       if((BC.tap-=raw)<=0&&t>BC.D1+.14&&t<BC.TOP){BC.tap=.11;const a=rnd(-.4,.4),y=rnd(-.5,.5);soloHit(a,y,.10,[rnd(-.5,.5),.1,-.7],.12,{power:.5,effect:'burn'});star(rnd(.40,.56),.13);if(opts.shake)game.quake=Math.max(game.quake,.26);tapSound(BC.n++%2?'hook':'upper',rnd(-.5,.5))}

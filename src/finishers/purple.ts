@@ -1,5 +1,6 @@
 /* ───── Hollow Purple: bare hands, the blue orb 蒼 and the red orb 赫 swirl into each other to form the purple orb 茈, then a finger flick sends it off ───── */
 // @ts-nocheck
+import {vibrate} from '../ui/device.ts';
 import {surface} from '../target/target.ts';
 import {REDUCED,clamp,lerp,rnd} from '../core/base.ts';
 import {opts} from '../ui/actions.ts';
@@ -122,7 +123,7 @@ addFinisher({id:'purple',hud:false,
   step(raw){
     while(HP.ev<HP_EV.length&&fin.t>=HP_EV[HP.ev][0])HP_EV[HP.ev++][1]();
     const g=fin.t-HP.GO;if(g<0){if(opts.shake)game.quake=Math.max(game.quake,.10*ease(fin.t,HP.JOIN,HP.PU)*(fin.t<HP.PU?1:0));return}
-    if(!HP.shot){HP.shot=true;game.slow=1;game.kzTo=-.26;quake(.8,10);if(live())hpFire();if(navigator.vibrate&&document.body.dataset.input==='touch')navigator.vibrate([40,40,520])}
+    if(!HP.shot){HP.shot=true;game.slow=1;game.kzTo=-.26;quake(.8,10);if(live())hpFire();vibrate([40,40,520])}
     if(!HP.ko){
       if((HP.tap-=raw)<=0&&g>.12){HP.tap=.06;const a=rnd(-.3,.3),y=rnd(-.2,.3);tapHit(a,y,.12,[rnd(-.35,.35),.05,-.9],.15,{effect:'crush'});if(opts.shake)game.quake=Math.max(game.quake,.42)}
       if(g>=HP.HOLD){HP.ko=true;finalHit(0,.05,'crush')}

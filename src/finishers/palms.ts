@@ -3,6 +3,7 @@
    Each hit bursts into a ring of ink spikes and flying particles like Wind (Spirit Weaving), only recolored; a finger strike has a smaller ring than a palm strike and an extra needle point
    The 64 palm strikes match the 64 hexagrams: each one lights a hexagram on the outer ring, and every eight light one more trigram. There are exactly two hands; the light smears following them are energy ribbons, not cloned hands */
 // @ts-nocheck
+import {vibrate} from '../ui/device.ts';
 import {REDUCED,clamp,lerp,mixN,rnd} from '../core/base.ts';
 import {opts} from '../ui/actions.ts';
 import {later} from '../engine/bake.ts';
@@ -271,7 +272,7 @@ function pmStrike(i){ // one palm strike in the flurry
   game.shake=Math.min(.95,game.shake+.16+.06*k);game.flash=Math.min(.40,game.flash+.07+.06*k);if(opts.shake)game.quake=Math.max(game.quake,.06+.16*k);
   const pan=clamp(w[0]*1.6,-.8,.8),gap=(PM.at[i+1]||9)-t;if(gap>.045||i%2===0)pmSlap(lerp(.25,.33,k)*(call?1.35:1)*(h.tip?1.05:1),lerp(.94,h.tip?1.12:1.18,k),pan,h.tip?'poke':'slap');if(gap>.075&&live())burst('bandpass',h.tip?2600:900,h.tip?7200:4600,h.tip?2:1.5,.22,h.tip?.018:.03,h.tip?.022:.04,h.s*.4);
   if(call){PM.wave=t;game.flash=Math.max(game.flash,.42);tapSound(i>9?'upper':'hook',pan);}
-  if(navigator.vibrate&&document.body.dataset.input==='touch'&&(gap>.045||i%4===0))navigator.vibrate(12);
+  if(gap>.045||i%4===0)vibrate(12);
 }
 function pmPlan(){ // contact point of each palm strike: the first two right at the bag's chest, then spread evenly over the body, each hand favoring its own side
   const rows=[];while(rows.length<PM.N){const r=[-.66,-.42,-.18,.06,.30,.54,.76];for(let i=r.length;i>1;){const j=Math.random()*i--|0;[r[i],r[j]]=[r[j],r[i]]}if(rows.length&&Math.abs(r[0]-rows[rows.length-1])<.1)r.reverse();rows.push(...r)}
@@ -355,7 +356,7 @@ addFinisher({id:'palms',lead:0,hud:false,
     if(!PM.hit){ // move 64, a straight palm strike into the middle of the bag: the picture freezes, the bag folds around the palm
       PM.hit=true;PM.last=PM.wave=t;PM.pop=1;PM.spot=w;PM.kiss=pmLast64(pmCam(PM.HIT));pmBurst(w,3,1.45,.30);soloHit(0,PM.Y,.19,[0,0,-1],1.2,{at:w});PM.grip.bend(-.26);game.flash=1;game.stop=.12;quake(1.25,18);hitSound('upper',2.8,0,.5,1.8);pmSlap(1.05,.74,0);
       if(live()){tone('sine',124,24,.004,1.4,1.05);burst('highpass',7000,1800,.8,1.0,.001,.08);burst('lowpass',6400,120,.8,1.6,.004,.85);burst('bandpass',900,220,.7,.9,.03,.70)} // the shockwave roars and spreads
-      if(navigator.vibrate&&document.body.dataset.input==='touch')navigator.vibrate([140,50,120,480,420]);
+      vibrate([140,50,120,480,420]);
     }
     if(!PM.boom&&t>=PM.OFF){ // the chain snaps, the bag flies far away, leaving an air ring at each stretch
       if(!PM.from){PM.from={p:[...target.body.pos],R:[...target.body.M]};PM.grip.bend(null,-3);game.kzTo=.10;if(live()){chainSound(1);burst('highpass',5200,2400,1.2,.5,.001,.05);burst('bandpass',3400,260,1.1,1.0,.05,.80);burst('lowpass',900,110,.8,.8,.04,.80);burst('lowpass',420,190,.8,.75,.50,.45);burst('bandpass',620,300,.9,.40,.62,.30)}} // a whoosh receding and dropping in pitch, the wind keeps howling until the explosion

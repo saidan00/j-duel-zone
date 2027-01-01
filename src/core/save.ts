@@ -1,29 +1,35 @@
-/* ───── Bản lưu của người chơi ─────
-   Một khối JSON trong localStorage, có số phiên bản v. Đổi cấu trúc thì tăng SAVE_VERSION và thêm một hàm vào cuối STEPS, đừng sửa các hàm cũ:
-   máy người chơi có thể đang giữ bản rất cũ, sẽ đi lần lượt qua từng bước. Ảnh dán lên bao quá nặng nên vẫn để ô riêng (punchbag.photo). */
+/* ───── The player's save ─────
+   One JSON block in localStorage with a version number v. To change its shape, raise SAVE_VERSION and append a function to STEPS; never edit the old ones:
+   a player may still hold a very old save, which goes through every step in turn. The photo on the bag is too heavy, so it keeps its own key (punchbag.photo). */
 export const SAVE_KEY = 'punchbag.save';
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 export interface SaveData {
   v: number;
   opts?: Record<string, unknown>;
   binds?: Record<string, string | null>;
+  padBinds?: Record<string, number | null>;
   best?: number;
+  news?: string; // something to tell this player once, see tellNews() in ui/input.ts
   photoCfg?: Record<string, unknown>;
-  [k: string]: unknown; // ô của bản mới hơn mà bản này chưa biết: giữ nguyên
+  [k: string]: unknown; // fields of a newer version that this one does not know: kept as they are
 }
-/** Đọc một ô rời của các bản trước khi có số phiên bản, không có thì undefined */
+/** Reads one of the loose keys used before saves had a version, undefined when missing */
 export type OldKey = (key: string) => unknown;
 
 const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
 
+// Default keys at the time of step 1 → 2. Do not update them
+const OLD_KEYS = { hookL: 'KeyD', upL: 'KeyR', bodyL: 'KeyV', jab: 'KeyF', upR: 'KeyU', hookR: 'KeyK', cross: 'KeyJ', bodyR: 'KeyN' } as Record<'hookL' | 'upL' | 'bodyL' | 'jab' | 'upR' | 'hookR' | 'cross' | 'bodyR', string | null>;
+const NEW_KEYS = ['KeyJ', 'KeyK', 'KeyI', 'KeyL'];
+
 const STEPS: ((d: SaveData, old: OldKey) => SaveData)[] = [
-  // 0 → 1: gom các ô rời punchbag.opts, binds, best, photoCfg vào một khối. Ô cũ để nguyên, phòng khi người chơi mở lại bản cũ
+  // 0 → 1: gather the loose keys punchbag.opts, binds, best, photoCfg into one block. The old keys stay, in case the player opens an old version again
   (d, old) => {
     const out: SaveData = { ...d }, opts = old('opts'), binds = old('binds'), best = old('best'), photoCfg = old('photoCfg');
     if (isObj(opts)) {
       const { fin, cut, ...rest } = opts;
-      if (!Array.isArray(rest.fins) && (fin || cut !== undefined)) { // bản cũ chỉ có một finisher (fin), cũ hơn nữa chỉ có công tắc cảnh anime (cut): giữ lựa chọn đó ở nút đầu
+      if (!Array.isArray(rest.fins) && (fin || cut !== undefined)) { // old versions had one finisher (fin), even older ones only a switch for the anime scene (cut): keep that choice on the first button
         const first = fin || (cut === false ? 'none' : 'punch');
         rest.fins = [first, ...['punch', 'kame', 'blaze'].filter(f => f !== first)].slice(0, 3);
       }
@@ -34,9 +40,20 @@ const STEPS: ((d: SaveData, old: OldKey) => SaveData)[] = [
     if (isObj(photoCfg)) out.photoCfg = photoCfg;
     return out;
   },
+  // 1 → 2: eight punch buttons, four for each hand, became four moves with the hands taking turns
+  d => {
+    const out: SaveData = { ...d }, was = d.binds;
+    if (d.opts || was || d.best) out.news = 'buttons'; // has played before: say it once
+    if (!isObj(was)) return out;
+    const { jab, cross, hookL, hookR, upL, upR, bodyL, bodyR, ...rest } = { ...OLD_KEYS, ...was };
+    const mine = { straight: jab ?? cross, hook: hookL ?? hookR, upper: upL ?? upR, body: bodyL ?? bodyR } as Record<string, string | null>;
+    const moved = (['jab', 'hookL', 'upL', 'bodyL'] as const).some(k => was[k] !== undefined && was[k] !== OLD_KEYS[k]), taken = NEW_KEYS.some(k => Object.values(rest).includes(k));
+    out.binds = moved || taken ? { ...rest, ...mine } : rest; // left hand keys never touched: take the new ones, unless another action sits on them
+    return out;
+  },
 ];
 
-/** Đưa bản lưu lên phiên bản hiện tại. raw không đọc được thì làm lại từ các ô rời. Bản lưu của game mới hơn thì giữ nguyên số phiên bản */
+/** Bring a save up to the current version. An unreadable raw is rebuilt from the loose keys. A save from a newer game keeps its version number */
 export function upgrade(raw: unknown, old: OldKey): SaveData {
   let d: SaveData = isObj(raw) && typeof raw.v === 'number' && raw.v >= 0 ? { ...raw, v: raw.v } : { v: 0 };
   while (d.v < SAVE_VERSION) { const v = Math.floor(d.v); d = { ...STEPS[v]!(d, old), v: v + 1 } }

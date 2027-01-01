@@ -1,6 +1,7 @@
 /* ───── Ending of Punch Seriously: the punch launches the bag far to the horizon, the shockwave splits the sea of clouds on both sides, leaving an empty lane of sky, then the bag explodes at the end of the path ─────
    All timings are in seconds from the moment the fist touches the bag (spT). The clouds are real volumes, ray-marched at half resolution; one cloud unit equals 12 scene units */
 // @ts-nocheck
+import {vibrate} from '../../ui/device.ts';
 import {REDUCED,clamp,rnd} from '../../core/base.ts';
 import {L,Rt,opts} from '../../ui/actions.ts';
 import {add,len,m3m,mix3,mul,norm,rotAxis,sub} from '../../core/math.ts';
@@ -156,12 +157,12 @@ const SP_EV=[ // [seconds since contact, thing to do]
   [SP.BOOM,()=>{
     SP.grip.shards(3.4/SP.k);for(const c of SP.cues)c.fade(.05);SP.cues=[];spDebris();defeat({late:SP.LATE});game.flash=0;game.stop=0;
     if(live()){tone('sine',92,17,.005,1.7,1.9);burst('highpass',7600,1600,.8,.9,.001,.10);burst('lowpass',5600,80,.7,1.6,.012,1.9);for(let i=0;i<7;i++)burst('lowpass',1700,220,.8,.42,.004,.17,rnd(-.7,.7),.16+i*.08);spStereo(900,110,.95,.10,1.1,SP.WAVE-.10)}
-    if(navigator.vibrate&&document.body.dataset.input==='touch')navigator.vibrate([60,220,520])}],
+    vibrate([60,220,520])}],
   [SP.BOOM+SP.WAVE,()=>{game.kv+=4.2;quake(1.7,24)}] // the blast wave hits
 ];
 export function spStruck(){ // the fist has just touched the bag, the finishing hit (fin.cur.struck) is called instead of exploding on the spot
   Object.assign(SP,{t0:fin.t,ev:0,from:null,debris:[],cues:[],seed:rnd(1,9),k:1});SP.fist=clonePose(hands[Rt].pose);SP.left=clonePose(hands[L].pose);takeHands();SP.grip=hold('punch');SP.grip.bend(-.30);game.stop=SP.OFF+.03;game.kzTo=0;
-  if(navigator.vibrate&&document.body.dataset.input==='touch')navigator.vibrate([170,40,260]);
+  vibrate([170,40,260]);
 }
 export function spStep(){
   const t=spT();if(t<0)return;while(SP.ev<SP_EV.length&&t>=SP_EV[SP.ev][0]){if(t>=SP.OFF&&!SP.from)SP.from={p:[...target.body.pos],R:[...target.body.M]};if(t>=SP.BOOM&&!target.body.broken)spPlace(SP.BOOM);SP_EV[SP.ev++][1]()}

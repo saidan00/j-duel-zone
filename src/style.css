@@ -1,6 +1,6 @@
 :root{
   --ink:#1b1730; --ink-2:#4b4568; --paper:#f6f5ff; --ray:#cfcdf3; --red:#cf1f2b; --red-deep:#9d1420;
-  --pad:clamp(48px,calc((100vw - 62px)/5.05),76px);
+  --pad:clamp(56px,calc((100vw - 58px)/4),88px);
   --sl:env(safe-area-inset-left,0px); --sr:env(safe-area-inset-right,0px);
   --st:env(safe-area-inset-top,0px); --sb:env(safe-area-inset-bottom,0px);
   font-family:ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
@@ -17,7 +17,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #gl{touch-action:none;cursor:pointer}
 #fx{pointer-events:none}
 
-/* Màn hình loading. Bao đung đưa và thanh tiến độ chỉ dùng transform nên vẫn chạy mượt khi máy đang bận tính */
+/* Loading screen. The swinging bag and the bar only use transform, so they stay smooth while the machine is busy */
 #load{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;background:#e6e5fa;transition:opacity .35s}
 #load.out{opacity:0;pointer-events:none}
 #load svg{width:84px;height:158px;stroke:var(--ink);stroke-width:3;transform-origin:50% 0;animation:sway 1.7s ease-in-out infinite alternate}
@@ -55,22 +55,22 @@ body.loading>:not(#load,canvas){visibility:hidden}
 .menu button[aria-checked=true] small{color:#cfcdf3}
 svg{fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
 
-/* Cụm nút đấm */
+/* Attack buttons. Touch: two clusters of 2x2 equal cells, one under each thumb. Keys and controllers: small ones with the button name */
 #pads{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:flex-end;gap:8px;pointer-events:none;
   padding:0 calc(14px + var(--sr)) calc(14px + var(--sb)) calc(14px + var(--sl))}
 .cluster{display:grid;grid-template-columns:repeat(2,var(--pad));gap:8px}
 .pad{pointer-events:auto;touch-action:none;height:var(--pad);border-radius:22px;background:rgba(27,23,48,.86);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:clamp(9.5px,calc(var(--pad)*.182),13px);font-weight:700;padding:0;transition:background .18s,transform .18s}
+.pad span{white-space:nowrap}
 .pad svg{width:25px;height:25px}
-.pad.flip svg{transform:scaleX(-1)}
+.pad.swap{background:rgba(27,23,48,.62)}.pad.swap svg{width:30px;height:30px}
 .pad kbd{display:none}
 .pad.hit{background:var(--red);transform:scale(.93);transition:none}
-/* Ba nút finisher là hình của đòn đó, nằm trên hai cụm nút: thanh nộ chung chưa đầy thì xám mờ, đầy thì lên đủ màu */
-.ult{pointer-events:auto;touch-action:none;position:relative;overflow:hidden;height:calc(var(--pad)*.8);border-radius:14px;background:#e4e2f3;padding:0}
-.ult span{display:flex;width:100%;height:100%;filter:grayscale(1);opacity:.5} /* đổi màu ngay, không chuyển dần: chuyển dần làm khựng hình đúng lúc bao nổ */
+/* The three finisher buttons show a picture of the move: grey and faded until the shared rage bar is full, then in full color */
+.ult{pointer-events:auto;touch-action:none;position:relative;overflow:hidden;height:var(--pad);border-radius:22px;background:#e4e2f3;padding:0}
+.ult span{display:flex;width:100%;height:100%;filter:grayscale(1);opacity:.5} /* change color at once: a transition drops frames right when the bag bursts */
 .ult img{flex:1 1 0;width:0;height:100%;object-fit:cover;display:block;pointer-events:none}
 .ult::after{content:"";position:absolute;left:0;right:0;bottom:0;height:6px;background:linear-gradient(var(--red) 0 0) 0 0/calc(var(--fill,0)*100%) 100% no-repeat,#a9a5c4;border-top:1.5px solid #fff}
 .ult kbd{display:none}
-.u3{grid-column:2}.u2+.pad{grid-column:1}
 #pads.full .ult{box-shadow:0 0 0 2.5px #fff,0 0 9px 3px rgba(207,31,43,.75);animation:pulse-soft .7s infinite alternate}
 #pads.full .ult span{filter:none;opacity:1}
 #pads.full .ult::after{display:none}
@@ -78,7 +78,7 @@ body.no-pads .pad,body.no-ult .ult{display:none}
 @keyframes pulse-soft{to{transform:scale(1.04)}}
 
 body[data-input=keys] #pads{padding-bottom:calc(20px + var(--sb));padding-left:calc(20px + var(--sl));padding-right:calc(20px + var(--sr))}
-body[data-input=keys] .cluster{grid-template-columns:repeat(2,112px);gap:6px}
+body[data-input=keys] .cluster{grid-template-columns:repeat(2,112px);gap:6px}body[data-input=keys] .right{grid-template-columns:repeat(2,max-content)}body[data-input=keys] .right .pad{padding-right:12px}
 body[data-input=keys] .pad{height:42px;border-radius:12px;flex-direction:row;justify-content:flex-start;gap:8px;padding:0 7px;font-size:13px;background:rgba(27,23,48,.92)}
 body[data-input=keys] .pad.hit{background:var(--red)}
 body[data-input=keys] .pad svg{display:none}
@@ -86,27 +86,32 @@ body[data-input=keys] kbd{display:grid;place-items:center;min-width:28px;height:
 body[data-input=keys] .tool kbd{min-width:22px;height:22px;padding:0 5px;border-radius:6px;font-size:12px}
 body[data-input=keys] .ult{height:auto;aspect-ratio:16/9;border-radius:12px;touch-action:manipulation}
 body[data-input=keys] .ult kbd{display:grid;position:absolute;left:5px;top:5px;min-width:22px;height:20px;padding:0 5px;border-radius:6px;font-size:11px}
-@media (max-width:1040px){ /* hẹp thì xếp dọc sát mép ngoài, khỏi lấn vào găng */
-  body[data-input=keys] .u1,body[data-input=keys] .u2{grid-column:1}
+body[data-input=keys] .swap{display:none}
+@media (max-width:1040px){ /* narrow: stack them along the edge, out of the way of the gloves */
+  body[data-input=keys] .ult{grid-column:1}
 }
 @media (max-width:720px){
-  body[data-input=keys] .cluster{grid-template-columns:repeat(2,40px)}
+  body[data-input=keys] .cluster{grid-template-columns:repeat(2,40px)}body[data-input=keys] .right .pad{min-width:40px}
   body[data-input=keys] .cluster .pad span{display:none}
   body[data-input=keys] .cluster .pad{justify-content:center;padding:0}
   body[data-input=keys] .cluster .ult{grid-column:1/-1}
 }
 @media (orientation:landscape) and (max-height:520px){
-  body[data-input=touch]{--pad:clamp(54px,18vh,72px)}
+  body[data-input=touch]{--pad:clamp(54px,21vh,84px)}
 }
 @media (max-width:480px){#best{display:block;margin:0}}
 @media (max-width:400px){.score b{font-size:34px}}
 
-/* Đấu thử: thanh máu và thế của đối thủ ở trên, máu và thể lực của mình ở dưới */
+/* Trial duel: the opponent's health and posture at the top, yours and your stamina at the bottom.
+   Touch: during the fight the left thumb has guard, with stance above it and the cell beside it kept for dodge; the finishers take that place when it is time to finish */
 .pad.guard{display:none}
-body.dueling .pad.guard{display:flex;align-self:flex-end;width:var(--pad);height:calc(var(--pad)*1.5);background:#2b4a8c}
+body.dueling .pad.guard{display:flex;background:#2b4a8c}
+body[data-input=touch].dueling:not(.finishing) .left{grid-template-rows:calc(var(--pad)*.6) calc(var(--pad)*1.4)}
+body[data-input=touch].dueling:not(.finishing) .left .pad{height:auto;grid-column:1}
+body[data-input=touch].dueling:not(.finishing) .ult,body[data-input=touch].finishing .pad.guard{display:none}
 body.dueling .pad.guard.hit{background:#6f9bff}
 body.dueling.no-pads .pad.guard{display:flex}
-body[data-input=keys].dueling .pad.guard{width:auto;height:42px;padding:0 14px 0 7px}
+body[data-input=keys].dueling .pad.guard{grid-column:1/-1}
 .tool[aria-pressed=true]{background:var(--red)}
 #duel .foe{position:fixed;left:50%;top:calc(16px + var(--st));transform:translateX(-50%);width:min(40vw,520px);pointer-events:none;text-align:center;color:#fff}
 #duel .foe b{font-size:15px;font-weight:900;letter-spacing:.01em}
@@ -136,10 +141,11 @@ body[data-input=keys].dueling .pad.guard{width:auto;height:42px;padding:0 14px 0
 body.cut #duel{opacity:0}
 body.dueling{background:#15112a}body.dueling .score,body.dueling .score span{color:#fff}
 body.dueling .score #best{display:none}
-@media (orientation:landscape){body[data-input=touch] #duel .mine{bottom:calc(126px + var(--sb))!important}}
+@media (orientation:landscape){body[data-input=touch] #duel .mine{bottom:calc(22px + var(--sb))!important}}
+@media (orientation:landscape) and (max-width:700px){#duel .foe{left:39%;width:38vw}}
 @media (max-width:760px) and (orientation:portrait){#duel .foe{top:calc(112px + var(--st));width:min(84vw,420px)}#duTip{top:calc(168px + var(--st))}#duel .mine{width:min(70vw,300px)}}
 
-/* Bảng ảnh */
+/* Photo panel */
 .sheet{position:fixed;right:calc(14px + var(--sr));top:calc(70px + var(--st));width:300px;background:var(--paper);border-radius:20px;padding:16px;display:grid;gap:14px;box-shadow:0 18px 50px rgba(27,23,48,.28)}
 .sheet header,dialog header{display:flex;align-items:center;justify-content:space-between}
 h2{font-size:18px;font-weight:800;letter-spacing:-.01em}
@@ -165,7 +171,8 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--red);height:32px}
   body.sheet-open #pads{visibility:hidden}
 }
 
-/* Cài đặt */
+/* Settings */
+body[data-pad] :focus{outline:3px solid var(--ink);outline-offset:2px}body[data-pad] .tool:focus,body[data-pad].dueling .tool:focus{outline:3px solid #fff;box-shadow:0 0 0 6px var(--red)}body[data-pad] .fin:has(:focus){outline:3px solid var(--ink);outline-offset:2px}
 dialog{margin:auto;border:0;border-radius:22px;background:var(--paper);color:var(--ink);padding:20px;width:min(460px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto}
 dialog::backdrop{background:rgba(27,23,48,.5)}
 dialog section{margin-top:18px}
@@ -205,8 +212,8 @@ h3{font-size:15px;font-weight:800;margin-bottom:6px}
 .any img{flex:1 1 0;width:0;margin:0 -3.2%;clip-path:polygon(17% 0,100% 0,83% 100%,0 100%)}
 .any img:first-of-type{margin-left:0;clip-path:polygon(0 0,100% 0,83% 100%,0 100%)}.any img:last-of-type{margin-right:0;clip-path:polygon(17% 0,100% 0,100% 100%,0 100%)}
 
-#settings[open]{display:flex;flex-direction:column;gap:14px;overflow:hidden} /* đầu bảng và nút đóng đứng yên, chỉ #setBody cuộn */
-/* Hướng dẫn: cao cố định để đổi thẻ không nhảy khung, chỉ phần chữ cuộn */
+#settings[open]{display:flex;flex-direction:column;gap:14px;overflow:hidden} /* the header and close button stay put, only #setBody scrolls */
+/* Guide: fixed height so changing tabs does not jump, only the text scrolls */
 #guide[open]{display:flex;flex-direction:column;gap:14px;height:min(640px,calc(100dvh - 24px));overflow:hidden}
 #guideTabs{flex:none}
 #guideBody{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;margin:0 -20px -20px;padding:2px 20px 20px;font-size:15px;line-height:1.5}

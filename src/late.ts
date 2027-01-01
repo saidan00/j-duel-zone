@@ -4,6 +4,7 @@
 export * from './core/base.ts';
 export * from './ui/actions.ts';
 export * from './core/lang.ts';
+export * from './ui/device.ts';
 export * from './engine/bake.ts';
 export * from './core/math.ts';
 export * from './engine/webgl.ts';
@@ -23,6 +24,7 @@ export * from './engine/audio.ts';
 export * from './target/ko-sound.ts';
 export * from './target/photo.ts';
 export * from './ui/input.ts';
+export * from './ui/gamepad.ts';
 export * from './engine/render.ts';
 export * from './finishers/finisher.ts';
 export * from './target/bag-view.ts';

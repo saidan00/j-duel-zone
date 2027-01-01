@@ -1,27 +1,28 @@
-/* ───────── Ô bấm và phím ───────── */
+/* ───────── Actions ─────────
+   Everything the player can do, whatever they hold. Keys, mouse, touch and controllers all end in press(id) and release(id) (scenes/game.ts); the fight rules never see the device.
+   Four move slots: the stance in use decides what each one throws (addStance), so changing stance never rebinds anything. The hands take turns (stances/turn.ts).
+   Three finisher slots: the same in every stance, opts.fins says which finisher each one plays.
+     key   default key                pad   default controller button (standard mapping, see ui/pad-map.ts)
+     fin   which finisher slot        sys   not an attack
+   On a controller a finisher is: hold the burst button, then press the button of the move slot with the same number */
 // @ts-nocheck
 import {REDUCED,store} from '../core/base.ts';
 export const L=0,Rt=1;
-// Tám ô đòn và ba nút finisher. Mỗi ô ra đòn gì là do thế đang dùng quyết định (addStance), nên đổi thế không phải gán lại phím.
-// Ba nút finisher thì thế nào cũng như nhau, nút thứ mấy ra finisher nào nằm trong opts.fins
 export const ACTIONS=[
-  {id:'hookL', hand:L, key:'KeyD'},
-  {id:'upL',   hand:L, key:'KeyR'},
-  {id:'bodyL', hand:L, key:'KeyV'},
-  {id:'jab',   hand:L, key:'KeyF'},
-  {id:'upR',   hand:Rt,key:'KeyU'},
-  {id:'hookR', hand:Rt,key:'KeyK'},
-  {id:'cross', hand:Rt,key:'KeyJ'},
-  {id:'bodyR', hand:Rt,key:'KeyN'},
+  {id:'straight',move:true,key:'KeyJ',pad:2},
+  {id:'hook',    move:true,key:'KeyK',pad:3},
+  {id:'upper',   move:true,key:'KeyI',pad:1},
+  {id:'body',    move:true,key:'KeyL',pad:0},
   {id:'rage', fin:0,key:'Space'},
   {id:'rage2',fin:1,key:'KeyG'},
   {id:'rage3',fin:2,key:'KeyH'},
-  {id:'guard',sys:true,guard:true,key:'KeyS'}, // đỡ và parry, chỉ dùng trong Đấu thử (src/bosses/wooden/duel.ts)
-  {id:'stance',sys:true,key:'KeyQ'} // chuyển sang thế kế tiếp
+  {id:'guard',sys:true,guard:true,key:'KeyS',pad:4}, // block and parry, only used in a fight (target.guard)
+  {id:'stance',sys:true,key:'KeyQ',pad:6} // go to the next stance
 ];
-export const opts=Object.assign({sound:true,shake:!REDUCED,words:true,line:true,showPads:true,showUlt:true,kit:'refined',pads:'auto',lang:'vi',stance:'boxing',aa:true},store.get('opts',{}));
+export const ACT=Object.fromEntries(ACTIONS.map(a=>[a.id,a]));
+export const opts=Object.assign({sound:true,shake:!REDUCED,words:true,line:true,showPads:true,showUlt:true,kit:'refined',pads:'auto',lang:'vi',stance:'boxing',aa:true,rumble:true},store.get('opts',{}));
 if(!Array.isArray(opts.fins))opts.fins=REDUCED?['none','punch','kame']:['punch','kame','blaze'];
-export const defaults=()=>Object.fromEntries(ACTIONS.map(a=>[a.id,a.key]));
-export const binds=(()=>{const old=store.get('binds',{}),b=Object.assign(defaults(),old);
-  for(const a of ACTIONS)if(!(a.id in old)&&Object.keys(old).some(k=>old[k]===a.key))b[a.id]=null;return b})(); // nút mới mà phím mặc định đã bị gán cho đòn khác thì để trống
-
+/* Saved bindings over the defaults. An action that is new to the player stays empty when its default is already used for something else */
+const merged=(name,def)=>{const old=store.get(name,{}),b=Object.assign(def(),old);for(const[id,v]of Object.entries(def()))if(!(id in old)&&Object.values(old).includes(v))b[id]=null;return b};
+export const defaults=()=>Object.fromEntries(ACTIONS.map(a=>[a.id,a.key])),padDefaults=()=>({...Object.fromEntries(ACTIONS.filter(a=>a.pad!=null).map(a=>[a.id,a.pad])),burst:7});
+export const binds=merged('binds',defaults),padBinds=merged('padBinds',padDefaults);

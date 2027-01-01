@@ -149,7 +149,7 @@ addStance({id:'weaving',
       push:s=>[s*.22,.06,.95],release:wvRelease,recoil:s=>[s*.07,-.02,.58], // nắm chặt rồi giật về phía mình
       go(h){wvSnd('wire',0,wvPan(h.s))},off(s){wvSnd('wire',1,wvPan(s))},hit(p,pan){wvSnd('wire',2,pan,p)}}
   },
-  moves:{jab:['wind','Wind'],cross:['wind','Wind'],hookL:['water','Water'],hookR:['water','Water'],upL:['fire','Fire'],upR:['fire','Fire'],bodyL:['wire','Wire'],bodyR:['wire','Wire']},
+  moves:{straight:['wind','Wind'],hook:['water','Water'],upper:['fire','Fire'],body:['wire','Wire']},
   aim:(ang,y)=>Math.abs(ang)>.85?{kind:'water',ang:Math.sign(ang)*.95}:{kind:y>.62?'fire':y<-.45?'wire':'wind',ang},
   lead:['wind','wind','water','water','wind','wind','water','water','wind','wind'],
   idle(h,t){ // tay phải đưa lên trước, tay trái thấp và gần mình hơn, mỗi tay thở một nhịp

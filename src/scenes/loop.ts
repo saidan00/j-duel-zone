@@ -16,7 +16,8 @@ import {steps,target} from '../target/target.ts';
 import {drawFx,stars} from '../engine/fx.ts';
 import {queueKit} from '../engine/audio.ts';
 import {buildDecal,photo,restorePhoto} from '../target/photo.ts';
-import {renderKeys,renderPads,syncSound} from '../ui/input.ts';
+import {renderKeys,renderPads,syncSound,tellNews} from '../ui/input.ts';
+import {pollPads} from '../ui/gamepad.ts';
 import {fetchPack,onPack,retryPacks} from '../engine/packs.ts';
 import {BOSSES} from '../bosses/catalog.ts';
 import {scene} from './scene.ts';
@@ -57,7 +58,7 @@ function adapt(dt){ // cửa sổ lúc rảnh dài 50 khung; cả lượt diễn
 }
 export function tick(now){
   requestAnimationFrame(tick);
-  const real=(now-prev)/1000,raw=Math.min(real,.05);prev=now; // mô phỏng chỉ đi tối đa .05 giây một khung; adapt() đo thời gian thật
+  const real=(now-prev)/1000,raw=Math.min(real,.05);pollPads(now,(now+prev)/2);prev=now; // mô phỏng chỉ đi tối đa .05 giây một khung; adapt() đo thời gian thật
   adapt(real);
   let dt=raw*game.slow;if(game.stop>0){game.stop-=raw;dt=raw*.05}
   game.time+=dt;stepFinisher(raw);
@@ -141,7 +142,7 @@ addEventListener('online',()=>{retryPacks();if(!boot.on)restPacks()});
 let coreUp=false,loadIdle=0,loadPct=0;const loadChan=new MessageChannel(); // MessageChannel: nhường cho trình duyệt mà không bị bóp nhịp như setTimeout khi tab ẩn
 const rankProg=P=>{const i=order.findIndex(x=>(x.progs||[]).includes(P));return(i<0?99:i)+(P.slow?200:0)}; // đòn đứng trước dịch trước, shader lâu nhất để cuối
 function loadStep(){
-  if(!boot.on)return;const t=performance.now(),spare=()=>performance.now()-t<20;
+  if(!boot.on)return;pollPads(performance.now(),0);const t=performance.now(),spare=()=>performance.now()-t<20;
   if(!crew.ok&&need!==order){need=order;plan();needPacks().forEach(getPack)} // luồng phụ hỏng giữa chừng
   if(want.pack&&want.pack.bad>1){need=need.filter(x=>x!==want);want=stance;plan()} // mất mạng giữa chừng: chơi tạm bằng Boxing, cài đặt vẫn nhớ thế đã chọn
   const packs=needPacks().length>0;
@@ -157,7 +158,7 @@ function loadStep(){
 }
 function enterGame(){
   if(!boot.on)return;boot.on=false;boot.in=performance.now();const el=$('#load');el.classList.add('out');document.body.classList.remove('loading');setTimeout(()=>el.remove(),400);
-  updateView(0);bag.w1[0]=.05;prev=performance.now();warmAt=prev+500;requestAnimationFrame(tick);pollReady(order);warmList=order.filter(x=>x.warm&&!x.warmed);if(!boot.rest){boot.rest=true;queueProgs(order.flatMap(x=>x.progs||[]).concat(PROGS))}bgJobs();restT=setTimeout(restPacks,300);setTimeout(offline,1500);
+  updateView(0);bag.w1[0]=.05;prev=performance.now();warmAt=prev+500;requestAnimationFrame(tick);pollReady(order);warmList=order.filter(x=>x.warm&&!x.warmed);if(!boot.rest){boot.rest=true;queueProgs(order.flatMap(x=>x.progs||[]).concat(PROGS))}bgJobs();restT=setTimeout(restPacks,300);setTimeout(offline,1500);tellNews();
 }
 plan();needPacks().forEach(getPack);loadChan.port1.onmessage=loadStep;$('#loadGo').onclick=enterGame;restorePhoto();loadStep();
 

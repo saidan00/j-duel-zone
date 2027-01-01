@@ -2,7 +2,7 @@
    Only listens to the rules' events, then draws, plays sounds, shakes, slows time. Decides nothing about winning or losing, never changes duel.s.
    Hype levels: 1 punch lands · 2 parry · 3 perfect parry, posture break · 4 phase change · 5 finished with a finisher */
 import {$,REDUCED,clamp,rnd} from '../../core/base.ts';
-import {ACTIONS,binds,opts} from '../../ui/actions.ts';
+import {opts} from '../../ui/actions.ts';
 import {tr} from '../../core/lang.ts';
 import {add,mul} from '../../core/math.ts';
 import {BR,bgVAO,gl,glc} from '../../engine/webgl.ts';
@@ -20,7 +20,7 @@ import {duHandsBack,duKnock,duRaise} from './guard.ts';
 import {FX} from '../../engine/fx.ts';
 import {live} from '../../engine/audio.ts';
 import {osLines,osSeg} from '../../engine/lines.ts';
-import {keyName} from '../../ui/input.ts';
+import {buzz,finLabels,how,label} from '../../ui/device.ts';
 import {duDuck,duPlay,duSongStop} from './sound.ts';
 import {ease} from '../../core/num.bake.ts';
 import type {Beat,CombatEvents,HitResolved,Side} from '../../combat/events.ts';
@@ -41,7 +41,6 @@ function duWord(s:string,x:number,y:number,k:number,fill:string,life=.62){const 
 function duFlash(at:readonly number[],o:Partial<DuFx>&{k:number}){duel.fx.push({at:()=>at,t:0,life:.3,a:0,c:[1,.75,.35],...o})}
 export function duSparks(at:readonly number[],n:number,v:number,c:number[],s=0){duel.fx.push({k:9,at:()=>at,n,v,c,s,t:.035,life:.6,sd:Math.random()*99})}
 function duSlow(k:number,t:number){if(REDUCED)k=Math.max(k,.6);game.slow=k;duel.slow=t} // t: real-world seconds
-const duBuzz=(...a:number[])=>{if(navigator.vibrate&&document.body.dataset.input==='touch')navigator.vibrate(a)};
 
 /* ── Boss attacks ── */
 function duBeat({index,move:k,type,side:s}:Beat){ // take the wind-up pose for this beat
@@ -65,37 +64,37 @@ function duParry({move,side:s,perfect}:BossHit){
   duSparks(at,perfect?64:30,perfect?6.2:4,perfect?[1,.86,.50]:[1,.62,.22],s);duFlash(at,{k:2,r:perfect?.62:.42,life:.10,c:perfect?[.7,.88,1]:[1,.66,.26]});duFlash(at,{k:0,r:perfect?1.75:.95,life:perfect?.30:.20,a:rnd(-.5,.5),c:perfect?[.72,.88,1]:[1,.80,.42]});
   game.stop=Math.max(game.stop,perfect?.13:.075);game.flash=Math.max(game.flash,perfect?.25:.18);if(opts.shake)game.quake=Math.max(game.quake,perfect?.34:.18);
   const broke=D.state==='stag';
-  if(perfect){D.fx.push({k:1,at:()=>at,r:2.5,t:0,life:.42,a:0,c:[.45,.72,1]});D.lines=1;stage.blink=1;if(!REDUCED){D.czTo=.52;D.cr=s*.085}duWord(tr('duPerfect'),-s*.98,.52,1.05,'#ffe15a');duBuzz(18,30,70);if(!broke)duSlow(.26,.36);if(live()){duDuck(.16,.42);duPlay('perfect',1.25)}}
-  else{duWord(tr('duParry'),-s*.90,.40,.72,'#fff');duBuzz(28);if(live())duPlay('parry',1.35,s*.3,rnd(.97,1.05))}
+  if(perfect){D.fx.push({k:1,at:()=>at,r:2.5,t:0,life:.42,a:0,c:[.45,.72,1]});D.lines=1;stage.blink=1;if(!REDUCED){D.czTo=.52;D.cr=s*.085}duWord(tr('duPerfect'),-s*.98,.52,1.05,'#ffe15a');buzz(3,18,30,70);if(!broke)duSlow(.26,.36);if(live()){duDuck(.16,.42);duPlay('perfect',1.25)}}
+  else{duWord(tr('duParry'),-s*.90,.40,.72,'#fff');buzz(2,28);if(live())duPlay('parry',1.35,s*.3,rnd(.97,1.05))}
 }
 function duBreak(){ // posture break: the whole armor cracks open, completely exposed
   const D=duel;D.fx=D.fx.filter(q=>q.k!==1);D.crack=1;duRig.w=6.5;duSet({root:[0,-.34,.10],turn:[0,.46,.06],head:[.55,.12],L:[-.50,-.42,.30],R:[.52,-.46,.26]});duKick(2,-5);duKick(1,-3);
   duSparks([0,.35,.7],90,5,[1,.55,.15]);D.fx.push({k:1,at:()=>[0,.3,.4],r:3.4,t:0,life:.6,a:0,c:[1,.6,.25]});stage.blink=1;game.flash=Math.max(game.flash,.35);D.lines=1;if(!REDUCED)D.czTo=.95;if(opts.shake)game.quake=Math.max(game.quake,.6);game.stop=Math.max(game.stop,.16);duSlow(.22,.62);
-  for(let i=FX.length;i--;)if((FX as Dot[])[i].k==='word')FX.splice(i,1);duWord(tr('duBreak'),0,.62,1.35,'#ff5a4d',.95);duBuzz(40,30,120);if(live()){duDuck(.05,.8);duPlay('break',1.1)}
+  for(let i=FX.length;i--;)if((FX as Dot[])[i].k==='word')FX.splice(i,1);duWord(tr('duBreak'),0,.62,1.35,'#ff5a4d',.95);buzz(4,40,30,120);if(live()){duDuck(.05,.8);duPlay('break',1.1)}
 }
 function duBlock({move,side:s}:BossHit){
   const at=[s*DU_AT[0],DU_AT[1],DU_AT[2]+.05];duKnock(move==='slam'?0:s,[.05,-.12,.20]);duFlash(at,{k:2,r:.34,life:.10,c:[1,.62,.30]});duSparks(at,9,1.7,[1,.7,.4],s);
-  game.stop=Math.max(game.stop,.03);if(opts.shake)game.quake=Math.max(game.quake,move==='slam'?.4:.2);game.kv+=move==='slam'?1.6:.8;duKick(2,-1);duBuzz(20);if(live())duPlay('block',move==='slam'?1.1:.8,s*.3,move==='slam'?.82:1);
+  game.stop=Math.max(game.stop,.03);if(opts.shake)game.quake=Math.max(game.quake,move==='slam'?.4:.2);game.kv+=move==='slam'?1.6:.8;duKick(2,-1);buzz(1,20);if(live())duPlay('block',move==='slam'?1.1:.8,s*.3,move==='slam'?.82:1);
 }
 function duTired(){duKnock(0,[.5,-.35,.3]);duWord(tr('duTired'),0,.2,.85,'#cfcdf3');if(live())duPlay('hurt',.8,0,.8)}
 function duHurt({move,side:s}:BossHit){
   const D=duel;
   game.stop=Math.max(game.stop,.06);if(opts.shake){quake(move==='slam'?.95:.6,move==='slam'?14:8);game.lean=clamp(game.lean-s*.9,-1,1)}if(!REDUCED)D.cr=-s*(move==='slam'?.10:.06);game.kv+=move==='slam'?4:2.4;
   for(const h of hands as unknown as Hand[])if(h.phase==='out'||h.phase==='hold'){h.cmd??={K:(KINDS as Record<string,Move>).straight};h.from=clonePose(h.pose);h.phase='back';h.t=0;h.queue=null} // hit while punching, so the punch is interrupted
-  duEl.box.classList.remove('ouch');void duEl.box.offsetWidth;duEl.box.classList.add('ouch');duBuzz(90);if(live()){duPlay('hurt',move==='slam'?1.15:.9,s*.2,move==='slam'?.85:1);duDuck(.45,.3)}
+  duEl.box.classList.remove('ouch');void duEl.box.offsetWidth;duEl.box.classList.add('ouch');buzz(3,90);if(live()){duPlay('hurt',move==='slam'?1.15:.9,s*.2,move==='slam'?.85:1);duDuck(.45,.3)}
 }
 function duLose(){duHandsBack();duSlow(.25,1);duRig.w=7;duSet({root:[0,.04,.20],turn:[0,-.08,0],head:[-.12,0],L:[-.52,-.10,.28],R:[.52,-.10,.28]});duSongStop();if(live())duPlay('fall',1);duEl.end.hidden=false;duEl.end.innerHTML='';const a=document.createElement('b'),c=document.createElement('span');a.textContent=tr('duLose');c.textContent=tr('duAgain');duEl.end.append(a,c);duTip('')}
 function duPhase(){ // half health: phase change
   const D=duel;D.fist=[0,0];duRig.w=9;duSet({root:[0,-.22,-.05],turn:[0,.52,0],head:[.5,0],L:[-.20,.12,.52],R:[.20,.12,.52]});D.czTo=REDUCED?0:-.25;duTip('');if(live()){duDuck(.02,.75);duPlay('charge',.9)}
 }
 function duRoar(){const D=duel;duRig.w=19;duSet({root:[0,.10,.34],turn:[0,-.34,0],head:[-.38,0],L:[-1.02,.62,.20],R:[1.02,.62,.20]});D.hot=[...DU_HOT[1]];D.white=.45;D.core=2;stage.blink=1;game.flash=.5;D.lines=1.3;if(opts.shake)quake(1,14);game.kv+=5;duSlow(.35,.5);
-  duSparks([0,.30,.5],110,6,[1,.25,.10]);D.fx.push({k:1,at:()=>[0,.3,.3],r:4.6,t:0,life:.8,a:0,c:[1,.22,.12]});duWord(tr('duPhase'),0,.60,1.25,'#ff5a4d',1.1);duBuzz(200);if(live())duPlay('roar',1.15);duKnock(0,[.25,-.2,.35])}
+  duSparks([0,.30,.5],110,6,[1,.25,.10]);D.fx.push({k:1,at:()=>[0,.3,.3],r:4.6,t:0,life:.8,a:0,c:[1,.22,.12]});duWord(tr('duPhase'),0,.60,1.25,'#ff5a4d',1.1);buzz(4,200);if(live())duPlay('roar',1.15);duKnock(0,[.25,-.2,.35])}
 function duFinish(){ // out of health: sudden silence, wait for the finisher
   const D=duel;D.fist=[0,0];D.crack=1;duRig.w=6;duSet({root:[0,-.30,.02],turn:[0,.34,.05],head:[.50,.10],L:[-.50,-.44,.24],R:[.52,-.48,.20]});duKick(2,-4);duSlow(.20,.8);D.lines=1;if(!REDUCED)D.czTo=.45;game.flash=Math.max(game.flash,.6);if(opts.shake)game.quake=Math.max(game.quake,.5);
-  duTip(tr(document.body.dataset.input==='touch'?'duFinTouch':'duFinKeys',ACTIONS.filter(a=>a.fin!=null&&binds[a.id]).map(a=>keyName(binds[a.id])).join(' / ')));duEl.tip.classList.add('hot');duBuzz(60,40,60,40,200);if(live()){duDuck(.0,1.4);duPlay('break',1,0,.8)}
+  duTip(tr(how()==='Touch'?'duFinTouch':'duFinKeys',finLabels().join(' / ')));duEl.tip.classList.add('hot');buzz(5,60,40,60,40,200);if(live()){duDuck(.0,1.4);duPlay('break',1,0,.8)}
 }
 export function duGreet(){ // just touched down: announce its name or the round; if the player has never parried, remind them of the button
-  duKick(1,-2.2);duKick(4,2.2);duWord(duel.round?tr('duRound',duel.round+1):tr('duName'),0,.55,.9,'#fff');if(!duel.parries)duTip(tr(document.body.dataset.input==='touch'?'duTipTouch':'duTipKeys',keyName(binds.guard)));
+  duKick(1,-2.2);duKick(4,2.2);duWord(duel.round?tr('duRound',duel.round+1):tr('duName'),0,.55,.9,'#fff');if(!duel.parries)duTip(tr('duTip'+how(),label('guard')));
 }
 export function duGuardUp(){for(const h of hands as unknown as Hand[])duRaise(h);if(live())duPlay('raise',.5)}
 export function duStand(){ // the finisher is about to play: stand straight so it can aim

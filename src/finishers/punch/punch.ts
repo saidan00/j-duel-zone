@@ -1,5 +1,6 @@
 /* ───── Punch Seriously: anime eyes cut in, a spoken line, then a fist rushes into the lens ───── */
 // @ts-nocheck
+import {vibrate} from '../../ui/device.ts';
 import {clamp,lerp} from '../../core/base.ts';
 import {opts} from '../../ui/actions.ts';
 import {later} from '../../engine/bake.ts';
@@ -149,7 +150,7 @@ addFinisher({id:'punch',hud:false,
     if(g<0&&fin.t<cut.a+CUT_B-.26){cut.a=fin.t-CUT_B+.26;cut.flare=cut.fist=true}if(cut.src)cut.src.fade()},
   step(){
     const t=fin.t;cut.k=t>=cut.shi&&t<cut.a?Math.exp(-(t-cut.shi)*5.5):0;
-    if(!cut.said&&t>=cut.shi){cut.said=1;if(navigator.vibrate&&document.body.dataset.input==='touch')navigator.vibrate(70)}
+    if(!cut.said&&t>=cut.shi){cut.said=1;vibrate(70)}
     if(!cut.flare&&t>=cut.a-.28){cut.flare=true;flareSound()}
     if(!cut.fist&&t>=cut.a){cut.fist=true;fistSound();if(cut.src)cut.src.fade(.5)}
     if(!cut.done&&t>=cut.a+CUT_B){cut.done=true;game.flash=1;fin.hold=false}

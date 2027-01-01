@@ -70,7 +70,7 @@ export function duSpring(dt:number,skip=-1){ // skip: the fist that is running i
 export const duKick=(i:number,...v:number[])=>v.forEach((k,j)=>duRig.v[i+j]+=k);
 export function duPoseBag(){ // called in poseBag() when no finisher is placing the bag itself
   const x=duRig.x,M=m3m(rotAxis([0,1,0],x[3]),m3m(rotAxis([1,0,0],x[4]),rotAxis([0,0,1],x[5])));
-  const y=bag.move>0?-bag.lift:bag.lift+bag.y*.5; // run through from below, it slumps down; a new opponent drops from above
+  const y=bag.move>0?-bag.lift:bag.lift+bag.y*.5; // when run through it slumps down; a new opponent drops from above
   bag.T=bag.M=M;bag.pos=add(add([x[0],x[1]+y,x[2]],DU_HIP),m3v(M,mul(DU_HIP,-1)));bag.top=add(bag.pos,m3v(M,[0,HALF,0]));
 }
 /* Matrix of each block in the torso frame. The arm bends in two segments, elbow pointing out and down */

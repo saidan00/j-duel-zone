@@ -2,6 +2,7 @@
 // @ts-nocheck
 import {clamp,lerp,rnd} from '../core/base.ts';
 import {L,Rt} from '../ui/actions.ts';
+import {takeHand} from './turn.ts';
 import {add,dot,m3tv,mix3,mul,norm,sub} from '../core/math.ts';
 import {BR,CHAIN,HALF} from '../engine/webgl.ts';
 import {surface,target} from '../target/target.ts';
@@ -25,10 +26,11 @@ export function throwPunch(i,kind,o={}){
   h.from=clonePose(h.pose);h.phase=o.final?'wind':'out';h.t=0;h.queue=null;
   if(o.final){game.kzTo=.26;if(!fin.hold)windSound()}else if(K.go)K.go(h,power);else whoosh(K.tone,h.s,power);
 }
-export function requestPunch(i,kind,o){
-  const h=hands[i];
-  if(h.phase==='out'||h.phase==='hold'||(h.phase==='back'&&h.t<h.cmd.K.back*.22))h.queue=[kind,o];else throwPunch(i,kind,o);
-}
+const punching=h=>h.phase==='out'||h.phase==='hold'||(h.phase==='back'&&h.t<h.cmd.K.back*.22);
+export function requestPunch(i,kind,o){if(punching(hands[i]))hands[i].queue=[kind,o];else throwPunch(i,kind,o)}
+const turn={next:L,at:-9};
+/* Which hand throws the next punch, see turn.ts. want: it must be this hand */
+export const nextHand=want=>takeHand(turn,hands.map(h=>punching(h)?h.queue?2:1:0),performance.now()/1000,want);
 export function bez(a,b,c,d,t){const u=1-t,A=u*u*u,B=3*u*u*t,C=3*u*t*t,D=t*t*t;return[0,1,2].map(i=>A*a[i]+B*b[i]+C*c[i]+D*d[i])}
 export function blendPose(h,a,b,e){ // xoay cổ tay, đi vòng ra ngoài khi mu bàn tay lật ngược
   h.pose.f=norm(mix3(a.f,b.f,e));let u=mix3(a.u,b.u,e);

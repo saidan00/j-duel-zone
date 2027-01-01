@@ -1,15 +1,16 @@
 /* ───────── Điểm, combo, nộ ───────── */
 // @ts-nocheck
 import {$,REDUCED,clamp,rnd,store} from '../core/base.ts';
-import {L,Rt,opts} from '../ui/actions.ts';
+import {ACT,L,Rt,opts} from '../ui/actions.ts';
 import {tr} from '../core/lang.ts';
+import {buzz,rumble} from '../ui/device.ts';
 import {BR,hurry,isReady} from '../engine/webgl.ts';
 import {project,pxPerUnit,view} from '../engine/view.ts';
 import {target} from '../target/target.ts';
 import {PRIORITY} from '../combat/events.ts';
 import {TUNING,finisherGate,trainingRage} from '../combat/rules.ts';
 import {battle} from './battle.ts';
-import {requestPunch,throwPunch} from '../stances/hands.ts';
+import {nextHand,requestPunch,throwPunch} from '../stances/hands.ts';
 import {nextStance,stance,swap} from '../stances/stance.ts';
 import {FX,audioOn,chainSound,fin,flashPad,hitSound,koSlamSound,koSound,pickFinisher,spawnFx,startFinisher,toast} from '../late.ts';
 import {KO_HIT} from '../target/ko-sound.bake.ts';
@@ -33,7 +34,7 @@ battle.on('hit-resolved',full(({power:p,dir,final})=>{
 }),PRIORITY.camera);
 battle.on('hit-resolved',full(({move,power:p,at,final})=>{
   hitSound(move,p,clamp(at[0]*1.4,-.8,.8));if(p>.8&&Math.random()<.6)chainSound(.25*p);
-  if(navigator.vibrate&&document.body.dataset.input==='touch')navigator.vibrate(final?[140,30,90,30,160]:Math.round(10+14*p));
+  buzz(final?5:p>.8?2:1,...final?[140,30,90,30,160]:[Math.round(10+14*p)]);
 }),PRIORITY.audio);
 battle.on('hit-resolved',full(e=>spawnFx(e.at,e.power,e.cmd,e.from)),PRIORITY.vfx);
 battle.on('hit-resolved',mine(e=>{if(target.react&&!game.busy)target.react(e)}),PRIORITY.target);
@@ -53,7 +54,8 @@ export function unleash(slot){ // slot: nút finisher thứ mấy, đếm từ 0
   seq.forEach((k,i)=>{game.script.push({t,fn:()=>throwPunch(i%2?Rt:L,k,{speed:1.45,power:.62,force:true})});t+=.1});
   t+=.12;game.script.push({t,fn:()=>startFinisher(f)});return true;
 }
-export function quake(v,px){ // rung nặng: cả cảnh lẫn chữ và nút trên màn hình
+export function quake(v,px){ // a heavy shake: the scene, the score, the buttons and the controller
+  rumble(v>=.8?5:v>=.5?4:3,v*520);
   if(!opts.shake)return;game.quake=Math.max(game.quake,v);
   for(const e of document.querySelectorAll('.score,.tools,#pads'))e.animate(Array.from({length:14},(_,i)=>{const k=px*Math.pow(1-i/13,1.6);return{transform:`translate(${rnd(-k,k)}px,${rnd(-k,k)}px)`}}),{duration:v*620});
 }
@@ -69,17 +71,17 @@ function koEnd(d=0,y=.12){ // d: lùi lại bao nhiêu giây; y: chữ K.O nằm
   {t:1+d,fn:()=>{quake(.55,8);game.flash=Math.max(game.flash,.45)}}, // chữ lao tới mất .12 giây: tiếng, rung và loé đều trúng lúc chữ chạm màn hình
   {t:1.82+d,fn:()=>target.leave()},{t:2.42+d,fn:()=>target.renew()});
 }
-export function act(a){
-  audioOn();flashPad(a.id);if(a.guard){if(target.guard)target.guard(true);return}if(a.sys){nextStance();return}
+/* Every device ends here: id is an action of ui/actions.ts. o.at: when it was really pressed (performance.now(), only the controller needs it), o.hand: this hand must punch */
+export function press(id,o={}){
+  const a=ACT[id];audioOn();flashPad(id);if(a.guard){if(target.guard)target.guard(true,o.at);return}if(a.sys){nextStance();return}
   if(a.fin!=null){if(!fin.cur)unleash(a.fin);else if(fin.t>.2&&fin.cur.skip)fin.cur.skip();return} // bấm lần nữa để bỏ qua cảnh diễn
   if(target.stuck&&target.stuck())return;
-  if(!game.busy&&!swap.to&&stance.moves[a.id])requestPunch(a.hand,stance.moves[a.id][0]);
+  if(!game.busy&&!swap.to&&stance.moves[id])requestPunch(nextHand(o.hand),stance.moves[id][0]);
 }
-let lastTap=Rt;
-export function punchAt(x,y){ // bấm thẳng vào bao: đấm đúng chỗ đó
+export function release(id){if(ACT[id].guard&&target.guard)target.guard(false)}
+export function punchAt(x,y){ // a tap right on the target: punch that spot. The middle takes turns, the sides use the hand on that side
   audioOn();if(game.busy||swap.to||target.stuck&&target.stuck())return;
   const c=project(target.body.pos),k=pxPerUnit(BR),lx=(x-c[0])/k,ly=clamp((c[1]-y)/k,-1.05,1.05),ang=Math.asin(clamp(lx/BR,-.95,.95));
-  const i=Math.abs(lx)>.12?(lx<0?L:Rt):1-lastTap;lastTap=i;
-  const m=stance.aim(ang,ly);requestPunch(i,m.kind,{aim:{ang:m.ang,y:ly}});
+  const m=stance.aim(ang,ly);requestPunch(nextHand(Math.abs(lx)>.12?(lx<0?L:Rt):undefined),m.kind,{aim:{ang:m.ang,y:ly}});
 }
 

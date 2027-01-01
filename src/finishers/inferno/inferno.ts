@@ -1,6 +1,7 @@
 /* ───── Infernal Arrow: only after the right hand has formed the hand seal and gathered fire does the left hand reach out right in front of you, index and middle fingers spread in a V, thumb pointing slightly down; the right hand comes up behind the left fingertips, then with index and middle fingers straight and the thumb pressed against them pinches the flame and draws it back like a bowstring until it leaves the frame. The fire around the left hand gathers into an arrow shape; cut to the archer silhouette (the -tableau file), then the fire string snaps free, the mass of fire flies a long way into the bag and explodes into a sea of flames ─────
    All timings are seconds in fin.t, the sound in the -sound file reads the same timings (see IA) */
 // @ts-nocheck
+import {vibrate} from '../../ui/device.ts';
 import {REDUCED,clamp,lerp,mixN,rnd} from '../../core/base.ts';
 import {opts} from '../../ui/actions.ts';
 import {later} from '../../engine/bake.ts';
@@ -135,7 +136,7 @@ function iaHeat(){ // heat haze shimmering around the fire; at the explosion the
 /* ── Timeline ── */
 const iaElbow=(s,w,p)=>add(w,s<0?[-.28,-.36,.90]:norm(add(mul(p.f,-1),[.10,-.20,.16]))); // elbows: the left arm stretches straight out, the right arm folds back
 const iaCue=(k,at=0)=>{const c=playTake(k,at,IA_SND,'inferno:');if(c)IA.snd.push(c)},iaHush=d=>{for(const c of IA.snd)c.fade(d);IA.snd=[]};
-const iaBuzz=p=>{if(navigator.vibrate&&document.body.dataset.input==='touch')navigator.vibrate(p)};
+const iaBuzz=p=>{vibrate(p)};
 const IA_EV=[ // [seconds, thing to do]
   [0,()=>iaCue('charge',fin.t)],
   [IA.IGN+.12,()=>{game.flash=Math.max(game.flash,.18)}],

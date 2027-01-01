@@ -16,13 +16,13 @@ function play(c){
   const ids=['jab','cross','hookL','hookR'];let key='',e=0,done=false,rel=-1,was='';
   for(let f=0,T=0;T<c.secs;f++){
     const d=c.jitter?U(6,40):1000/60;T+=d/1000;if(rel>=0&&rel--===0)TG.du.duGuard(false);
-    if(D.state==='lose'){if(R()<.04)R()<.5?TG.du.duGuard(true):TG.act(TG.ACTIONS.find(x=>x.id==='jab'));rel=2}
+    if(D.state==='lose'){if(R()<.04)R()<.5?TG.du.duGuard(true):TG.act('jab');rel=2}
     else if(D.state==='finish'){if(R()<.03)TG.unleash(0)}
     else if(!G.busy){
       if(D.state==='atk'&&c.early){const b=D.seq[D.bi],k=D.n+':'+D.bi;if(k!==key){key=k;e=U(...c.early);done=false}
         const left=b.wind+b.K.strike-D.bt;if(!done&&(e>=0?left<=e:D.hit&&D.clk-D.hit.at>=-e-.02)){TG.du.duGuard(true);done=true;rel=3+R()*8|0}}
       if(c.hold&&!D.guard)TG.du.duGuard(true);if(c.spam&&R()<.2){TG.du.duGuard(true);rel=2}
-      if(R()<c.hit&&(D.state!=="atk"||R()<.3)){const id=ids[R()*4|0];TG.act(TG.ACTIONS.find(x=>x.id===id))}
+      if(R()<c.hit&&(D.state!=="atk"||R()<.3)){const id=ids[R()*4|0];TG.act(id)}
     }
     TT.step(1,d);if(D.state!==was){was=D.state;seen[was]=(seen[was]||0)+1}
     out.push([D.state,D.t,D.wait,D.hp,D.post,D.my,D.st,D.hype,D.phase,D.round,D.n,D.stun,D.guard,D.hold,D.cz,D.czTo,D.cr,D.lines,D.white,D.crack,D.core,...D.fist,D.fx.length,...D.hot,...r.x,...r.v,G.slow,G.stop,G.quake,G.shake,G.flash,G.kz,G.kv,G.lean,G.hits,...TG.hands.flatMap(h=>[h.phase,...h.pose.pos,...h.pose.f]),n].map(v=>typeof v==='number'?+v.toPrecision(11):v).join());

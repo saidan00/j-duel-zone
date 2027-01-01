@@ -1,5 +1,6 @@
 /* ───── Hyperblast: take the gloves off, two bare hands cup an energy ball beside the hip, then put the wrists together and push straight out ───── */
 // @ts-nocheck
+import {vibrate} from '../ui/device.ts';
 import {lerp,rnd} from '../core/base.ts';
 import {opts} from '../ui/actions.ts';
 import {later} from '../engine/bake.ts';
@@ -89,7 +90,7 @@ addFinisher({id:'kame',hud:false,
   step(raw){
     const t=fin.t-KI_CH;while(beam.word<KI_WORDS.length&&fin.t>=KI_WORDS[beam.word][1]){beam.word++;if(opts.shake)game.quake=Math.max(game.quake,.16)}
     if(t<0){if(opts.shake)game.quake=Math.max(game.quake,.13*ease(fin.t,.3,KI_CH));return}
-    if(!beam.shot){beam.shot=true;game.slow=1;game.flash=1;game.kzTo=-.22;quake(.6,7);if(beam.cue)beam.cue.fade(.04);if(live())kiFire();if(navigator.vibrate&&document.body.dataset.input==='touch')navigator.vibrate(500)}
+    if(!beam.shot){beam.shot=true;game.slow=1;game.flash=1;game.kzTo=-.22;quake(.6,7);if(beam.cue)beam.cue.fade(.04);if(live())kiFire();vibrate(500)}
     if(!beam.ko){
       if((beam.tap-=raw)<=0&&t>.05){beam.tap=.055;const a=rnd(-.25,.25),y=KI_HIT[1]+rnd(-.18,.18);tapHit(a,y,.13,[rnd(-.35,.35),.05,-.9],.16,{effect:'burn'});if(opts.shake)game.quake=Math.max(game.quake,.36)}
       if(t>=KI_FIRE){beam.ko=true;finalHit(...KI_HIT,'burn')}
