@@ -176,7 +176,7 @@ h1.logo{width:min(100%,540px,78vh)}
 /* The boss map and the results sit in the dark arena */
 #mMap,#mEnd{color:#fff}#mMap h2{font-size:clamp(24px,5vmin,34px);font-weight:900}
 #mMap{max-width:980px}#mMap header{display:flex;align-items:center;gap:8px;margin-bottom:16px}#mMap .x{margin:0 0 0 -10px}
-#menu #mMap :focus-visible,#menu #mEnd :focus-visible,body[data-pad] #mMap :focus,body[data-pad] #mEnd :focus{outline:4px solid #ffe15a;outline-offset:3px}
+#menu #mMap :focus-visible,#menu :is(#mEnd,#mLost) :focus-visible,body[data-pad] :is(#mMap,#mEnd,#mLost) :focus{outline:4px solid #ffe15a;outline-offset:3px}
 #bosses{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
 .boss{display:grid;grid-template-rows:auto auto 1fr auto;gap:3px;padding:0 0 14px;border-radius:20px;overflow:hidden;background:#2a2347;color:#fff;text-align:left;transition:transform .12s}
 .boss>:not(.bpic){padding:0 16px}.boss.open:hover{transform:translateY(-4px)}.boss:disabled{cursor:default}
@@ -188,6 +188,7 @@ h1.logo{width:min(100%,540px,78vh)}
 @media (max-width:720px) and (max-aspect-ratio:1/1){#bosses{grid-template-columns:1fr;gap:12px}.boss{grid-template:auto auto 1fr/38% 1fr;column-gap:14px;padding:0;min-height:104px}.boss>.bpic{grid-row:1/4;margin:0;aspect-ratio:auto;height:100%}.boss>:not(.bpic){padding:0 12px 0 0}.boss b{padding-top:12px!important}.boss .gift{margin:0;padding-bottom:10px!important}.rank{width:38px;height:38px;font-size:23px;right:6px;top:6px}}
 @media (max-height:420px){#mMap header{margin-bottom:6px}.bpic{aspect-ratio:16/7;margin-bottom:6px}.boss{padding-bottom:8px}#bosses{gap:10px}.boss b{font-size:16px}.boss small{font-size:13px}}
 
+#menu #mLost{max-width:400px;padding-top:calc(clamp(44px,12vmin,110px) + 112px)}#mLost .btn{min-height:54px;transition:opacity .25s}#mLost .btn:disabled{opacity:0}body.at-menu #duEnd span{display:none} /* under the big word of #duEnd */
 #menu #mEnd{max-width:460px;display:grid;gap:18px}#mEnd[hidden]{display:none!important}
 #mEnd h2{font-size:clamp(28px,7vmin,44px);font-weight:900;letter-spacing:-.02em;text-align:center;text-wrap:balance}
 .endBody{display:grid;grid-template-columns:auto 1fr;gap:26px;align-items:center}
@@ -196,7 +197,7 @@ h1.logo{width:min(100%,540px,78vh)}
 #endList{list-style:none;padding:0;display:grid}#endList li{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:9px 0;font-size:16px;color:#cfcdf3}#endList li+li{border-top:1px solid #4a4076}
 #endList b{font-size:20px;color:#fff;text-align:right;font-variant-numeric:tabular-nums}#endList small{display:block;font-size:13px;color:#ffe15a}
 #endGift{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:18px;background:#ffe15a;color:var(--ink)}#endGift b,#endGift small{display:block}#endGift small{font-weight:600}#endGift .gicon{background:#fff;flex:none}
-#mEnd .btn{background:#4a4076;color:#fff;min-height:50px}#mEnd .btn.main{background:var(--red)}
+#mEnd .btn{min-height:50px}:is(#mEnd,#mLost) .btn{background:#4a4076;color:#fff}:is(#mEnd,#mLost) .btn.main{background:var(--red)}
 @media (max-width:400px){.endBody{gap:16px}.rank.big{width:104px;height:104px;font-size:74px;border-radius:26px}#mEnd .row{flex-wrap:wrap}}
 @media (max-height:420px){#menu{padding-top:calc(10px + var(--st));padding-bottom:calc(10px + var(--sb))}#menu #mEnd{gap:8px;max-width:560px}.rank.big{width:96px;height:96px;font-size:68px}#endList li{padding:5px 0}#endGift{padding:7px 14px}}
 body.dueling #btnHome{display:none}
@@ -322,11 +323,13 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <linearGradient id="lgR" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ff7a5c"/><stop offset=".5" stop-color="#f2303a"/><stop offset=".5" stop-color="#c8141f"/><stop offset="1" stop-color="#e4222c"/></linearGradient>
   <linearGradient id="lgB" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#6fd0ff"/><stop offset=".5" stop-color="#2f8cff"/><stop offset=".5" stop-color="#1a53d6"/><stop offset="1" stop-color="#2b72f0"/></linearGradient>
-  <path id="lgDuel" fill-rule="evenodd" d="M7 -8H33V16H7ZM7 28H33V106L15 124H-17L-11 100H2L7 95ZM56 0H110L130 20V80L110 100H56ZM82 24V76H100L105 71V29L100 24ZM140 0H166V70L171 76H183L188 70V0H214V82L196 100H158L140 82ZM224 0H288L282 24H250V38H278L273 61H250V76H286L280 100H224ZM296 0H322V76H356L350 100H296Z"/><path id="lgZone" fill-rule="evenodd" d="M78 116H150V138L112 192H150L144 216H78V194L116 140H78ZM178 116H218L236 134V198L218 216H178L160 198V134ZM191 140L186 146V186L191 192H205L210 186V146L205 140ZM246 116H272L298 166V116H324V216H298L272 166V216H246ZM334 116H398L392 140H360V154H388L383 177H360V192H396L390 216H334Z"/>
+  <linearGradient id="lgW" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffffff"/><stop offset=".5" stop-color="#ffffff"/><stop offset=".5" stop-color="#ebecfd"/><stop offset="1" stop-color="#ffffff"/></linearGradient>
+  <path id="lgJ" fill-rule="evenodd" d="M7 -8H33V16H7ZM7 28H33V106L15 124H-17L-11 100H2L7 95Z"/>
+  <path id="lgDuel" fill-rule="evenodd" d="M56 0H110L130 20V80L110 100H56ZM82 24V76H100L105 71V29L100 24ZM140 0H166V70L171 76H183L188 70V0H214V82L196 100H158L140 82ZM224 0H288L282 24H250V38H278L273 61H250V76H286L280 100H224ZM296 0H322V76H356L350 100H296Z"/><path id="lgZone" fill-rule="evenodd" d="M78 116H150V138L112 192H150L144 216H78V194L116 140H78ZM178 116H218L236 134V198L218 216H178L160 198V134ZM191 140L186 146V186L191 192H205L210 186V146L205 140ZM246 116H272L298 166V116H324V216H298L272 166V216H246ZM334 116H398L392 140H360V154H388L383 177H360V192H396L390 216H334Z"/>
   <symbol id="logo" viewBox="0 0 500 284"><g transform="translate(62 26)">
     <g transform="skewX(-12)"><g class="lgZone"><use href="#lgZone" x="5" y="8" fill="#1b1730" stroke="#1b1730" stroke-width="26"/><use href="#lgZone" fill="url(#lgB)" stroke="#fff" stroke-width="9" paint-order="stroke"/></g></g>
     <path fill="#1b1730" d="M-58 172L190 98L436 42L210 118Z"/><path fill="#fff" d="M-44 167L190 102L424 47L208 113Z"/>
-    <g transform="skewX(-12)"><g class="lgDuel"><use href="#lgDuel" x="5" y="8" fill="#1b1730" stroke="#1b1730" stroke-width="26"/><use href="#lgDuel" fill="url(#lgR)" stroke="#fff" stroke-width="9" paint-order="stroke"/></g></g>
+    <g transform="skewX(-12)"><g class="lgDuel"><use href="#lgJ" x="5" y="8" fill="#1b1730" stroke="#1b1730" stroke-width="26"/><use href="#lgDuel" x="5" y="8" fill="#1b1730" stroke="#1b1730" stroke-width="26"/><use href="#lgJ" fill="url(#lgW)" stroke="#fff" stroke-width="9" paint-order="stroke"/><use href="#lgDuel" fill="url(#lgR)" stroke="#fff" stroke-width="9" paint-order="stroke"/></g></g>
     <path fill="#ffe15a" stroke="#1b1730" stroke-width="7" stroke-linejoin="round" paint-order="stroke" d="M200 82l9 15 20-9-11 17 17 12-21 0-5 20-9-18-20 6 13-15-13-14 18 3z"/>
   </g></symbol>
 </defs></svg>
@@ -379,6 +382,9 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
     <div class="endBody"><i class="rank big" id="endRank" role="img"></i><ul id="endList"></ul></div>
     <div id="endGift" hidden></div>
     <div class="row"><button class="btn main" id="endNext" data-t="endNext"></button><button class="btn main" id="endAgain" data-t="endAgain"></button><button class="btn" data-back data-t="endMap"></button></div>
+  </section>
+  <section id="mLost" hidden>
+    <div class="row"><button class="btn main" id="lostAgain" data-t="lostAgain"></button><button class="btn" id="lostBack" data-back data-t="lostBack"></button></div>
   </section>
 </main>
 
@@ -989,6 +995,7 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 				mMap: "Chọn boss",
 				mLoading: "Đang tải…",
 				mLocked: "Hạ {0} để mở khoá",
+				mLockedNext: "Hạ boss trước để mở khoá",
 				mSoon: "Sắp ra mắt",
 				mBest: "Nhanh nhất {0}, đã hạ {1} lần",
 				mGift: "Thưởng: thế {0}",
@@ -1009,6 +1016,8 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 				endNext: "Boss tiếp theo",
 				endAgain: "Đánh lại",
 				endMap: "Chọn boss khác",
+				lostAgain: "Thử lại",
+				lostBack: "Trở về",
 				paused: "Tạm dừng",
 				playOn: "Đánh tiếp",
 				playQuit: "Bỏ trận",
@@ -1236,6 +1245,7 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 				mMap: "Choose a boss",
 				mLoading: "Loading…",
 				mLocked: "Beat {0} to unlock",
+				mLockedNext: "Beat the previous boss to unlock",
 				mSoon: "Coming soon",
 				mBest: "Best time {0}, beaten {1}×",
 				mGift: "Reward: {0} stance",
@@ -1256,6 +1266,8 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 				endNext: "Next boss",
 				endAgain: "Fight again",
 				endMap: "Other bosses",
+				lostAgain: "Try again",
+				lostBack: "Go back",
 				paused: "Paused",
 				playOn: "Keep fighting",
 				playQuit: "Give up",
@@ -7711,7 +7723,7 @@ void main(){
 			data: { level: 3 }
 		});
 	}
-	function lose(s, out) {
+	function lose$1(s, out) {
 		s.my = 0;
 		go(s, "lose");
 		s.guard = false;
@@ -7789,7 +7801,7 @@ void main(){
 				data: {}
 			});
 		}
-		if (s.my <= 0) lose(s, out);
+		if (s.my <= 0) lose$1(s, out);
 		else next(s, TUNING.rest.block, out);
 	}
 	function hurt(s, move, side, out) {
@@ -7805,7 +7817,7 @@ void main(){
 			posture,
 			kill: s.my <= 0
 		}));
-		if (s.my <= 0) lose(s, out);
+		if (s.my <= 0) lose$1(s, out);
 		else next(s, TUNING.rest.hurt, out);
 	}
 	/** Contact: parry, guard or get hit. over: the grace period for a late press has passed */
@@ -27047,9 +27059,9 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		const s = scope(), [x = 0, y = 0, , ry = 0] = g.axes, stick = !s || Math.max(Math.abs(x), Math.abs(y)) < (dir ? .35 : .6) ? null : Math.abs(x) > Math.abs(y) ? x < 0 ? "left" : "right" : y < 0 ? "up" : "down";
 		const d = held(B.up) ? "up" : held(B.down) ? "down" : held(B.left) ? "left" : held(B.right) ? "right" : stick;
 		if (s && Math.abs(ry) > .2) (s.querySelector("#setBody,#guideBody") ?? s).scrollTop += ry * 16;
-		if (d !== dir) again$1 = now + 380;
-		else if (!d || now < again$1) return;
-		else again$1 = now + 110;
+		if (d !== dir) again$2 = now + 380;
+		else if (!d || now < again$2) return;
+		else again$2 = now + 110;
 		dir = d;
 		if (!d || waiting$1 || boot.on) return;
 		using("pad", { pad: g });
@@ -27074,7 +27086,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			if (g.index === device.pad || device.pad < 0 || n.some(Boolean)) steer(g, held, now);
 		}
 	}
-	var binds, was, any, sections, browsing, scope, items, focus, enter, steerMenu, waiting$1, ROWS, rowName, heard, dir, again$1;
+	var binds, was, any, sections, browsing, scope, items, focus, enter, steerMenu, waiting$1, ROWS, rowName, heard, dir, again$2;
 	var init_gamepad = __esmMin((() => {
 		init_base();
 		init_actions();
@@ -27142,7 +27154,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			}
 		});
 		heard = false;
-		dir = null, again$1 = 0;
+		dir = null, again$2 = 0;
 		{
 			const redraw = device.changed;
 			device.changed = () => {
@@ -27940,7 +27952,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		}
 		if (!D.on) return;
 		const offset = clamp((at - prev) / 1e3, 0, .05) * D.rate;
-		again(act({
+		again$1(act({
 			type: "guard",
 			down: true,
 			offset,
@@ -28093,7 +28105,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		duSong();
 		duHud();
 	}
-	var show, again, duStuck, blow, DU_REACT, duTarget;
+	var show, again$1, duStuck, blow, DU_REACT, duTarget;
 	var init_duel = __esmMin((() => {
 		init_base();
 		init_math();
@@ -28152,12 +28164,12 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 				show(false);
 			}
 		});
-		again = (was) => {
+		again$1 = (was) => {
 			if (was.status === "lose" && duel.state !== "lose") game$2.slow = 1;
 		};
 		duStuck = () => {
 			if (duel.state !== "lose") return !canPunch(duel.s);
-			again(act({ type: "punch-pressed" }));
+			again$1(act({ type: "punch-pressed" }));
 			return true;
 		};
 		blow = null;
@@ -28698,6 +28710,8 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 	function startFight(b) {
 		const no = goTo(b.scene);
 		if (no) return no;
+		again = false;
+		lose(false);
 		match.boss = b;
 		match.live = false;
 		match.tally = createTally();
@@ -28707,14 +28721,21 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		else renderPads();
 		return null;
 	}
+	function rematch() {
+		if (!match.lost) return;
+		lose(false);
+		if (target$1.stuck) again = true;
+		else retryFight();
+	}
 	function close() {
+		again = match.lost = false;
 		match.boss = null;
 		match.live = false;
 		locked.clear();
 		wear(opts.stance);
 		renderPads();
 	}
-	var game, afterKO, match, wear, waiting, whenFree, retryFight, goHome, pause;
+	var game, afterKO, match, wear, waiting, whenFree, lose, retryFight, again, goHome, pause;
 	var init_match = __esmMin((() => {
 		init_base();
 		init_actions();
@@ -28738,7 +28759,9 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			progress: readProgress(store.get("progress", null)),
 			tally: createTally(),
 			live: false,
-			ended(_e) {}
+			lost: false,
+			ended(_e) {},
+			lose(_on) {}
 		};
 		wear = (id) => {
 			const s = STANCES[id];
@@ -28754,11 +28777,19 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			const f = fin.cur;
 			if (f?.skip && fin.t > .2) f.skip();
 		};
+		lose = (on) => {
+			if (match.lost !== on) {
+				match.lost = on;
+				match.lose(on);
+			}
+		};
 		/** From the beginning, same boss */
 		retryFight = () => whenFree(() => {
 			const b = match.boss;
 			if (b) startFight(b);
 		});
+		/** After losing: get up where you are, so the next try starts at once */
+		again = false;
 		/** Back to the menu, from training or out of a fight */
 		goHome = () => whenFree(() => {
 			const dark = !!match.boss;
@@ -28794,18 +28825,21 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		battle.on("round-start", () => {
 			match.tally = createTally();
 			match.live = !!match.boss;
+			again = false;
 		}, PRIORITY.score);
 		battle.on("finish-ready", () => {
 			match.live = false;
 		}, PRIORITY.score);
 		battle.on("lose", () => {
 			match.live = false;
+			if (match.boss) lose(true);
 		}, PRIORITY.score);
 		battle.on("hit-resolved", (e) => {
 			if (match.live) match.tally = countAttack(match.tally, e);
 		}, PRIORITY.score);
 		steps.push((dt) => {
 			if (match.live && !game.busy && !document.querySelector("dialog[open]")) match.tally.time += dt;
+			if (again && !document.querySelector("dialog[open]")) target$1.stuck();
 			if (waiting && !game.busy && !fin.cur) {
 				const fn = waiting;
 				waiting = null;
@@ -28813,7 +28847,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			}
 		});
 		pause = () => {
-			if (match.boss && !document.querySelector("dialog[open]")) document.querySelector("#btnSet").click();
+			if (match.boss && !match.lost && !document.querySelector("dialog[open]")) document.querySelector("#btnSet").click();
 		};
 		document.addEventListener("visibilitychange", () => {
 			if (document.hidden) pause();
@@ -28832,8 +28866,9 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			pic.append(i);
 		} else pic.innerHTML = `<svg viewBox="0 0 80 50" aria-hidden="true"><path d="${SHADE[b.key] ?? SHADE.swordsman}"/></svg>`;
 		if (won?.rank) pic.append(el("i", "rank r" + won.rank, won.rank));
-		const note = wanted === b ? tr("mLoading") : state === "locked" ? tr("mLocked", bossName(after)) : state === "soon" ? tr("mSoon") : won ? tr("mBest", clock(won.time ?? 0), won.wins) : gift ? tr("mGift", stanceName(gift)) : "";
-		c.append(pic, el("b", "", state === "locked" ? "???" : bossName(b.key)), el("small", "", open ? tr("bosses")[b.key][1] : ""), el("small", "gift", note));
+		const hidden = (k) => stateOf(ROSTER, match.progress, k).state === "locked";
+		const note = wanted === b ? tr("mLoading") : state === "locked" ? hidden(after) ? tr("mLockedNext") : tr("mLocked", bossName(after)) : state === "soon" ? tr("mSoon") : won ? tr("mBest", clock(won.time ?? 0), won.wins) : gift ? tr("mGift", stanceName(gift)) : "";
+		c.append(pic, el("b", "", hidden(b.key) ? "???" : bossName(b.key)), el("small", "", open ? tr("bosses")[b.key][1] : ""), el("small", "gift", note));
 		c.disabled = !open;
 		c.dataset.boss = b.key;
 		c.onclick = () => fight(b);
@@ -28888,13 +28923,14 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		box.scrollTop = 0;
 		if (!device.touch || device.now === "pad") main()?.focus({ preventScroll: true });
 	}
-	var PICTURE, SHADE, box, PAGES, screen, ending, wanted, bossName, stanceName, clock, icon, main, back, settings;
+	var PICTURE, SHADE, box, PAGES, screen, ending, wanted, bossName, stanceName, clock, icon, main, back, LOST, wake, settings;
 	var init_menu = __esmMin((() => {
 		init_base();
 		init_lang();
 		init_stance();
 		init_view();
 		init_audio();
+		init_target();
 		init_scene();
 		init_home();
 		init_match();
@@ -28912,7 +28948,8 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		box = $("#menu"), PAGES = {
 			home: $("#mHome"),
 			map: $("#mMap"),
-			end: $("#mEnd")
+			end: $("#mEnd"),
+			lost: $("#mLost")
 		};
 		screen = "home", ending = null, wanted = null;
 		bossName = (k) => tr("bosses")[k][0], stanceName = (id) => STANCES[id].name;
@@ -28922,7 +28959,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			s.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 			return s;
 		};
-		main = () => screen === "home" ? $("#goBoss") : screen === "map" ? box.querySelector(".boss:enabled") : $("#endAgain");
+		main = () => screen === "home" ? $("#goBoss") : screen === "map" ? box.querySelector(".boss:enabled") : $(screen === "lost" ? "#lostAgain" : "#endAgain");
 		back = () => {
 			if (screen !== "home") open(screen === "end" ? "map" : "home");
 		};
@@ -28955,8 +28992,26 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			ending = null;
 			back();
 		};
+		LOST = [$("#lostAgain"), $("#lostBack")];
+		wake = 0;
+		match.lose = (on) => {
+			document.body.classList.toggle("at-menu", on);
+			box.hidden = !on;
+			measureInset();
+			wake = on ? .9 : 0;
+			for (const b of LOST) b.disabled = on;
+			if (on) open("lost");
+		};
+		steps.push((_dt, raw) => {
+			if (wake > 0 && (wake -= raw) <= 0) {
+				for (const b of LOST) b.disabled = false;
+				if (!document.querySelector("dialog[open]") && (!device.touch || device.now === "pad")) LOST[0].focus({ preventScroll: true });
+			}
+		});
+		LOST[0].onclick = () => rematch();
+		LOST[1].onclick = () => goHome();
 		addEventListener("keydown", (e) => {
-			if (!home.on || e.ctrlKey || e.metaKey || e.altKey || document.querySelector("dialog[open]")) return;
+			if (box.hidden || e.ctrlKey || e.metaKey || e.altKey || document.querySelector("dialog[open]")) return;
 			if (e.code === "Escape") {
 				if (!e.repeat) box.querySelector("section:not([hidden]) [data-back]")?.click();
 				return;
@@ -28981,8 +29036,8 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		}
 		$("#btnHome").onclick = () => goHome();
 		$("#btnSet").addEventListener("click", () => {
-			const fighting = !!match.boss;
-			$("#playRow").hidden = home.on;
+			const fighting = !!match.boss && !match.lost;
+			$("#playRow").hidden = !box.hidden;
 			$("#playOn").hidden = $("#playAgain").hidden = !fighting;
 			$("#setT").textContent = tr(fighting ? "paused" : "settings");
 			$("#playOn").autofocus = fighting;

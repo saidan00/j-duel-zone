@@ -38,7 +38,7 @@ Opening screen ─┬─ Duel ──────── Boss map ── Preparati
 - **Preparation:** pick 2 stances, attach an element to each, pick 3 finishers. It clearly shows the boss's element and what element it fears. The game remembers the last choice, so a rematch takes a single press.
 - **Illustrated tutorial:** appears by itself before the first fight against each boss, see "Pre-fight tutorial".
 - **Duel:** adds a pause button and a stance switch button (key `Q` as today).
-- **Results:** rank S, A, B, C based on parry rate, remaining health and time; collect the reward; replay or move on. Losing has no results screen: one press tries again.
+- **Results:** rank S, A, B, C based on parry rate, remaining health and time; collect the reward; replay or move on. Losing has no results screen, only two buttons: try again at once, or go back to the boss map.
 
 ### Attack type counters
 

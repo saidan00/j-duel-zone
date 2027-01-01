@@ -21,7 +21,7 @@ The opening screen has two modes: **Duel** and **Training**. `Esc` (Menu on a co
 
 ### Duel
 
-Pick a boss on the map. It glints before every attack: press guard as it lands to **parry**, or hold guard to block. Parries fill its posture bar until it breaks. When its health is gone, unleash a finisher.
+Pick a boss on the map. It glints before every attack: press guard as it lands to **parry**, or hold guard to block. Parries fill its posture bar until it breaks. When its health is gone, unleash a finisher. If you go down, choose between trying again and going back to the map.
 
 Each win is ranked S, A, B or C from how well you answered its attacks, the health you have left and the time. Beating a boss unlocks the next one, and the first win gives a reward: Woodclad gives the Spirit Weaving stance for duels. Training has every stance from the start. The second and third boss are not in the game yet. Progress is kept in your browser.
 

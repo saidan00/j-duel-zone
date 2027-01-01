@@ -165,7 +165,7 @@ h1.logo{width:min(100%,540px,78vh)}
 /* The boss map and the results sit in the dark arena */
 #mMap,#mEnd{color:#fff}#mMap h2{font-size:clamp(24px,5vmin,34px);font-weight:900}
 #mMap{max-width:980px}#mMap header{display:flex;align-items:center;gap:8px;margin-bottom:16px}#mMap .x{margin:0 0 0 -10px}
-#menu #mMap :focus-visible,#menu #mEnd :focus-visible,body[data-pad] #mMap :focus,body[data-pad] #mEnd :focus{outline:4px solid #ffe15a;outline-offset:3px}
+#menu #mMap :focus-visible,#menu :is(#mEnd,#mLost) :focus-visible,body[data-pad] :is(#mMap,#mEnd,#mLost) :focus{outline:4px solid #ffe15a;outline-offset:3px}
 #bosses{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
 .boss{display:grid;grid-template-rows:auto auto 1fr auto;gap:3px;padding:0 0 14px;border-radius:20px;overflow:hidden;background:#2a2347;color:#fff;text-align:left;transition:transform .12s}
 .boss>:not(.bpic){padding:0 16px}.boss.open:hover{transform:translateY(-4px)}.boss:disabled{cursor:default}
@@ -177,6 +177,7 @@ h1.logo{width:min(100%,540px,78vh)}
 @media (max-width:720px) and (max-aspect-ratio:1/1){#bosses{grid-template-columns:1fr;gap:12px}.boss{grid-template:auto auto 1fr/38% 1fr;column-gap:14px;padding:0;min-height:104px}.boss>.bpic{grid-row:1/4;margin:0;aspect-ratio:auto;height:100%}.boss>:not(.bpic){padding:0 12px 0 0}.boss b{padding-top:12px!important}.boss .gift{margin:0;padding-bottom:10px!important}.rank{width:38px;height:38px;font-size:23px;right:6px;top:6px}}
 @media (max-height:420px){#mMap header{margin-bottom:6px}.bpic{aspect-ratio:16/7;margin-bottom:6px}.boss{padding-bottom:8px}#bosses{gap:10px}.boss b{font-size:16px}.boss small{font-size:13px}}
 
+#menu #mLost{max-width:400px;padding-top:calc(clamp(44px,12vmin,110px) + 112px)}#mLost .btn{min-height:54px;transition:opacity .25s}#mLost .btn:disabled{opacity:0}body.at-menu #duEnd span{display:none} /* under the big word of #duEnd */
 #menu #mEnd{max-width:460px;display:grid;gap:18px}#mEnd[hidden]{display:none!important}
 #mEnd h2{font-size:clamp(28px,7vmin,44px);font-weight:900;letter-spacing:-.02em;text-align:center;text-wrap:balance}
 .endBody{display:grid;grid-template-columns:auto 1fr;gap:26px;align-items:center}
@@ -185,7 +186,7 @@ h1.logo{width:min(100%,540px,78vh)}
 #endList{list-style:none;padding:0;display:grid}#endList li{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:9px 0;font-size:16px;color:#cfcdf3}#endList li+li{border-top:1px solid #4a4076}
 #endList b{font-size:20px;color:#fff;text-align:right;font-variant-numeric:tabular-nums}#endList small{display:block;font-size:13px;color:#ffe15a}
 #endGift{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:18px;background:#ffe15a;color:var(--ink)}#endGift b,#endGift small{display:block}#endGift small{font-weight:600}#endGift .gicon{background:#fff;flex:none}
-#mEnd .btn{background:#4a4076;color:#fff;min-height:50px}#mEnd .btn.main{background:var(--red)}
+#mEnd .btn{min-height:50px}:is(#mEnd,#mLost) .btn{background:#4a4076;color:#fff}:is(#mEnd,#mLost) .btn.main{background:var(--red)}
 @media (max-width:400px){.endBody{gap:16px}.rank.big{width:104px;height:104px;font-size:74px;border-radius:26px}#mEnd .row{flex-wrap:wrap}}
 @media (max-height:420px){#menu{padding-top:calc(10px + var(--st));padding-bottom:calc(10px + var(--sb))}#menu #mEnd{gap:8px;max-width:560px}.rank.big{width:96px;height:96px;font-size:68px}#endList li{padding:5px 0}#endGift{padding:7px 14px}}
 body.dueling #btnHome{display:none}

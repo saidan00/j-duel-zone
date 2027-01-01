@@ -1,14 +1,15 @@
 /* ───── Menus ─────
-   Three screens over the home scene (scenes/home.ts): the opening screen, the boss map and the results. Also the row of buttons at the top of Settings, which makes Settings the pause screen.
+   Three screens over the home scene (scenes/home.ts): the opening screen, the boss map and the results. A fourth, the two buttons after losing, lies over the fight itself. Also the row of buttons at the top of Settings, which makes Settings the pause screen.
    Everything here is plain buttons inside #menu, so a controller needs no code of its own (ui/gamepad.ts). Fixed texts are in index.html with data-t, the rest is redrawn by draw() */
 import {$} from '../core/base.ts';
 import {tr} from '../core/lang.ts';
 import {STANCES} from '../stances/stance.ts';
 import {measureInset} from '../engine/view.ts';
 import {audioOn} from '../engine/audio.ts';
+import {steps} from '../target/target.ts';
 import {goTo} from '../scenes/scene.ts';
 import {home} from '../scenes/home.ts';
-import {goHome,match,retryFight,startFight} from '../scenes/match.ts';
+import {goHome,match,rematch,retryFight,startFight} from '../scenes/match.ts';
 import {ROSTER} from '../bosses/catalog.ts';
 import {beaten,stateOf} from '../bosses/progress.ts';
 import {device} from './device.ts';
@@ -17,13 +18,13 @@ import {steerMenu} from './gamepad.ts';
 import {el} from './settings.ts';
 import type {BossCard} from '../bosses/progress.ts';
 import type {Ending} from '../scenes/match.ts';
-type Screen='home'|'map'|'end';
+type Screen='home'|'map'|'end'|'lost';
 const PICTURE:Record<string,string>={wooden:'@url boss-wooden.jpg@'}; // 480x270, taken from the real fight
 const SHADE:Record<string,string>={ // black shapes of the bosses still to come
   guardian:'M45 6l6-4-1 7c2 2 2 7-1 10 8 2 15 7 17 15l3 16H33V21c2-1 4-2 6-2-3-4-3-10 0-12zM10 17c8 0 14-2 18-5 4 3 9 5 15 5v14c0 9-6 15-15 19h0c-11-4-18-10-18-19z',
   swordsman:'M40 7c4 0 7 3 7 8 0 3-1 5-3 7l10 5 5 23H23l4-22 9-6c-2-2-3-4-3-7 0-5 3-8 7-8zM55 33L71 5l3-2v4L60 36l3 2-2 3-3-2-4 7-3-2 4-7-3-2 2-3z',
 };
-const box=$('#menu'),PAGES:Record<Screen,HTMLElement>={home:$('#mHome'),map:$('#mMap'),end:$('#mEnd')};
+const box=$('#menu'),PAGES:Record<Screen,HTMLElement>={home:$('#mHome'),map:$('#mMap'),end:$('#mEnd'),lost:$('#mLost')};
 let screen:Screen='home',ending:Ending|null=null,wanted:BossCard|null=null;
 const bossName=(k:string)=>tr<Record<string,string[]>>('bosses')[k]![0]!,stanceName=(id:string)=>(STANCES as Record<string,{name:string}>)[id]!.name;
 const clock=(s:number)=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
@@ -33,8 +34,9 @@ function card(b:BossCard){
   const{state,after}=stateOf(ROSTER,match.progress,b.key),won=match.progress[b.key],open=state==='open',c=el('button','boss '+state) as HTMLButtonElement,pic=el('span','bpic'),gift=b.reward?.stance;
   const src=PICTURE[b.key];if(open&&src){const i=new Image();i.src=src;i.alt='';i.draggable=false;pic.append(i)}else pic.innerHTML=`<svg viewBox="0 0 80 50" aria-hidden="true"><path d="${SHADE[b.key]??SHADE.swordsman}"/></svg>`;
   if(won?.rank)pic.append(el('i','rank r'+won.rank,won.rank));
-  const note=wanted===b?tr('mLoading'):state==='locked'?tr('mLocked',bossName(after!)):state==='soon'?tr('mSoon'):won?tr('mBest',clock(won.time??0),won.wins):gift?tr('mGift',stanceName(gift)):'';
-  c.append(pic,el('b','',state==='locked'?'???':bossName(b.key)),el('small','',open?tr<Record<string,string[]>>('bosses')[b.key]![1]!:''),el('small','gift',note));
+  const hidden=(k:string)=>stateOf(ROSTER,match.progress,k).state==='locked'; // a name is a surprise until its turn comes: never show it, not even in another boss's hint
+  const note=wanted===b?tr('mLoading'):state==='locked'?hidden(after!)?tr('mLockedNext'):tr('mLocked',bossName(after!)):state==='soon'?tr('mSoon'):won?tr('mBest',clock(won.time??0),won.wins):gift?tr('mGift',stanceName(gift)):'';
+  c.append(pic,el('b','',hidden(b.key)?'???':bossName(b.key)),el('small','',open?tr<Record<string,string[]>>('bosses')[b.key]![1]!:''),el('small','gift',note));
   c.disabled=!open;c.dataset.boss=b.key;c.onclick=()=>fight(b);return c;
 }
 /** Start as soon as it can: the boss may still be loading, or the bag may still be falling */
@@ -55,7 +57,7 @@ function results(e:Ending){
 const icon=(d:string)=>{const s=el('span','gicon');s.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;return s};
 
 /* ── Screens ── */
-const main=():HTMLElement|null=>screen==='home'?$('#goBoss'):screen==='map'?box.querySelector('.boss:enabled'):$('#endAgain');
+const main=():HTMLElement|null=>screen==='home'?$('#goBoss'):screen==='map'?box.querySelector('.boss:enabled'):$(screen==='lost'?'#lostAgain':'#endAgain');
 function draw(){
   const held=box.contains(document.activeElement)?(document.activeElement as HTMLElement).dataset.boss:undefined;
   for(const k of Object.keys(PAGES) as Screen[])PAGES[k].hidden=k!==screen;
@@ -70,8 +72,13 @@ $('#goBoss').onclick=()=>{audioOn();open('map')};
 $('#goTrain').onclick=()=>{audioOn();const no=goTo('training');if(no)toast(tr(no))};
 $('#goGuide').onclick=()=>$('#btnGuide').click();$('#goSet').onclick=()=>$('#btnSet').click();
 for(const b of box.querySelectorAll<HTMLElement>('[data-back]'))b.onclick=()=>{ending=null;back()};
+/* ── After losing ── */
+const LOST=[$('#lostAgain'),$('#lostBack')] as HTMLButtonElement[];let wake=0; // seconds until the two buttons work: whoever was still mashing must not press one by accident
+match.lose=on=>{document.body.classList.toggle('at-menu',on);box.hidden=!on;measureInset();wake=on?.9:0;for(const b of LOST)b.disabled=on;if(on)open('lost')};
+steps.push((_dt:number,raw:number)=>{if(wake>0&&(wake-=raw)<=0){for(const b of LOST)b.disabled=false;if(!document.querySelector('dialog[open]')&&(!device.touch||device.now==='pad'))LOST[0]!.focus({preventScroll:true})}});
+LOST[0]!.onclick=()=>rematch();LOST[1]!.onclick=()=>goHome();
 addEventListener('keydown',e=>{ // ui/input.ts leaves every key alone while a menu is open
-  if(!home.on||e.ctrlKey||e.metaKey||e.altKey||document.querySelector('dialog[open]'))return;
+  if(box.hidden||e.ctrlKey||e.metaKey||e.altKey||document.querySelector('dialog[open]'))return;
   if(e.code==='Escape'){if(!e.repeat)box.querySelector<HTMLElement>('section:not([hidden]) [data-back]')?.click();return}
   const d=({ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right'} as const)[e.code as 'ArrowUp'];if(d){e.preventDefault();steerMenu(d)}
 });
@@ -80,7 +87,7 @@ addEventListener('keydown',e=>{ // ui/input.ts leaves every key alone while a me
 /* ── Pause: the top of Settings ── */
 $('#btnHome').onclick=()=>goHome();
 $('#btnSet').addEventListener('click',()=>{
-  const fighting=!!match.boss;$('#playRow').hidden=home.on;$('#playOn').hidden=$('#playAgain').hidden=!fighting;$('#setT').textContent=tr(fighting?'paused':'settings');
+  const fighting=!!match.boss&&!match.lost;$('#playRow').hidden=!box.hidden;$('#playOn').hidden=$('#playAgain').hidden=!fighting;$('#setT').textContent=tr(fighting?'paused':'settings');
   ($('#playOn') as HTMLButtonElement).autofocus=fighting;$('#playLeave').textContent=tr(fighting?'playQuit':'playLeave');
 },true);
 const settings=dlg as unknown as HTMLDialogElement;$('#playOn').onclick=()=>settings.close();

@@ -15,9 +15,9 @@ const LANG={
     // moves and buttons
     straight:'Đấm thẳng',hook:'Hook',upper:'Uppercut',body:'Đấm bụng',rage:'Kết liễu 1',rage2:'Kết liễu 2',rage3:'Kết liễu 3',stance:'Đổi thế đánh',guard:'Đỡ',
     // menus
-    back:'Quay lại',mBoss:'Duel',mTrain:'Luyện tập',mMap:'Chọn boss',mLoading:'Đang tải…',mLocked:'Hạ {0} để mở khoá',mSoon:'Sắp ra mắt',mBest:'Nhanh nhất {0}, đã hạ {1} lần',mGift:'Thưởng: thế {0}',
+    back:'Quay lại',mBoss:'Duel',mTrain:'Luyện tập',mMap:'Chọn boss',mLoading:'Đang tải…',mLocked:'Hạ {0} để mở khoá',mLockedNext:'Hạ boss trước để mở khoá',mSoon:'Sắp ra mắt',mBest:'Nhanh nhất {0}, đã hạ {1} lần',mGift:'Thưởng: thế {0}',
     bosses:{wooden:['Võ sĩ giáp gỗ','Nhìn chớp sáng, đỡ đúng lúc chạm'],guardian:['Vệ binh giáp sấm',''],swordsman:['Kiếm khách lửa','']},
-    endWin:'Đã hạ {0}!',endRank:'Hạng {0}',endParry:'Parry',endPerfect:'{0} lần chuẩn',endHealth:'Máu còn lại',endTime:'Thời gian',endRecord:'Kỷ lục mới',endGift:'Mở khoá {0}',endGiftNote:'Từ giờ dùng được thế này trong Duel',endNext:'Boss tiếp theo',endAgain:'Đánh lại',endMap:'Chọn boss khác',
+    endWin:'Đã hạ {0}!',endRank:'Hạng {0}',endParry:'Parry',endPerfect:'{0} lần chuẩn',endHealth:'Máu còn lại',endTime:'Thời gian',endRecord:'Kỷ lục mới',endGift:'Mở khoá {0}',endGiftNote:'Từ giờ dùng được thế này trong Duel',endNext:'Boss tiếp theo',endAgain:'Đánh lại',endMap:'Chọn boss khác',lostAgain:'Thử lại',lostBack:'Trở về',
     paused:'Tạm dừng',playOn:'Đánh tiếp',playQuit:'Bỏ trận',playLeave:'Về menu',stanceLocked:'Hạ boss để mở thế này',
     // fight
     duName:'Võ sĩ giáp gỗ',duRound:'HIỆP {0}',duParry:'PARRY!',duPerfect:'CHUẨN!',duBreak:'PHÁ THẾ!',duTired:'HẾT SỨC',duPhase:'NỔI GIẬN!',duLose:'GỤC NGÃ',duAgain:'Bấm Đỡ hoặc đấm để đánh lại',duBusy:'Đợi xong đòn này đã nhé',duLoading:'Boss đang tải, đợi chút nhé',duNoFin:'Đánh cạn máu đối thủ rồi mới kết liễu được',
@@ -53,9 +53,9 @@ const LANG={
     // punches and keys
     straight:'Straight',hook:'Hook',upper:'Uppercut',body:'Body shot',rage:'Unleash 1',rage2:'Unleash 2',rage3:'Unleash 3',stance:'Switch stance',guard:'Guard',
     // menus
-    back:'Back',mBoss:'Duel',mTrain:'Training',mMap:'Choose a boss',mLoading:'Loading…',mLocked:'Beat {0} to unlock',mSoon:'Coming soon',mBest:'Best time {0}, beaten {1}×',mGift:'Reward: {0} stance',
+    back:'Back',mBoss:'Duel',mTrain:'Training',mMap:'Choose a boss',mLoading:'Loading…',mLocked:'Beat {0} to unlock',mLockedNext:'Beat the previous boss to unlock',mSoon:'Coming soon',mBest:'Best time {0}, beaten {1}×',mGift:'Reward: {0} stance',
     bosses:{wooden:['Woodclad','Watch the glint, guard as it lands'],guardian:['Thunder-armored Guardian',''],swordsman:['Fire Swordsman','']},
-    endWin:'{0} is down!',endRank:'Rank {0}',endParry:'Parries',endPerfect:'{0} perfect',endHealth:'Health left',endTime:'Time',endRecord:'New record',endGift:'{0} unlocked',endGiftNote:'You can now use this stance against bosses',endNext:'Next boss',endAgain:'Fight again',endMap:'Other bosses',
+    endWin:'{0} is down!',endRank:'Rank {0}',endParry:'Parries',endPerfect:'{0} perfect',endHealth:'Health left',endTime:'Time',endRecord:'New record',endGift:'{0} unlocked',endGiftNote:'You can now use this stance against bosses',endNext:'Next boss',endAgain:'Fight again',endMap:'Other bosses',lostAgain:'Try again',lostBack:'Go back',
     paused:'Paused',playOn:'Keep fighting',playQuit:'Give up',playLeave:'Main menu',stanceLocked:'Beat a boss to unlock this stance',
     // fight
     duName:'Woodclad',duRound:'ROUND {0}',duParry:'PARRY!',duPerfect:'PERFECT!',duBreak:'BROKEN!',duTired:'WINDED',duPhase:'ENRAGED!',duLose:'DEFEATED',duAgain:'Guard or punch to try again',duBusy:'Wait for this move to end',duLoading:'The boss is still loading, try again in a moment',duNoFin:'Drain its health first, then finish it',

@@ -18,11 +18,13 @@
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <linearGradient id="lgR" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ff7a5c"/><stop offset=".5" stop-color="#f2303a"/><stop offset=".5" stop-color="#c8141f"/><stop offset="1" stop-color="#e4222c"/></linearGradient>
   <linearGradient id="lgB" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#6fd0ff"/><stop offset=".5" stop-color="#2f8cff"/><stop offset=".5" stop-color="#1a53d6"/><stop offset="1" stop-color="#2b72f0"/></linearGradient>
-  <path id="lgDuel" fill-rule="evenodd" d="M7 -8H33V16H7ZM7 28H33V106L15 124H-17L-11 100H2L7 95ZM56 0H110L130 20V80L110 100H56ZM82 24V76H100L105 71V29L100 24ZM140 0H166V70L171 76H183L188 70V0H214V82L196 100H158L140 82ZM224 0H288L282 24H250V38H278L273 61H250V76H286L280 100H224ZM296 0H322V76H356L350 100H296Z"/><path id="lgZone" fill-rule="evenodd" d="M78 116H150V138L112 192H150L144 216H78V194L116 140H78ZM178 116H218L236 134V198L218 216H178L160 198V134ZM191 140L186 146V186L191 192H205L210 186V146L205 140ZM246 116H272L298 166V116H324V216H298L272 166V216H246ZM334 116H398L392 140H360V154H388L383 177H360V192H396L390 216H334Z"/>
+  <linearGradient id="lgW" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffffff"/><stop offset=".5" stop-color="#ffffff"/><stop offset=".5" stop-color="#ebecfd"/><stop offset="1" stop-color="#ffffff"/></linearGradient>
+  <path id="lgJ" fill-rule="evenodd" d="M7 -8H33V16H7ZM7 28H33V106L15 124H-17L-11 100H2L7 95Z"/>
+  <path id="lgDuel" fill-rule="evenodd" d="M56 0H110L130 20V80L110 100H56ZM82 24V76H100L105 71V29L100 24ZM140 0H166V70L171 76H183L188 70V0H214V82L196 100H158L140 82ZM224 0H288L282 24H250V38H278L273 61H250V76H286L280 100H224ZM296 0H322V76H356L350 100H296Z"/><path id="lgZone" fill-rule="evenodd" d="M78 116H150V138L112 192H150L144 216H78V194L116 140H78ZM178 116H218L236 134V198L218 216H178L160 198V134ZM191 140L186 146V186L191 192H205L210 186V146L205 140ZM246 116H272L298 166V116H324V216H298L272 166V216H246ZM334 116H398L392 140H360V154H388L383 177H360V192H396L390 216H334Z"/>
   <symbol id="logo" viewBox="0 0 500 284"><g transform="translate(62 26)">
     <g transform="skewX(-12)"><g class="lgZone"><use href="#lgZone" x="5" y="8" fill="#1b1730" stroke="#1b1730" stroke-width="26"/><use href="#lgZone" fill="url(#lgB)" stroke="#fff" stroke-width="9" paint-order="stroke"/></g></g>
     <path fill="#1b1730" d="M-58 172L190 98L436 42L210 118Z"/><path fill="#fff" d="M-44 167L190 102L424 47L208 113Z"/>
-    <g transform="skewX(-12)"><g class="lgDuel"><use href="#lgDuel" x="5" y="8" fill="#1b1730" stroke="#1b1730" stroke-width="26"/><use href="#lgDuel" fill="url(#lgR)" stroke="#fff" stroke-width="9" paint-order="stroke"/></g></g>
+    <g transform="skewX(-12)"><g class="lgDuel"><use href="#lgJ" x="5" y="8" fill="#1b1730" stroke="#1b1730" stroke-width="26"/><use href="#lgDuel" x="5" y="8" fill="#1b1730" stroke="#1b1730" stroke-width="26"/><use href="#lgJ" fill="url(#lgW)" stroke="#fff" stroke-width="9" paint-order="stroke"/><use href="#lgDuel" fill="url(#lgR)" stroke="#fff" stroke-width="9" paint-order="stroke"/></g></g>
     <path fill="#ffe15a" stroke="#1b1730" stroke-width="7" stroke-linejoin="round" paint-order="stroke" d="M200 82l9 15 20-9-11 17 17 12-21 0-5 20-9-18-20 6 13-15-13-14 18 3z"/>
   </g></symbol>
 </defs></svg>
@@ -75,6 +77,9 @@
     <div class="endBody"><i class="rank big" id="endRank" role="img"></i><ul id="endList"></ul></div>
     <div id="endGift" hidden></div>
     <div class="row"><button class="btn main" id="endNext" data-t="endNext"></button><button class="btn main" id="endAgain" data-t="endAgain"></button><button class="btn" data-back data-t="endMap"></button></div>
+  </section>
+  <section id="mLost" hidden>
+    <div class="row"><button class="btn main" id="lostAgain" data-t="lostAgain"></button><button class="btn" id="lostBack" data-back data-t="lostBack"></button></div>
   </section>
 </main>
 
