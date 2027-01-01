@@ -13,7 +13,7 @@
 - **Shield in its right hand**, on the left of the screen. The left hand punches.
 - **Drum pauldrons are small caps** on top of the shoulders, tilted up, outward and a little forward. They must never cover the upper arm.
 - The back carries a bronze sun, two rows of thunder vents and a neck guard. The inside of the shield is a bronze cross to hold it by.
-- **Six Lac birds fly around the shield**, heads counterclockwise and feet to the rim, as on the Ngọc Lũ drum: long tapering beak, round eye, crest behind the head, arched neck, two short combed wings across the body, trailing legs, straight fan tail. One drawing serves every picture, and the game should use it too: [lac-bird.svg](source/lac-bird.svg). References: [drawing of the drum face](https://commons.wikimedia.org/wiki/File:Trống_đồng_Đông_Sơn.svg), [one bird](https://commons.wikimedia.org/wiki/File:Chim_Trong_Dong.PNG).
+- **Six Lac birds fly around the shield**, heads counterclockwise and backs to the rim, as on the Ngọc Lũ drum: long tapering beak, round eye, crest behind the head, arched neck, two short combed wings across the body, straight fan tail. No legs: the project owner had them taken out. One drawing serves every picture, and the game should use it too: [lac-bird.svg](source/lac-bird.svg). References: [drawing of the drum face](https://commons.wikimedia.org/wiki/File:Trống_đồng_Đông_Sơn.svg), [one bird](https://commons.wikimedia.org/wiki/File:Chim_Trong_Dong.PNG).
 
 | Color | Used for |
 |---|---|

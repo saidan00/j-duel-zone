@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 110">
   <title>Lac bird, after the flying birds on the Ngoc Lu drum</title>
-  <!-- Flies to the left, up is the rim of the drum. Long beak, round eye, crest behind the head, arched neck, two short combed wings across the body, trailing legs, straight fan tail.
+  <!-- Flies to the left, up is the rim of the drum. Long beak, round eye, crest behind the head, arched neck, two short combed wings across the body, straight fan tail. The legs of the original are left out on purpose.
        blueprint.ts and draw.mjs put both paths on the shield: "ink" is the bird, "cut" is taken out of it -->
-  <path id="ink" fill="#68441a" d="M0 105Q56 82 101 71C108 50 134 37 170 37C222 37 262 45 300 57L288 95C256 76 222 60 176 58C150 58 134 67 125 80A15 15 0 0 1 103 98Q56 94 0 105ZM172 38L167 12L180 0L192 0L190 4L199 4L197 10L189 10L190 14L203 14L202 20L191 20L192 24L207 24L206 30L193 30L195 40ZM177 50L195 50L195 71L214 71L214 77L195 77L195 81L214 81L214 87L195 87L195 90L209 92L220 108L190 108L179 88ZM127 82L166 72L161 78L167 81L161 84L166 89L128 95Q131 89 127 82ZM212 42L230 14L292 27L291 33L266 28L283 41L279 45L253 25L234 21L221 44Z"/>
+  <path id="ink" fill="#68441a" d="M0 105Q56 82 101 71C108 50 134 37 170 37C222 37 262 45 300 57L288 95C256 76 222 60 176 58C150 58 134 67 125 80A15 15 0 0 1 103 98Q56 94 0 105ZM172 38L167 12L180 0L192 0L190 4L199 4L197 10L189 10L190 14L203 14L202 20L191 20L192 24L207 24L206 30L193 30L195 40ZM177 50L195 50L195 71L214 71L214 77L195 77L195 81L214 81L214 87L195 87L195 90L209 92L220 108L190 108L179 88ZM127 82L166 72L161 78L167 81L161 84L166 89L128 95Q131 89 127 82Z"/>
   <path id="cut" fill="#e6b05c" d="M105 84A6.5 6.5 0 1 1 118 84A6.5 6.5 0 1 1 105 84ZM299 66L262 55L260 60L296 72ZM295 80L259 65L257 70L292 86Z"/>
 </svg>
