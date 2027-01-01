@@ -41,6 +41,7 @@ Opening screen ─┬─ Duel ──────── Boss map ── Preparati
   - Choosing a boss on the map opens it with Start already selected, so going in with the same things takes one more press. Try again after losing and Fight again after winning skip it.
   - Slot 1 is the stance in hand at the start. With one stance there is nothing to switch to, so the switch button is hidden in that fight.
   - The player is never told that a choice is wrong or weak: they work it out themselves.
+  - An element is never required: each stance can have its element taken off, and a slot starts empty. Without one every hit is neutral, neither stronger nor weaker.
   - Against boss 1 the element slots are locked: that fight is only about attacking, guarding and dodging.
 - **Illustrated tutorial:** appears by itself before the first fight against each boss, see "Pre-fight tutorial".
 - **Duel:** adds a pause button and a stance switch button (key `Q` as today).

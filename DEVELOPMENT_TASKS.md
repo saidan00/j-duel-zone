@@ -98,7 +98,7 @@ Broken down from [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md). The reasons and des
 
 ### N3. Elements and stance switching *(needs N2b)*
 - [x] N3.1 One-file element table, with tests (`src/combat/elements.ts`, not yet wired into the duel)
-- [ ] N3.2 Preparation screen, built from the Skill menu's cards: 1 or 2 stances (Bare Knuckle is a look of Boxing), element slots (locked against boss 1), 3 finishers, what the boss fears
+- [ ] N3.2 Preparation screen, built from the Skill menu's cards: 1 or 2 stances (Bare Knuckle is a look of Boxing), element slots (can be left empty, locked against boss 1), 3 finishers, what the boss fears
 - [ ] N3.3 In a duel, the switch button (already there: `Q`, LT / L2, the corner button, the one above Guard on phones) goes between the two stances brought, instead of every unlocked one
 - [ ] N3.4 Sparks, text, sound for the four elements, without any flash
 - [ ] N3.5 Per-spell elements for Spirit Weaving
