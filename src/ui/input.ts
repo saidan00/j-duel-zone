@@ -8,16 +8,17 @@ import {AA,BR,glc} from '../engine/webgl.ts';
 import {measureInset,pxPerUnit} from '../engine/view.ts';
 import {KINDS,STANCES,STANCE_LIST,pickStance,setStance,stance,swap} from '../stances/stance.ts';
 import {act,game,punchAt,unleash} from '../scenes/game.ts';
-import {duGuard,duel} from '../bosses/wooden/duel.ts';
+import {target} from '../target/target.ts';
 import {audioOn,hitSound,queueKit} from '../engine/audio.ts';
 import {CTRL,photo,savePhotoCfg,toggleSheet} from '../target/photo.ts';
+const guardOff=()=>{if(target.guard)target.guard(false)};
 export const padEl={stance:$('#btnStance')};
 (()=>{
   const box=$('#pads'),mk=()=>{const d=document.createElement('div');d.className='cluster';return d},cl=[mk(),mk()];
   for(const a of ACTIONS)if(a.fin!=null){const b=document.createElement('button');b.className='ult u'+(a.fin+1);b.innerHTML='<span></span><kbd></kbd>';padEl[a.id]=b;cl[a.fin<2?L:Rt].append(b)} // nút 1 và 2 bên trái, nút 3 bên phải, để trống giữa màn hình cho hai tay
   for(const a of ACTIONS)if(a.hand!=null){const b=document.createElement('button');b.className='pad'+(a.hand===Rt?' flip':'');b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg><kbd></kbd><span></span>';padEl[a.id]=b;cl[a.hand].append(b)}
   const g=document.createElement('button');g.className='pad guard';g.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7.5 2.8v5.4c0 4.6-3 7.9-7.5 9.8-4.5-1.9-7.5-5.2-7.5-9.8V5.8z"/></svg><kbd></kbd><span data-t="guard"></span>';padEl.guard=g; // chỉ hiện trong Đấu thử
-  const gA=ACTIONS.find(a=>a.guard);g.addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();noteTouch(e);g.setPointerCapture(e.pointerId);act(gA)});for(const t of['pointerup','pointercancel'])g.addEventListener(t,()=>duGuard(false));g.addEventListener('contextmenu',e=>e.preventDefault());
+  const gA=ACTIONS.find(a=>a.guard);g.addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();noteTouch(e);g.setPointerCapture(e.pointerId);act(gA)});for(const t of['pointerup','pointercancel'])g.addEventListener(t,()=>guardOff());g.addEventListener('contextmenu',e=>e.preventDefault());
   box.append(cl[0],g,cl[1]);
   for(const a of ACTIONS)if(!a.sys){const b=padEl[a.id];
     b.addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();noteTouch(e);act(a)});
@@ -77,12 +78,12 @@ addEventListener('keydown',e=>{
   const a=ACTIONS.find(a=>binds[a.id]===e.code);if(!a)return;
   e.preventDefault();if(!e.repeat)act(a);
 },true);
-addEventListener('keyup',e=>{if(e.code===binds.guard)duGuard(false)},true);
+addEventListener('keyup',e=>{if(e.code===binds.guard)guardOff()},true);
 
 /* Bấm/kéo trên bao */
 let drag=null,holdT; // holdT: đang giữ ngón tay trên bao
 glc.addEventListener('pointerdown',e=>{
-  if(duel.on&&e.button===2){act(ACTIONS.find(a=>a.guard));glc.setPointerCapture(e.pointerId);return} // chuột phải cũng là đỡ
+  if(target.guard&&e.button===2){act(ACTIONS.find(a=>a.guard));glc.setPointerCapture(e.pointerId);return} // chuột phải cũng là đỡ
   noteTouch(e);if(e.button)return;
   if(!$('#sheet').hidden&&photo.src){drag={id:e.pointerId,x:e.clientX,y:e.clientY};glc.setPointerCapture(e.pointerId);return}
   punchAt(e.clientX,e.clientY);
@@ -92,7 +93,7 @@ glc.addEventListener('pointermove',e=>{
   if(!drag||drag.id!==e.pointerId)return;const c=photo.cfg[photo.cfg.mode],k=pxPerUnit(BR);
   c.x+=(e.clientX-drag.x)/k;c.y-=(e.clientY-drag.y)/k;drag.x=e.clientX;drag.y=e.clientY;photo.dirty=true;
 });
-for(const t of['pointerup','pointercancel'])glc.addEventListener(t,e=>{clearTimeout(holdT);if(e.button===2)duGuard(false);if(drag&&drag.id===e.pointerId){drag=null;savePhotoCfg()}});
+for(const t of['pointerup','pointercancel'])glc.addEventListener(t,e=>{clearTimeout(holdT);if(e.button===2)guardOff();if(drag&&drag.id===e.pointerId){drag=null;savePhotoCfg()}});
 glc.addEventListener('contextmenu',e=>e.preventDefault());
 document.addEventListener('gesturestart',e=>e.preventDefault());
 

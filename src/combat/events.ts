@@ -14,6 +14,10 @@ export interface Hit {
   at: Vec3; dir: Vec3; power: number;
   effect: Effect;
   final?: boolean; // cú chốt của finisher
+  side?: Side;     // tay nào ra đòn; không có thì là phép hoặc finisher
+  speed?: number;  // tốc độ tay, quyết định mất bao nhiêu thế
+  from?: Vec3;     // tia lửa nở ra từ đâu
+  cmd?: any;       // đòn đang ra của hands.ts, cho phần hình và tiếng; luật không đọc
 }
 /** Luật đấu trả lời */
 export interface HitResolved extends Hit {
@@ -22,7 +26,6 @@ export interface HitResolved extends Hit {
   posture: number;  // thanh thế của boss đổi bao nhiêu (âm: giảm)
   kill: boolean;
   perfect?: boolean; // parry chuẩn
-  side?: Side;       // bên tay boss ra đòn
 }
 
 /** Bậc hype: 1 đấm trúng · 2 parry · 3 parry chuẩn, phá thế · 4 đổi giai đoạn · 5 kết liễu */
@@ -48,8 +51,8 @@ export interface CombatEvents {
 
 export type CombatEvent = { [K in keyof CombatEvents]: { type: K; data: CombatEvents[K] } }[keyof CombatEvents];
 
-/** Số nhỏ chạy trước: mục tiêu, hình, tiếng, máy quay, điểm và thanh máu */
-export const PRIORITY = { target: 10, vfx: 20, audio: 30, camera: 40, score: 50 } as const;
+/** Số nhỏ chạy trước. Điểm đếm đầu tiên vì máy quay cần số combo; finish: cú chốt, sau khi mọi phần đã xong */
+export const PRIORITY = { score: 10, camera: 20, audio: 30, vfx: 40, target: 50, finish: 60 } as const;
 
 export type Handler<T> = (data: T) => void;
 export type OnError<M> = (error: unknown, type: keyof M, data: M[keyof M]) => void;

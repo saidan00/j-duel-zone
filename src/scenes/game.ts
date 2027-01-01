@@ -8,9 +8,12 @@ import {BR,hurry,isReady} from '../engine/webgl.ts';
 import {project,pxPerUnit,view} from '../engine/view.ts';
 import {LIFT,bag,dentI,dents,ko} from '../target/bag.ts';
 import {hurtClear} from '../target/damage.ts';
+import {target} from '../target/target.ts';
+import {PRIORITY} from '../combat/events.ts';
+import {battle} from './battle.ts';
 import {requestPunch,throwPunch} from '../stances/hands.ts';
 import {nextStance,stance,swap} from '../stances/stance.ts';
-import {FX,KO_HIT,audioOn,chainSound,duGuard,duStuck,duel,duelHit,fin,flashPad,hitSound,koSlamSound,koSound,pickFinisher,spawnFx,startFinisher,toast} from '../late.ts';
+import {FX,KO_HIT,audioOn,chainSound,fin,flashPad,hitSound,koSlamSound,koSound,pickFinisher,spawnFx,startFinisher,toast} from '../late.ts';
 export const game={hits:0,combo:0,best:store.get('best',0),last:-9,rage:0,keep:0,heat:0,time:0,stop:0,slow:1,shake:0,quake:0,kz:0,kv:0,kzTo:0,wave:0,flash:0,lean:0,script:[],busy:false,rot:.1,spin:0};
 export const elHits=$('#hits'),elCombo=$('#combo'),elBest=$('#best');
 export const showBest=()=>elBest.textContent=game.best>2?tr('best',game.best):'';
@@ -21,24 +24,30 @@ export function countHit(){
   if(game.combo>2){elCombo.textContent=`Combo ×${game.combo}`;elCombo.classList.add('on');
     if(!REDUCED)elCombo.animate([{transform:'scale(1.35)'},{transform:'scale(1)'}],{duration:160,easing:'ease-out'})}
 }
+/* Mọi cú trúng của người chơi đi qua đây: w điểm chạm, f hướng, p độ mạnh, c đòn đang ra, h tay (hoặc {pose} nếu không phải tay).
+   Mục tiêu trả lời cú đó ra sao (resolve), rồi từng phần nghe và làm việc của mình, ngay trong khung hình này. Thứ tự theo PRIORITY: điểm đếm trước vì phần sau cần số combo */
 export function onHit(w,f,p,c,h){
-  countHit();
-  if(!game.busy&&!duel.on)setRage(game.rage+(3.2+Math.min(game.combo,20)*.09)*(c.K.rage||1));
-  game.stop=c.final?.20:game.combo>6?.012+.012*p:.016+.022*p;game.shake=Math.min(1.6,game.shake+(c.final?1.5:.22*p));game.flash=Math.min(1,game.flash+(c.final?1:.24*p));
-  game.lean=clamp(game.lean+f[0]*.5*p,-1,1);
-  hitSound(c.kind,p,clamp(w[0]*1.4,-.8,.8));if(p>.8&&Math.random()<.6)chainSound(.25*p);
-  if(navigator.vibrate&&document.body.dataset.input==='touch')navigator.vibrate(c.final?[140,30,90,30,160]:Math.round(10+14*p));
-  spawnFx(w,p,c,add(h.pose.pos,mul(f,.10)));
-  if(duel.on&&!game.busy)duelHit(w,p,c,h);
-  if(c.final){const f=fin.cur;f&&f.struck?f.struck():knockOut(c)}
+  battle.emit('hit-resolved',target.resolve({move:c.kind,by:'player',type:c.K.type||'fast',at:w,dir:f,power:p,effect:c.K.effect||'blunt',final:!!c.final,side:h.s,speed:c.K.V,cmd:c,from:add(h.pose.pos,mul(f,.10))}));battle.flush();
 }
+battle.on('hit-resolved',({cmd})=>{countHit();if(!game.busy&&target.training)setRage(game.rage+(3.2+Math.min(game.combo,20)*.09)*(cmd.K.rage||1))},PRIORITY.score);
+battle.on('hit-resolved',({power:p,dir,final})=>{
+  game.stop=final?.20:game.combo>6?.012+.012*p:.016+.022*p;game.shake=Math.min(1.6,game.shake+(final?1.5:.22*p));game.flash=Math.min(1,game.flash+(final?1:.24*p));
+  game.lean=clamp(game.lean+dir[0]*.5*p,-1,1);
+},PRIORITY.camera);
+battle.on('hit-resolved',({move,power:p,at,final})=>{
+  hitSound(move,p,clamp(at[0]*1.4,-.8,.8));if(p>.8&&Math.random()<.6)chainSound(.25*p);
+  if(navigator.vibrate&&document.body.dataset.input==='touch')navigator.vibrate(final?[140,30,90,30,160]:Math.round(10+14*p));
+},PRIORITY.audio);
+battle.on('hit-resolved',e=>spawnFx(e.at,e.power,e.cmd,e.from),PRIORITY.vfx);
+battle.on('hit-resolved',e=>{if(target.react&&!game.busy)target.react(e)},PRIORITY.target);
+battle.on('hit-resolved',e=>{if(!e.final)return;const f=fin.cur;f&&f.struck?f.struck():knockOut(e.cmd)},PRIORITY.finish);
 export function setRage(v){
   game.rage=clamp(v,0,100);const b=$('#pads'),full=game.rage>=100;b.style.setProperty('--fill',game.rage/100);
   if(b.classList.contains('full')!==full){b.classList.toggle('full',full)}
 }
 export function unleash(slot){ // slot: nút finisher thứ mấy, đếm từ 0. Trả về true nếu ra đòn
   if(game.busy||swap.to)return;
-  if(duel.on&&duel.state!=='finish'){toast(tr('duNoFin'));return}
+  const no=target.noFinisher&&target.noFinisher();if(no){toast(tr(no));return}
   if(game.rage<100){toast(tr('rageLow',Math.floor(game.rage)));return}
   const f=pickFinisher(opts.fins[slot]);
   if(!f||!isReady(f)){if(f)hurry(f);toast(tr('finLoading'));return} // chưa tải xong: không tốn thanh nộ
@@ -65,14 +74,14 @@ function koEnd(d=0,y=.12){ // d: lùi lại bao nhiêu giây; y: chữ K.O nằm
     bag.lift=LIFT;bag.lv=0;bag.move=-1}});
 }
 export function act(a){
-  audioOn();flashPad(a.id);if(a.guard){if(duel.on)duGuard(true);return}if(a.sys){nextStance();return}
+  audioOn();flashPad(a.id);if(a.guard){if(target.guard)target.guard(true);return}if(a.sys){nextStance();return}
   if(a.fin!=null){if(!fin.cur)unleash(a.fin);else if(fin.t>.2&&fin.cur.skip)fin.cur.skip();return} // bấm lần nữa để bỏ qua cảnh diễn
-  if(duStuck())return;
+  if(target.stuck&&target.stuck())return;
   if(!game.busy&&!swap.to&&stance.moves[a.id])requestPunch(a.hand,stance.moves[a.id][0]);
 }
 let lastTap=Rt;
 export function punchAt(x,y){ // bấm thẳng vào bao: đấm đúng chỗ đó
-  audioOn();if(game.busy||swap.to||duStuck())return;
+  audioOn();if(game.busy||swap.to||target.stuck&&target.stuck())return;
   const c=project(bag.pos),k=pxPerUnit(BR),lx=(x-c[0])/k,ly=clamp((c[1]-y)/k,-1.05,1.05),ang=Math.asin(clamp(lx/BR,-.95,.95));
   const i=Math.abs(lx)>.12?(lx<0?L:Rt):1-lastTap;lastTap=i;
   const m=stance.aim(ang,ly);requestPunch(i,m.kind,{aim:{ang:m.ang,y:ly}});

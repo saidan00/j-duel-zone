@@ -12,7 +12,7 @@ import {hurtBag,hurtClear,hurtP,stepHurt} from '../target/damage.ts';
 import {hands,idlePose,stepHand} from '../stances/hands.ts';
 import {STANCE_LIST,stance,stepSwap,swap} from '../stances/stance.ts';
 import {elCombo,game} from './game.ts';
-import {duCam,duHeat,duStep,duel} from '../bosses/wooden/duel.ts';
+import {steps,target} from '../target/target.ts';
 import {drawFx,stars} from '../engine/fx.ts';
 import {queueKit} from '../engine/audio.ts';
 import {buildDecal,photo,restorePhoto} from '../target/photo.ts';
@@ -60,19 +60,19 @@ export function tick(now){
   game.time+=dt;stepFinisher(raw);
   for(const e of game.script)e.t-=raw;while(game.script.length&&game.script[0].t<=0)game.script.shift().fn();
   acc+=dt;while(acc>1/240){stepBag(1/240);acc-=1/240}
-  stepLift(dt);stepHurt(dt);duStep(dt,raw);poseBag();if(ko.on)ko.t+=dt;
+  stepLift(dt);stepHurt(dt);for(const f of steps)f(dt,raw);poseBag();if(ko.on)ko.t+=dt;
   game.quake*=Math.exp(-raw*(game.stop>0?.6:3.4));if(game.quake<.004)game.quake=0;
   game.kv+=((game.kzTo-game.kz)*240-game.kv*17)*raw;game.kz+=game.kv*raw;
   if(game.wave>0&&game.stop<=0&&(game.wave+=raw/.5)>1)game.wave=0;
   for(const h of hands)if(h.smear&&h.phase!=='out'&&(h.smear.a-=raw*9)<=0)h.smear=null;
   const decay=Math.exp(-raw*9);game.shake*=decay;game.flash*=Math.exp(-raw*8);game.lean*=Math.exp(-raw*6);
   game.spin=lerp(game.spin,game.busy&&!bag.move?1.6:.035,1-Math.exp(-raw*3));if(!REDUCED)game.rot+=game.spin*raw;
-  game.heat=lerp(game.heat,game.busy&&!bag.move?1:duel.on?duHeat():Math.pow(game.rage/100,3)*.8,1-Math.exp(-raw*7));
+  game.heat=lerp(game.heat,game.busy&&!bag.move?1:target.heat(),1-Math.exp(-raw*7));
   const s=opts.shake?game.shake*.05:0,t=now*.001;
   view.cam=[game.lean*.05+Math.sin(t*71)*s,Math.sin(t*89+1)*s,5-Math.min(game.flash,1)*(opts.shake?.10:0)];view.roll=opts.shake?game.lean*-.018:0;view.pitch=0;
   if(opts.shake){const q=game.quake,n=(a,b)=>Math.sin(t*a)*.62+Math.sin(t*b+1.7)*.38;
     view.cam[0]+=n(67,113)*q*.20;view.cam[1]+=n(79,127)*q*.24;view.cam[2]+=game.kz;view.roll+=n(59,101)*q*.045}
-  if(duel.on&&!fin.cur)duCam();
+  if(target.camera&&!fin.cur)target.camera();
   if(fin.cur&&fin.cur.cam)fin.cur.cam();
   updateView(raw);
   stepSwap(raw);for(const s of STANCE_LIST)if(s.step&&s.busy())s.step(dt,raw);

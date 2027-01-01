@@ -2254,7 +2254,19 @@ void main(){
 		const m = view.VP, w = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15];
 		return [((m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12]) / w * .5 + .5) * view.W, (.5 - (m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13]) / w * .5) * view.H];
 	}
-	var pxPerUnit = (z) => (view.H - view.inset) / (2 * view.tan * (5 - z)), 
+	var pxPerUnit = (z) => (view.H - view.inset) / (2 * view.tan * (5 - z));
+	// src/target/target.ts
+	var target;
+	var setTarget = (t) => {
+		target = t;
+	};
+	/** Nền phòng tập: dark 0 là phòng sáng, 1 là sân đấu tối; blink loé sáng lên một nhịp */
+	var stage = {
+		dark: 0,
+		blink: 0
+	};
+	/** Việc mỗi khung hình của từng chế độ, chạy ngay trước khi đặt vị trí mục tiêu */
+	var steps = [], 
 	// src/target/bag.ts
 	INERTIA = (3 * BR * BR + BH * BH) / 12;
 	var bag = {
@@ -2361,7 +2373,7 @@ void main(){
 			game.shake = Math.max(game.shake, .5);
 			landSound();
 			game.busy = false;
-			duLand();
+			if (target.landed) target.landed();
 		}
 	}
 	var LIFT = 4.2;
@@ -2374,12 +2386,9 @@ void main(){
 				HALF,
 				0
 			]));
-			return;
-		}
-		if (duel.on) {
-			duPoseBag();
-			return;
-		}
+		} else target.pose();
+	}
+	function swingPose() {
 		const T1 = tilt(bag.a1[0], bag.a1[1]);
 		bag.T = tilt(bag.a2[0], bag.a2[1]);
 		bag.top = add([
@@ -2414,6 +2423,35 @@ void main(){
 		y,
 		BR * Math.cos(ang)
 	]));
+	function pushBag(c, w, f, J, s) {
+		const F = [f[0] * J, f[2] * J], hh = HALF - c.y;
+		for (let i = 0; i < 2; i++) {
+			const d2 = F[i] * (hh - HALF) / INERTIA;
+			bag.w2[i] += d2;
+			bag.w1[i] += (F[i] - HALF * d2) / CHAIN;
+			bag.bv[i] += F[i] * .75;
+		}
+		const rx = w[0] - bag.pos[0], rz = w[2] - bag.pos[2];
+		bag.twv = clamp(bag.twv + (rz * F[0] - rx * F[1]) * 3.4 - (c.K && c.K.twist ? s * J * 2.1 * c.K.twist : 0), -9, 9);
+		if (f[1] > .3) bag.vy += J * f[1] * 1.45;
+		const cs = Math.cos(bag.tw), sn = Math.sin(bag.tw), un = (x, y, z) => [
+			x * cs - z * sn,
+			y,
+			x * sn + z * cs
+		];
+		const lf = m3tv(bag.T, c.K && c.K.pull ? mul(f, -1) : f), d = nextDent();
+		d.p = un(BR * Math.sin(c.ang), c.y, BR * Math.cos(c.ang));
+		d.d = norm(un(lf[0] * .6 - Math.sin(c.ang) * .6, lf[1] * .5, lf[2] * .6 - Math.cos(c.ang) * .6));
+		d.a = c.dent * 1.15;
+		d.v = 0;
+		d.hold = .04;
+	}
+	function impact(c, w, f, s) {
+		const V = c.K.V, hh = HALF - c.y, vx = CHAIN * bag.w1[0] + hh * bag.w2[0], vz = CHAIN * bag.w1[1] + hh * bag.w2[1];
+		const J = .27 * clamp(V - (vx * f[0] + vz * f[2]), V * .4, V * 1.8) * c.power * (c.final ? 1.55 : 1);
+		pushBag(c, w, f, J, s);
+		return clamp(J / 1.6, .4, 3);
+	}
 	// src/target/damage.ts
 	var MARK = {
 		slash: 0,
@@ -3184,35 +3222,6 @@ void main(){
 				});
 			} else if (p >= 1) h.phase = "idle";
 		}
-	}
-	function pushBag(c, w, f, J, s) {
-		const F = [f[0] * J, f[2] * J], hh = HALF - c.y;
-		for (let i = 0; i < 2; i++) {
-			const d2 = F[i] * (hh - HALF) / INERTIA;
-			bag.w2[i] += d2;
-			bag.w1[i] += (F[i] - HALF * d2) / CHAIN;
-			bag.bv[i] += F[i] * .75;
-		}
-		const rx = w[0] - bag.pos[0], rz = w[2] - bag.pos[2];
-		bag.twv = clamp(bag.twv + (rz * F[0] - rx * F[1]) * 3.4 - (c.K && c.K.twist ? s * J * 2.1 * c.K.twist : 0), -9, 9);
-		if (f[1] > .3) bag.vy += J * f[1] * 1.45;
-		const cs = Math.cos(bag.tw), sn = Math.sin(bag.tw), un = (x, y, z) => [
-			x * cs - z * sn,
-			y,
-			x * sn + z * cs
-		];
-		const lf = m3tv(bag.T, c.K && c.K.pull ? mul(f, -1) : f), d = nextDent();
-		d.p = un(BR * Math.sin(c.ang), c.y, BR * Math.cos(c.ang));
-		d.d = norm(un(lf[0] * .6 - Math.sin(c.ang) * .6, lf[1] * .5, lf[2] * .6 - Math.cos(c.ang) * .6));
-		d.a = c.dent * 1.15;
-		d.v = 0;
-		d.hold = .04;
-	}
-	function impact(c, w, f, s) {
-		const V = c.K.V, hh = HALF - c.y, vx = CHAIN * bag.w1[0] + hh * bag.w2[0], vz = CHAIN * bag.w1[1] + hh * bag.w2[1];
-		const J = .27 * clamp(V - (vx * f[0] + vz * f[2]), V * .4, V * 1.8) * c.power * (c.final ? 1.55 : 1);
-		pushBag(c, w, f, J, s);
-		return clamp(J / 1.6, .4, 3);
 	}
 	function land(h, to) {
 		const c = h.cmd, w = to.point, f = to.f;
@@ -5279,6 +5288,71 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			for (const [part, m, arm] of duParts()) put(part, m4m(B, m), arm);
 		}
 	}
+	// src/combat/events.ts
+	/** Số nhỏ chạy trước. Điểm đếm đầu tiên vì máy quay cần số combo; finish: cú chốt, sau khi mọi phần đã xong */
+	var PRIORITY = {
+		score: 10,
+		camera: 20,
+		audio: 30,
+		vfx: 40,
+		target: 50,
+		finish: 60
+	};
+	var EventQueue = class {
+		subs = /* @__PURE__ */ new Map();
+		queue = [];
+		flushing = false;
+		onError;
+		limit;
+		/** limit: số sự kiện tối đa trong một lần flush, quá thì coi là vòng lặp vô tận */
+		constructor(onError, limit = 1e3) {
+			this.onError = onError;
+			this.limit = limit;
+		}
+		/** Cùng priority thì theo thứ tự đăng ký. Trả về hàm huỷ đăng ký. */
+		on(type, fn, priority = 0) {
+			const sub = {
+				fn,
+				priority
+			}, list = [...this.subs.get(type) ?? [], sub].sort((a, b) => a.priority - b.priority);
+			this.subs.set(type, list);
+			return () => {
+				this.subs.set(type, (this.subs.get(type) ?? []).filter((s) => s !== sub));
+			};
+		}
+		emit(type, data) {
+			this.queue.push({
+				type,
+				data
+			});
+		}
+		/** Sự kiện phát ra trong lúc flush được xử lý luôn, xếp sau các sự kiện đang chờ */
+		flush() {
+			if (this.flushing) return;
+			this.flushing = true;
+			try {
+				for (let i = 0; i < this.queue.length; i++) {
+					const { type, data } = this.queue[i];
+					if (i >= this.limit) {
+						const recent = this.queue.slice(i - 6, i + 1).map((e) => String(e.type)).join(" → ");
+						throw new Error(`EventQueue: quá ${this.limit} sự kiện trong một lần flush, có vòng lặp? (${recent})`);
+					}
+					for (const s of this.subs.get(type) ?? []) try {
+						s.fn(data);
+					} catch (error) {
+						try {
+							this.onError(error, type, data);
+						} catch {}
+					}
+				}
+			} finally {
+				this.queue.length = 0;
+				this.flushing = false;
+			}
+		}
+	};
+	// src/scenes/battle.ts
+	var battle = new EventQueue((e, type) => console.error("sự kiện " + String(type), e));
 	// src/scenes/game.ts
 	var game = {
 		hits: 0,
@@ -5325,28 +5399,52 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		}
 	}
 	function onHit(w, f, p, c, h) {
+		battle.emit("hit-resolved", target.resolve({
+			move: c.kind,
+			by: "player",
+			type: c.K.type || "fast",
+			at: w,
+			dir: f,
+			power: p,
+			effect: c.K.effect || "blunt",
+			final: !!c.final,
+			side: h.s,
+			speed: c.K.V,
+			cmd: c,
+			from: add(h.pose.pos, mul(f, .1))
+		}));
+		battle.flush();
+	}
+	battle.on("hit-resolved", ({ cmd }) => {
 		countHit();
-		if (!game.busy && !duel.on) setRage(game.rage + (3.2 + Math.min(game.combo, 20) * .09) * (c.K.rage || 1));
-		game.stop = c.final ? .2 : game.combo > 6 ? .012 + .012 * p : .016 + .022 * p;
-		game.shake = Math.min(1.6, game.shake + (c.final ? 1.5 : .22 * p));
-		game.flash = Math.min(1, game.flash + (c.final ? 1 : .24 * p));
-		game.lean = clamp(game.lean + f[0] * .5 * p, -1, 1);
-		hitSound(c.kind, p, clamp(w[0] * 1.4, -.8, .8));
+		if (!game.busy && target.training) setRage(game.rage + (3.2 + Math.min(game.combo, 20) * .09) * (cmd.K.rage || 1));
+	}, PRIORITY.score);
+	battle.on("hit-resolved", ({ power: p, dir, final }) => {
+		game.stop = final ? .2 : game.combo > 6 ? .012 + .012 * p : .016 + .022 * p;
+		game.shake = Math.min(1.6, game.shake + (final ? 1.5 : .22 * p));
+		game.flash = Math.min(1, game.flash + (final ? 1 : .24 * p));
+		game.lean = clamp(game.lean + dir[0] * .5 * p, -1, 1);
+	}, PRIORITY.camera);
+	battle.on("hit-resolved", ({ move, power: p, at, final }) => {
+		hitSound(move, p, clamp(at[0] * 1.4, -.8, .8));
 		if (p > .8 && Math.random() < .6) chainSound(.25 * p);
-		if (navigator.vibrate && document.body.dataset.input === "touch") navigator.vibrate(c.final ? [
+		if (navigator.vibrate && document.body.dataset.input === "touch") navigator.vibrate(final ? [
 			140,
 			30,
 			90,
 			30,
 			160
 		] : Math.round(10 + 14 * p));
-		spawnFx(w, p, c, add(h.pose.pos, mul(f, .1)));
-		if (duel.on && !game.busy) duelHit(w, p, c, h);
-		if (c.final) {
-			const f = fin.cur;
-			f && f.struck ? f.struck() : knockOut(c);
-		}
-	}
+	}, PRIORITY.audio);
+	battle.on("hit-resolved", (e) => spawnFx(e.at, e.power, e.cmd, e.from), PRIORITY.vfx);
+	battle.on("hit-resolved", (e) => {
+		if (target.react && !game.busy) target.react(e);
+	}, PRIORITY.target);
+	battle.on("hit-resolved", (e) => {
+		if (!e.final) return;
+		const f = fin.cur;
+		f && f.struck ? f.struck() : knockOut(e.cmd);
+	}, PRIORITY.finish);
 	function setRage(v) {
 		game.rage = clamp(v, 0, 100);
 		const b = $("#pads"), full = game.rage >= 100;
@@ -5355,8 +5453,9 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 	}
 	function unleash(slot) {
 		if (game.busy || swap.to) return;
-		if (duel.on && duel.state !== "finish") {
-			toast(tr("duNoFin"));
+		const no = target.noFinisher && target.noFinisher();
+		if (no) {
+			toast(tr(no));
 			return;
 		}
 		if (game.rage < 100) {
@@ -5487,7 +5586,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		audioOn();
 		flashPad(a.id);
 		if (a.guard) {
-			if (duel.on) duGuard(true);
+			if (target.guard) target.guard(true);
 			return;
 		}
 		if (a.sys) {
@@ -5499,13 +5598,13 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			else if (fin.t > .2 && fin.cur.skip) fin.cur.skip();
 			return;
 		}
-		if (duStuck()) return;
+		if (target.stuck && target.stuck()) return;
 		if (!game.busy && !swap.to && stance.moves[a.id]) requestPunch(a.hand, stance.moves[a.id][0]);
 	}
 	var lastTap = 1;
 	function punchAt(x, y) {
 		audioOn();
-		if (game.busy || swap.to || duStuck()) return;
+		if (game.busy || swap.to || target.stuck && target.stuck()) return;
 		const c = project(bag.pos), k = pxPerUnit(BR), lx = (x - c[0]) / k, ly = clamp((c[1] - y) / k, -1.05, 1.05), ang = Math.asin(clamp(lx / BR, -.95, .95));
 		const i = Math.abs(lx) > .12 ? lx < 0 ? 0 : 1 : 1 - lastTap;
 		lastTap = i;
@@ -5663,8 +5762,6 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		czTo: 0,
 		cr: 0,
 		lines: 0,
-		dark: 0,
-		blink: 0,
 		fx: [],
 		seen: {}
 	};
@@ -5731,6 +5828,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			return;
 		}
 		duel.on = !duel.on;
+		setTarget(duel.on ? duTarget : bagTarget);
 		document.body.classList.toggle("dueling", duel.on);
 		duEl.box.hidden = !duel.on;
 		$("#btnDuel").setAttribute("aria-pressed", duel.on);
@@ -5786,7 +5884,6 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		duTip("");
 	}
 	function duLand() {
-		if (!duel.on) return;
 		if (duel.state === "fin") duel.round++;
 		duReset();
 		setRage(0);
@@ -6252,7 +6349,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 				]
 			});
 			D.lines = 1;
-			D.blink = 1;
+			stage.blink = 1;
 			if (!REDUCED) {
 				D.czTo = .52;
 				D.cr = s * .085;
@@ -6333,7 +6430,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 				.25
 			]
 		});
-		D.blink = 1;
+		stage.blink = 1;
 		game.flash = Math.max(game.flash, .35);
 		D.lines = 1;
 		if (!REDUCED) D.czTo = .95;
@@ -6549,7 +6646,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		D.hot = [...DU_HOT[1]];
 		D.white = .45;
 		D.core = 2;
-		D.blink = 1;
+		stage.blink = 1;
 		game.flash = .5;
 		D.lines = 1.3;
 		if (opts.shake) quake(1, 14);
@@ -6637,12 +6734,35 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			duPlay("break", 1, 0, .8);
 		}
 	}
-	function duelHit(w, p, c, h) {
-		const D = duel, s = h.s || 0;
-		if (D.state === "rage" || D.state === "finish" || D.state === "drop" || D.state === "lose") return;
-		const open = D.state === "open", stag = D.state === "stag", soft = D.state === "atk" ? .25 : stag ? 1.25 : 1;
-		D.hp -= 3 * p * (stag ? 2.3 : open ? 1.35 : .42);
-		D.post += (c.K.V > 4.5 ? 2.6 : 1.1) * (open ? 1.5 : 1) * (stag ? 0 : 1);
+	var duDeaf = () => [
+		"rage",
+		"finish",
+		"drop",
+		"lose"
+	].includes(duel.state);
+	function duResolveHit(hit) {
+		if (duDeaf()) return {
+			...hit,
+			result: "hit",
+			damage: 0,
+			posture: 0,
+			kill: !!hit.final
+		};
+		const open = duel.state === "open", stag = duel.state === "stag";
+		return {
+			...hit,
+			result: "hit",
+			damage: 3 * hit.power * (stag ? 2.3 : open ? 1.35 : .42),
+			posture: (hit.speed > 4.5 ? 2.6 : 1.1) * (open ? 1.5 : 1) * (stag ? 0 : 1),
+			kill: !!hit.final
+		};
+	}
+	function duReact({ at: w, power: p, side: s = 0, damage, posture }) {
+		const D = duel;
+		if (duDeaf()) return;
+		const stag = D.state === "stag", soft = D.state === "atk" ? .25 : stag ? 1.25 : 1;
+		D.hp -= damage;
+		D.post += posture;
 		D.hype = Math.min(stag ? 99 : 70, D.hype + (stag ? 1.6 : .5));
 		D.white = Math.max(D.white, stag ? .55 : .32);
 		duKick(2, -1.5 * p * soft);
@@ -6664,8 +6784,8 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 	function duStep(dt, raw) {
 		const D = duel;
 		D.raw = raw;
-		D.dark = clamp(D.dark + (D.on ? raw : -raw) * 3, 0, 1);
-		D.blink = Math.max(0, D.blink - raw * (D.blink > .5 ? 2.6 : 4));
+		stage.dark = clamp(stage.dark + (D.on ? raw : -raw) * 3, 0, 1);
+		stage.blink = Math.max(0, stage.blink - raw * (stage.blink > .5 ? 2.6 : 4));
 		if (!D.on || document.querySelector("dialog[open]")) return;
 		D.rate = raw > 0 ? dt / raw : 1;
 		D.clk += dt;
@@ -6916,13 +7036,28 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 	$("#btnDuel").onclick = duToggle;
 	for (const t of ["blur", "pagehide"]) addEventListener(t, () => duGuard(false));
 	var duStuck = () => {
-		if (!duel.on) return false;
 		if (duel.state === "lose") {
 			if (duel.t > .5) duAgain();
 			return true;
 		}
 		return duel.stun > 0 || duel.state === "finish";
 	};
+	var duTarget = {
+		id: "wooden",
+		training: false,
+		resolve: duResolveHit,
+		react: duReact,
+		pose: duPoseBag,
+		landed: duLand,
+		draw: duDraw,
+		drawFx: duDrawFx,
+		camera: duCam,
+		heat: duHeat,
+		stuck: duStuck,
+		guard: duGuard,
+		noFinisher: () => duel.state === "finish" ? null : "duNoFin"
+	};
+	steps.push(duStep);
 	// src/engine/fx.ts
 	var FX = [], stars = [];
 	var lastWord = "";
@@ -8553,6 +8688,9 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		f ? setPhoto(f) : toast(tr("dropBad"));
 	});
 	// src/ui/input.ts
+	var guardOff = () => {
+		if (target.guard) target.guard(false);
+	};
 	var padEl = { stance: $("#btnStance") };
 	(() => {
 		const box = $("#pads"), mk = () => {
@@ -8586,7 +8724,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			g.setPointerCapture(e.pointerId);
 			act(gA);
 		});
-		for (const t of ["pointerup", "pointercancel"]) g.addEventListener(t, () => duGuard(false));
+		for (const t of ["pointerup", "pointercancel"]) g.addEventListener(t, () => guardOff());
 		g.addEventListener("contextmenu", (e) => e.preventDefault());
 		box.append(cl[0], g, cl[1]);
 		for (const a of ACTIONS) if (!a.sys) {
@@ -8772,11 +8910,11 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		if (!e.repeat) act(a);
 	}, true);
 	addEventListener("keyup", (e) => {
-		if (e.code === binds.guard) duGuard(false);
+		if (e.code === binds.guard) guardOff();
 	}, true);
 	var drag = null, holdT;
 	glc.addEventListener("pointerdown", (e) => {
-		if (duel.on && e.button === 2) {
+		if (target.guard && e.button === 2) {
 			act(ACTIONS.find((a) => a.guard));
 			glc.setPointerCapture(e.pointerId);
 			return;
@@ -8811,7 +8949,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 	});
 	for (const t of ["pointerup", "pointercancel"]) glc.addEventListener(t, (e) => {
 		clearTimeout(holdT);
-		if (e.button === 2) duGuard(false);
+		if (e.button === 2) guardOff();
 		if (drag && drag.id === e.pointerId) {
 			drag = null;
 			savePhotoCfg();
@@ -8927,7 +9065,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		1,
 		.878,
 		.349
-	], NO_CRUSH = /* @__PURE__ */ new Float32Array(16);
+	];
 	var linkAt = (p, dir, roll, k = 1) => {
 		const z = norm(dir), r = norm(cross(Math.abs(z[1]) > .9 ? [
 			1,
@@ -8940,18 +9078,6 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		], z)), y = cross(z, r), c = Math.cos(roll), s = Math.sin(roll);
 		return mat(mul(add(mul(r, c), mul(y, s)), k), mul(add(mul(y, c), mul(r, -s)), k), mul(z, k), p);
 	};
-	function chain(a, b, sag, out) {
-		const d = sub(b, a), n = Math.max(1, Math.round((len(d) + sag * 1.5) / .068));
-		const at = (t) => add(mix3(a, b, t), [
-			Math.sin(t * Math.PI) * sag,
-			0,
-			Math.sin(t * Math.PI * 2) * sag * .5
-		]);
-		for (let i = 0; i < n; i++) {
-			const t = (i + .5) / n;
-			out.push(linkAt(at(t), sub(at(Math.min(1, t + .02)), at(Math.max(0, t - .02))), i % 2 * Math.PI / 2 + .4));
-		}
-	}
 	function gloveMat(h, at = h.pose.pos) {
 		const f = h.pose.f, u = norm(sub(h.pose.u, mul(f, dot(h.pose.u, f)))), x = mul(cross(u, f), h.s), q = h.squash * .1, g = gloveScale(at[2]);
 		return mat(mul(x, g * (1 + q)), mul(u, g * (1 + q)), mul(f, g * (1 - q * 1.2)), at);
@@ -8983,7 +9109,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		gl.uniform1f(bgP.u.uRot, game.rot);
 		gl.uniform1f(bgP.u.uHit, REDUCED ? 0 : game.flash);
 		gl.uniform1f(bgP.u.uRage, game.heat);
-		gl.uniform2f(bgP.u.uDark, duel.dark, duel.dark * duel.blink);
+		gl.uniform2f(bgP.u.uDark, stage.dark, stage.dark * stage.blink);
 		gl.uniform1f(bgP.u.uWave, REDUCED ? 0 : game.wave);
 		gl.drawArrays(gl.TRIANGLES, 0, 3);
 		if (late) {
@@ -9008,84 +9134,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		if (F.drawBack) F.drawBack();
 		gl.enable(gl.DEPTH_TEST);
 		gl.clear(gl.DEPTH_BUFFER_BIT);
-		const bm = mat(bag.M.slice(0, 3), bag.M.slice(3, 6), bag.M.slice(6, 9), bag.pos);
-		const useBag = (pr, m) => {
-			const u = pr.u;
-			gl.useProgram(pr.p);
-			gl.uniformMatrix4fv(u.uVP, false, view.VP);
-			gl.uniformMatrix4fv(u.uM, false, m);
-			gl.uniform3fv(u.uCam, view.cam);
-			gl.uniform3fv(u.uGl, hands.flatMap((h) => add(h.pose.pos, mul(h.pose.f, .12))));
-			gl.uniform1i(u.uGrain, 0);
-			gl.uniform1i(u.uDecal, 1);
-			gl.uniform1i(u.uMode, photo.uMode);
-			gl.uniform4fv(u.uBox, photo.box);
-			gl.uniform1i(u.uHurt, hurt.on ? 1 : 0);
-			gl.uniform1i(u.uDmg, 3);
-			gl.uniform4fv(u.uEmb, hurt.ember.flat());
-			gl.uniform4fv(u.uHo, [
-				...hole.p,
-				hole.r,
-				...hole.d,
-				hole.glow
-			]);
-			gl.uniform4fv(u.uLit, F.lit ? F.lit() : [
-				0,
-				0,
-				0,
-				0
-			]);
-			const l = F.lamp && F.lamp();
-			gl.uniform4fv(u.uOrb, l ? l.at : [
-				0,
-				0,
-				0,
-				0
-			]);
-			if (l) gl.uniform3fv(u.uOrbC, l.c);
-			return u;
-		};
-		if (duel.on) duDraw(F);
-		else if (ko.on) {
-			const u = useBag(shardP, bm);
-			gl.uniform1i(u.uTorn, 1);
-			gl.uniform3fv(u.uHit, ko.hit);
-			gl.uniform1f(u.uT, 0);
-			if (!bag.fly) draw(stumpMesh);
-			gl.uniformMatrix4fv(u.uM, false, ko.M);
-			gl.uniform1f(u.uT, ko.t + .02);
-			draw(shardMesh);
-			if (F.sand !== false) {
-				const d = sandP.u;
-				gl.useProgram(sandP.p);
-				gl.uniformMatrix4fv(d.uVP, false, view.VP);
-				gl.uniformMatrix4fv(d.uM, false, ko.M);
-				gl.uniform1f(d.uT, ko.t);
-				gl.uniform3fv(d.uHit, ko.hit);
-				gl.uniform1f(d.uPx, glc.height * view.k / (2 * view.tan));
-				gl.uniform1i(d.uDust, 0);
-				gl.bindVertexArray(sandMesh.vao);
-				gl.drawArrays(gl.POINTS, 0, SAND);
-			}
-		} else {
-			const u = useBag(bagP, bm);
-			gl.uniform1i(u.uTorn, 0);
-			gl.uniform4fv(u.uD, dents.flatMap((d) => [...d.p, d.a]));
-			gl.uniform3fv(u.uDd, dents.flatMap((d) => d.d));
-			const lb = m3tv(bag.M, [
-				bag.bend[0],
-				0,
-				bag.bend[1]
-			]);
-			gl.uniform2f(u.uBend, lb[0], lb[2]);
-			const cr = F.crush && F.crush();
-			gl.uniform4fv(u.uCr, cr ? cr.v : NO_CRUSH);
-			draw(cr ? cr.mesh : bagMesh);
-			if (hole.r) {
-				gl.uniform1i(u.uTorn, 2);
-				draw(hole.mesh);
-			}
-		}
+		target.draw(F);
 		if (stars.length) {
 			gymNow();
 			gl.disable(gl.DEPTH_TEST);
@@ -9130,52 +9179,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			], p));
 			draw(ballMesh);
 		};
-		if (!duel.on) {
-			gl.uniform1i(o.uKind, 2);
-			const links = [], pv = [
-				0,
-				HALF + CHAIN + bag.lift,
-				0
-			], up = norm(sub(pv, bag.top)), sw = add(bag.top, add(mul(up, SWIVEL * .6), m3v(bag.T, [
-				0,
-				SWIVEL * .4,
-				0
-			]))), slack = Math.sqrt(bag.y) * .22;
-			const fly = bag.fly, gone = fly && ko.on;
-			if (fly) sw.splice(0, 3, ...add(bag.pos, m3v(bag.M, [
-				0,
-				HALF + SWIVEL,
-				0
-			])));
-			if (F.links && fly) F.links(links, pv, sw, gone);
-			else {
-				if (!gone && !(fly && fly.far < .9)) for (let i = 0; i < 4; i++) {
-					const a = Math.PI / 4 + i * Math.PI / 2;
-					chain(add(bag.pos, m3v(bag.M, [
-						Math.sin(a) * (BR - .07),
-						HALF,
-						Math.cos(a) * (BR - .07)
-					])), sw, slack * .4 * Math.cos(a), links);
-				}
-				if (fly) chain(pv, add(pv, [
-					.16 * Math.sin(game.time * 7),
-					-.8,
-					.3 * Math.cos(game.time * 6)
-				]), 0, links);
-				else chain(sw, pv, slack, links);
-			}
-			chain(pv, [
-				0,
-				(fin.cur && fin.cur.rope || 4.6) + bag.lift,
-				0
-			], 0, links);
-			gl.bindVertexArray(linkMesh.vao);
-			for (const m of links) {
-				gl.uniformMatrix4fv(o.uM, false, m);
-				gl.drawElements(gl.TRIANGLES, linkMesh.n, gl.UNSIGNED_INT, 0);
-			}
-			if (!gone) ball(sw, .034);
-		}
+		if (target.drawRig) target.drawRig(o, F, ball);
 		if (F.drawMid) {
 			F.drawMid();
 			gl.useProgram(objP.p);
@@ -9191,18 +9195,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		}
 		if (F.hands !== false) for (const h of hands) stance.draw(o, h, ball);
 		gymNow();
-		if (duel.on) duDrawFx();
-		else if (ko.on && F.sand !== false) {
-			gl.enable(gl.BLEND);
-			gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-			gl.depthMask(false);
-			gl.useProgram(sandP.p);
-			gl.uniform1i(sandP.u.uDust, 1);
-			gl.bindVertexArray(sandMesh.vao);
-			gl.drawArrays(gl.POINTS, SAND, 44);
-			gl.depthMask(true);
-			gl.disable(gl.BLEND);
-		}
+		if (target.drawFx) target.drawFx(F);
 		if (F.drawFront) F.drawFront();
 	}
 	// src/finishers/finisher.ts
@@ -9305,6 +9298,175 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		gl.disable(gl.BLEND);
 		gl.enable(gl.DEPTH_TEST);
 	};
+	// src/target/bag-view.ts
+	var NO_CRUSH = /* @__PURE__ */ new Float32Array(16);
+	function chain(a, b, sag, out) {
+		const d = sub(b, a), n = Math.max(1, Math.round((len(d) + sag * 1.5) / .068));
+		const at = (t) => add(mix3(a, b, t), [
+			Math.sin(t * Math.PI) * sag,
+			0,
+			Math.sin(t * Math.PI * 2) * sag * .5
+		]);
+		for (let i = 0; i < n; i++) {
+			const t = (i + .5) / n;
+			out.push(linkAt(at(t), sub(at(Math.min(1, t + .02)), at(Math.max(0, t - .02))), i % 2 * Math.PI / 2 + .4));
+		}
+	}
+	function drawBag(F) {
+		const bm = mat(bag.M.slice(0, 3), bag.M.slice(3, 6), bag.M.slice(6, 9), bag.pos);
+		const useBag = (pr, m) => {
+			const u = pr.u;
+			gl.useProgram(pr.p);
+			gl.uniformMatrix4fv(u.uVP, false, view.VP);
+			gl.uniformMatrix4fv(u.uM, false, m);
+			gl.uniform3fv(u.uCam, view.cam);
+			gl.uniform3fv(u.uGl, hands.flatMap((h) => add(h.pose.pos, mul(h.pose.f, .12))));
+			gl.uniform1i(u.uGrain, 0);
+			gl.uniform1i(u.uDecal, 1);
+			gl.uniform1i(u.uMode, photo.uMode);
+			gl.uniform4fv(u.uBox, photo.box);
+			gl.uniform1i(u.uHurt, hurt.on ? 1 : 0);
+			gl.uniform1i(u.uDmg, 3);
+			gl.uniform4fv(u.uEmb, hurt.ember.flat());
+			gl.uniform4fv(u.uHo, [
+				...hole.p,
+				hole.r,
+				...hole.d,
+				hole.glow
+			]);
+			gl.uniform4fv(u.uLit, F.lit ? F.lit() : [
+				0,
+				0,
+				0,
+				0
+			]);
+			const l = F.lamp && F.lamp();
+			gl.uniform4fv(u.uOrb, l ? l.at : [
+				0,
+				0,
+				0,
+				0
+			]);
+			if (l) gl.uniform3fv(u.uOrbC, l.c);
+			return u;
+		};
+		if (ko.on) {
+			const u = useBag(shardP, bm);
+			gl.uniform1i(u.uTorn, 1);
+			gl.uniform3fv(u.uHit, ko.hit);
+			gl.uniform1f(u.uT, 0);
+			if (!bag.fly) draw(stumpMesh);
+			gl.uniformMatrix4fv(u.uM, false, ko.M);
+			gl.uniform1f(u.uT, ko.t + .02);
+			draw(shardMesh);
+			if (F.sand !== false) {
+				const d = sandP.u;
+				gl.useProgram(sandP.p);
+				gl.uniformMatrix4fv(d.uVP, false, view.VP);
+				gl.uniformMatrix4fv(d.uM, false, ko.M);
+				gl.uniform1f(d.uT, ko.t);
+				gl.uniform3fv(d.uHit, ko.hit);
+				gl.uniform1f(d.uPx, glc.height * view.k / (2 * view.tan));
+				gl.uniform1i(d.uDust, 0);
+				gl.bindVertexArray(sandMesh.vao);
+				gl.drawArrays(gl.POINTS, 0, SAND);
+			}
+		} else {
+			const u = useBag(bagP, bm);
+			gl.uniform1i(u.uTorn, 0);
+			gl.uniform4fv(u.uD, dents.flatMap((d) => [...d.p, d.a]));
+			gl.uniform3fv(u.uDd, dents.flatMap((d) => d.d));
+			const lb = m3tv(bag.M, [
+				bag.bend[0],
+				0,
+				bag.bend[1]
+			]);
+			gl.uniform2f(u.uBend, lb[0], lb[2]);
+			const cr = F.crush && F.crush();
+			gl.uniform4fv(u.uCr, cr ? cr.v : NO_CRUSH);
+			draw(cr ? cr.mesh : bagMesh);
+			if (hole.r) {
+				gl.uniform1i(u.uTorn, 2);
+				draw(hole.mesh);
+			}
+		}
+	}
+	function drawChain(o, F, ball) {
+		gl.uniform1i(o.uKind, 2);
+		const links = [], pv = [
+			0,
+			HALF + CHAIN + bag.lift,
+			0
+		], up = norm(sub(pv, bag.top)), sw = add(bag.top, add(mul(up, SWIVEL * .6), m3v(bag.T, [
+			0,
+			SWIVEL * .4,
+			0
+		]))), slack = Math.sqrt(bag.y) * .22;
+		const fly = bag.fly, gone = fly && ko.on;
+		if (fly) sw.splice(0, 3, ...add(bag.pos, m3v(bag.M, [
+			0,
+			HALF + SWIVEL,
+			0
+		])));
+		if (F.links && fly) F.links(links, pv, sw, gone);
+		else {
+			if (!gone && !(fly && fly.far < .9)) for (let i = 0; i < 4; i++) {
+				const a = Math.PI / 4 + i * Math.PI / 2;
+				chain(add(bag.pos, m3v(bag.M, [
+					Math.sin(a) * (BR - .07),
+					HALF,
+					Math.cos(a) * (BR - .07)
+				])), sw, slack * .4 * Math.cos(a), links);
+			}
+			if (fly) chain(pv, add(pv, [
+				.16 * Math.sin(game.time * 7),
+				-.8,
+				.3 * Math.cos(game.time * 6)
+			]), 0, links);
+			else chain(sw, pv, slack, links);
+		}
+		chain(pv, [
+			0,
+			(fin.cur && fin.cur.rope || 4.6) + bag.lift,
+			0
+		], 0, links);
+		gl.bindVertexArray(linkMesh.vao);
+		for (const m of links) {
+			gl.uniformMatrix4fv(o.uM, false, m);
+			gl.drawElements(gl.TRIANGLES, linkMesh.n, gl.UNSIGNED_INT, 0);
+		}
+		if (!gone) ball(sw, .034);
+	}
+	function drawDust(F) {
+		if (ko.on && F.sand !== false) {
+			gl.enable(gl.BLEND);
+			gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+			gl.depthMask(false);
+			gl.useProgram(sandP.p);
+			gl.uniform1i(sandP.u.uDust, 1);
+			gl.bindVertexArray(sandMesh.vao);
+			gl.drawArrays(gl.POINTS, SAND, 44);
+			gl.depthMask(true);
+			gl.disable(gl.BLEND);
+		}
+	}
+	var bagTarget = {
+		id: "bag",
+		training: true,
+		pose: swingPose,
+		draw: drawBag,
+		drawRig: drawChain,
+		drawFx: drawDust,
+		resolve: (hit) => ({
+			...hit,
+			result: "hit",
+			damage: 0,
+			posture: 0,
+			kill: !!hit.final
+		}),
+		heat: () => Math.pow(game.rage / 100, 3) * .8
+	};
+	setTarget(bagTarget);
 	// src/finishers/straight.ts
 	addFinisher({
 		id: "none",
@@ -25291,7 +25453,7 @@ void main(){
 		for (const f of FIN_LIST) if (f.options) $("#" + f.options).hidden = !opts.fins.some((id) => id === f.id || id === "random" && f.random !== false);
 	}
 	$("#finTry").onclick = () => {
-		if (duel.on) {
+		if (!target.training) {
 			toast(tr("duNoFin"));
 			return;
 		}
@@ -25549,7 +25711,7 @@ void main(){
 		}
 		stepLift(dt);
 		stepHurt(dt);
-		duStep(dt, raw);
+		for (const f of steps) f(dt, raw);
 		poseBag();
 		if (ko.on) ko.t += dt;
 		game.quake *= Math.exp(-raw * (game.stop > 0 ? .6 : 3.4));
@@ -25564,7 +25726,7 @@ void main(){
 		game.lean *= Math.exp(-raw * 6);
 		game.spin = lerp(game.spin, game.busy && !bag.move ? 1.6 : .035, 1 - Math.exp(-raw * 3));
 		if (!REDUCED) game.rot += game.spin * raw;
-		game.heat = lerp(game.heat, game.busy && !bag.move ? 1 : duel.on ? duHeat() : Math.pow(game.rage / 100, 3) * .8, 1 - Math.exp(-raw * 7));
+		game.heat = lerp(game.heat, game.busy && !bag.move ? 1 : target.heat(), 1 - Math.exp(-raw * 7));
 		const s = opts.shake ? game.shake * .05 : 0, t = now * .001;
 		view.cam = [
 			game.lean * .05 + Math.sin(t * 71) * s,
@@ -25580,7 +25742,7 @@ void main(){
 			view.cam[2] += game.kz;
 			view.roll += n(59, 101) * q * .045;
 		}
-		if (duel.on && !fin.cur) duCam();
+		if (target.camera && !fin.cur) target.camera();
 		if (fin.cur && fin.cur.cam) fin.cur.cam();
 		updateView(raw);
 		stepSwap(raw);

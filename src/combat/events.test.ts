@@ -17,7 +17,7 @@ test('người nghe chạy theo priority, bằng nhau thì theo thứ tự đăn
   q.emit('a', 1);
   assert.deepEqual(log, []);
   q.flush();
-  assert.deepEqual(log, ['target', 'audio1', 'audio2', 'score']);
+  assert.deepEqual(log, ['score', 'audio1', 'audio2', 'target']);
 });
 test('emit trong lúc flush: cùng lần flush, sau các sự kiện đang chờ', () => {
   const { q } = make(), log: string[] = [];

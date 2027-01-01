@@ -4,7 +4,8 @@ import {clamp,lerp,rnd} from '../core/base.ts';
 import {L,Rt} from '../ui/actions.ts';
 import {add,dot,m3tv,mix3,mul,norm,sub} from '../core/math.ts';
 import {BR,CHAIN,HALF} from '../engine/webgl.ts';
-import {INERTIA,bag,nextDent,surface} from '../target/bag.ts';
+import {impact,surface} from '../target/bag.ts';
+export {impact,pushBag} from '../target/bag.ts'; // finisher còn lấy từ đây, chuyển dần ở R4.6
 import {KINDS,duHand,fin,game,onHit,stance,strikeSound,swapPose,whoosh,windSound} from '../late.ts';
 // găng phóng to dần khi vươn xa, để lúc chạm bao vẫn thấy rõ
 export const gloveScale=z=>lerp(1.42,1.02,clamp((z-.6)/2.1,0,1)), REACH=.315*1.42;
@@ -59,20 +60,6 @@ export function stepHand(h,dt,time){
     h.pose.pos=add(mix3(h.from.pos,idle.pos,e),mul(K.recoil?K.recoil(s):[s*.10,0,0],Math.sin(Math.PI*e)));blendPose(h,h.from,idle,e);
     if(h.queue&&p>.22){const[k,o]=h.queue;throwPunch(h.i,k,{...o,speed:1.35})}else if(p>=1)h.phase='idle'; // đấm dồn thì tay nhanh hơn
   }
-}
-export function pushBag(c,w,f,J,s){ // đẩy, xoay và làm lõm bao tại điểm w theo hướng f
-  const F=[f[0]*J,f[2]*J],hh=HALF-c.y;
-  for(let i=0;i<2;i++){const d2=F[i]*(hh-HALF)/INERTIA;bag.w2[i]+=d2;bag.w1[i]+=(F[i]-HALF*d2)/CHAIN;bag.bv[i]+=F[i]*.75}
-  const rx=w[0]-bag.pos[0],rz=w[2]-bag.pos[2];bag.twv=clamp(bag.twv+(rz*F[0]-rx*F[1])*3.4-(c.K&&c.K.twist?s*J*2.1*c.K.twist:0),-9,9); // đòn quệt ngang làm bao xoay
-  if(f[1]>.3)bag.vy+=J*f[1]*1.45;
-  const cs=Math.cos(bag.tw),sn=Math.sin(bag.tw),un=(x,y,z)=>[x*cs-z*sn,y,x*sn+z*cs];
-  const lf=m3tv(bag.T,c.K&&c.K.pull?mul(f,-1):f),d=nextDent();
-  d.p=un(BR*Math.sin(c.ang),c.y,BR*Math.cos(c.ang));d.d=norm(un(lf[0]*.6-Math.sin(c.ang)*.6,lf[1]*.5,lf[2]*.6-Math.cos(c.ang)*.6));
-  d.a=c.dent*1.15;d.v=0;d.hold=.04;
-}
-export function impact(c,w,f,s){ // lực thật tuỳ bao đang lao tới hay đang lùi ra; trả về độ mạnh để làm hiệu ứng
-  const V=c.K.V,hh=HALF-c.y,vx=CHAIN*bag.w1[0]+hh*bag.w2[0],vz=CHAIN*bag.w1[1]+hh*bag.w2[1];
-  const rel=clamp(V-(vx*f[0]+vz*f[2]),V*.4,V*1.8),J=.27*rel*c.power*(c.final?1.55:1);pushBag(c,w,f,J,s);return clamp(J/1.6,.4,3);
 }
 function land(h,to){
   const c=h.cmd,w=to.point,f=to.f;h.phase='hold';h.t=0;

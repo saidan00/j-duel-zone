@@ -14,8 +14,8 @@ Chia nhỏ từ [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md). Lý do và thiết k
 - [x] R0.2 Đưa bộ kiểm tra từ thư mục tạm vào `tests/`, chạy bằng một lệnh
 - [x] R0.3 Cố định ngẫu nhiên và đồng hồ khi kiểm tra, để hai lần chạy ra cùng một hình
 - [x] R0.4 Bộ gốc: 11 finisher, 3 stance, trận đấu, màn ngang và dọc. Không lưu ảnh mà chạy thẳng bản gốc ở commit `2ad4e69` cạnh bản mới
-- [ ] R0.5 Ghi số đo gốc: thời gian khung hình, lần mở đầu, lần mở thứ hai, dung lượng
-- [ ] **Chốt:** chạy hai lần liên tiếp, ảnh trùng nhau
+- [x] R0.5 Số đo gốc (máy bạn, Chrome): vào game lần đầu 2,7 giây, lần hai 0,8 giây, trang 2,1 MB. Đo lại bằng `tests/load.mjs`. Thời gian khung hình: chưa đo lại, số cũ trên card AMD là trung bình 4,2 ms lúc đấu
+- [x] **Chốt:** chạy hai lần liên tiếp, ảnh trùng nhau
 
 ### R1. Vite
 - [x] R1.1 Tạo `package.json`, `tsconfig.json`, cấu hình Vite
@@ -38,9 +38,9 @@ Chia nhỏ từ [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md). Lý do và thiết k
 
 ### R4. Tách đòn và mục tiêu
 - [x] R4.1 Kiểu `Hit`, `HitResolved` và hàng đợi sự kiện, kèm bài kiểm tra thứ tự
-- [ ] R4.2 Giao diện `Target`, bảng phản ứng theo nhãn; bao cát theo trước
+- [x] R4.2 Giao diện `Target`, bảng phản ứng theo nhãn; bao cát theo trước
 - [ ] R4.3 Đòn thường của ba stance phát `Hit` thay vì tự đẩy bao
-- [ ] R4.4 Tiếng, hình, máy quay, điểm, combo chuyển sang nghe `HitResolved`
+- [x] R4.4 Tiếng, hình, máy quay, điểm, combo chuyển sang nghe `HitResolved`
 - [ ] R4.5 `hold()`: mượn quyền đặt vị trí, tự trả khi đòn xong hay bị huỷ
 - [ ] R4.6 Chuyển từng finisher sang `Hit` và `hold()`, mỗi đòn một commit
 - [ ] R4.7 Võ sĩ giáp gỗ theo `Target`, có bảng phản ứng riêng

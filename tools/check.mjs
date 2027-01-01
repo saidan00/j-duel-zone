@@ -4,7 +4,7 @@
    3. combat/ là luật thuần: không nhập gì ở ngoài thư mục của nó */
 import {readFileSync,writeFileSync,mkdirSync,rmSync,readdirSync} from 'node:fs';import {spawnSync} from 'node:child_process';
 import {join,dirname,resolve} from 'node:path';import {fileURLToPath} from 'node:url';
-const LATE_MAX=109;
+const LATE_MAX=103;
 const ROOT=resolve(fileURLToPath(new URL('..',import.meta.url))),TMP=join(ROOT,'tests/.out/check-'+process.pid),files=readdirSync(join(ROOT,'src'),{recursive:true}).filter(f=>f.endsWith('.ts')).map(f=>f.replaceAll('\\','/')),bad=[];
 let late=0;
 for(const f of files){
@@ -17,6 +17,6 @@ writeFileSync(join(TMP,'tsconfig.json'),JSON.stringify({extends:'../../../tsconf
 const r=spawnSync(process.execPath,[join(ROOT,'node_modules/typescript/bin/tsc'),'-p',TMP,'--pretty','false'],{encoding:'utf8',cwd:ROOT,maxBuffer:1<<28});rmSync(TMP,{recursive:true,force:true});
 const all=(r.stdout||'').split('\n').filter(l=>/error TS/.test(l));if(r.error||(!all.length&&r.status))bad.push('tsc không chạy được: '+(r.error||r.stdout+r.stderr));
 // 1xxx: sai cú pháp; còn lại: tên không có, nhập không có, khai trùng, gán vào tên nhập hoặc hằng
-bad.push(...all.filter(l=>/error TS(1\d{3}|2304|2305|2307|2451|2300|2459|2552|2588|2632|2724):/.test(l)).map(l=>l.replace(/^.*?check-\d+[\\/]/,'')));
+bad.push(...all.filter(l=>/error TS(1\d{3}|2304|2305|2307|2308|2451|2300|2459|2552|2588|2632|2724):/.test(l)).map(l=>l.replace(/^.*?check-\d+[\\/]/,'')));
 if(late>LATE_MAX)bad.push(`lấy ngược qua late.ts: ${late} tên, tối đa ${LATE_MAX}`);
 console.log(bad.length?'HỎNG\n'+bad.join('\n'):`đạt: ${files.length} tệp, không thiếu tên; lấy ngược qua late.ts còn ${late} tên`);process.exit(bad.length?1:0);

@@ -11,12 +11,13 @@ import {add,m3tv,mix3,mul,norm,sub} from '../../core/math.ts';
 import {BR,bgVAO,gl,glc,hurry,isReady} from '../../engine/webgl.ts';
 import {measureInset,project,pxPerUnit,view} from '../../engine/view.ts';
 import {LIFT,bag} from '../../target/bag.ts';
+import {setTarget,stage,steps} from '../../target/target.ts';
 import {hurtClear} from '../../target/damage.ts';
 import {clonePose,hands} from '../../stances/hands.ts';
 import {KINDS,swap} from '../../stances/stance.ts';
-import {DU_REST,duFist,duHash,duKick,duP,duQuadP,duRig,duSet,duSpring} from './body.ts';
+import {DU_REST,duDraw,duFist,duHash,duKick,duP,duPoseBag,duQuadP,duRig,duSet,duSpring} from './body.ts';
 import {game,quake,setRage} from '../../scenes/game.ts';
-import {FX,audioOn,duDuck,duPlay,duSong,duSongStop,ease,keyName,live,osLineP,osLines,osSeg,prev,spPx,toast} from '../../late.ts';
+import {FX,audioOn,bagTarget,duDuck,duPlay,duSong,duSongStop,ease,keyName,live,osLineP,osLines,osSeg,prev,spPx,toast} from '../../late.ts';
 const DU={HP:420,MY:100,TELL:.27, // máu đối thủ, máu mình, chớp báo trước lúc chạm bao lâu
   EARLY:.17,PERF:.075,LATE:.055, // bấm sớm tối đa bao lâu còn là parry; trong khoảng này là chuẩn; bấm trễ vẫn tính
   SPAM:.26, // bấm dồn nhanh hơn mức này mà cú trước không trúng parry thì cú sau chỉ là đỡ
@@ -32,7 +33,7 @@ const DU_TEACH=['jab','jab','slam','combo'],DU_BAG1=['jab','slam','combo','combo
 const DU_HOT=[[1,.36,.05],[1,.07,.04]];
 export const duel={id:'duel',on:false,get progs(){return[duP,duQuadP,osLineP]},state:'idle',t:0,wait:1,clk:0,rate:1,raw:0,phase:1,round:0,hp:DU.HP,post:0,my:DU.MY,st:100,hype:0,
   seq:[],bi:0,bt:0,side:1,n:0,last:'',told:false,from:null,hit:null,press:-9,used:-9,spam:false,guard:false,hold:0,stun:0,quiet:0,
-  hot:[...DU_HOT[0]],core:1,white:0,crack:0,fist:[0,0],glow:[DU_TELL.fast,DU_TELL.fast],slow:0,cz:0,czTo:0,cr:0,lines:0,dark:0,blink:0,fx:[],seen:{}};
+  hot:[...DU_HOT[0]],core:1,white:0,crack:0,fist:[0,0],glow:[DU_TELL.fast,DU_TELL.fast],slow:0,cz:0,czTo:0,cr:0,lines:0,fx:[],seen:{}};
 
 /* Card đồ hoạ chỉ thật sự dựng shader ở lần vẽ đầu (trên AMD khựng tới .4 giây), nên vẽ mồi mọi hiệu ứng ở ngoài khung hình lúc đối thủ còn đang rơi, đừng để rơi trúng cú parry đầu tiên */
 function duWarm(){const at=()=>[0,-40,0];for(const k of[0,1,2])duel.fx.push({k,at,r:.1,t:0,life:.3,a:0,c:[1,1,1]});duel.fx.push({k:9,at,n:6,v:.1,c:[1,1,1],s:0,t:0,life:.3,sd:1});duel.lines=.01}
@@ -41,14 +42,14 @@ const duEl={box:$('#duel'),hp:$('#duHp'),lag:$('#duLag'),post:$('#duPost'),my:$(
 export function duToggle(){
   audioOn();if(game.busy||swap.to){toast(tr('duBusy'));return}
   if(!duel.on&&!isReady(duel)){hurry(duel);toast(tr('duLoading'));return}
-  duel.on=!duel.on;document.body.classList.toggle('dueling',duel.on);duEl.box.hidden=!duel.on;$('#btnDuel').setAttribute('aria-pressed',duel.on);duGuard(false);duHandsBack();
+  duel.on=!duel.on;setTarget(duel.on?duTarget:bagTarget);document.body.classList.toggle('dueling',duel.on);duEl.box.hidden=!duel.on;$('#btnDuel').setAttribute('aria-pressed',duel.on);duGuard(false);duHandsBack();
   Object.assign(duel,{round:0,slow:0});game.slow=1;duel.n=0;duReset();measureInset();duSongStop();setRage(0);hurtClear();
   if(duel.on)duWarm();game.busy=true;bag.lift=LIFT;bag.lv=0;bag.move=-1; // đối thủ hay bao mới rơi xuống; stepLift() mở khoá khi chạm đất rồi gọi duLand()
 }
 function duReset(){Object.assign(duel,{state:'drop',t:0,phase:1,hp:DU.HP,post:0,my:DU.MY,st:100,hype:0,seq:[],hit:null,press:-9,used:-9,stun:0,white:0,crack:0,core:1,fist:[0,0],cz:0,czTo:0,cr:0,fx:[],hot:[...DU_HOT[0]]});
   duRig.x=[...DU_REST];duRig.v.fill(0);duRig.w=11;duSet({});duEl.end.hidden=true;duTip('')}
-export function duLand(){ // vừa chạm đất
-  if(!duel.on)return;if(duel.state==='fin'){duel.round++}duReset();setRage(0);duKick(1,-2.2);duKick(4,2.2);duGo('idle');duel.wait=1.1;
+function duLand(){ // vừa chạm đất
+  if(duel.state==='fin')duel.round++;duReset();setRage(0);duKick(1,-2.2);duKick(4,2.2);duGo('idle');duel.wait=1.1;
   duWord(duel.round?tr('duRound',duel.round+1):tr('duName'),0,.55,.9,'#fff');if(!duel.seen.parry)duTip(tr(document.body.dataset.input==='touch'?'duTipTouch':'duTipKeys',keyName(binds.guard)));
 }
 export const duGo=s=>{duel.state=s;duel.t=0};
@@ -119,13 +120,13 @@ function duParry(b,i,perfect){
   duSparks(at,perfect?64:30,perfect?6.2:4,perfect?[1,.86,.50]:[1,.62,.22],s);duFlash(at,{k:2,r:perfect?.62:.42,life:.10,c:perfect?[.7,.88,1]:[1,.66,.26]});duFlash(at,{k:0,r:perfect?1.75:.95,life:perfect?.30:.20,a:rnd(-.5,.5),c:perfect?[.72,.88,1]:[1,.80,.42]});
   game.stop=Math.max(game.stop,perfect?.13:.075);game.flash=Math.max(game.flash,perfect?.25:.18);if(opts.shake)game.quake=Math.max(game.quake,perfect?.34:.18);
   const broke=D.post>=100;
-  if(perfect){D.fx.push({k:1,at:()=>at,r:2.5,t:0,life:.42,a:0,c:[.45,.72,1]});D.lines=1;D.blink=1;if(!REDUCED){D.czTo=.52;D.cr=s*.085}duWord(tr('duPerfect'),-s*.98,.52,1.05,'#ffe15a');duBuzz(18,30,70);if(!broke)duSlow(.26,.36);if(live()){duDuck(.16,.42);duPlay('perfect',1.25)}}
+  if(perfect){D.fx.push({k:1,at:()=>at,r:2.5,t:0,life:.42,a:0,c:[.45,.72,1]});D.lines=1;stage.blink=1;if(!REDUCED){D.czTo=.52;D.cr=s*.085}duWord(tr('duPerfect'),-s*.98,.52,1.05,'#ffe15a');duBuzz(18,30,70);if(!broke)duSlow(.26,.36);if(live()){duDuck(.16,.42);duPlay('perfect',1.25)}}
   else{duWord(tr('duParry'),-s*.90,.40,.72,'#fff');duBuzz(28);if(live())duPlay('parry',1.35,s*.3,rnd(.97,1.05))}
   setRage(D.hype);if(broke)duBreak();else duNext(perfect?1.25:.95);
 }
 export function duBreak(){ // phá thế: cả bộ giáp nứt toác, hở hoàn toàn
   const D=duel;duGo('stag');D.fx=D.fx.filter(q=>q.k!==1);D.post=0;D.crack=1;D.wait=3;D.hype=Math.min(99,D.hype+15);duRig.w=6.5;duSet({root:[0,-.34,.10],turn:[0,.46,.06],head:[.55,.12],L:[-.50,-.42,.30],R:[.52,-.46,.26]});duKick(2,-5);duKick(1,-3);
-  duSparks([0,.35,.7],90,5,[1,.55,.15]);D.fx.push({k:1,at:()=>[0,.3,.4],r:3.4,t:0,life:.6,a:0,c:[1,.6,.25]});D.blink=1;game.flash=Math.max(game.flash,.35);D.lines=1;if(!REDUCED)D.czTo=.95;if(opts.shake)game.quake=Math.max(game.quake,.6);game.stop=Math.max(game.stop,.16);duSlow(.22,.62);
+  duSparks([0,.35,.7],90,5,[1,.55,.15]);D.fx.push({k:1,at:()=>[0,.3,.4],r:3.4,t:0,life:.6,a:0,c:[1,.6,.25]});stage.blink=1;game.flash=Math.max(game.flash,.35);D.lines=1;if(!REDUCED)D.czTo=.95;if(opts.shake)game.quake=Math.max(game.quake,.6);game.stop=Math.max(game.stop,.16);duSlow(.22,.62);
   for(let i=FX.length;i--;)if(FX[i].k==='word')FX.splice(i,1);duWord(tr('duBreak'),0,.62,1.35,'#ff5a4d',.95);duBuzz(40,30,120);if(live()){duDuck(.05,.8);duPlay('break',1.1)}
 }
 function duBlock(b,i){
@@ -146,22 +147,27 @@ function duAgain(){duel.round=0;game.slow=1;duReset();setRage(0);duGo('idle');du
 function duPhase(){ // nửa máu: đổi giai đoạn
   const D=duel;D.phase=2;D.post=0;D.hit=null;D.fist=[0,0];duGo('rage');duRig.w=9;duSet({root:[0,-.22,-.05],turn:[0,.52,0],head:[.5,0],L:[-.20,.12,.52],R:[.20,.12,.52]});D.czTo=REDUCED?0:-.25;duTip('');if(live()){duDuck(.02,.75);duPlay('charge',.9)}
 }
-function duRoar(){const D=duel;duRig.w=19;duSet({root:[0,.10,.34],turn:[0,-.34,0],head:[-.38,0],L:[-1.02,.62,.20],R:[1.02,.62,.20]});D.hot=[...DU_HOT[1]];D.white=.45;D.core=2;D.blink=1;game.flash=.5;D.lines=1.3;if(opts.shake)quake(1,14);game.kv+=5;duSlow(.35,.5);
+function duRoar(){const D=duel;duRig.w=19;duSet({root:[0,.10,.34],turn:[0,-.34,0],head:[-.38,0],L:[-1.02,.62,.20],R:[1.02,.62,.20]});D.hot=[...DU_HOT[1]];D.white=.45;D.core=2;stage.blink=1;game.flash=.5;D.lines=1.3;if(opts.shake)quake(1,14);game.kv+=5;duSlow(.35,.5);
   duSparks([0,.30,.5],110,6,[1,.25,.10]);D.fx.push({k:1,at:()=>[0,.3,.3],r:4.6,t:0,life:.8,a:0,c:[1,.22,.12]});duWord(tr('duPhase'),0,.60,1.25,'#ff5a4d',1.1);duBuzz(200);if(live())duPlay('roar',1.15);duKnock(0,[.25,-.2,.35])}
 function duFinish(){ // hết máu: im bặt, chờ finisher
   const D=duel;D.hp=0;D.hit=null;D.fist=[0,0];duGo('finish');D.crack=1;D.hype=100;setRage(100);duRig.w=6;duSet({root:[0,-.30,.02],turn:[0,.34,.05],head:[.50,.10],L:[-.50,-.44,.24],R:[.52,-.48,.20]});duKick(2,-4);duSlow(.20,.8);D.lines=1;if(!REDUCED)D.czTo=.45;game.flash=Math.max(game.flash,.6);if(opts.shake)game.quake=Math.max(game.quake,.5);
   duTip(tr(document.body.dataset.input==='touch'?'duFinTouch':'duFinKeys',ACTIONS.filter(a=>a.fin!=null&&binds[a.id]).map(a=>keyName(binds[a.id])).join(' / ')));duEl.tip.classList.add('hot');duBuzz(60,40,60,40,200);if(live()){duDuck(.0,1.4);duPlay('break',1,0,.8)}
 }
-export function duelHit(w,p,c,h){ // tay mình vừa trúng nó (gọi trong onHit khi không phải lúc diễn finisher)
-  const D=duel,s=h.s||0;if(D.state==='rage'||D.state==='finish'||D.state==='drop'||D.state==='lose')return;const open=D.state==='open',stag=D.state==='stag',soft=D.state==='atk'?.25:stag?1.25:1;
-  D.hp-=3*p*(stag?2.3:open?1.35:.42);D.post+=(c.K.V>4.5?2.6:1.1)*(open?1.5:1)*(stag?0:1);D.hype=Math.min(stag?99:70,D.hype+(stag?1.6:.5));D.white=Math.max(D.white,stag?.55:.32);
+const duDeaf=()=>['rage','finish','drop','lose'].includes(duel.state); // lúc này đấm không ăn thua
+function duResolveHit(hit){ // tay mình đấm nó mất bao nhiêu máu, bao nhiêu thế
+  if(duDeaf())return{...hit,result:'hit',damage:0,posture:0,kill:!!hit.final};const open=duel.state==='open',stag=duel.state==='stag';
+  return{...hit,result:'hit',damage:3*hit.power*(stag?2.3:open?1.35:.42),posture:(hit.speed>4.5?2.6:1.1)*(open?1.5:1)*(stag?0:1),kill:!!hit.final};
+}
+function duReact({at:w,power:p,side:s=0,damage,posture}){ // gọi khi không phải lúc diễn finisher
+  const D=duel;if(duDeaf())return;const stag=D.state==='stag',soft=D.state==='atk'?.25:stag?1.25:1;
+  D.hp-=damage;D.post+=posture;D.hype=Math.min(stag?99:70,D.hype+(stag?1.6:.5));D.white=Math.max(D.white,stag?.55:.32);
   duKick(2,-1.5*p*soft);duKick(4,-1.3*p*soft,s*.7*p*soft);duKick(3,s*1.1*p*soft);duKick(6,-2*p*soft,-s*1.6*p*soft);if(stag)duSparks(w,7,2.2,[1,.55,.2]);
   setRage(D.hype);if(D.phase===1&&D.hp<=DU.HP/2){D.hp=DU.HP/2;duPhase()}else if(D.hp<=0)duFinish();else if(D.post>=100&&D.state!=='stag')duBreak();
 }
 
 /* ── Mỗi khung hình ── */
-export function duStep(dt,raw){
-  const D=duel;D.raw=raw;D.dark=clamp(D.dark+(D.on?raw:-raw)*3,0,1);D.blink=Math.max(0,D.blink-raw*(D.blink>.5?2.6:4));if(!D.on||document.querySelector('dialog[open]'))return; // mở bảng cài đặt thì trận đứng yên
+function duStep(dt,raw){
+  const D=duel;D.raw=raw;stage.dark=clamp(stage.dark+(D.on?raw:-raw)*3,0,1);stage.blink=Math.max(0,stage.blink-raw*(stage.blink>.5?2.6:4));if(!D.on||document.querySelector('dialog[open]'))return; // mở bảng cài đặt thì trận đứng yên
   D.rate=raw>0?dt/raw:1;D.clk+=dt;D.t+=dt;D.hold=Math.max(0,D.hold-raw);D.stun=Math.max(0,D.stun-dt);
   if(D.slow>0&&(D.slow-=raw)<=0){D.czTo=0;if(!game.busy)game.slow=1}
   for(let i=D.fx.length-1;i>=0;i--)if((D.fx[i].t+=raw*(game.stop>0?.45:1))>D.fx[i].life)D.fx.splice(i,1);
@@ -186,9 +192,9 @@ export function duStep(dt,raw){
   if(up){for(const h of hands)if(h.phase==='idle'||h.phase==='back')duRaise(h)}else duHandsBack();
   duSong();duHud();
 }
-export const duHeat=()=>duel.state==='finish'?1:Math.max(duel.phase>1&&duel.core>.5?.72:0,Math.pow(duel.hype/100,1.6)*.6);
-export function duCam(){view.cam[2]-=duel.cz;view.cam[1]+=duel.cz*.05;if(opts.shake)view.roll+=duel.cr;if(duel.state==='lose'){const e=ease(duel.t,0,.35);view.cam[1]-=.55*e;view.pitch-=.10*e;if(opts.shake)view.roll+=.12*e}}
-export function duDrawFx(){ // tia lửa, chớp, vành sóng, vạch tốc độ: trên cả hai tay
+const duHeat=()=>duel.state==='finish'?1:Math.max(duel.phase>1&&duel.core>.5?.72:0,Math.pow(duel.hype/100,1.6)*.6);
+function duCam(){view.cam[2]-=duel.cz;view.cam[1]+=duel.cz*.05;if(opts.shake)view.roll+=duel.cr;if(duel.state==='lose'){const e=ease(duel.t,0,.35);view.cam[1]-=.55*e;view.pitch-=.10*e;if(opts.shake)view.roll+=.12*e}}
+function duDrawFx(){ // tia lửa, chớp, vành sóng, vạch tốc độ: trên cả hai tay
   const D=duel;if(!D.fx.length&&D.lines<=0)return;
   osLines(()=>{
     for(const q of D.fx)if(q.k===9){const A=q.at(),H=j=>{const v=Math.sin((j+1)*12.9898+q.sd*7.7)*43758.5453;return v-Math.floor(v)},P=(d,t)=>{const u=(1-Math.exp(-4.2*t))/4.2;return[A[0]+d[0]*u,A[1]+d[1]*u-2.6*t*t,A[2]+d[2]*u]};
@@ -206,4 +212,6 @@ function duHud(){const D=duel,set=(k,v)=>{v=Math.round(clamp(v,0,1)*400)/400;if(
   const y=Math.round(view.insetTo);if(duSeen.y!==y){duSeen.y=y;duEl.mine.style.bottom=y?y+10+'px':''}}
 $('#btnDuel').onclick=duToggle;
 for(const t of['blur','pagehide'])addEventListener(t,()=>duGuard(false));
-export const duStuck=()=>{if(!duel.on)return false;if(duel.state==='lose'){if(duel.t>.5)duAgain();return true}return duel.stun>0||duel.state==='finish'}; // đang gục, hết sức, hoặc chờ kết liễu thì không đấm được
+const duStuck=()=>{if(duel.state==='lose'){if(duel.t>.5)duAgain();return true}return duel.stun>0||duel.state==='finish'}; // đang gục, hết sức, hoặc chờ kết liễu thì không đấm được
+const duTarget={id:'wooden',training:false,resolve:duResolveHit,react:duReact,pose:duPoseBag,landed:duLand,draw:duDraw,drawFx:duDrawFx,camera:duCam,heat:duHeat,stuck:duStuck,guard:duGuard,noFinisher:()=>duel.state==='finish'?null:'duNoFin'};
+steps.push(duStep);
