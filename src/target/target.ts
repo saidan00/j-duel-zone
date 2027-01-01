@@ -86,6 +86,8 @@ export interface Target {
   lesson?: { readonly k: number; readonly press: string };
   /** If a finisher cannot be used yet, returns the name of a hint in LANG */
   noFinisher?(): string | null;
+  /** Skip the fight: wait for the finishing blow right now. Every boss needs it, the Test Lab (src/lab/) is built on it */
+  beaten?(): void;
 }
 
 export let target: Target;

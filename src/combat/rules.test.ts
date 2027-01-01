@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { TUNING, canPunch, countHit, createDuel, finisherGate, guarding, reduce, speedOf, trainingRage } from './rules.ts';
+import { TUNING, beaten, canPunch, countHit, createDuel, finisherGate, guarding, reduce, speedOf, trainingRage } from './rules.ts';
 import type { Action, AttackId, DuelState } from './rules.ts';
 import type { CombatEvent, Hit, HitResolved } from './events.ts';
 
@@ -264,4 +264,11 @@ test('punching lowers a held guard for a moment; pressing guard again brings it 
   assert.equal(up({ punched: 9.9, press: 9.95, spam: true }), false);
   assert.equal(s({ punched: 9.9 }), 'hit');
   assert.equal(run(duel({ clk: 4 }), { type: 'punch-pressed' }).state.punched, 4);
+});
+
+test('beaten: straight to waiting for the finishing blow, with a full bar', () => {
+  const { state, events } = beaten({ ...createDuel(), status: 'idle' });
+  assert.equal(state.status, 'finish'); assert.equal(state.hp, 0);
+  assert.equal(finisherGate(state.hype, state), 'ok');
+  assert.ok(events.some(e => e.type === 'finish-ready'));
 });

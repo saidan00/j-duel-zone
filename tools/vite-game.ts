@@ -2,7 +2,7 @@
    build: two kinds, from the same source.
      multi-file (default, into dist/): the main part, one chunk per finisher, stance and boss, images and worker kept separate. Used for the public site: the first visit downloads only what is needed to play right away.
      single file (one: true, used by build.mjs to produce the root index.html): everything embedded in the page, also runs when opened directly via file://.
-   dev: the page loads each module directly, any change in src/ reloads the whole page */
+   dev: the page loads each module directly, any change in src/ reloads the whole page. Starts from src/lab/main.ts, which is the game plus the Test Lab; no build ever includes src/lab */
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {basename,dirname,extname,resolve,sep} from 'node:path';
@@ -108,7 +108,7 @@ export function game({test=false,one=false}={}):Plugin{
         try{
           let body:string|Buffer,type:string;
           if(path==='index.html'){
-            body=page("import('/src/main.ts');\n").replace('<head>\n','<head>\n<script type="module" src="/@vite/client"></script>\n');
+            body=page("import('/src/lab/main.ts');\n").replace('<head>\n','<head>\n<script type="module" src="/@vite/client"></script>\n');
             type='text/html; charset=utf-8';
           }else if(Object.hasOwn(STATIC,path)){body=readFileSync(new URL(path,ROOT));type=STATIC[path]!}
           else return next();

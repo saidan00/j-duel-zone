@@ -288,6 +288,14 @@ function stepAttack(s: DuelState, dt: number, out: Out) {
   else if (s.hit && s.clk - s.hit.at >= TUNING.late) resolve(s, true, out);
 }
 
+/** No health left: it waits for the finishing blow */
+function down(s: DuelState, out: Out) {
+  s.hp = 0; s.hit = null; go(s, 'finish'); s.hype = TUNING.finishHype;
+  out.push({ type: 'finish-ready', data: {} }, { type: 'hype', data: { level: 5 } });
+}
+/** Skip the fight: straight to waiting for the finishing blow. The game itself never asks for it, see beaten() in target/target.ts */
+export function beaten(state: DuelState): Step { const s: DuelState = { ...state, phase: 2, stun: 0 }, events: Out = []; down(s, events); return { state: s, events } }
+
 /** The player's punch hits the boss */
 function playerHit(s: DuelState, hit: Hit, rng: Rng, out: Out) {
   if (s.status === 'rage' || s.status === 'finish' || s.status === 'drop' || s.status === 'lose') return;
@@ -306,8 +314,7 @@ function playerHit(s: DuelState, hit: Hit, rng: Rng, out: Out) {
     s.phase = 2; s.made = 0; s.post = 0; s.hit = null; go(s, 'rage');
     out.push({ type: 'phase-change', data: { phase: 2 } }, { type: 'hype', data: { level: 4 } });
   } else if (dead) {
-    s.hp = 0; s.hit = null; go(s, 'finish'); s.hype = TUNING.finishHype;
-    out.push({ type: 'finish-ready', data: {} }, { type: 'hype', data: { level: 5 } });
+    down(s, out);
   } else if (s.post >= TUNING.stagger.at && !stag) breakPosture(s, out);
   else if (stopped) { go(s, 'open'); s.wait = I.rest; out.push({ type: 'interrupt', data: beatInfo(s) }) }
   else if (pushed) { go(s, 'open'); s.wait = G.breakRest; out.push({ type: 'guard-break', data: {} }) }

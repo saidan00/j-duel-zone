@@ -5,12 +5,12 @@ export const ROOT=resolve(fileURLToPath(new URL('..',import.meta.url)));
 const TYPE={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.json':'application/json','.webp':'image/webp','.png':'image/png','.jpg':'image/jpeg'};
 
 /** Serves a game version: 'git:<ref>' is index.html at that commit, anything else is a folder on disk. Pass a function returning the folder to switch versions midway. */
-export async function serve(what,{sw=false,cut,port=0,page}={}){ // sw: also serve the service worker. cut(path): return true to drop the connection, faking a network outage. page(html): change the page on its way out
+export async function serve(what,{sw=false,cut}={}){ // sw: also serve the service worker. cut(path): return true to drop the connection, faking a network outage
   const at=()=>resolve(ROOT,typeof what==='string'?what:what()),one=typeof what==='string'&&what.startsWith('git:')?execFileSync('git',['show',what.slice(4)+':index.html'],{cwd:ROOT,maxBuffer:1<<28}):null,dir=one?null:at();
   if(dir&&!existsSync(join(dir,'index.html')))throw new Error('not found: '+dir+'/index.html');
   const s=createServer(async(q,r)=>{const p=decodeURIComponent(new URL(q.url,'http://x').pathname),f=p==='/'?'/index.html':p;if(cut?.(f))return q.socket.destroy();
-    try{let b=one?(f==='/index.html'?one:null):await readFile(join(at(),f));if(!b||!sw&&/^\/(sw\.js|manifest)/.test(f))throw 0;if(page&&f==='/index.html')b=page(String(b));r.setHeader('content-type',TYPE[extname(f)]||'application/octet-stream');if(/^\.(html|js|css)$/.test(extname(f))){r.setHeader('content-encoding','gzip');r.end(gzipSync(b))}else r.end(b)}catch{r.statusCode=404;r.end()}});
-  await new Promise(ok=>s.listen(port,'127.0.0.1',ok));return{url:`http://127.0.0.1:${s.address().port}/`,close:()=>s.close()};
+    try{const b=one?(f==='/index.html'?one:null):await readFile(join(at(),f));if(!b||!sw&&/^\/(sw\.js|manifest)/.test(f))throw 0;r.setHeader('content-type',TYPE[extname(f)]||'application/octet-stream');if(/^\.(html|js|css)$/.test(extname(f))){r.setHeader('content-encoding','gzip');r.end(gzipSync(b))}else r.end(b)}catch{r.statusCode=404;r.end()}});
+  await new Promise(ok=>s.listen(0,'127.0.0.1',ok));return{url:`http://127.0.0.1:${s.address().port}/`,close:()=>s.close()};
 }
 
 // The game loop must not run on its own before freezing, or the initial state differs every time

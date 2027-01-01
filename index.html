@@ -8253,6 +8253,33 @@ void main(){
 			resolve(s, false, out);
 		} else if (s.hit && s.clk - s.hit.at >= TUNING.late) resolve(s, true, out);
 	}
+	/** No health left: it waits for the finishing blow */
+	function down$1(s, out) {
+		s.hp = 0;
+		s.hit = null;
+		go(s, "finish");
+		s.hype = TUNING.finishHype;
+		out.push({
+			type: "finish-ready",
+			data: {}
+		}, {
+			type: "hype",
+			data: { level: 5 }
+		});
+	}
+	/** Skip the fight: straight to waiting for the finishing blow. The game itself never asks for it, see beaten() in target/target.ts */
+	function beaten$1(state) {
+		const s = {
+			...state,
+			phase: 2,
+			stun: 0
+		}, events = [];
+		down$1(s, events);
+		return {
+			state: s,
+			events
+		};
+	}
 	/** The player's punch hits the boss */
 	function playerHit(s, hit, rng, out) {
 		if (s.status === "rage" || s.status === "finish" || s.status === "drop" || s.status === "lose") return;
@@ -8292,19 +8319,8 @@ void main(){
 				type: "hype",
 				data: { level: 4 }
 			});
-		} else if (dead) {
-			s.hp = 0;
-			s.hit = null;
-			go(s, "finish");
-			s.hype = TUNING.finishHype;
-			out.push({
-				type: "finish-ready",
-				data: {}
-			}, {
-				type: "hype",
-				data: { level: 5 }
-			});
-		} else if (s.post >= TUNING.stagger.at && !stag) breakPosture(s, out);
+		} else if (dead) down$1(s, out);
+		else if (s.post >= TUNING.stagger.at && !stag) breakPosture(s, out);
 		else if (stopped) {
 			go(s, "open");
 			s.wait = I.rest;
@@ -26687,10 +26703,10 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 							rnd(-.6, .6) * h.r,
 							-h.r * rnd(.75, .95),
 							.34
-						])))), u = pxPerUnit(BR), i = Math.random() * 10 | 0;
+						])))), u = pxPerUnit(BR);
 						FX.push({
 							k: "dot",
-							sand: i < 8,
+							sand: true,
 							x: a[0],
 							y: a[1],
 							vx: rnd(-.25, .25) * u,
@@ -26709,7 +26725,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 								"#e0b57a",
 								"#ff9a2e",
 								"#6cc4ff"
-							][i]
+							][Math.random() * 10 | 0]
 						});
 					}
 				}
@@ -30658,6 +30674,12 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			demo: demo.show.bind(demo),
 			lesson: demo.view,
 			guardPose: duHand,
+			beaten() {
+				const { state, events } = beaten$1(duel.s);
+				commit(state);
+				emitAll(battle, events);
+				battle.flush();
+			},
 			noFinisher: () => finisherGate(game$4.rage, duel.s) === "not-finish" ? "duNoFin" : null
 		};
 		steps.push(duStep);

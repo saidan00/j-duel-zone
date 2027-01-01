@@ -4,6 +4,7 @@
    3. combat/ is pure rules: imports nothing from outside its folder
    5. finishers/ and stances/ only know target/target.ts, not whether a bag or some boss is in front
    4. *.bake.ts files also run in the worker: import only *.bake.ts or core/math.ts (which may itself import only *.bake.ts)
+   7. Nothing outside lab/ imports lab/: it must never reach the public game
    6. core/, combat/, target/ and bosses/ are strictly type-checked: no // @ts-nocheck allowed */
 import {readFileSync,writeFileSync,mkdirSync,rmSync,readdirSync} from 'node:fs';import {spawnSync} from 'node:child_process';
 import {join,dirname,resolve,posix} from 'node:path';import {fileURLToPath} from 'node:url';
@@ -17,6 +18,7 @@ for(const f of files){
   if(f.endsWith('.bake.ts')||f==='core/math.ts')for(const m of t.matchAll(/^(?:import|export)\s*(?:[\w$*{},\s]+?\bfrom\s*)?'([^']+)'|\bimport\(\s*'([^']+)'/gm)){const s=m[1]??m[2],p=s.startsWith('.')?posix.join(posix.dirname(f),s):s;if(!p.endsWith('.bake.ts')&&p!=='core/math.ts')bad.push(f+': a bake file must not import '+s)}
   if(/^(finishers|stances)\//.test(f)){for(const m of t.matchAll(/from '(.+?)'/g))if(/target\/(bag|damage|bag-view)\.ts|\/bosses\//.test(m[1]))bad.push(f+': a move must not import '+m[1]);
     for(const m of t.matchAll(/^import \{(.+?)\} from/gm))for(const n of m[1].split(','))if(/^(bag|ko|dents|hole|duel|du[A-Z]\w*|hurtBag|punchHole)$/.test(n.trim()))bad.push(f+': a move must not use '+n)}
+  if(!f.startsWith('lab/')&&/['"][./\w-]*\/lab\//.test(t))bad.push(f+': the game must not import lab/');
   if(f.startsWith('combat/')&&!f.endsWith('.test.ts'))for(const m of t.matchAll(/from '(.+?)'/g))if(!/^\.\/[\w-]+\.ts$/.test(m[1]))bad.push(f+': combat must not import '+m[1]);
 }
 writeFileSync(join(TMP,'tsconfig.json'),JSON.stringify({extends:'../../../tsconfig.json',compilerOptions:{strict:false},include:['src']}));

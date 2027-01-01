@@ -34,9 +34,9 @@ export const pierce:Layer&{wound(w:{glow?:number;leak?:number}):void;slump():voi
   slump(){if(state===1){state=2;t=0;landed=false}},
   step(dt){
     if(!state)return null;t+=dt;const h=wrecked.hole!;h.glow*=Math.exp(-dt/.8);
-    if(leak>0){leak-=dt;tick-=dt; // splinters and embers fall from the lower edge
-      while(tick<0){tick+=.008;if(Math.random()>.25+.6*Math.min(1,leak))continue;const a=project(add(bag.pos,m3v(bag.M,add(h.p,[rnd(-.6,.6)*h.r,-h.r*rnd(.75,.95),.34])))),u=pxPerUnit(BR),i=Math.random()*10|0;
-        (FX as Dot[]).push({k:'dot',sand:i<8,x:a[0],y:a[1],vx:rnd(-.25,.25)*u,vy:rnd(0,.35)*u,r:u*rnd(.008,.019),t:0,life:rnd(.40,.80),fill:['#c98d4b','#8a5526','#e0b57a','#5a3416','#c98d4b','#8a5526','#2a1a10','#e0b57a','#ff9a2e','#6cc4ff'][i]})}}
+    if(leak>0){leak-=dt;tick-=dt; // splinters and embers fall from the lower edge. sand: drawn without an ink outline
+      while(tick<0){tick+=.008;if(Math.random()>.25+.6*Math.min(1,leak))continue;const a=project(add(bag.pos,m3v(bag.M,add(h.p,[rnd(-.6,.6)*h.r,-h.r*rnd(.75,.95),.34])))),u=pxPerUnit(BR);
+        (FX as Dot[]).push({k:'dot',sand:true,x:a[0],y:a[1],vx:rnd(-.25,.25)*u,vy:rnd(0,.35)*u,r:u*rnd(.008,.019),t:0,life:rnd(.40,.80),fill:['#c98d4b','#8a5526','#e0b57a','#5a3416','#c98d4b','#8a5526','#2a1a10','#e0b57a','#ff9a2e','#6cc4ff'][Math.random()*10|0]})}}
     if(state===1){
       const k=clamp(t/K.DIE,0,1);wrecked.life=(1-k)*(duHash(Math.floor(t*28))>.45?1.5:.15);
       if(t<K.JOLT)return{head:[-.15,0],L:[-1.12,.34,.72],R:[1.12,.30,.72],turn:[0,-.04,0],stiff:13};

@@ -154,7 +154,7 @@ cost('orbital')                                        // milliseconds per frame
 
 | Command | Result | Used for |
 |---|---|---|
-| `npm run dev` | Vite dev server, reloads on change | Working |
+| `npm run dev` | Vite dev server, reloads on change. Also has the Test Lab button on the opening screen | Working |
 | `npm run build:dist` | `dist/`: a small page, minified core, one file per package, pictures and the worker as separate files, all named by content hash | The public site, published by `.github/workflows/pages.yml` |
 | `node build.mjs` | `index.html` in the root: everything in one unminified page | Opening by double click (`file://`). Committed with `src/` |
 | `--mode test`, `--mode test-one` | The same two shapes plus `window.TG` | Tests |
@@ -193,8 +193,9 @@ So inside `step()`, `surface()`, `bag.pos`, `project()` and `view.VP` still hold
 | `vite.config.ts`, `tools/vite-game.ts` | Both build shapes and the dev server (section 1) |
 | `tools/sw-dist.js`, `.github/workflows/pages.yml` | Service worker of `dist/`; checks and publishes the site |
 | `tools/check.mjs` | Missing or wrong names in every file, the `late.ts` count, strict folders, and the import rules of `src/combat/`, `*.bake.ts`, `src/finishers/` and `src/stances/` |
-| `tests/` | `compare.mjs` (frame-by-frame comparison), `scenes.mjs` (scenarios), `all.sh`, `targets.mjs`, `duel-play.mjs`, `scene-leak.mjs`, `sounds.mjs`, `input.mjs` (keys, taps, a pretend controller, button layout), `menu.mjs`, `bakes.mjs`, `worker-fail.mjs`, `packs.mjs` (packages and offline), `load.mjs` (load time and size), `lab.mjs` (not a test: a page to try finishers on), `lib.mjs`, `hook.js`. What each one covers: section 15 |
+| `tests/` | `compare.mjs` (frame-by-frame comparison), `scenes.mjs` (scenarios), `all.sh`, `targets.mjs`, `duel-play.mjs`, `scene-leak.mjs`, `sounds.mjs`, `input.mjs` (keys, taps, a pretend controller, button layout), `menu.mjs`, `bakes.mjs`, `worker-fail.mjs`, `packs.mjs` (packages and offline), `load.mjs` (load time and size), `lab.mjs` (every finisher on every opponent), `lib.mjs`, `hook.js`. What each one covers: section 15 |
 | `src/main.ts`, `src/late.ts` | Entry point; load order of the core |
+| `src/lab/` | The Test Lab mode, **only on the dev server**, which starts from `src/lab/main.ts` instead of `src/main.ts`. No build includes it and `npm run check` refuses an import of it from the game. Lists `CATALOG` and the bosses of `ROSTER` that have a `scene`; puts a boss in the right state with the target's `beaten()` |
 | `src/engine/packs.ts`, `src/finishers/catalog.ts`, `src/stances/catalog.ts`, `src/bosses/catalog.ts` | Packages: loading and retry; the list of every finisher, stance and boss |
 | `src/test-hook.ts` | Same, plus `window.TG` for tests and the console |
 | `src/index.html`, `src/style.css` | Page shell, the logo (`#logo`, drawn as shapes), loading screen and the small boot script (paints it, opens the store, then runs the game code), settings dialog, HUD styles |
@@ -883,11 +884,11 @@ A new persistent bag mark needs three edits: an id in `MARK`, a branch in the `h
 
 1. Add a line to `src/bosses/catalog.ts`: `demo: packed({ id: 'demo' }, () => import('./demo/demo.ts'))`. The id is also the id of the boss's scene. Until the package is loaded, `goTo('demo')` fetches it and returns `'duLoading'`, the message to show.
 2. Create the entry file from the template below. It calls `addScene` with the same id, which replaces that placeholder.
-3. Body: a shape that swings like the bag spreads `pendulum`; otherwise implement `body`, `surface`, `take`, `hold`, `shatter`, `leave`, `renew` and `pose` from `Target` (`src/target/target.ts`, every member is documented there).
+3. Body: a shape that swings like the bag spreads `pendulum`; otherwise implement `body`, `surface`, `take`, `hold`, `shatter`, `leave`, `renew` and `pose` from `Target` (`src/target/target.ts`, every member is documented there). If finishers are only allowed once it is beaten (`noFinisher`), also write `beaten()`, so the Test Lab can skip the fight.
 4. Fight: rules and numbers go into `src/combat/` as pure functions with unit tests, like `reduce` and `TUNING` in `rules.ts`. The boss file feeds actions in and passes the events on; a `show.ts` beside it does everything seen and heard. `src/bosses/wooden/` is the full example: guard, parry, dodge, posture, phases, tutorial cards.
 5. React by the `effect` tag of the hit, never by the name of the attack. Use only `strike` events; finishers work without any change.
 6. Put every shader program in `progs` of an object and let `ready()` of the scene return a message until `isReady(thatObject)`, as `duel.ts` does.
-7. This folder is strictly typed. Run `npm run check`, then `npm run test:targets` and `npm run test:scene`, and add the boss to both tests.
+7. This folder is strictly typed. Run `npm run check`, then `npm run test:targets` and `npm run test:scene`, and add the boss to both tests. Then try every finisher on it: `npm run lab`, and `node tests/lab.mjs`.
 8. Add it to `ROSTER` in the same file, in the order it unlocks: `{ key, scene, par, reward }` (`scene` is the id above, `par` the seconds a good player needs), its name and hint to `bosses` in `LANG`, and a 480x300 picture to `PICTURE` in `src/ui/menu.ts`. A line without `scene` shows as a black shape and "coming soon". The name of a locked boss is never shown, not even in the hint of the boss after it.
 
 Ranking needs nothing from the boss but the rules' events: `round-start` when it is in place, `hit-resolved` with `by:'boss'` for its attacks, `finish-ready` when its health is gone (`src/scenes/match.ts`). Without `round-start` nothing is counted and every win is an S. Emit `lose` when the player goes down: the menu then offers Try again and Go back. Try again calls the target's `stuck()` every frame until the next `round-start`; a boss without `stuck` drops in anew. After the K.O. a fight started from the map goes to the results; one opened with `goTo()` drops in the next round, which is what the tests use.
@@ -962,7 +963,8 @@ Run `npm install` once. The browser tests need an installed Chrome. They ask for
 | Command | What it does |
 |---|---|
 | `npm run check` | Names, `late.ts` count, import rules, then `tsc`. Seconds |
-| `npm run lab` | Builds the test version and serves it at http://localhost:5182 with a panel: play any finisher on the boss or the bag without fighting, slow down, freeze, go frame by frame. New finishers appear in it by themselves |
+| `npm run lab` | Opens the **Test Lab** in the browser (dev server, http://localhost:5182/?lab): play any finisher on any boss or the bag without fighting, slow down, stop, go frame by frame. See `src/lab/` in section 2 |
+| `node tests/lab.mjs` | Plays every finisher on every boss and the bag in the Test Lab, about a minute and a half. Add ids for only some, `--save` for pictures in `tests/.out` |
 | `npm run test:unit` | Unit tests of `src/combat/`, `src/bosses/progress.ts`, `src/core/save.ts`, `src/stances/turn.ts` and `src/ui/pad-map.ts` |
 | `npm run test:all` | All 15 picture scenarios in three parallel groups, about a minute |
 | `npm run test:targets` | Every finisher and stance against a dummy target and the wooden boss. Run it after touching an attack or a target |

@@ -13,7 +13,7 @@ import {hands} from '../../stances/hands.ts';
 import {swap} from '../../stances/stance.ts';
 import {addScene} from '../../scenes/scene.ts';
 import {emitAll} from '../../combat/events.ts';
-import {TUNING,canPunch,createDuel,finisherGate,reduce,speedOf} from '../../combat/rules.ts';
+import {TUNING,beaten,canPunch,createDuel,finisherGate,reduce,speedOf} from '../../combat/rules.ts';
 import {battle} from '../../scenes/battle.ts';
 import {game,setRage} from '../../scenes/game.ts';
 import {duDraw,duKick,duP,duPoseBag,duQuadP,duRig,duSet,duSpring} from './body.ts';
@@ -116,6 +116,6 @@ function duStep(dt:number,raw:number){
   duSong();duHud();
 }
 for(const t of['blur','pagehide'])addEventListener(t,()=>duGuard(false));
-const duTarget:Target={...pendulum,id:'wooden',training:false,resolve:duResolveHit,react:duReact,take(e){pendulum.take(e);if(game.busy)victim.take(e)},hold:victim.hold,slump:victim.slump,renew(){victim.reset();pendulum.renew()},pose:duPoseBag,landed:duLand,draw:duDraw,drawFx:duDrawFx,camera:duCam,heat:duHeat,stuck:duStuck,guard:duGuard,dodge:duDodge,lessons:LESSONS,demo:demo.show.bind(demo),lesson:demo.view,guardPose:duHand,noFinisher:()=>finisherGate(game.rage,duel.s)==='not-finish'?'duNoFin':null};
+const duTarget:Target={...pendulum,id:'wooden',training:false,resolve:duResolveHit,react:duReact,take(e){pendulum.take(e);if(game.busy)victim.take(e)},hold:victim.hold,slump:victim.slump,renew(){victim.reset();pendulum.renew()},pose:duPoseBag,landed:duLand,draw:duDraw,drawFx:duDrawFx,camera:duCam,heat:duHeat,stuck:duStuck,guard:duGuard,dodge:duDodge,lessons:LESSONS,demo:demo.show.bind(demo),lesson:demo.view,guardPose:duHand,beaten(){const{state,events}=beaten(duel.s);commit(state);emitAll(battle,events);battle.flush()},noFinisher:()=>finisherGate(game.rage,duel.s)==='not-finish'?'duNoFin':null};
 steps.push(duStep);
 export {duel,duRig};
