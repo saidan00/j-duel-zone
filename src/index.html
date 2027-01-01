@@ -103,7 +103,7 @@
 <script>
 /* Chạy trước game: cho màn hình loading hiện lên đã, mở kho lưu (xem src/engine/bake.ts), rồi mới chạy phần mã ở trên */
 (()=>{
-  const el=document.getElementById('game'),code=el.textContent,$=id=>document.getElementById(id);let lang;try{lang=JSON.parse(localStorage.getItem('punchbag.opts')).lang}catch{}
+  const el=document.getElementById('game'),code=el.textContent,$=id=>document.getElementById(id);let lang;try{const s=k=>JSON.parse(localStorage.getItem('punchbag.'+k));lang=(s('save')?.opts||s('opts')).lang}catch{}
   const say=first=>{$('loadText').textContent=lang==='en'?(first?'First load takes a little longer':'Loading'):(first?'Lần đầu tải hơi lâu, lần sau sẽ nhanh hơn':'Đang tải')};
   $('loadGo').textContent=lang==='en'?'Play now':'Chơi luôn';say(false);
   const painted=new Promise(ok=>{requestAnimationFrame(()=>setTimeout(ok));setTimeout(ok,250)}); // tab đang ẩn thì không có khung hình nào, đừng đợi mãi

@@ -11,6 +11,7 @@ import {bag,dents,holdBag,ko,pendulum,renewBag,swingPose,takeForce,weigh} from '
 import {hole,hurt,hurtClear,scar,wound} from './damage.ts';
 import {photo} from './photo.ts';
 import {setTarget} from './target.ts';
+import {addScene,scene} from '../scenes/scene.ts';
 const NO_CRUSH=new Float32Array(16);
 function chain(a,b,sag,out){const d=sub(b,a),n=Math.max(1,Math.round((len(d)+sag*1.5)/.068));
   const at=t=>add(mix3(a,b,t),[Math.sin(t*Math.PI)*sag,0,Math.sin(t*Math.PI*2)*sag*.5]);
@@ -48,4 +49,4 @@ export const bagTarget={...pendulum,id:'bag',training:true,pose:swingPose,draw:d
   take(e){if(e.mark)scar(e);takeForce(e)},hold:by=>holdBag(by,wound),renew(){hurtClear();renewBag()},
   resolve:hit=>({...weigh(hit),result:'hit',damage:0,posture:0,kill:!!hit.final}), // bao không có máu, chỉ vỡ khi dính cú chốt
   heat:()=>Math.pow(game.rage/100,3)*.8};
-setTarget(bagTarget);
+setTarget(bagTarget);scene.now=addScene({id:'training',target:()=>bagTarget});

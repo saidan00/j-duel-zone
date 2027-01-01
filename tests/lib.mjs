@@ -34,6 +34,8 @@ export const freeze=p=>p.evaluate(async()=>{
   const c=document.createElement('canvas'),x=c.getContext('2d',{willReadFrequently:true});window.TT={
     step(n=1,d=1000/60){while(n--)TG.tick(clk+=d)},
     reset(s=7){__seed(s);TG.game.time=100;TG.game.rot=0;TG.game.last=-1e9},
+    still(){ // xoá đà lắc và rung còn lại. Bản gốc để màn mới thừa hưởng mấy thứ này, bản có scenes/scene.ts thì không, nên so hai bản phải đặt lại lúc đổi màn
+      for(const k of['a1','w1','a2','w2','bend','bv'])TG.bag[k]=[0,0];TG.bag.tw=TG.bag.twv=0;for(const k of['stop','shake','quake','kz','kv','kzTo','wave','flash','lean'])TG.game[k]=0;TG.game.hits=0},
     shots:[],
     shot(name){TG.render();c.width=480;c.height=Math.round(480*TG.glc.height/TG.glc.width);x.drawImage(TG.glc,0,0,c.width,c.height);x.drawImage(TG.fxc,0,0,c.width,c.height);
       const d=x.getImageData(0,0,c.width,c.height).data,o=new Uint8Array(d.length/4*3);for(let i=0,j=0;i<d.length;i+=4){o[j++]=d[i];o[j++]=d[i+1];o[j++]=d[i+2]}

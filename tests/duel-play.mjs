@@ -10,9 +10,9 @@ const BOTS=[ // early: bấm đỡ trước lúc chạm bao nhiêu giây [từ, 
 function play(c){
   let a=c.seed*2654435761|0;const R=()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296},U=(x,y)=>x+R()*(y-x);
   TT.reset(c.seed);TT.idle();const D=TG.duel,G=TG.game,r=TG.du.duRig,out=[],seen={};D.parries!==undefined&&!D.seen?0:D.seen={};
-  for(const k of['a1','w1','a2','w2','bend','bv'])TG.bag[k]=[0,0];TG.bag.tw=TG.bag.twv=0;TG.opts.fins[0]=c.fin;if(D.on){TG.du.duToggle();TT.idle()}TT.step(40);TT.reset(c.seed);D.wait=1;D.side=1;D.last='';D.quiet=0;D.clk=0;
+  TG.opts.fins[0]=c.fin;if(D.on){TG.du.duToggle();TT.idle()}TT.step(40);TT.reset(c.seed);D.wait=1;D.side=1;D.last='';D.quiet=0;D.clk=0;
   const M=Math.random;let n=0;Math.random=()=>{n++;return M()};
-  TG.du.duToggle();D.clk=0;D.last='';D.side=1;D.quiet=0;D.spam=false;D.hold=0;D.bi=0;D.bt=0;D.wait=1;
+  TT.still();TG.du.duToggle();TT.still();D.clk=0;D.last='';D.side=1;D.quiet=0;D.spam=false;D.hold=0;D.bi=0;D.bt=0;D.wait=1;
   const ids=['jab','cross','hookL','hookR'];let key='',e=0,done=false,rel=-1,was='';
   for(let f=0,T=0;T<c.secs;f++){
     const d=c.jitter?U(6,40):1000/60;T+=d/1000;if(rel>=0&&rel--===0)TG.du.duGuard(false);
@@ -27,7 +27,7 @@ function play(c){
     TT.step(1,d);if(D.state!==was){was=D.state;seen[was]=(seen[was]||0)+1}
     out.push([D.state,D.t,D.wait,D.hp,D.post,D.my,D.st,D.hype,D.phase,D.round,D.n,D.stun,D.guard,D.hold,D.cz,D.czTo,D.cr,D.lines,D.white,D.crack,D.core,...D.fist,D.fx.length,...D.hot,...r.x,...r.v,G.slow,G.stop,G.quake,G.shake,G.flash,G.kz,G.kv,G.lean,G.hits,...TG.hands.flatMap(h=>[h.phase,...h.pose.pos,...h.pose.f]),n].map(v=>typeof v==='number'?+v.toPrecision(11):v).join());
   }
-  Math.random=M;TG.du.duToggle();TT.idle();return{out,seen};
+  Math.random=M;TG.du.duGuard(false);TT.step(90);for(let i=0;G.busy&&i<2000;i++)TT.step();G.slow=1;D.slow=0;TT.still();while(G.busy||D.on){TG.du.duToggle();TT.step()}return{out,seen};
 }
 const[sa,sb]=await Promise.all([serve(A),serve(B)]);let bad=0;const q=[...BOTS];
 await Promise.all([0,1,2].map(async()=>{const errors=[],[x,y]=await Promise.all([open(sa.url,{w:200,h:120}),open(sb.url,{w:200,h:120,errors})]);await Promise.all([freeze(x.p),freeze(y.p)]);

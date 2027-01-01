@@ -20,6 +20,7 @@ export * from './bosses/wooden/state.ts';
 export * from './bosses/wooden/body.ts';
 export * from './scenes/battle.ts';
 export * from './scenes/game.ts';
+export * from './scenes/scene.ts';
 export * from './bosses/wooden/guard.ts';
 export * from './bosses/wooden/show.ts';
 export * from './bosses/wooden/duel.ts';

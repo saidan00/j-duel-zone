@@ -103,7 +103,7 @@ Tay trần ở mọi thế và mọi finisher dùng chung một bộ dựng tron
 - `src/`: mã nguồn. `index.html` là khung trang, `style.css` là giao diện, `data/` là hình và tiếng nhúng vào game. Phần còn lại là các mô-đun TypeScript, gom theo thư mục (`core/`, `engine/`, `target/`, `stances/`, `finishers/`, `bosses/`, `scenes/`, `ui/`); `late.ts` quy định thứ tự nạp. `combat/` có luật đấu thuần và bảng hệ, chưa nối vào game
 - `build.mjs`: dựng `src/` thành `index.html` bằng Vite. Cần Node và chạy `npm install` một lần. Sửa xong thì chạy `node build.mjs`, rồi commit cả `src/` lẫn `index.html`
 - `npm run dev`: chạy thử khi đang sửa, đổi gì trong `src/` là trang tự tải lại. `npm run build:dist`: dựng riêng ra `dist/`
-- `npm run check`: kiểm nhanh tên thiếu, nhập sai. `npm run test:unit`: kiểm luật trong `src/combat/`. `npm test`: so từng khung hình với bản gốc (cần Chrome); chỉ vài kịch bản thì `npm test -- fin-kame duel`
+- `npm run check`: kiểm nhanh tên thiếu, nhập sai. `npm run test:unit`: kiểm luật trong `src/combat/`. `npm test`: so từng khung hình với bản gốc (cần Chrome); chỉ vài kịch bản thì `npm test -- fin-kame duel`. Các bài khác (mục tiêu giả, robot chơi trận, đổi màn) xem mục 15 trong `AI_IMPLEMENTATION_GUIDE.md`
 - `tools/hands.mjs`: tạc nắm đấm trần và bàn tay mũi giáo, ghi ra `src/data/*.mesh`, chỉ cần chạy khi đổi dáng tay
 - `sw.js`, `manifest.webmanifest`, `icon-*.png`: chỉ dùng khi cài lên điện thoại
 - `icon.svg`: bản gốc của logo. Đổi logo thì xuất lại ba cỡ PNG và tăng số `?v=` trong `manifest.webmanifest` và `src/scenes/loop.ts`, để máy đã cài nhận icon mới

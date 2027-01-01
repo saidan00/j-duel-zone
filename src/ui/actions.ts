@@ -20,10 +20,7 @@ export const ACTIONS=[
   {id:'stance',sys:true,key:'KeyQ'} // chuyển sang thế kế tiếp
 ];
 export const opts=Object.assign({sound:true,shake:!REDUCED,words:true,line:true,showPads:true,showUlt:true,kit:'refined',pads:'auto',lang:'vi',stance:'boxing',aa:true},store.get('opts',{}));
-if(!Array.isArray(opts.fins)){ // bản cũ chỉ có một finisher (opts.fin), bản cũ hơn nữa chỉ có công tắc cảnh anime (opts.cut): giữ lựa chọn đó ở nút đầu
-  const first=opts.fin||(opts.cut===false||(REDUCED&&opts.cut!==true)?'none':'punch');opts.fins=[first,...['punch','kame','blaze'].filter(f=>f!==first)].slice(0,3);
-}
-delete opts.fin;delete opts.cut;
+if(!Array.isArray(opts.fins))opts.fins=REDUCED?['none','punch','kame']:['punch','kame','blaze'];
 export const defaults=()=>Object.fromEntries(ACTIONS.map(a=>[a.id,a.key]));
 export const binds=(()=>{const old=store.get('binds',{}),b=Object.assign(defaults(),old);
   for(const a of ACTIONS)if(!(a.id in old)&&Object.keys(old).some(k=>old[k]===a.key))b[a.id]=null;return b})(); // nút mới mà phím mặc định đã bị gán cho đòn khác thì để trống

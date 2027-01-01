@@ -48,10 +48,10 @@ Chia nhỏ từ [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md). Lý do và thiết k
 - [x] **Chốt:** finisher và stance không còn đụng tới `bag` hay `duel`; 11 finisher chạy với cả bao và boss; hình trùng bộ gốc
 
 ### R5. Luật đấu và chuyển màn
-- [ ] R5.1 Tách luật ra `combat/`, không dính tới vẽ và tiếng, kèm bài kiểm tra
-- [ ] R5.2 Bộ chuyển màn: vào, ra, dọn sạch trạng thái
-- [ ] R5.3 Bản lưu có số phiên bản, tự chuyển cài đặt cũ sang
-- [ ] **Chốt:** đổi qua lại hai chế độ 20 lần không rò trạng thái
+- [x] R5.1 Tách luật ra `combat/`, không dính tới vẽ và tiếng, kèm bài kiểm tra
+- [x] R5.2 Bộ chuyển màn: vào, ra, dọn sạch trạng thái
+- [x] R5.3 Bản lưu có số phiên bản, tự chuyển cài đặt cũ sang
+- [x] **Chốt:** đổi qua lại hai chế độ 20 lần không rò trạng thái
 
 ### R6. Khoá kiểu, tải theo nhu cầu, tài liệu
 - [ ] R6.1 Bật kiểm kiểu chặt cho `core`, `combat`, `target`, `bosses`

@@ -351,6 +351,41 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 <script type="text/plain" id="game">
 "use strict";
 (function() {
+	var isObj = (x) => !!x && typeof x === "object" && !Array.isArray(x);
+	var STEPS = [(d, old) => {
+		const out = { ...d }, opts = old("opts"), binds = old("binds"), best = old("best"), photoCfg = old("photoCfg");
+		if (isObj(opts)) {
+			const { fin, cut, ...rest } = opts;
+			if (!Array.isArray(rest.fins) && (fin || cut !== void 0)) {
+				const first = fin || (cut === false ? "none" : "punch");
+				rest.fins = [first, ...[
+					"punch",
+					"kame",
+					"blaze"
+				].filter((f) => f !== first)].slice(0, 3);
+			}
+			out.opts = rest;
+		}
+		if (isObj(binds)) out.binds = binds;
+		if (typeof best === "number" && best > 0) out.best = best;
+		if (isObj(photoCfg)) out.photoCfg = photoCfg;
+		return out;
+	}];
+	/** Đưa bản lưu lên phiên bản hiện tại. raw không đọc được thì làm lại từ các ô rời. Bản lưu của game mới hơn thì giữ nguyên số phiên bản */
+	function upgrade(raw, old) {
+		let d = isObj(raw) && typeof raw.v === "number" && raw.v >= 0 ? {
+			...raw,
+			v: raw.v
+		} : { v: 0 };
+		while (d.v < 1) {
+			const v = Math.floor(d.v);
+			d = {
+				...STEPS[v](d, old),
+				v: v + 1
+			};
+		}
+		return d;
+	}
 	// src/core/num.bake.ts
 	var clamp = (x, a, b) => x < a ? a : x > b ? b : x, lerp = (a, b, t) => a + (b - a) * t, rnd = (a, b) => a + Math.random() * (b - a);
 	var ease = (x, a = 0, b = 1) => {
@@ -360,13 +395,13 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 	// src/core/base.ts
 	var $ = (s) => document.querySelector(s);
 	var REDUCED = matchMedia("(prefers-reduced-motion:reduce)").matches;
-	var store = {
-		get(k, d) {
+	var raw = {
+		get(k) {
 			try {
 				const v = localStorage.getItem("punchbag." + k);
-				return v == null ? d : JSON.parse(v);
+				return v == null ? void 0 : JSON.parse(v);
 			} catch {
-				return d;
+				return;
 			}
 		},
 		set(k, v) {
@@ -381,6 +416,26 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 			try {
 				localStorage.removeItem("punchbag." + k);
 			} catch {}
+		}
+	}, APART = ["photo"];
+	var load = () => upgrade(raw.get("save"), raw.get);
+	var save = load();
+	if (raw.get("save")?.v !== save.v && Object.keys(save).length > 1) raw.set("save", save);
+	var store = {
+		get(k, d) {
+			return (APART.includes(k) ? raw.get(k) : save[k]) ?? d;
+		},
+		set(k, v) {
+			if (APART.includes(k)) return raw.set(k, v);
+			if (raw.get("save")) save = load();
+			save = {
+				...save,
+				[k]: v
+			};
+			return raw.set("save", save);
+		},
+		del(k) {
+			if (APART.includes(k)) raw.del(k);
 		}
 	};
 	var ACTIONS = [
@@ -464,16 +519,15 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 		stance: "boxing",
 		aa: true
 	}, store.get("opts", {}));
-	if (!Array.isArray(opts.fins)) {
-		const first = opts.fin || (opts.cut === false || REDUCED && opts.cut !== true ? "none" : "punch");
-		opts.fins = [first, ...[
-			"punch",
-			"kame",
-			"blaze"
-		].filter((f) => f !== first)].slice(0, 3);
-	}
-	delete opts.fin;
-	delete opts.cut;
+	if (!Array.isArray(opts.fins)) opts.fins = REDUCED ? [
+		"none",
+		"punch",
+		"kame"
+	] : [
+		"punch",
+		"kame",
+		"blaze"
+	];
 	var defaults = () => Object.fromEntries(ACTIONS.map((a) => [a.id, a.key]));
 	var binds = (() => {
 		const old = store.get("binds", {}), b = Object.assign(defaults(), old);
@@ -6045,7 +6099,7 @@ void main(){
 		burn: 2,
 		coil: 3
 	}, DMG = 1024;
-	var hurt = {
+	var hurt$1 = {
 		on: false,
 		dry: 0,
 		wet: 0,
@@ -6119,7 +6173,7 @@ void main(){
 		let a = ang - bag.tw;
 		a -= Math.round(a / 2 / Math.PI) * 2 * Math.PI;
 		const k = MARK[mark];
-		hurt.on = true;
+		hurt$1.on = true;
 		hurtDraw(k, k === 3 ? [
 			a,
 			y,
@@ -6136,14 +6190,14 @@ void main(){
 			clamp(power, .45, 1.3),
 			s
 		]);
-		if (k === 1) hurt.wet = 9;
-		if (k === 2) hurt.ember[hurt.n++ % 4] = [
+		if (k === 1) hurt$1.wet = 9;
+		if (k === 2) hurt$1.ember[hurt$1.n++ % 4] = [
 			a,
 			y,
 			r * .75,
 			1
 		];
-		const id = Math.round(a * 2) + "," + Math.round(y * 3), n = hurt.spot[id] = (hurt.spot[id] || 0) + power;
+		const id = Math.round(a * 2) + "," + Math.round(y * 3), n = hurt$1.spot[id] = (hurt$1.spot[id] || 0) + power;
 		if (n > 2.2) hurtSand(bagSurface(ang, y), Math.min(10, 2 + n | 0));
 	}
 	function hurtSand(w, n) {
@@ -6236,10 +6290,10 @@ void main(){
 	}
 	function hurtClear() {
 		hole.r = 0;
-		hurt.on = false;
-		hurt.wet = 0;
-		hurt.spot = {};
-		for (const e of hurt.ember) e[3] = 0;
+		hurt$1.on = false;
+		hurt$1.wet = 0;
+		hurt$1.spot = {};
+		for (const e of hurt$1.ember) e[3] = 0;
 		gl.bindFramebuffer(gl.FRAMEBUFFER, hurtFb);
 		gl.clearColor(0, 0, 0, 0);
 		gl.clear(gl.COLOR_BUFFER_BIT);
@@ -6247,11 +6301,11 @@ void main(){
 	}
 	function stepHurt(dt) {
 		stepHole(dt);
-		if (!hurt.on) return;
-		for (const e of hurt.ember) e[3] *= Math.exp(-dt / 1.5);
-		if (hurt.wet > 0 && (hurt.dry += dt) > .1) {
-			hurt.dry = 0;
-			hurt.wet -= .1;
+		if (!hurt$1.on) return;
+		for (const e of hurt$1.ember) e[3] *= Math.exp(-dt / 1.5);
+		if (hurt$1.wet > 0 && (hurt$1.dry += dt) > .1) {
+			hurt$1.dry = 0;
+			hurt$1.wet -= .1;
 			gl.blendEquation(gl.FUNC_REVERSE_SUBTRACT);
 			hurtDraw(4, [
 				0,
@@ -6545,6 +6599,10 @@ void main(){
 			}
 		}
 	};
+	/** Đưa các sự kiện luật trả về vào hàng đợi */
+	function emitAll(q, events) {
+		for (const e of events) q.emit(e.type, e.data);
+	}
 	// src/scenes/battle.ts
 	var battle = new EventQueue((e, type) => console.error("sự kiện " + String(type), e));
 	/** Mọi cú trúng của người chơi đi qua đây. Mục tiêu trả lời cú đó ra sao (resolve), rồi từng phần nghe và làm việc của mình, ngay trong khung hình này, thứ tự theo PRIORITY */
@@ -8267,6 +8325,639 @@ void main(){float d=abs(vS),w=fwidth(vS)*1.2;vec3 c=mix(uC[1],uC[0],smoothstep(.
 			life: .42
 		}
 	};
+	// src/combat/rules.ts
+	var TUNING = {
+		hp: 420,
+		my: 100,
+		stMax: 100,
+		tell: .27,
+		early: .17,
+		perfect: .075,
+		late: .055,
+		perfectAt: .01,
+		spam: .26,
+		guardHold: .15,
+		attacks: {
+			jab: {
+				type: "fast",
+				wind: .52,
+				strike: .11,
+				dmg: 9,
+				st: 12,
+				post: 15
+			},
+			hook: {
+				type: "heavy",
+				wind: .62,
+				strike: .15,
+				dmg: 14,
+				st: 20,
+				post: 20
+			},
+			slam: {
+				type: "heavy",
+				wind: .98,
+				strike: .16,
+				dmg: 24,
+				st: 38,
+				post: 30
+			}
+		},
+		combos: {
+			jab: ["jab"],
+			slam: ["slam"],
+			combo: [
+				"jab",
+				["jab", .31],
+				["hook", .44]
+			],
+			flurry: [
+				"jab",
+				["jab", .25],
+				["jab", .25],
+				["slam", .7]
+			],
+			feint: [["slam", 1.42]]
+		},
+		teach: [
+			"jab",
+			"jab",
+			"slam",
+			"combo"
+		],
+		pool1: [
+			"jab",
+			"slam",
+			"combo",
+			"combo"
+		],
+		pool2: [
+			"combo",
+			"flurry",
+			"flurry",
+			"slam",
+			"feint"
+		],
+		repeat: .7,
+		speed: {
+			phase2: 1.14,
+			round: .06,
+			rounds: 5
+		},
+		rest: {
+			parry: .95,
+			perfect: 1.25,
+			block: .62,
+			hurt: .5
+		},
+		wait: {
+			land: 1.1,
+			again: 1,
+			stag: .8,
+			rage: .5,
+			idle: [.45, 1],
+			idlePhase2: .65
+		},
+		parry: {
+			hype: 13,
+			perfectHype: 24,
+			st: 18,
+			perfectSt: 40,
+			perfectPost: 1.7,
+			maxHype: 99
+		},
+		block: {
+			chip: .15,
+			stun: 1,
+			tiredHype: .6
+		},
+		hurt: {
+			stunned: 1.3,
+			hype: .45,
+			post: 12
+		},
+		stagger: {
+			at: 100,
+			time: 3,
+			hype: 15
+		},
+		punch: {
+			dmg: 3,
+			mult: {
+				stag: 2.3,
+				open: 1.35,
+				other: .42
+			},
+			heavyAbove: 4.5,
+			post: 2.6,
+			lightPost: 1.1,
+			openPost: 1.5,
+			hype: .5,
+			stagHype: 1.6,
+			cap: 70,
+			stagCap: 99
+		},
+		phase2At: .5,
+		rage: {
+			roarAt: .95,
+			end: 2
+		},
+		decay: {
+			hypeAfter: 2.5,
+			hype: 4,
+			postAfter: 2,
+			post: 3.5
+		},
+		regen: {
+			idle: 30,
+			guard: 7
+		},
+		finishHype: 100,
+		rageFull: 100,
+		loseRestartAfter: .5,
+		combo: {
+			window: 1.4,
+			rage: 3.2,
+			perHit: .09,
+			cap: 20
+		}
+	};
+	var fresh = () => ({
+		status: "drop",
+		t: 0,
+		phase: 1,
+		hp: TUNING.hp,
+		post: 0,
+		my: TUNING.my,
+		st: TUNING.stMax,
+		hype: 0,
+		seq: [],
+		hit: null,
+		press: -9,
+		used: -9,
+		stun: 0
+	});
+	var createDuel = () => ({
+		...fresh(),
+		wait: 1,
+		clk: 0,
+		round: 0,
+		bi: 0,
+		bt: 0,
+		side: 1,
+		n: 0,
+		last: "",
+		told: false,
+		swung: false,
+		roared: false,
+		spam: false,
+		guard: false,
+		hold: 0,
+		quiet: 0,
+		parries: 0
+	});
+	var speedOf = (s) => (s.phase > 1 ? TUNING.speed.phase2 : 1) * (1 + Math.min(s.round, TUNING.speed.rounds) * TUNING.speed.round);
+	/** Đang gục, hết sức, hoặc chờ kết liễu thì không đấm được */
+	var canPunch = (s) => !(s.status === "lose" || s.stun > 0 || s.status === "finish");
+	/** Bấm nút finisher. duel = null là chế độ luyện tập */
+	function finisherGate(rage, duel) {
+		if (duel && duel.status !== "finish") return "not-finish";
+		return rage < TUNING.rageFull ? "rage-low" : "ok";
+	}
+	var clampRage = (v) => Math.max(0, Math.min(TUNING.rageFull, v));
+	/** Thanh nộ tăng khi đấm bao; mult là K.rage của cú đấm */
+	var trainingRage = (rage, combo, mult = 1) => clampRage(rage + (TUNING.combo.rage + Math.min(combo, TUNING.combo.cap) * TUNING.combo.perHit) * mult);
+	function go(s, status) {
+		s.status = status;
+		s.t = 0;
+	}
+	function reset(s) {
+		Object.assign(s, fresh());
+	}
+	function restart(s, out) {
+		s.round = 0;
+		reset(s);
+		go(s, "idle");
+		s.wait = TUNING.wait.again;
+		out.push({
+			type: "round-start",
+			data: { round: 0 }
+		});
+	}
+	var beatInfo = (s) => {
+		const b = s.seq[s.bi];
+		return {
+			index: s.bi,
+			move: b.move,
+			type: TUNING.attacks[b.move].type,
+			side: b.side
+		};
+	};
+	function beat(s, out) {
+		const side = s.side;
+		s.seq = s.seq.map((b, i) => i === s.bi ? {
+			...b,
+			side
+		} : b);
+		s.side = side === 1 ? -1 : 1;
+		s.bt = 0;
+		s.told = false;
+		s.swung = false;
+		out.push({
+			type: "beat-start",
+			data: beatInfo(s)
+		});
+	}
+	function attack(s, rng, out) {
+		const pool = s.phase > 1 ? TUNING.pool2 : TUNING.pool1;
+		let m;
+		if (s.n < TUNING.teach.length && !s.round) m = TUNING.teach[s.n];
+		else do
+			m = pool[rng() * pool.length | 0];
+		while (m === s.last && rng() < TUNING.repeat);
+		s.n++;
+		s.last = m;
+		s.seq = TUNING.combos[m].map((d) => {
+			const [move, wind] = typeof d === "string" ? [d, TUNING.attacks[d].wind] : d;
+			return {
+				move,
+				wind,
+				side: 1
+			};
+		});
+		s.bi = 0;
+		s.side = rng() < .5 ? -1 : 1;
+		go(s, "atk");
+		beat(s, out);
+	}
+	function next(s, rest, out) {
+		if (s.status !== "atk") return;
+		if (++s.bi < s.seq.length) {
+			beat(s, out);
+			return;
+		}
+		go(s, "open");
+		s.wait = rest;
+		out.push({
+			type: "combo-end",
+			data: { rest }
+		});
+	}
+	function breakPosture(s, out) {
+		go(s, "stag");
+		s.post = 0;
+		s.wait = TUNING.stagger.time;
+		s.hype = Math.min(TUNING.parry.maxHype, s.hype + TUNING.stagger.hype);
+		out.push({
+			type: "posture-break",
+			data: {}
+		}, {
+			type: "hype",
+			data: { level: 3 }
+		});
+	}
+	function lose(s, out) {
+		s.my = 0;
+		go(s, "lose");
+		s.guard = false;
+		s.hold = 0;
+		out.push({
+			type: "lose",
+			data: {}
+		});
+	}
+	/** Đòn của boss đã chạm, thành HitResolved. at: chỗ nắm đấm chạm tay mình */
+	function bossHit(move, side, r) {
+		return {
+			type: "hit-resolved",
+			data: {
+				move,
+				by: "boss",
+				type: TUNING.attacks[move].type,
+				at: [
+					side * .15,
+					-.03,
+					2.66
+				],
+				dir: [
+					0,
+					0,
+					1
+				],
+				power: 1,
+				effect: "blunt",
+				side,
+				...r
+			}
+		};
+	}
+	function parry(s, move, side, perfect, out) {
+		const P = TUNING.parry;
+		const gain = TUNING.attacks[move].post * (perfect ? P.perfectPost : 1);
+		s.parries++;
+		s.hype = Math.min(P.maxHype, s.hype + (perfect ? P.perfectHype : P.hype));
+		s.quiet = 0;
+		s.st = Math.min(TUNING.stMax, s.st + (perfect ? P.perfectSt : P.st));
+		s.post += gain;
+		const broke = s.post >= TUNING.stagger.at;
+		out.push(bossHit(move, side, {
+			result: "parried",
+			damage: 0,
+			posture: gain,
+			kill: false,
+			perfect
+		}), {
+			type: "hype",
+			data: { level: perfect ? 3 : 2 }
+		});
+		if (broke) breakPosture(s, out);
+		else next(s, perfect ? TUNING.rest.perfect : TUNING.rest.parry, out);
+	}
+	function block(s, move, side, out) {
+		const K = TUNING.attacks[move], chip = K.dmg * TUNING.block.chip;
+		s.st -= K.st;
+		s.my -= chip;
+		out.push(bossHit(move, side, {
+			result: "blocked",
+			damage: chip,
+			posture: 0,
+			kill: s.my <= 0
+		}));
+		if (s.st <= 0) {
+			s.st = 0;
+			s.stun = TUNING.block.stun;
+			s.guard = false;
+			s.hold = 0;
+			s.hype *= TUNING.block.tiredHype;
+			out.push({
+				type: "tired",
+				data: {}
+			});
+		}
+		if (s.my <= 0) lose(s, out);
+		else next(s, TUNING.rest.block, out);
+	}
+	function hurt(s, move, side, out) {
+		const dmg = TUNING.attacks[move].dmg * (s.stun > 0 ? TUNING.hurt.stunned : 1), post = Math.max(0, s.post - TUNING.hurt.post);
+		const posture = post - s.post;
+		s.my -= dmg;
+		s.hype *= TUNING.hurt.hype;
+		s.quiet = 0;
+		s.post = post;
+		out.push(bossHit(move, side, {
+			result: "hit",
+			damage: dmg,
+			posture,
+			kill: s.my <= 0
+		}));
+		if (s.my <= 0) lose(s, out);
+		else next(s, TUNING.rest.hurt, out);
+	}
+	/** Chạm rồi: parry, đỡ hay dính. over: đã hết phần châm chước bấm trễ */
+	function resolve(s, over, out) {
+		const { move, side, at } = s.hit, d = at - s.press;
+		if (!s.spam && s.press !== s.used && d <= TUNING.early && d >= -TUNING.late) {
+			s.used = s.press;
+			s.hit = null;
+			parry(s, move, side, Math.abs(d - TUNING.perfectAt) <= TUNING.perfect, out);
+			return;
+		}
+		if (s.guard || s.hold > 0) {
+			s.hit = null;
+			block(s, move, side, out);
+			return;
+		}
+		if (over) {
+			s.hit = null;
+			hurt(s, move, side, out);
+		}
+	}
+	function stepAttack(s, dt, out) {
+		const b = s.seq[s.bi], K = TUNING.attacks[b.move], end = b.wind + K.strike, sp = speedOf(s);
+		s.bt += dt * sp;
+		if (!s.told && s.bt >= end - TUNING.tell * sp) {
+			s.told = true;
+			out.push({
+				type: "tell",
+				data: beatInfo(s)
+			});
+		}
+		if (s.bt < b.wind) return;
+		if (!s.swung) {
+			s.swung = true;
+			out.push({
+				type: "swing",
+				data: beatInfo(s)
+			});
+		}
+		if ((s.bt - b.wind) / K.strike >= 1 && !s.hit) {
+			s.hit = {
+				move: b.move,
+				side: b.side,
+				at: s.clk
+			};
+			resolve(s, false, out);
+		} else if (s.hit && s.clk - s.hit.at >= TUNING.late) resolve(s, true, out);
+	}
+	/** Cú đấm của mình trúng boss */
+	function playerHit(s, hit, speed, out) {
+		if (s.status === "rage" || s.status === "finish" || s.status === "drop" || s.status === "lose") return;
+		const P = TUNING.punch, open = s.status === "open", stag = s.status === "stag", hp0 = s.hp, post0 = s.post;
+		s.hp -= P.dmg * hit.power * (stag ? P.mult.stag : open ? P.mult.open : P.mult.other);
+		s.post += (speed > P.heavyAbove ? P.post : P.lightPost) * (open ? P.openPost : 1) * (stag ? 0 : 1);
+		s.hype = Math.min(stag ? P.stagCap : P.cap, s.hype + (stag ? P.stagHype : P.hype));
+		const half = TUNING.hp * TUNING.phase2At, phase = s.phase === 1 && s.hp <= half, dead = !phase && s.hp <= 0;
+		if (phase) s.hp = half;
+		const damage = hp0 - Math.max(0, s.hp), posture = s.post - post0;
+		out.push({
+			type: "hit-resolved",
+			data: {
+				...hit,
+				result: "hit",
+				damage,
+				posture,
+				kill: dead
+			}
+		}, {
+			type: "hype",
+			data: { level: 1 }
+		});
+		if (phase) {
+			s.phase = 2;
+			s.post = 0;
+			s.hit = null;
+			go(s, "rage");
+			out.push({
+				type: "phase-change",
+				data: { phase: 2 }
+			}, {
+				type: "hype",
+				data: { level: 4 }
+			});
+		} else if (dead) {
+			s.hp = 0;
+			s.hit = null;
+			go(s, "finish");
+			s.hype = TUNING.finishHype;
+			out.push({
+				type: "finish-ready",
+				data: {}
+			}, {
+				type: "hype",
+				data: { level: 5 }
+			});
+		} else if (s.post >= TUNING.stagger.at && !stag) breakPosture(s, out);
+	}
+	function tick$1(s, dt, raw, busy, rng, out) {
+		s.clk += dt;
+		s.t += dt;
+		s.hold = Math.max(0, s.hold - raw);
+		s.stun = Math.max(0, s.stun - dt);
+		if (busy) {
+			if (s.status !== "fin" && s.status !== "drop") {
+				go(s, "fin");
+				s.guard = false;
+				s.hold = 0;
+			}
+			return;
+		}
+		const sp = speedOf(s), W = TUNING.wait;
+		if (s.status === "atk") stepAttack(s, dt, out);
+		else if (s.status === "idle") {
+			if (s.t >= s.wait) attack(s, rng, out);
+		} else if (s.status === "open") {
+			if (s.t >= s.wait / sp) {
+				go(s, "idle");
+				s.wait = (W.idle[0] + rng() * (W.idle[1] - W.idle[0])) / sp * (s.phase > 1 ? W.idlePhase2 : 1);
+			}
+		} else if (s.status === "stag") {
+			if (s.t >= s.wait) {
+				go(s, "idle");
+				s.wait = W.stag;
+			}
+		} else if (s.status === "rage") {
+			if (s.t >= TUNING.rage.roarAt && !s.roared) {
+				s.roared = true;
+				out.push({
+					type: "roar",
+					data: {}
+				});
+			}
+			if (s.t > TUNING.rage.end) {
+				s.roared = false;
+				go(s, "idle");
+				s.wait = W.rage;
+			}
+		}
+		if (s.status !== "rage") s.roared = false;
+		const D = TUNING.decay;
+		s.quiet += dt;
+		if (s.quiet > D.hypeAfter && s.status !== "finish" && s.status !== "stag") s.hype = Math.max(0, s.hype - D.hype * dt);
+		if (s.quiet > D.postAfter && s.status !== "stag") s.post = Math.max(0, s.post - D.post * dt);
+		s.st = Math.min(TUNING.stMax, s.st + (s.guard || s.hold > 0 ? TUNING.regen.guard : TUNING.regen.idle) * dt);
+	}
+	function reduce(state, a, rng) {
+		const s = { ...state }, out = [];
+		switch (a.type) {
+			case "tick":
+				tick$1(s, a.dt, a.raw, !!a.busy, rng, out);
+				break;
+			case "guard":
+				if (!a.down) {
+					s.guard = false;
+					break;
+				}
+				if (s.status === "lose") {
+					if (s.t > TUNING.loseRestartAfter) restart(s, out);
+					break;
+				}
+				if (a.busy || s.stun > 0) break;
+				{
+					const now = s.clk + (a.offset ?? 0);
+					s.spam = now - s.press < TUNING.spam && s.used !== s.press;
+					s.press = now;
+					s.guard = true;
+					s.hold = TUNING.guardHold;
+					if (s.hit) resolve(s, false, out);
+				}
+				break;
+			case "player-hit":
+				if (!a.busy) playerHit(s, a.hit, a.speed, out);
+				break;
+			case "punch-pressed":
+				if (s.status === "lose" && s.t > TUNING.loseRestartAfter) restart(s, out);
+				break;
+			case "land":
+				if (s.status === "fin") s.round++;
+				reset(s);
+				go(s, "idle");
+				s.wait = TUNING.wait.land;
+				out.push({
+					type: "round-start",
+					data: { round: s.round }
+				});
+		}
+		return {
+			state: s,
+			events: out
+		};
+	}
+	// src/bosses/wooden/state.ts
+	var DU_TELL = {
+		fast: [
+			.16,
+			.52,
+			1
+		],
+		heavy: [
+			1,
+			.1,
+			.05
+		]
+	};
+	var DU_HEFT = {
+		jab: 15,
+		hook: 12,
+		slam: 8.5
+	};
+	var DU_HOT = [[
+		1,
+		.36,
+		.05
+	], [
+		1,
+		.07,
+		.04
+	]];
+	var DU_AT = [
+		.15,
+		-.03,
+		2.66
+	];
+	var duel = {
+		id: "duel",
+		on: false,
+		s: createDuel(),
+		rate: 1,
+		raw: 0,
+		from: null,
+		hot: [...DU_HOT[0]],
+		core: 1,
+		white: 0,
+		crack: 0,
+		fist: [0, 0],
+		glow: [DU_TELL.fast, DU_TELL.fast],
+		slow: 0,
+		cz: 0,
+		czTo: 0,
+		cr: 0,
+		lines: 0,
+		fx: []
+	};
+	for (const k of Object.keys(duel.s)) Object.defineProperty(duel, k === "status" ? "state" : k, {
+		get: () => duel.s[k],
+		configurable: true
+	});
 	// src/bosses/wooden/body.ts
 	var DU_PARTS = [
 		"torso",
@@ -8672,8 +9363,9 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 	function countHit() {
 		game.hits++;
 		elHits.textContent = game.hits;
-		game.combo = performance.now() - game.last < 1400 ? game.combo + 1 : 1;
-		game.last = performance.now();
+		const now = performance.now();
+		game.combo = now - game.last < TUNING.combo.window * 1e3 ? game.combo + 1 : 1;
+		game.last = now;
 		if (game.combo > game.best) {
 			game.best = game.combo;
 			showBest();
@@ -8687,15 +9379,17 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			});
 		}
 	}
-	var full = (fn) => (e) => {
+	var mine = (fn) => (e) => {
+		if (e.by === "player") fn(e);
+	}, full = (fn) => mine((e) => {
 		if (!e.solo) fn(e);
-	};
-	battle.on("hit-resolved", (e) => target.take(e), PRIORITY.body);
-	battle.on("hit-resolved", ({ cmd, tap }) => {
+	});
+	battle.on("hit-resolved", mine((e) => target.take(e)), PRIORITY.body);
+	battle.on("hit-resolved", mine(({ cmd, tap }) => {
 		if (tap) return;
 		countHit();
-		if (!game.busy && target.training) setRage(game.rage + (3.2 + Math.min(game.combo, 20) * .09) * (cmd.K.rage || 1));
-	}, PRIORITY.score);
+		if (!game.busy && target.training) setRage(trainingRage(game.rage, game.combo, cmd.K.rage));
+	}), PRIORITY.score);
 	battle.on("hit-resolved", full(({ power: p, dir, final }) => {
 		game.stop = final ? .2 : game.combo > 6 ? .012 + .012 * p : .016 + .022 * p;
 		game.shake = Math.min(1.6, game.shake + (final ? 1.5 : .22 * p));
@@ -8714,14 +9408,14 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		] : Math.round(10 + 14 * p));
 	}), PRIORITY.audio);
 	battle.on("hit-resolved", full((e) => spawnFx(e.at, e.power, e.cmd, e.from)), PRIORITY.vfx);
-	battle.on("hit-resolved", (e) => {
+	battle.on("hit-resolved", mine((e) => {
 		if (target.react && !game.busy) target.react(e);
-	}, PRIORITY.target);
-	battle.on("hit-resolved", (e) => {
+	}), PRIORITY.target);
+	battle.on("hit-resolved", mine((e) => {
 		if (!e.final) return;
 		const f = fin.cur;
 		f && f.struck ? f.struck() : knockOut();
-	}, PRIORITY.finish);
+	}), PRIORITY.finish);
 	battle.on("finish", (f) => knockOut(f));
 	function setRage(v) {
 		game.rage = clamp(v, 0, 100);
@@ -8736,7 +9430,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			toast(tr(no));
 			return;
 		}
-		if (game.rage < 100) {
+		if (finisherGate(game.rage, null) === "rage-low") {
 			toast(tr("rageLow", Math.floor(game.rage)));
 			return;
 		}
@@ -8837,7 +9531,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			fn: () => target.renew()
 		});
 	}
-	function act(a) {
+	function act$1(a) {
 		audioOn();
 		flashPad(a.id);
 		if (a.guard) {
@@ -8869,315 +9563,66 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			y: ly
 		} });
 	}
-	// src/bosses/wooden/duel.ts
-	var DU = {
-		HP: 420,
-		MY: 100,
-		TELL: .27,
-		EARLY: .17,
-		PERF: .075,
-		LATE: .055,
-		SPAM: .26,
-		AT: [
-			.15,
-			-.03,
-			2.66
-		]
-	};
-	var DU_TELL = {
-		fast: [
-			.16,
-			.52,
-			1
-		],
-		heavy: [
-			1,
-			.1,
-			.05
-		]
-	};
-	var DU_HIT = {
-		jab: {
-			type: "fast",
-			wind: .52,
-			strike: .11,
-			dmg: 9,
-			st: 12,
-			post: 15,
-			w: 15
-		},
-		hook: {
-			type: "heavy",
-			wind: .62,
-			strike: .15,
-			dmg: 14,
-			st: 20,
-			post: 20,
-			w: 12
-		},
-		slam: {
-			type: "heavy",
-			wind: .98,
-			strike: .16,
-			dmg: 24,
-			st: 38,
-			post: 30,
-			w: 8.5
-		}
-	};
-	var DU_MOVES = {
-		jab: ["jab"],
-		slam: ["slam"],
-		combo: [
-			"jab",
-			["jab", .31],
-			["hook", .44]
-		],
-		flurry: [
-			"jab",
-			["jab", .25],
-			["jab", .25],
-			["slam", .7]
-		],
-		feint: [["slam", 1.42]]
-	};
-	var DU_TEACH = [
-		"jab",
-		"jab",
-		"slam",
-		"combo"
-	], DU_BAG1 = [
-		"jab",
-		"slam",
-		"combo",
-		"combo"
-	], DU_BAG2 = [
-		"combo",
-		"flurry",
-		"flurry",
-		"slam",
-		"feint"
-	];
-	var DU_HOT = [[
-		1,
-		.36,
-		.05
-	], [
-		1,
-		.07,
-		.04
-	]];
-	var duel = {
-		id: "duel",
-		on: false,
-		get progs() {
-			return [
-				duP,
-				duQuadP,
-				osLineP
-			];
-		},
-		state: "idle",
-		t: 0,
-		wait: 1,
-		clk: 0,
-		rate: 1,
-		raw: 0,
-		phase: 1,
-		round: 0,
-		hp: DU.HP,
-		post: 0,
-		my: DU.MY,
-		st: 100,
-		hype: 0,
-		seq: [],
-		bi: 0,
-		bt: 0,
-		side: 1,
-		n: 0,
-		last: "",
-		told: false,
-		from: null,
-		hit: null,
-		press: -9,
-		used: -9,
-		spam: false,
-		guard: false,
-		hold: 0,
-		stun: 0,
-		quiet: 0,
-		hot: [...DU_HOT[0]],
-		core: 1,
-		white: 0,
-		crack: 0,
-		fist: [0, 0],
-		glow: [DU_TELL.fast, DU_TELL.fast],
-		slow: 0,
-		cz: 0,
-		czTo: 0,
-		cr: 0,
-		lines: 0,
-		fx: [],
-		seen: {}
-	};
-	function duWarm() {
-		const at = () => [
-			0,
-			-40,
-			0
-		];
-		for (const k of [
-			0,
-			1,
-			2
-		]) duel.fx.push({
-			k,
-			at,
-			r: .1,
-			t: 0,
-			life: .3,
-			a: 0,
-			c: [
-				1,
-				1,
-				1
-			]
-		});
-		duel.fx.push({
-			k: 9,
-			at,
-			n: 6,
-			v: .1,
-			c: [
-				1,
-				1,
-				1
-			],
-			s: 0,
-			t: 0,
-			life: .3,
-			sd: 1
-		});
-		duel.lines = .01;
-	}
-	var duEl = {
-		box: $("#duel"),
-		hp: $("#duHp"),
-		lag: $("#duLag"),
-		post: $("#duPost"),
-		my: $("#duMy"),
-		st: $("#duSt"),
-		mine: $("#duMine"),
-		tip: $("#duTip"),
-		end: $("#duEnd")
-	};
-	function duToggle() {
-		audioOn();
-		if (game.busy || swap.to) {
-			toast(tr("duBusy"));
-			return;
-		}
-		if (!duel.on && !isReady(duel)) {
-			hurry(duel);
-			toast(tr("duLoading"));
-			return;
-		}
-		duel.on = !duel.on;
-		setTarget(duel.on ? duTarget : bagTarget);
-		document.body.classList.toggle("dueling", duel.on);
-		duEl.box.hidden = !duel.on;
-		$("#btnDuel").setAttribute("aria-pressed", duel.on);
-		duGuard(false);
-		duHandsBack();
-		Object.assign(duel, {
-			round: 0,
-			slow: 0
-		});
+	// src/scenes/scene.ts
+	var SCENES = {};
+	var scene = { now: null };
+	var addScene = (s) => SCENES[s.id] = s;
+	function clean() {
+		releaseHold();
+		game.script.length = 0;
 		game.slow = 1;
-		duel.n = 0;
-		duReset();
-		measureInset();
-		duSongStop();
+		game.keep = 0;
+		game.combo = 0;
+		elCombo.classList.remove("on");
 		setRage(0);
 		hurtClear();
-		if (duel.on) duWarm();
+		for (const k of [
+			"stop",
+			"shake",
+			"quake",
+			"kz",
+			"kv",
+			"kzTo",
+			"wave",
+			"flash",
+			"lean"
+		]) game[k] = 0;
+		for (const h of hands) {
+			h.queue = h.smear = null;
+			if (h.phase !== "idle") {
+				h.cmd = {
+					kind: "straight",
+					K: KINDS.straight,
+					power: 1,
+					speed: 1
+				};
+				h.from = clonePose(h.pose);
+				h.phase = "back";
+				h.t = 0;
+			}
+		}
+	}
+	/** Sang màn khác. Trả về null nếu xong, hoặc tên câu nhắc trong LANG vì sao chưa sang được */
+	function goTo(id) {
+		const s = SCENES[id];
+		if (game.busy || swap.to) return "duBusy";
+		const no = s.ready && s.ready();
+		if (no) return no;
+		if (scene.now.exit) scene.now.exit();
+		clean();
+		scene.now = s;
+		const t = s.target();
+		setTarget(t);
+		if (s.enter) s.enter();
 		game.busy = true;
-		bag.lift = LIFT;
-		bag.lv = 0;
-		bag.move = -1;
+		t.renew();
+		return null;
 	}
-	function duReset() {
-		Object.assign(duel, {
-			state: "drop",
-			t: 0,
-			phase: 1,
-			hp: DU.HP,
-			post: 0,
-			my: DU.MY,
-			st: 100,
-			hype: 0,
-			seq: [],
-			hit: null,
-			press: -9,
-			used: -9,
-			stun: 0,
-			white: 0,
-			crack: 0,
-			core: 1,
-			fist: [0, 0],
-			cz: 0,
-			czTo: 0,
-			cr: 0,
-			fx: [],
-			hot: [...DU_HOT[0]]
-		});
-		duRig.x = [...DU_REST];
-		duRig.v.fill(0);
-		duRig.w = 11;
-		duSet({});
-		duEl.end.hidden = true;
-		duTip("");
-	}
-	function duLand() {
-		if (duel.state === "fin") duel.round++;
-		duReset();
-		setRage(0);
-		duKick(1, -2.2);
-		duKick(4, 2.2);
-		duGo("idle");
-		duel.wait = 1.1;
-		duWord(duel.round ? tr("duRound", duel.round + 1) : tr("duName"), 0, .55, .9, "#fff");
-		if (!duel.seen.parry) duTip(tr(document.body.dataset.input === "touch" ? "duTipTouch" : "duTipKeys", keyName(binds.guard)));
-	}
-	var duGo = (s) => {
-		duel.state = s;
-		duel.t = 0;
-	};
-	var duTip = (s) => {
-		duEl.tip.textContent = s;
-		duEl.tip.hidden = !s;
-	};
-	var duSpeed = () => (duel.phase > 1 ? 1.14 : 1) * (1 + Math.min(duel.round, 5) * .06);
-	function duGuard(on) {
-		const D = duel;
-		if (!on) {
-			D.guard = false;
-			return;
-		}
-		if (D.state === "lose") {
-			if (D.t > .5) duAgain();
-			return;
-		}
-		if (!D.on || game.busy || swap.to || D.stun > 0) return;
-		const now = D.clk + clamp((performance.now() - prev) / 1e3, 0, .05) * D.rate;
-		D.spam = now - D.press < DU.SPAM && D.used !== D.press;
-		D.press = now;
-		D.guard = true;
-		D.hold = .15;
-		for (const h of hands) duRaise(h);
-		if (live()) duPlay("raise", .5);
-		if (D.hit) duResolve();
-	}
+	steps.push((dt, raw) => {
+		stage.dark = clamp(stage.dark + (scene.now.dark ? raw : -raw) * 3, 0, 1);
+		stage.blink = Math.max(0, stage.blink - raw * (stage.blink > .5 ? 2.6 : 4));
+	});
+	// src/bosses/wooden/guard.ts
 	function duRaise(h) {
 		if (h.phase === "guard") return;
 		h.phase = "guard";
@@ -9240,230 +9685,80 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			], k));
 		}
 	};
-	function duAttack() {
-		const D = duel, l = D.phase > 1 ? DU_BAG2 : DU_BAG1;
-		let m;
-		if (D.n < DU_TEACH.length && !D.round) m = DU_TEACH[D.n];
-		else do
-			m = l[Math.random() * l.length | 0];
-		while (m === D.last && Math.random() < .7);
-		D.n++;
-		D.last = m;
-		D.seq = DU_MOVES[m].map((b) => {
-			const [k, w] = Array.isArray(b) ? b : [b];
-			return {
-				k,
-				K: DU_HIT[k],
-				wind: w || DU_HIT[k].wind
-			};
-		});
-		D.bi = 0;
-		D.side = Math.random() < .5 ? -1 : 1;
-		duGo("atk");
-		duBeat();
-	}
-	function duBeat() {
-		const D = duel, b = D.seq[D.bi], s = b.s = D.side;
-		D.side = -s;
-		D.glow[s < 0 ? 0 : 1] = DU_TELL[b.K.type];
-		D.bt = 0;
-		D.told = false;
-		D.from = null;
-		duRig.w = b.K.w * (D.bi ? 1.35 : 1);
-		const F = {
-			[s < 0 ? "L" : "R"]: b.k === "jab" ? [
-				s * .92,
-				.5,
-				-.02
-			] : b.k === "hook" ? [
-				s * 1.2,
-				.3,
-				.1
-			] : [
-				s * .46,
-				1.52,
-				-.2
-			],
-			[s < 0 ? "R" : "L"]: b.k === "slam" ? [
-				-s * .16,
-				1.44,
-				-.06
-			] : [
-				-s * .24,
-				.56,
-				.62
-			]
-		};
-		duSet({
-			root: b.k === "slam" ? [
-				-s * .04,
-				.1,
-				-.34
-			] : [
-				s * .05,
-				-.05,
-				-.16
-			],
-			turn: b.k === "jab" ? [
-				s * .5,
-				-.02,
-				s * .04
-			] : b.k === "hook" ? [
-				s * .82,
-				.04,
-				-s * .14
-			] : [
-				s * .14,
-				-.3,
-				0
-			],
-			head: b.k === "slam" ? [-.1, 0] : [.06, -s * (b.k === "hook" ? .62 : .38)],
-			...F
-		});
-		if (live()) duPlay(b.k === "slam" ? "heave" : "creak", b.k === "slam" ? .7 : .35, b.s * .4);
-	}
-	function duStepAtk(dt) {
-		const D = duel, b = D.seq[D.bi], i = b.s < 0 ? 0 : 1, K = b.K, end = b.wind + K.strike;
-		D.bt += dt * duSpeed();
-		D.fist[i] = Math.max(D.fist[i], ease(D.bt, b.wind * .15, b.wind));
-		if (!D.told && D.bt >= end - DU.TELL * duSpeed()) {
-			D.told = true;
-			D.fx.push({
-				k: 0,
-				at: () => duFist(i),
-				r: K.type === "heavy" ? 1.5 : 1.25,
-				t: 0,
-				life: .27,
-				a: b.s * .25,
-				c: DU_TELL[K.type]
-			});
-			if (live()) duPlay("tell", K.type === "heavy" ? .75 : .5, b.s * .5, K.type === "heavy" ? .72 : 1);
-		}
-		if (D.bt < b.wind) return -1;
-		const to = () => m3tv(bag.M, sub([
-			b.s * DU.AT[0],
-			DU.AT[1],
-			DU.AT[2]
-		], bag.pos));
-		if (!D.from) {
-			D.from = duRig.x.slice(8 + i * 3, 11 + i * 3);
-			duRig.w = 24;
-			const s = b.s;
-			duSet({
-				root: [
-					s * .02,
-					b.k === "slam" ? -.1 : -.04,
-					b.k === "slam" ? 1.12 : .98
-				],
-				turn: b.k === "jab" ? [
-					-s * .52,
-					.24,
-					0
-				] : b.k === "hook" ? [
-					-s * .6,
-					.2,
-					s * .1
-				] : [
-					-s * .1,
-					.5,
-					0
-				],
-				head: b.k === "slam" ? [-.25, 0] : [-.1, s * .36],
-				[s < 0 ? "R" : "L"]: b.k === "slam" ? [
-					-s * .3,
-					.3,
-					.7
-				] : [
-					-s * .34,
-					.34,
-					.4
-				]
-			});
-			if (live()) duPlay("swing", b.k === "slam" ? 1 : .7, b.s * .5, b.k === "slam" ? .78 : b.k === "hook" ? .92 : 1.12);
-		}
-		const p = clamp((D.bt - b.wind) / K.strike, 0, 1), e = Math.pow(p, 1.9), A = D.from, T = to(), c = b.k === "hook" ? [
-			b.s * 1.25,
-			.1,
-			1.35
-		] : b.k === "slam" ? [
-			b.s * .2,
-			1.55,
-			1.15
-		] : add(mix3(A, T, .5), [
-			b.s * .1,
-			-.02,
+	// src/bosses/wooden/show.ts
+	var duEl = {
+		box: $("#duel"),
+		hp: $("#duHp"),
+		lag: $("#duLag"),
+		post: $("#duPost"),
+		my: $("#duMy"),
+		st: $("#duSt"),
+		mine: $("#duMine"),
+		tip: $("#duTip"),
+		end: $("#duEnd")
+	};
+	var duTip = (s) => {
+		duEl.tip.textContent = s;
+		duEl.tip.hidden = !s;
+	};
+	function duWarm() {
+		const at = () => [
+			0,
+			-40,
 			0
-		]), u = 1 - e;
-		const P = [
+		];
+		for (const k of [
 			0,
 			1,
 			2
-		].map((j) => u * u * A[j] + 2 * u * e * c[j] + e * e * T[j]);
-		for (let j = 0; j < 3; j++) {
-			duRig.x[8 + i * 3 + j] = P[j];
-			duRig.v[8 + i * 3 + j] = 0;
-		}
-		if (p >= 1 && !D.hit) {
-			D.hit = {
-				b,
-				i,
-				at: D.clk
-			};
-			duResolve();
-		} else if (D.hit && D.clk - D.hit.at >= DU.LATE) duResolve(true);
-		return D.state === "atk" && D.seq[D.bi] === b ? i : -1;
-	}
-	function duResolve(over) {
-		const D = duel, { b, i, at } = D.hit, d = at - D.press;
-		if (!D.spam && D.press !== D.used && d <= DU.EARLY && d >= -DU.LATE) {
-			D.used = D.press;
-			D.hit = null;
-			duParry(b, i, Math.abs(d - .01) <= DU.PERF);
-			return;
-		}
-		if (D.guard || D.hold > 0) {
-			D.hit = null;
-			duBlock(b, i);
-			return;
-		}
-		if (over) {
-			D.hit = null;
-			duHurt(b, i);
-		}
-	}
-	function duNext(rest) {
-		const D = duel;
-		if (D.state !== "atk") return;
-		if (++D.bi < D.seq.length) {
-			duBeat();
-			return;
-		}
-		duGo("open");
-		D.wait = rest;
-		duRig.w = 9;
-		duSet({
-			root: [
-				0,
-				-.06,
-				.1
-			],
-			turn: [
-				0,
-				.22,
-				0
-			],
-			head: [.18, 0],
-			L: [
-				-.4,
-				.1,
-				.42
-			],
-			R: [
-				.42,
-				.12,
-				.4
+		]) duel.fx.push({
+			k,
+			at,
+			r: .1,
+			t: 0,
+			life: .3,
+			a: 0,
+			c: [
+				1,
+				1,
+				1
 			]
 		});
+		duel.fx.push({
+			k: 9,
+			at,
+			n: 6,
+			v: .1,
+			c: [
+				1,
+				1,
+				1
+			],
+			s: 0,
+			t: 0,
+			life: .3,
+			sd: 1
+		});
+		duel.lines = .01;
+	}
+	function duFresh() {
+		Object.assign(duel, {
+			white: 0,
+			crack: 0,
+			core: 1,
+			fist: [0, 0],
+			cz: 0,
+			czTo: 0,
+			cr: 0,
+			fx: [],
+			hot: [...DU_HOT[0]]
+		});
+		duRig.x = [...DU_REST];
+		duRig.v.fill(0);
+		duRig.w = 11;
+		duSet({});
+		duEl.end.hidden = true;
+		duTip("");
 	}
 	function duWord(s, x, y, k, fill, life = .62) {
 		const c = project([
@@ -9518,20 +9813,145 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 	var duBuzz = (...a) => {
 		if (navigator.vibrate && document.body.dataset.input === "touch") navigator.vibrate(a);
 	};
-	function duParry(b, i, perfect) {
-		const D = duel, s = b.s, at = [
-			s * DU.AT[0],
-			DU.AT[1] + .05,
-			DU.AT[2] + .05
-		];
-		D.bi, D.seq.length - 1;
-		const slam = b.k === "slam";
-		D.seen.parry = (D.seen.parry || 0) + 1;
-		if (D.seen.parry === 3) duTip("");
-		D.hype = Math.min(99, D.hype + (perfect ? 24 : 13));
-		D.quiet = 0;
-		D.st = Math.min(100, D.st + (perfect ? 40 : 18));
-		D.post += b.K.post * (perfect ? 1.7 : 1);
+	function duBeat({ index, move: k, type, side: s }) {
+		const D = duel;
+		D.glow[s < 0 ? 0 : 1] = DU_TELL[type];
+		D.from = null;
+		duRig.w = DU_HEFT[k] * (index ? 1.35 : 1);
+		const F = {
+			[s < 0 ? "L" : "R"]: k === "jab" ? [
+				s * .92,
+				.5,
+				-.02
+			] : k === "hook" ? [
+				s * 1.2,
+				.3,
+				.1
+			] : [
+				s * .46,
+				1.52,
+				-.2
+			],
+			[s < 0 ? "R" : "L"]: k === "slam" ? [
+				-s * .16,
+				1.44,
+				-.06
+			] : [
+				-s * .24,
+				.56,
+				.62
+			]
+		};
+		duSet({
+			root: k === "slam" ? [
+				-s * .04,
+				.1,
+				-.34
+			] : [
+				s * .05,
+				-.05,
+				-.16
+			],
+			turn: k === "jab" ? [
+				s * .5,
+				-.02,
+				s * .04
+			] : k === "hook" ? [
+				s * .82,
+				.04,
+				-s * .14
+			] : [
+				s * .14,
+				-.3,
+				0
+			],
+			head: k === "slam" ? [-.1, 0] : [.06, -s * (k === "hook" ? .62 : .38)],
+			...F
+		});
+		if (live()) duPlay(k === "slam" ? "heave" : "creak", k === "slam" ? .7 : .35, s * .4);
+	}
+	function duTell({ type, side: s }) {
+		const D = duel, i = s < 0 ? 0 : 1;
+		D.fx.push({
+			k: 0,
+			at: () => duFist(i),
+			r: type === "heavy" ? 1.5 : 1.25,
+			t: 0,
+			life: .27,
+			a: s * .25,
+			c: DU_TELL[type]
+		});
+		if (live()) duPlay("tell", type === "heavy" ? .75 : .5, s * .5, type === "heavy" ? .72 : 1);
+	}
+	function duSwing({ move: k, side: s }) {
+		const D = duel, i = s < 0 ? 0 : 1;
+		D.from = duRig.x.slice(8 + i * 3, 11 + i * 3);
+		duRig.w = 24;
+		duSet({
+			root: [
+				s * .02,
+				k === "slam" ? -.1 : -.04,
+				k === "slam" ? 1.12 : .98
+			],
+			turn: k === "jab" ? [
+				-s * .52,
+				.24,
+				0
+			] : k === "hook" ? [
+				-s * .6,
+				.2,
+				s * .1
+			] : [
+				-s * .1,
+				.5,
+				0
+			],
+			head: k === "slam" ? [-.25, 0] : [-.1, s * .36],
+			[s < 0 ? "R" : "L"]: k === "slam" ? [
+				-s * .3,
+				.3,
+				.7
+			] : [
+				-s * .34,
+				.34,
+				.4
+			]
+		});
+		if (live()) duPlay("swing", k === "slam" ? 1 : .7, s * .5, k === "slam" ? .78 : k === "hook" ? .92 : 1.12);
+	}
+	function duOpen() {
+		duRig.w = 9;
+		duSet({
+			root: [
+				0,
+				-.06,
+				.1
+			],
+			turn: [
+				0,
+				.22,
+				0
+			],
+			head: [.18, 0],
+			L: [
+				-.4,
+				.1,
+				.42
+			],
+			R: [
+				.42,
+				.12,
+				.4
+			]
+		});
+	}
+	function duParry({ move, side: s, perfect }) {
+		const D = duel, i = s < 0 ? 0 : 1, at = [
+			s * DU_AT[0],
+			DU_AT[1] + .05,
+			DU_AT[2] + .05
+		], slam = move === "slam";
+		if (D.parries === 3) duTip("");
 		D.white = perfect ? .7 : .4;
 		duKnock(slam ? 0 : s, slam ? [
 			.26,
@@ -9588,7 +10008,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		game.stop = Math.max(game.stop, perfect ? .13 : .075);
 		game.flash = Math.max(game.flash, perfect ? .25 : .18);
 		if (opts.shake) game.quake = Math.max(game.quake, perfect ? .34 : .18);
-		const broke = D.post >= 100;
+		const broke = D.state === "stag";
 		if (perfect) {
 			D.fx.push({
 				k: 1,
@@ -9621,18 +10041,11 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			duBuzz(28);
 			if (live()) duPlay("parry", 1.35, s * .3, rnd(.97, 1.05));
 		}
-		setRage(D.hype);
-		if (broke) duBreak();
-		else duNext(perfect ? 1.25 : .95);
 	}
 	function duBreak() {
 		const D = duel;
-		duGo("stag");
 		D.fx = D.fx.filter((q) => q.k !== 1);
-		D.post = 0;
 		D.crack = 1;
-		D.wait = 3;
-		D.hype = Math.min(99, D.hype + 15);
 		duRig.w = 6.5;
 		duSet({
 			root: [
@@ -9700,15 +10113,13 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			duPlay("break", 1.1);
 		}
 	}
-	function duBlock(b, i) {
-		const D = duel, s = b.s, at = [
-			s * DU.AT[0],
-			DU.AT[1],
-			DU.AT[2] + .05
+	function duBlock({ move, side: s }) {
+		const at = [
+			s * DU_AT[0],
+			DU_AT[1],
+			DU_AT[2] + .05
 		];
-		D.st -= b.K.st;
-		D.my -= b.K.dmg * .15;
-		duKnock(b.k === "slam" ? 0 : s, [
+		duKnock(move === "slam" ? 0 : s, [
 			.05,
 			-.12,
 			.2
@@ -9729,42 +10140,30 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			.4
 		], s);
 		game.stop = Math.max(game.stop, .03);
-		if (opts.shake) game.quake = Math.max(game.quake, b.k === "slam" ? .4 : .2);
-		game.kv += b.k === "slam" ? 1.6 : .8;
+		if (opts.shake) game.quake = Math.max(game.quake, move === "slam" ? .4 : .2);
+		game.kv += move === "slam" ? 1.6 : .8;
 		duKick(2, -1);
 		duBuzz(20);
-		if (live()) duPlay("block", b.k === "slam" ? 1.1 : .8, s * .3, b.k === "slam" ? .82 : 1);
-		if (D.st <= 0) {
-			D.st = 0;
-			D.stun = 1;
-			D.guard = false;
-			D.hold = 0;
-			D.hype *= .6;
-			duKnock(0, [
-				.5,
-				-.35,
-				.3
-			]);
-			duWord(tr("duTired"), 0, .2, .85, "#cfcdf3");
-			if (live()) duPlay("hurt", .8, 0, .8);
-		}
-		setRage(D.hype);
-		if (D.my <= 0) duLose();
-		else duNext(.62);
+		if (live()) duPlay("block", move === "slam" ? 1.1 : .8, s * .3, move === "slam" ? .82 : 1);
 	}
-	function duHurt(b, i) {
-		const D = duel, s = b.s, k = D.stun > 0 ? 1.3 : 1;
-		D.my -= b.K.dmg * k;
-		D.hype *= .45;
-		D.quiet = 0;
-		D.post = Math.max(0, D.post - 12);
+	function duTired() {
+		duKnock(0, [
+			.5,
+			-.35,
+			.3
+		]);
+		duWord(tr("duTired"), 0, .2, .85, "#cfcdf3");
+		if (live()) duPlay("hurt", .8, 0, .8);
+	}
+	function duHurt({ move, side: s }) {
+		const D = duel;
 		game.stop = Math.max(game.stop, .06);
 		if (opts.shake) {
-			quake(b.k === "slam" ? .95 : .6, b.k === "slam" ? 14 : 8);
+			quake(move === "slam" ? .95 : .6, move === "slam" ? 14 : 8);
 			game.lean = clamp(game.lean - s * .9, -1, 1);
 		}
-		if (!REDUCED) D.cr = -s * (b.k === "slam" ? .1 : .06);
-		game.kv += b.k === "slam" ? 4 : 2.4;
+		if (!REDUCED) D.cr = -s * (move === "slam" ? .1 : .06);
+		game.kv += move === "slam" ? 4 : 2.4;
 		for (const h of hands) if (h.phase === "out" || h.phase === "hold") {
 			h.cmd ??= { K: KINDS.straight };
 			h.from = clonePose(h.pose);
@@ -9777,19 +10176,11 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		duEl.box.classList.add("ouch");
 		duBuzz(90);
 		if (live()) {
-			duPlay("hurt", b.k === "slam" ? 1.15 : .9, s * .2, b.k === "slam" ? .85 : 1);
+			duPlay("hurt", move === "slam" ? 1.15 : .9, s * .2, move === "slam" ? .85 : 1);
 			duDuck(.45, .3);
 		}
-		setRage(D.hype);
-		if (D.my <= 0) duLose();
-		else duNext(.5);
 	}
 	function duLose() {
-		const D = duel;
-		D.my = 0;
-		duGo("lose");
-		D.guard = false;
-		D.hold = 0;
 		duHandsBack();
 		duSlow(.25, 1);
 		duRig.w = 7;
@@ -9826,21 +10217,9 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		duEl.end.append(a, c);
 		duTip("");
 	}
-	function duAgain() {
-		duel.round = 0;
-		game.slow = 1;
-		duReset();
-		setRage(0);
-		duGo("idle");
-		duel.wait = 1;
-	}
 	function duPhase() {
 		const D = duel;
-		D.phase = 2;
-		D.post = 0;
-		D.hit = null;
 		D.fist = [0, 0];
-		duGo("rage");
 		duRig.w = 9;
 		duSet({
 			root: [
@@ -9944,13 +10323,8 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 	}
 	function duFinish() {
 		const D = duel;
-		D.hp = 0;
-		D.hit = null;
 		D.fist = [0, 0];
-		duGo("finish");
 		D.crack = 1;
-		D.hype = 100;
-		setRage(100);
 		duRig.w = 6;
 		duSet({
 			root: [
@@ -9989,223 +10363,67 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			duPlay("break", 1, 0, .8);
 		}
 	}
-	var duDeaf = () => [
-		"rage",
-		"finish",
-		"drop",
-		"lose"
-	].includes(duel.state);
-	function duResolveHit(hit) {
-		hit = weigh(hit);
-		if (duDeaf()) return {
-			...hit,
-			result: "hit",
-			damage: 0,
-			posture: 0,
-			kill: !!hit.final
-		};
-		const open = duel.state === "open", stag = duel.state === "stag";
-		return {
-			...hit,
-			result: "hit",
-			damage: 3 * hit.power * (stag ? 2.3 : open ? 1.35 : .42),
-			posture: (hit.speed > 4.5 ? 2.6 : 1.1) * (open ? 1.5 : 1) * (stag ? 0 : 1),
-			kill: !!hit.final
-		};
+	function duGreet() {
+		duKick(1, -2.2);
+		duKick(4, 2.2);
+		duWord(duel.round ? tr("duRound", duel.round + 1) : tr("duName"), 0, .55, .9, "#fff");
+		if (!duel.parries) duTip(tr(document.body.dataset.input === "touch" ? "duTipTouch" : "duTipKeys", keyName(binds.guard)));
 	}
-	var DU_REACT = {
-		blunt: {
-			back: 1,
-			twist: 1
-		},
-		slash: {
-			back: .7,
-			twist: 1.5,
-			chip: [
-				.75,
-				.62,
-				.4
-			]
-		},
-		burn: {
-			back: 1.1,
-			twist: .7,
-			chip: [
-				1,
-				.45,
-				.1
-			]
-		},
-		crush: {
-			back: -.6,
-			twist: .8
-		}
-	};
-	function duReact({ effect, at: w, power: p, side: s = 0, damage, posture }) {
+	function duGuardUp() {
+		for (const h of hands) duRaise(h);
+		if (live()) duPlay("raise", .5);
+	}
+	function duStand() {
 		const D = duel;
-		if (duDeaf()) return;
-		const stag = D.state === "stag", soft = D.state === "atk" ? .25 : stag ? 1.25 : 1;
-		D.hp -= damage;
-		D.post += posture;
-		D.hype = Math.min(stag ? 99 : 70, D.hype + (stag ? 1.6 : .5));
-		D.white = Math.max(D.white, stag ? .55 : .32);
-		const { back: b, twist: q, chip } = DU_REACT[effect] || DU_REACT.blunt;
-		duKick(2, -1.5 * p * soft * b);
-		duKick(4, -1.3 * p * soft * b, s * .7 * p * soft * q);
-		duKick(3, s * 1.1 * p * soft * q);
-		duKick(6, -2 * p * soft * b, -s * 1.6 * p * soft * q);
-		if (chip) duSparks(w, 4, 1.4, chip);
-		if (stag) duSparks(w, 7, 2.2, [
-			1,
-			.55,
-			.2
-		]);
-		setRage(D.hype);
-		if (D.phase === 1 && D.hp <= DU.HP / 2) {
-			D.hp = DU.HP / 2;
-			duPhase();
-		} else if (D.hp <= 0) duFinish();
-		else if (D.post >= 100 && D.state !== "stag") duBreak();
+		D.czTo = 0;
+		D.fx = [];
+		duEl.tip.classList.remove("hot");
+		duTip("");
+		duSongStop();
+		duRig.w = 9;
+		duSet({
+			turn: [
+				0,
+				0,
+				0
+			],
+			head: [.35, 0],
+			L: [
+				-.56,
+				-.3,
+				.2
+			],
+			R: [
+				.56,
+				-.3,
+				.2
+			]
+		});
 	}
-	function duStep(dt, raw) {
-		const D = duel;
-		D.raw = raw;
-		stage.dark = clamp(stage.dark + (D.on ? raw : -raw) * 3, 0, 1);
-		stage.blink = Math.max(0, stage.blink - raw * (stage.blink > .5 ? 2.6 : 4));
-		if (!D.on || document.querySelector("dialog[open]")) return;
-		D.rate = raw > 0 ? dt / raw : 1;
-		D.clk += dt;
-		D.t += dt;
-		D.hold = Math.max(0, D.hold - raw);
-		D.stun = Math.max(0, D.stun - dt);
-		if (D.slow > 0 && (D.slow -= raw) <= 0) {
-			D.czTo = 0;
-			if (!game.busy) game.slow = 1;
-		}
-		for (let i = D.fx.length - 1; i >= 0; i--) if ((D.fx[i].t += raw * (game.stop > 0 ? .45 : 1)) > D.fx[i].life) D.fx.splice(i, 1);
-		D.cz += (D.czTo - D.cz) * (1 - Math.exp(-raw * (D.czTo ? 16 : 6)));
-		D.cr *= Math.exp(-raw * 5.5);
-		D.lines = Math.max(0, D.lines - raw * 3.2);
-		D.white *= Math.exp(-raw * 11);
-		const near = ease(D.post, 45, 100) * .75;
-		D.crack = lerp(D.crack, D.state === "stag" || D.state === "finish" || D.state === "fin" ? 1 : near, 1 - Math.exp(-raw * 5));
-		const on = D.state === "finish" ? 1.4 + .9 * Math.sin(D.t * 9) : D.state === "stag" ? 1.5 + .6 * Math.sin(D.t * 14) : D.state === "rage" && D.t < .95 ? .15 : 1 + .15 * Math.sin(D.t * 3);
-		D.core = lerp(D.core, on, 1 - Math.exp(-raw * 7));
-		for (const i of [0, 1]) {
-			const b = D.state === "atk" && D.seq[D.bi];
-			if (!(b && (b.s < 0 ? 0 : 1) === i)) D.fist[i] *= Math.exp(-raw * 9);
-		}
-		if (game.busy) {
-			if (D.state !== "fin" && D.state !== "drop") {
-				duGo("fin");
-				D.guard = false;
-				D.hold = 0;
-				D.czTo = 0;
-				D.fx = [];
-				duEl.tip.classList.remove("hot");
-				duTip("");
-				duSongStop();
-				duRig.w = 9;
-				duSet({
-					turn: [
-						0,
-						0,
-						0
-					],
-					head: [.35, 0],
-					L: [
-						-.56,
-						-.3,
-						.2
-					],
-					R: [
-						.56,
-						-.3,
-						.2
-					]
-				});
-			}
-			if (D.hold <= 0) duHandsBack();
-			duSpring(dt);
-			duHud();
-			return;
-		}
-		let skip = -1;
-		const sp = duSpeed();
-		if (D.state === "atk") skip = duStepAtk(dt);
-		else if (D.state === "idle") {
-			const t = D.clk, b = Math.sin(t * 3.1);
-			duRig.w = 8;
-			duSet({
-				root: [
-					Math.sin(t * 1.3) * .07,
-					b * .022,
-					Math.sin(t * 1.9) * .04
-				],
-				turn: [
-					Math.sin(t * 1.3) * .1,
-					.06 + b * .012,
-					Math.sin(t * 1.3) * -.03
-				],
-				head: [.04, -Math.sin(t * 1.3) * .08],
-				L: [
-					-.27,
-					.5 + b * .02,
-					.6
-				],
-				R: [
-					.27,
-					.56 - b * .02,
-					.54
-				]
-			});
-			if (D.t >= D.wait) duAttack();
-		} else if (D.state === "open") {
-			if (D.t >= D.wait / sp) {
-				duGo("idle");
-				D.wait = rnd(.45, 1) / sp * (D.phase > 1 ? .65 : 1);
-			}
-		} else if (D.state === "stag") {
-			duRig.to[0] = Math.sin(D.t * 2.6) * .05;
-			duRig.to[5] = .06 + Math.sin(D.t * 2.6) * .05;
-			if (D.t >= D.wait) {
-				duGo("idle");
-				D.wait = .8;
-				duKick(1, 2);
-			}
-		} else if (D.state === "rage") {
-			if (D.t < .95) duRig.x[0] += rnd(-.006, .006);
-			else if (!D.roared) {
-				D.roared = true;
-				duRoar();
-			}
-			if (D.t > 2) {
-				D.roared = false;
-				D.czTo = 0;
-				duGo("idle");
-				D.wait = .5;
-			}
-		} else if (D.state === "finish") {
-			duRig.to[0] = Math.sin(D.t * 1.7) * .06;
-			duRig.to[5] = .05 + Math.sin(D.t * 1.7) * .06;
-		}
-		if (D.state !== "rage") D.roared = false;
-		duSpring(dt, skip);
-		D.quiet += dt;
-		if (D.quiet > 2.5 && D.state !== "finish" && D.state !== "stag") {
-			D.hype = Math.max(0, D.hype - 4 * dt);
-			setRage(D.hype);
-		}
-		if (D.quiet > 2 && D.state !== "stag") D.post = Math.max(0, D.post - 3.5 * dt);
-		const up = D.guard || D.hold > 0;
-		if (!up) D.st = Math.min(100, D.st + 30 * dt);
-		else D.st = Math.min(100, D.st + 7 * dt);
-		if (up) {
-			for (const h of hands) if (h.phase === "idle" || h.phase === "back") duRaise(h);
-		} else duHandsBack();
-		duSong();
-		duHud();
-	}
+	var on = (type, fn) => battle.on(type, (e) => {
+		if (duel.on) fn(e);
+	}, PRIORITY.target);
+	on("beat-start", duBeat);
+	on("tell", duTell);
+	on("swing", duSwing);
+	on("combo-end", duOpen);
+	on("hit-resolved", (e) => {
+		if (e.by === "boss") ({
+			parried: duParry,
+			blocked: duBlock,
+			hit: duHurt
+		})[e.result](e);
+	});
+	on("tired", duTired);
+	on("posture-break", duBreak);
+	on("phase-change", duPhase);
+	on("roar", duRoar);
+	on("finish-ready", duFinish);
+	on("lose", duLose);
+	on("round-start", () => {
+		duFresh();
+		setRage(0);
+	});
 	var duHeat = () => duel.state === "finish" ? 1 : Math.max(duel.phase > 1 && duel.core > .5 ? .72 : 0, Math.pow(duel.hype / 100, 1.6) * .6);
 	function duCam() {
 		view.cam[2] -= duel.cz;
@@ -10296,12 +10514,12 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 				duEl[k].style.transform = `scaleX(${v})`;
 			}
 		};
-		const hp = D.hp / DU.HP;
+		const hp = D.hp / TUNING.hp;
 		duLagV = hp > duLagV ? hp : duLagV + (hp - duLagV) * (1 - Math.exp(-D.raw * 3.5));
 		set("hp", hp);
 		set("lag", duLagV);
 		set("post", D.state === "stag" ? 1 : D.post / 100);
-		set("my", D.my / DU.MY);
+		set("my", D.my / TUNING.my);
 		set("st", D.st / 100);
 		const c = (D.post > 70 || D.state === "stag" ? "near " : "") + (D.my < 30 ? "low " : "") + (D.st < 35 ? "tired " : "") + (D.phase > 1 ? "two " : "");
 		if (duSeen.c !== c) {
@@ -10319,15 +10537,267 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			duEl.mine.style.bottom = y ? y + 10 + "px" : "";
 		}
 	}
+	// src/bosses/wooden/duel.ts
+	Object.defineProperty(duel, "progs", { get: () => [
+		duP,
+		duQuadP,
+		osLineP
+	] });
+	function commit(s) {
+		const h = duel.s.hype;
+		duel.s = s;
+		if (s.hype !== h) setRage(s.hype);
+	}
+	function act(a, first) {
+		const was = duel.s, { state, events } = reduce(was, a, Math.random);
+		commit(state);
+		if (first) first(was);
+		emitAll(battle, events);
+		battle.flush();
+		return was;
+	}
+	var show = (on) => {
+		duel.on = on;
+		document.body.classList.toggle("dueling", on);
+		duEl.box.hidden = !on;
+		$("#btnDuel").setAttribute("aria-pressed", on);
+		duel.slow = 0;
+		duel.s = {
+			...createDuel(),
+			parries: duel.parries
+		};
+		duFresh();
+		duSongStop();
+		measureInset();
+	};
+	addScene({
+		id: "duel",
+		target: () => duTarget,
+		dark: 1,
+		ready() {
+			if (isReady(duel)) return null;
+			hurry(duel);
+			return "duLoading";
+		},
+		enter() {
+			show(true);
+			duWarm();
+		},
+		exit() {
+			show(false);
+		}
+	});
+	function duToggle() {
+		audioOn();
+		const no = goTo(duel.on ? "training" : "duel");
+		if (no) toast(tr(no));
+	}
+	function duLand() {
+		act({ type: "land" });
+		duGreet();
+	}
+	var again = (was) => {
+		if (was.status === "lose" && duel.state !== "lose") game.slow = 1;
+	};
+	function duGuard(on) {
+		const D = duel;
+		if (!on) {
+			act({
+				type: "guard",
+				down: false
+			});
+			return;
+		}
+		if (!D.on) return;
+		again(act({
+			type: "guard",
+			down: true,
+			offset: clamp((performance.now() - prev) / 1e3, 0, .05) * D.rate,
+			busy: !!(game.busy || swap.to)
+		}, (was) => {
+			if (D.press === was.press || was.status === "lose") return;
+			duGuardUp();
+		}));
+	}
+	var duStuck = () => {
+		if (duel.state !== "lose") return !canPunch(duel.s);
+		again(act({ type: "punch-pressed" }));
+		return true;
+	};
+	var blow = null;
+	function duResolveHit(hit) {
+		hit = weigh(hit);
+		blow = reduce(duel.s, {
+			type: "player-hit",
+			hit,
+			speed: hit.speed,
+			busy: game.busy
+		}, Math.random);
+		const e = blow.events[0];
+		return {
+			...hit,
+			result: "hit",
+			damage: e ? e.data.damage : 0,
+			posture: e ? e.data.posture : 0,
+			kill: !!hit.final
+		};
+	}
+	var DU_REACT = {
+		blunt: {
+			back: 1,
+			twist: 1
+		},
+		slash: {
+			back: .7,
+			twist: 1.5,
+			chip: [
+				.75,
+				.62,
+				.4
+			]
+		},
+		burn: {
+			back: 1.1,
+			twist: .7,
+			chip: [
+				1,
+				.45,
+				.1
+			]
+		},
+		crush: {
+			back: -.6,
+			twist: .8
+		}
+	};
+	function duReact({ effect, at: w, power: p, side: s = 0 }) {
+		const D = duel, { state, events } = blow;
+		if (!events.length) return;
+		const stag = D.state === "stag", soft = D.state === "atk" ? .25 : stag ? 1.25 : 1;
+		D.white = Math.max(D.white, stag ? .55 : .32);
+		const { back: b, twist: q, chip } = DU_REACT[effect] || DU_REACT.blunt;
+		duKick(2, -1.5 * p * soft * b);
+		duKick(4, -1.3 * p * soft * b, s * .7 * p * soft * q);
+		duKick(3, s * 1.1 * p * soft * q);
+		duKick(6, -2 * p * soft * b, -s * 1.6 * p * soft * q);
+		if (chip) duSparks(w, 4, 1.4, chip);
+		if (stag) duSparks(w, 7, 2.2, [
+			1,
+			.55,
+			.2
+		]);
+		commit(state);
+		emitAll(battle, events.slice(1));
+	}
+	function duArm(b, bt) {
+		const D = duel, s = b.side, i = s < 0 ? 0 : 1, k = b.move, T = m3tv(bag.M, sub([
+			s * DU_AT[0],
+			DU_AT[1],
+			DU_AT[2]
+		], bag.pos)), p = clamp((bt - b.wind) / TUNING.attacks[k].strike, 0, 1), e = Math.pow(p, 1.9), u = 1 - e, A = D.from, c = k === "hook" ? [
+			s * 1.25,
+			.1,
+			1.35
+		] : k === "slam" ? [
+			s * .2,
+			1.55,
+			1.15
+		] : add(mix3(A, T, .5), [
+			s * .1,
+			-.02,
+			0
+		]);
+		for (let j = 0; j < 3; j++) {
+			duRig.x[8 + i * 3 + j] = u * u * A[j] + 2 * u * e * c[j] + e * e * T[j];
+			duRig.v[8 + i * 3 + j] = 0;
+		}
+	}
+	function duStep(dt, raw) {
+		const D = duel;
+		D.raw = raw;
+		if (!D.on || document.querySelector("dialog[open]")) return;
+		const was = D.s, S = was.status, t = was.t + dt, b = S === "atk" && was.seq[was.bi], bt = was.bt + dt * speedOf(was);
+		D.rate = raw > 0 ? dt / raw : 1;
+		if (D.slow > 0 && (D.slow -= raw) <= 0) {
+			D.czTo = 0;
+			if (!game.busy) game.slow = 1;
+		}
+		for (let i = D.fx.length - 1; i >= 0; i--) if ((D.fx[i].t += raw * (game.stop > 0 ? .45 : 1)) > D.fx[i].life) D.fx.splice(i, 1);
+		D.cz += (D.czTo - D.cz) * (1 - Math.exp(-raw * (D.czTo ? 16 : 6)));
+		D.cr *= Math.exp(-raw * 5.5);
+		D.lines = Math.max(0, D.lines - raw * 3.2);
+		D.white *= Math.exp(-raw * 11);
+		const near = ease(D.post, 45, 100) * .75;
+		D.crack = lerp(D.crack, S === "stag" || S === "finish" || S === "fin" ? 1 : near, 1 - Math.exp(-raw * 5));
+		const on = S === "finish" ? 1.4 + .9 * Math.sin(t * 9) : S === "stag" ? 1.5 + .6 * Math.sin(t * 14) : S === "rage" && t < .95 ? .15 : 1 + .15 * Math.sin(t * 3);
+		D.core = lerp(D.core, on, 1 - Math.exp(-raw * 7));
+		for (const i of [0, 1]) if (!(b && (b.side < 0 ? 0 : 1) === i)) D.fist[i] *= Math.exp(-raw * 9);
+		const { state, events } = reduce(was, {
+			type: "tick",
+			dt,
+			raw,
+			busy: game.busy
+		}, Math.random);
+		if (game.busy) {
+			commit(state);
+			if (D.state !== S) duStand();
+			if (D.hold <= 0) duHandsBack();
+			duSpring(dt);
+			duHud();
+			return;
+		}
+		if (b) {
+			const i = b.side < 0 ? 0 : 1;
+			D.fist[i] = Math.max(D.fist[i], ease(bt, b.wind * .15, b.wind));
+		} else if (S === "idle") {
+			const t = was.clk + dt, b = Math.sin(t * 3.1);
+			duRig.w = 8;
+			duSet({
+				root: [
+					Math.sin(t * 1.3) * .07,
+					b * .022,
+					Math.sin(t * 1.9) * .04
+				],
+				turn: [
+					Math.sin(t * 1.3) * .1,
+					.06 + b * .012,
+					Math.sin(t * 1.3) * -.03
+				],
+				head: [.04, -Math.sin(t * 1.3) * .08],
+				L: [
+					-.27,
+					.5 + b * .02,
+					.6
+				],
+				R: [
+					.27,
+					.56 - b * .02,
+					.54
+				]
+			});
+		} else if (S === "stag" || S === "finish") {
+			const f = S === "stag" ? 2.6 : 1.7, a = S === "stag" ? .05 : .06;
+			duRig.to[0] = Math.sin(t * f) * a;
+			duRig.to[5] = a === .05 ? .06 + Math.sin(t * f) * .05 : .05 + Math.sin(t * f) * .06;
+		} else if (S === "rage" && t < TUNING.rage.roarAt) duRig.x[0] += rnd(-.006, .006);
+		commit(state);
+		const n = events.findIndex((e) => e.type !== "tell" && e.type !== "swing"), lead = n < 0 ? events.length : n;
+		emitAll(battle, events.slice(0, lead));
+		battle.flush();
+		if (b && bt >= b.wind) duArm(b, bt);
+		emitAll(battle, events.slice(lead));
+		battle.flush();
+		if (S === "stag" && D.state === "idle") duKick(1, 2);
+		if (S === "rage" && D.state === "idle") D.czTo = 0;
+		duSpring(dt, b && bt >= b.wind && D.state === "atk" && D.n === was.n && D.bi === was.bi ? b.side < 0 ? 0 : 1 : -1);
+		if (D.guard || D.hold > 0) {
+			for (const h of hands) if (h.phase === "idle" || h.phase === "back") duRaise(h);
+		} else duHandsBack();
+		duSong();
+		duHud();
+	}
 	$("#btnDuel").onclick = duToggle;
 	for (const t of ["blur", "pagehide"]) addEventListener(t, () => duGuard(false));
-	var duStuck = () => {
-		if (duel.state === "lose") {
-			if (duel.t > .5) duAgain();
-			return true;
-		}
-		return duel.stun > 0 || duel.state === "finish";
-	};
 	var duTarget = {
 		...pendulum,
 		id: "wooden",
@@ -10343,7 +10813,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		stuck: duStuck,
 		guard: duGuard,
 		guardPose: duHand,
-		noFinisher: () => duel.state === "finish" ? null : "duNoFin"
+		noFinisher: () => finisherGate(game.rage, duel.s) === "not-finish" ? "duNoFin" : null
 	};
 	steps.push(duStep);
 	// src/engine/fx.ts
@@ -11323,7 +11793,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			e.preventDefault();
 			noteTouch(e);
 			g.setPointerCapture(e.pointerId);
-			act(gA);
+			act$1(gA);
 		});
 		for (const t of ["pointerup", "pointercancel"]) g.addEventListener(t, () => guardOff());
 		g.addEventListener("contextmenu", (e) => e.preventDefault());
@@ -11334,10 +11804,10 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 				if (e.button) return;
 				e.preventDefault();
 				noteTouch(e);
-				act(a);
+				act$1(a);
 			});
 			b.addEventListener("click", (e) => {
-				if (e.detail === 0) act(a);
+				if (e.detail === 0) act$1(a);
 			});
 			b.addEventListener("contextmenu", (e) => e.preventDefault());
 		}
@@ -11508,7 +11978,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		const a = ACTIONS.find((a) => binds[a.id] === e.code);
 		if (!a) return;
 		e.preventDefault();
-		if (!e.repeat) act(a);
+		if (!e.repeat) act$1(a);
 	}, true);
 	addEventListener("keyup", (e) => {
 		if (e.code === binds.guard) guardOff();
@@ -11516,7 +11986,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 	var drag = null, holdT;
 	glc.addEventListener("pointerdown", (e) => {
 		if (target.guard && e.button === 2) {
-			act(ACTIONS.find((a) => a.guard));
+			act$1(ACTIONS.find((a) => a.guard));
 			glc.setPointerCapture(e.pointerId);
 			return;
 		}
@@ -11947,9 +12417,9 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			gl.uniform1i(u.uDecal, 1);
 			gl.uniform1i(u.uMode, photo.uMode);
 			gl.uniform4fv(u.uBox, photo.box);
-			gl.uniform1i(u.uHurt, hurt.on ? 1 : 0);
+			gl.uniform1i(u.uHurt, hurt$1.on ? 1 : 0);
 			gl.uniform1i(u.uDmg, 3);
-			gl.uniform4fv(u.uEmb, hurt.ember.flat());
+			gl.uniform4fv(u.uEmb, hurt$1.ember.flat());
 			gl.uniform4fv(u.uHo, [
 				...hole.p,
 				hole.r,
@@ -12099,6 +12569,10 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		heat: () => Math.pow(game.rage / 100, 3) * .8
 	};
 	setTarget(bagTarget);
+	scene.now = addScene({
+		id: "training",
+		target: () => bagTarget
+	});
 	// src/finishers/straight.ts
 	addFinisher({
 		id: "none",
@@ -26123,7 +26597,7 @@ void main(){
 <script>
 /* Chạy trước game: cho màn hình loading hiện lên đã, mở kho lưu (xem src/engine/bake.ts), rồi mới chạy phần mã ở trên */
 (()=>{
-  const el=document.getElementById('game'),code=el.textContent,$=id=>document.getElementById(id);let lang;try{lang=JSON.parse(localStorage.getItem('punchbag.opts')).lang}catch{}
+  const el=document.getElementById('game'),code=el.textContent,$=id=>document.getElementById(id);let lang;try{const s=k=>JSON.parse(localStorage.getItem('punchbag.'+k));lang=(s('save')?.opts||s('opts')).lang}catch{}
   const say=first=>{$('loadText').textContent=lang==='en'?(first?'First load takes a little longer':'Loading'):(first?'Lần đầu tải hơi lâu, lần sau sẽ nhanh hơn':'Đang tải')};
   $('loadGo').textContent=lang==='en'?'Play now':'Chơi luôn';say(false);
   const painted=new Promise(ok=>{requestAnimationFrame(()=>setTimeout(ok));setTimeout(ok,250)}); // tab đang ẩn thì không có khung hình nào, đừng đợi mãi

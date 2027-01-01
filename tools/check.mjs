@@ -6,7 +6,7 @@
    4. Tệp *.bake.ts chạy cả ở luồng phụ: chỉ nhập *.bake.ts hoặc core/math.ts (cũng chỉ được nhập *.bake.ts) */
 import {readFileSync,writeFileSync,mkdirSync,rmSync,readdirSync} from 'node:fs';import {spawnSync} from 'node:child_process';
 import {join,dirname,resolve,posix} from 'node:path';import {fileURLToPath} from 'node:url';
-const LATE_MAX=85;
+const LATE_MAX=84;
 const ROOT=resolve(fileURLToPath(new URL('..',import.meta.url))),TMP=join(ROOT,'tests/.out/check-'+process.pid),files=readdirSync(join(ROOT,'src'),{recursive:true}).filter(f=>f.endsWith('.ts')).map(f=>f.replaceAll('\\','/')),bad=[];
 let late=0;
 for(const f of files){

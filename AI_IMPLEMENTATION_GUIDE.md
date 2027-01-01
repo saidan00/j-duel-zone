@@ -166,12 +166,13 @@ So inside `step()`, `surface()`, `bag.pos`, `project()` and `view.VP` still hold
 | `build.mjs` | `node build.mjs` writes `index.html`; `node build.mjs --check` only compares |
 | `package.json` | `npm run dev` (Vite dev server, reloads the page on change), `build` (= `node build.mjs`), `build:dist` (to `dist/`), `preview`, `check`, `test:unit`, `test`, `test:look` |
 | `vite.config.ts`, `tools/vite-game.ts` | One-page build and dev server; `--mode test` builds `src/test-hook.ts` instead of `src/main.ts` |
-| `tools/check.mjs` | Missing or wrong names in every file, the `late.ts` count, and that `src/combat/` imports nothing outside itself |
-| `tests/` | `compare.mjs` (frame-by-frame comparison), `scenes.mjs` (scenarios), `lib.mjs`, `hook.js`, `load.mjs` (load time) |
+| `tools/check.mjs` | Missing or wrong names in every file, the `late.ts` count, and the import rules of `src/combat/`, `*.bake.ts`, `src/finishers/` and `src/stances/` |
+| `tests/` | `compare.mjs` (frame-by-frame comparison), `scenes.mjs` (scenarios), `all.sh`, `targets.mjs`, `duel-play.mjs`, `scene-leak.mjs`, `sounds.mjs`, `rules-parity.mjs`, `bakes.mjs`, `worker-fail.mjs`, `load.mjs` (load time), `lib.mjs`, `hook.js`. What each one covers: section 15 |
 | `src/main.ts`, `src/late.ts` | Entry point; load order of all modules |
 | `src/test-hook.ts` | Same, plus `window.TG` for tests and the console |
 | `src/index.html`, `src/style.css` | Page shell, loading screen and the small boot script (paints it, opens the store, then runs the game code), settings dialog, HUD styles |
-| `src/core/base.ts` | `$`, `clamp`, `lerp`, `rnd`, `REDUCED`, `store` (localStorage, prefix `punchbag.`) |
+| `src/core/base.ts` | `$`, `clamp`, `lerp`, `rnd`, `REDUCED`, `store.get/set` |
+| `src/core/save.ts` | Player save: one versioned object in localStorage (`punchbag.save`), `upgrade()` and its `STEPS`. The photo stays in its own key |
 | `src/ui/actions.ts` | `ACTIONS` (8 punch slots, 3 finisher slots, stance key), `opts`, `binds` |
 | `src/core/lang.ts` | `LANG` (vi, en), `tr()`, `applyLang()` |
 | `src/engine/bake.ts` | Build once, keep in IndexedDB: `kept`; Web Workers that build (`crew`); startup job queue: `later`, `bgJobs`; `boot.on` (loading screen is up) |
@@ -192,7 +193,7 @@ So inside `step()`, `surface()`, `bag.pos`, `project()` and `view.VP` still hold
 | `src/engine/audio.ts`, `src/target/ko-sound.ts`, `src/stances/weaving/sound.ts` | Audio graph, synth helpers, sound building blocks |
 | `src/target/photo.ts`, `src/ui/input.ts` | Photo on the bag; buttons, keys, touch, settings toggles |
 | `src/engine/render.ts` | `render()`, `linkAt`, `gloveMat`, `armTube` |
-| `src/target/target.ts` | `Target` interface, current `target`, `setTarget()`, `stage` (arena darkness), `steps` (per-frame work of a mode) |
+| `src/scenes/scene.ts` | `addScene`, `goTo(id)`, `scene.now`: switching between training and the duel |
 | `src/target/bag-view.ts` | The bag as a `Target`: body, shatter, chain, dust |
 | `src/scenes/battle.ts` | `battle`, the event queue of the fight |
 | `src/finishers/finisher.ts` | `addFinisher`, `fin`, shared finisher helpers. **Header comment documents every finisher hook** |
@@ -201,8 +202,8 @@ So inside `step()`, `surface()`, `bag.pos`, `project()` and `view.VP` still hold
 | `src/ui/guide.ts` | In-game Guide dialog; reads `STANCE_LIST` and `stance.moves` |
 | `src/scenes/loop.ts` | `tick`, `warmCore`/`warmOne`/`warmNext`, adaptive resolution, startup (`loadStep`, `enterGame`) |
 | `src/data/` | `fin-*.jpg` thumbnails, `*.adpcm` audio, `*.mesh` baked hands |
-| `src/bosses/wooden/` | The duel against the wooden boss (`duel.ts`, `body.ts`, `sound.ts`) |
-| `src/combat/` | Pure duel rules, typed event queue and element table, with unit tests. `events.ts` is in use (see "Hits and targets"). `rules.ts` and `elements.ts` are **not wired into the game yet**: the duel still runs its own rules in `src/bosses/wooden/duel.ts` |
+| `src/bosses/wooden/` | The duel: `state.ts` (`duel`), `duel.ts` (feeds the rules, per-frame step), `show.ts` (everything seen and heard), `guard.ts` (player's guarding hands), `body.ts`, `sound.ts` |
+| `src/combat/` | Pure rules, typed event queue and element table, with unit tests. `rules.ts` runs the duel; `elements.ts` is **not wired in yet** |
 | `tools/hands.mjs` | Bakes `src/data/fist.mesh` and `src/data/spear.mesh` |
 | `README.md` | Vietnamese player and developer docs; lists every finisher and stance |
 
@@ -458,7 +459,7 @@ A finisher never touches the body directly. It borrows control: `grip=hold('id')
 
 ### Hits and targets
 
-Shared code never asks whether a boss fight is on. It talks to `target` (`src/target/target.ts`): the bag (`bagTarget`) or the wooden boss (`duTarget` in `src/bosses/wooden/duel.ts`). A new opponent is one object that follows `Target`, selected with `setTarget()`.
+Shared code never asks whether a boss fight is on. It talks to `target` (`src/target/target.ts`): the bag (`bagTarget`) or the wooden boss (`duTarget` in `src/bosses/wooden/duel.ts`). A new opponent is one object that follows `Target`, selected with `setTarget()` (done by `goTo`).
 
 **Finishers and stances do not know what stands in front of them.** They read `target.body` and `surface(ang,y)`, and act only through `strike`, `defeat` and `hold`. `npm run check` rejects an import of `target/bag.ts`, `target/damage.ts` or `bosses/` there, and `tests/targets.mjs` plays every attack against a dummy target and against the boss.
 
@@ -473,6 +474,13 @@ Shared code never asks whether a boss fight is on. It talks to `target` (`src/ta
 | `tap` | One jolt of a series: pushes, does not score |
 
 A new opponent that swings like the bag starts from `{...pendulum, id, training, resolve, draw, heat}`; anything else implements `body`, `surface`, `take`, `hold`, `shatter`, `leave` and `renew` itself. `renew` must end with `game.busy=false` once the new one is in place.
+
+### Duel rules and scenes
+
+- **Only `src/combat/rules.ts` decides.** `reduce(state, action, rng)` returns a new state and a list of events. `commit()` in `src/bosses/wooden/duel.ts` is the only place that replaces `duel.s`; `duel.hp`, `duel.state`... are read-only views of it. Numbers are in `TUNING`.
+- **`show.ts` only listens** (`beat-start`, `tell`, `swing`, `hit-resolved`, `posture-break`, ...). Add an effect there; never change the fight from there. Boss hits also travel as `hit-resolved`, with `by:'boss'`.
+- **Modes are scenes.** `addScene({id,target,dark,ready,enter,exit})`, then `goTo(id)`. `goTo` clears everything shared (slow motion, shake, rage, `game.script`, hands, marks, hold); `enter`/`exit` handle only what the scene owns. It refuses while `game.busy` and returns the name of the message to show.
+- **Saving:** `store.set(key,value)` writes into the versioned object. Adding a key needs nothing else. Changing the meaning or shape of an existing one: raise `SAVE_VERSION`, append a function to `STEPS`, add a test. Never edit an old step.
 
 ### Render order (`render()` in `src/engine/render.ts`)
 
@@ -851,8 +859,19 @@ Run `npm install` once. The browser tests need an installed Chrome.
 
 | Command | What it does |
 |---|---|
-| `npm run check` | Names, `late.ts` count, `combat/` isolation, then `tsc`. Seconds |
-| `npm run test:unit` | Unit tests of `src/combat/` |
+| `npm run check` | Names, `late.ts` count, import rules, then `tsc`. Seconds |
+| `npm run test:unit` | Unit tests of `src/combat/` and `src/core/save.ts` |
+| `npm run test:all` | All 15 picture scenarios in three parallel groups, about a minute |
+| `npm run test:targets` | Every finisher and stance against a dummy target and the wooden boss. Run it after touching an attack or a target |
+| `npm run test:play` | Six bots play the original duel and the new one; health, timing, pose and effects must match on every frame. An intended rule change breaks it: update the bots or the reference in the same commit |
+| `npm run test:scene` | 20 mode switches without leaked state, and old saves still load |
+| `npm run test:sounds` | Sound on (every other test is silent): the same sounds are played as in the original |
+| `npm run test:rules`, `test:bakes` | Rules against the original prototype; baked items bit by bit |
+
+The browser tests open several Chrome windows each: run at most two at a time, or pages crash. `test:targets`, `test:play` and `test:scene` build first.
+
+| More on `npm test` | |
+|---|---|
 | `npm test` | Builds `src/` and compares it frame by frame with the original game (commit `2ad4e69`): every finisher, every stance, the duel. Slow |
 | `npm test -- fin-kame stance-knuckle duel` | Only those scenes (matched by name prefix: `fin-` runs all finishers) |
 | `npm run test:look -- fin-kame` | Same, and saves the frames of both sides to `tests/.out/` |

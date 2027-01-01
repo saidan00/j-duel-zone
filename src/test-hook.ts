@@ -9,11 +9,14 @@ import {emitAll} from './combat/events.ts';
 import {battle} from './scenes/battle.ts';
 import {game,unleash,setRage,act} from './scenes/game.ts';
 import {fin,FINISHERS} from './finishers/finisher.ts';
-import {opts,ACTIONS} from './ui/actions.ts';
+import {opts,ACTIONS,binds} from './ui/actions.ts';
 import {hands,requestPunch} from './stances/hands.ts';
 import {bag} from './target/bag.ts';
 import {bagTarget} from './target/bag-view.ts';
-import {setTarget,target} from './target/target.ts';
+import {setTarget,stage,steps,target} from './target/target.ts';
+import {goTo,scene} from './scenes/scene.ts';
+import {store} from './core/base.ts';
+import {FX} from './engine/fx.ts';
 import {view,fxc,resize} from './engine/view.ts';
 import {perf,tick,loopTest} from './scenes/loop.ts';
 import {boot,JOBS} from './engine/bake.ts';
@@ -23,9 +26,10 @@ import {render} from './engine/render.ts';
 // Kịch bản viết cho bản gốc nên đặt thẳng duel.hp, duel.state... và gọi đòn là k, K: ở đây cho phép, ngoài game thì không
 for(const k of Object.keys(duel.s)){const n=k==='status'?'state':k,set=v=>{duel.s={...duel.s,[k]:v}};
   Object.defineProperty(duel,n,k==='seq'?{get:()=>duel.s.seq.map(b=>({...b,k:b.move,K:TUNING.attacks[b.move]})),set:l=>set(l.map(b=>({move:b.k,wind:b.wind,side:1})))}:{get:()=>duel.s[k],set})}
+Object.defineProperty(duel,'seen',{get:()=>({parry:duel.parries})});
 const duGo=s=>{duel.state=s;duel.t=0},duBeat=()=>{const{state,events}=startBeat(duel.s);duel.s=state;emitAll(battle,events);battle.flush()};
 window.TG={
-  get duel(){return duel},get target(){return target},setTarget,bagTarget,game,fin,opts,hands,bag,view,perf,boot,KINDS,STANCES,FINISHERS,ACTIONS,glc,fxc,gl,tick,render,resize,isReady,hurry,unleash,setRage,requestPunch,act,pickStance,
+  get duel(){return duel},get target(){return target},setTarget,bagTarget,scene,goTo,stage,binds,store,FX,steps,game,fin,opts,hands,bag,view,perf,boot,KINDS,STANCES,FINISHERS,ACTIONS,glc,fxc,gl,tick,render,resize,isReady,hurry,unleash,setRage,requestPunch,act,pickStance,
   ready:()=>!boot.on&&!JOBS.length&&[...STANCE_LIST,...Object.values(FINISHERS)].every(isReady)&&isReady(duel),
   calm:loopTest.calm,clock:loopTest.clock,du:{DU_MOVES:TUNING.combos,DU_HIT:TUNING.attacks,duGo,duBeat,duGuard,duToggle,duRig},
 };
