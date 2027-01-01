@@ -6,7 +6,7 @@ const old = (o: Record<string, unknown>) => (k: string) => o[k];
 test('new player: empty block, current version', () => assert.deepEqual(upgrade(null, old({})), { v: SAVE_VERSION }));
 test('the loose keys are all gathered, nothing is lost', () => {
   const o = { opts: { sound: false, lang: 'en', fins: ['kame', 'rush', 'none'], stance: 'weaving' }, binds: { guard: 'KeyP', stance: null }, best: 41, photoCfg: { mode: 'wrap', zoom: 1.4 } };
-  assert.deepEqual(upgrade(null, old(o)), { v: SAVE_VERSION, ...o, news: 'buttons' });
+  assert.deepEqual(upgrade(null, old(o)), { v: SAVE_VERSION, ...o });
 });
 test('finisher choice from very old versions', () => {
   const fins = (opts: object) => (upgrade(null, old({ opts })).opts as any).fins;
@@ -28,6 +28,3 @@ test('eight punch keys become four: a changed left hand layout is kept, right ha
 });
 test('left hand keys never touched: the new defaults apply', () => assert.deepEqual(keys({ guard: 'KeyP', cross: 'KeyM' }), { rage: 'Space', guard: 'KeyP' }));
 test('another action sits on a new default key: the old left hand layout stays instead', () => assert.deepEqual(keys({ guard: 'KeyL' }), { straight: 'KeyF', hook: 'KeyD', upper: 'KeyR', body: 'KeyV', rage: 'Space', guard: 'KeyL' }));
-test('the note about the new buttons is only for people who have played', () => {
-  assert.equal(upgrade({ v: 1, best: 3 }, old({})).news, 'buttons'); assert.equal(upgrade({ v: 1 }, old({})).news, undefined); assert.equal(upgrade({ v: 2, best: 3 }, old({})).news, undefined);
-});

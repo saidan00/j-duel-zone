@@ -27,7 +27,7 @@ import {el} from './settings.ts';
       return[
         el('h3','',tr('guideMoves',stance.name)),
         touch?el('p','',tr('guideTouch')):table(...pad?[el('tr','',el('td',''),col(tr('guideKeys')),col(tr('guidePad')))]:[],...Object.keys(stance.moves).map(id=>rowOf(actName(ACT[id]),id)),
-          rowOf(tr('guard'),'guard'),rowOf(tr('guideFins'),'rage','rage2','rage3'),rowOf(tr('stance'),'stance')),
+          rowOf(tr('guard'),'guard'),rowOf(tr('guideFins'),'rage','rage2','rage3'),rowOf(tr('stance'),'stance'),el('tr','',head(tr('settings')),cell(pad?1:2,el('kbd','','Esc')),...pad?[cell(1,el('kbd','',padName(device.kind,9)))]:[])),
         el('p','note',tr('guideHands')+(touch?'':' '+tr('guideRebind'))),...pad?[el('p','note',tr('guidePadMenu','D-pad',...[0,1,9,8].map(b=>padName(device.kind,b))))]:[],
         el('h3','',tr('guideZones')),table(...tr('guideZone').map((z,i)=>i&&zones[i]===zones[0]?'':el('tr','',head(z),cell(1,names(zones[i]))))),
         el('h3','',tr('guideStances')),

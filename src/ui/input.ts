@@ -1,7 +1,7 @@
 /* ───────── On-screen buttons, keys, mouse and touch ───────── (controllers: gamepad.ts) */
 // @ts-nocheck
 import {$,store} from '../core/base.ts';
-import {ACT,ACTIONS,binds,defaults,opts} from './actions.ts';
+import {ACT,ACTIONS,binds,defaults,opts,padBinds} from './actions.ts';
 import {tr} from '../core/lang.ts';
 import {device,finLabels,how,keyName,label,using} from './device.ts';
 import {boot} from '../engine/bake.ts';
@@ -55,7 +55,14 @@ function ultNote(){ // how to use a finisher while its buttons are hidden, for t
   $('#ultNote').textContent=how()==='Touch'?tr('ultTouch'):k?tr('ultKeys',k):tr('ultNone');
 }
 let waiting=null;
+/* Where the four moves sit on screen: like the keys J K L with I above K. With a controller: like its four face buttons, X Y B A */
+const SPOT={straight:'left',hook:'down',upper:'up',body:'right'},FACE=['down','right','left','up'];
+function placeMoves(){
+  const l=ACTIONS.filter(a=>a.move),face=device.now==='pad'&&l.every(a=>FACE[padBinds[a.id]]);
+  for(const a of l)padEl[a.id].dataset.at=face?FACE[padBinds[a.id]]:SPOT[a.id];
+}
 export function renderKeys(){
+  placeMoves();
   for(const a of ACTIONS)padEl[a.id].querySelector('kbd').textContent=label(a.id)||'–';
   $('#keys').replaceChildren(...ACTIONS.map(a=>{const d=document.createElement('div');d.className='bind';const s=document.createElement('span');s.textContent=actName(a);
     const b=document.createElement('button');b.textContent=waiting===a.id?tr('keyWait'):keyName(binds[a.id]);b.className=waiting===a.id?'wait':'';b.setAttribute('aria-label',tr('keyChange',actName(a)));
@@ -72,9 +79,11 @@ addEventListener('keydown',e=>{
     }
     waiting=null;renderKeys();$('#keys').children[i].querySelector('button').focus();return;
   }
+  if(e.code==='Escape'&&e.repeat){e.preventDefault();return} // held down: do not open and close Settings over and over
   if(e.ctrlKey||e.metaKey||e.altKey||$('dialog[open]'))return; // with Settings or the Guide open, keys do not punch
   if(e.code==='Escape'&&!stanceMenu.hidden){toggleStances(false);stanceBtn.focus();return}
   if(e.code==='Escape'&&!$('#sheet').hidden){toggleSheet(false);return}
+  if(e.code==='Escape'){e.preventDefault();$('#btnSet').click();return} // without preventDefault the same press would close it again
   const f=document.activeElement;
   if(f&&f!==document.body&&f.matches(':focus-visible')&&(/^(Space|Enter)$/.test(e.code)&&f.matches('button')||/^Arrow/.test(e.code)&&f.matches('input')))return;
   const a=ACTIONS.find(a=>binds[a.id]===e.code);if(!a)return;
@@ -129,9 +138,5 @@ $('#optKit').onchange=e=>{ // three punches to hear the new set
 };
 // let go of the focus after a click, so Space still plays a finisher
 document.addEventListener('pointerup',()=>setTimeout(()=>{const f=document.activeElement;if(f&&f.matches('.tool,.menu button,.sheet button,.sheet input,.pad,.ult'))f.blur()},0));
-export function tellNews(){ // once, right after the game opens, for people who knew the old buttons (core/save.ts)
-  if(store.get('news')!=='buttons')return;store.set('news',undefined);
-  setTimeout(()=>toast(how()==='Touch'?tr('newTouch'):tr('newKeys',ACTIONS.filter(a=>a.move).map(a=>keyName(binds[a.id])).join(' ')),8000),900);
-}
 let toastT;export function toast(s,ms=2400){const t=$('#toast');t.textContent=s;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),ms)}
 

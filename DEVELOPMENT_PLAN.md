@@ -109,6 +109,7 @@ Each stance has **four attack kinds, four buttons**. Pressing repeatedly, the ha
 | Pause | `Esc` | Start / Options | Top corner |
 
 - **Keyboard:** left hand defends, right hand attacks. Every key can still be changed in Settings.
+- **On-screen placement:** the four moves are laid out like the keys: `J K L` in a row, `I` above `K`. While a controller is in use they follow its four face buttons.
 - **Phone:** eight attack slots become four, so there is room for the guard, dodge and stance switch buttons in both portrait and landscape, with bigger buttons than today.
 - **Clicking the bag or boss directly** still hits that exact spot: clicking the middle alternates, clicking either side uses the hand on that side.
 - **Controller:** recognized as soon as it is plugged in, the on-screen button prompts change by themselves to match the type of the last controller pressed, rumble follows the hype tier, rumble can be turned off, buttons can be remapped, and all menus can be navigated without a mouse. Browsers only allow reading the controller frame by frame and do not report the moment of a press, so the parry window on a controller is compensated by half a frame.

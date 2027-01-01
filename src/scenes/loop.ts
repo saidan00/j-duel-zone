@@ -16,7 +16,7 @@ import {steps,target} from '../target/target.ts';
 import {drawFx,stars} from '../engine/fx.ts';
 import {queueKit} from '../engine/audio.ts';
 import {buildDecal,photo,restorePhoto} from '../target/photo.ts';
-import {renderKeys,renderPads,syncSound,tellNews} from '../ui/input.ts';
+import {renderKeys,renderPads,syncSound} from '../ui/input.ts';
 import {pollPads} from '../ui/gamepad.ts';
 import {fetchPack,onPack,retryPacks} from '../engine/packs.ts';
 import {BOSSES} from '../bosses/catalog.ts';
@@ -158,7 +158,7 @@ function loadStep(){
 }
 function enterGame(){
   if(!boot.on)return;boot.on=false;boot.in=performance.now();const el=$('#load');el.classList.add('out');document.body.classList.remove('loading');setTimeout(()=>el.remove(),400);
-  updateView(0);bag.w1[0]=.05;prev=performance.now();warmAt=prev+500;requestAnimationFrame(tick);pollReady(order);warmList=order.filter(x=>x.warm&&!x.warmed);if(!boot.rest){boot.rest=true;queueProgs(order.flatMap(x=>x.progs||[]).concat(PROGS))}bgJobs();restT=setTimeout(restPacks,300);setTimeout(offline,1500);tellNews();
+  updateView(0);bag.w1[0]=.05;prev=performance.now();warmAt=prev+500;requestAnimationFrame(tick);pollReady(order);warmList=order.filter(x=>x.warm&&!x.warmed);if(!boot.rest){boot.rest=true;queueProgs(order.flatMap(x=>x.progs||[]).concat(PROGS))}bgJobs();restT=setTimeout(restPacks,300);setTimeout(offline,1500);
 }
 plan();needPacks().forEach(getPack);loadChan.port1.onmessage=loadStep;$('#loadGo').onclick=enterGame;restorePhoto();loadStep();
 

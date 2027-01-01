@@ -1,6 +1,6 @@
 :root{
   --ink:#1b1730; --ink-2:#4b4568; --paper:#f6f5ff; --ray:#cfcdf3; --red:#cf1f2b; --red-deep:#9d1420;
-  --pad:clamp(56px,calc((100vw - 58px)/4),88px);
+  --pad:clamp(50px,calc((100vw - 64px)/5),88px);
   --sl:env(safe-area-inset-left,0px); --sr:env(safe-area-inset-right,0px);
   --st:env(safe-area-inset-top,0px); --sb:env(safe-area-inset-bottom,0px);
   font-family:ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
@@ -55,13 +55,15 @@ body.loading>:not(#load,canvas){visibility:hidden}
 .menu button[aria-checked=true] small{color:#cfcdf3}
 svg{fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
 
-/* Attack buttons. Touch: two clusters of 2x2 equal cells, one under each thumb. Keys and controllers: small ones with the button name */
+/* Attack buttons. Touch: 2x2 cells under the left thumb, the four moves under the right one, placed like the keys J K L with I above K (data-at, see placeMoves). Keys and controllers: small ones with the button name */
 #pads{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:flex-end;gap:8px;pointer-events:none;
   padding:0 calc(14px + var(--sr)) calc(14px + var(--sb)) calc(14px + var(--sl))}
 .cluster{display:grid;grid-template-columns:repeat(2,var(--pad));gap:8px}
 .pad{pointer-events:auto;touch-action:none;height:var(--pad);border-radius:22px;background:rgba(27,23,48,.86);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:clamp(9.5px,calc(var(--pad)*.182),13px);font-weight:700;padding:0;transition:background .18s,transform .18s}
 .pad span{white-space:nowrap}
 .pad svg{width:25px;height:25px}
+[data-at=up]{grid-area:1/2}[data-at=left]{grid-area:2/1}[data-at=down]{grid-area:2/2}[data-at=right]{grid-area:2/3}
+.cluster.right{grid-template-columns:repeat(3,var(--pad))}
 .pad.swap{background:rgba(27,23,48,.62)}.pad.swap svg{width:30px;height:30px}
 .pad kbd{display:none}
 .pad.hit{background:var(--red);transform:scale(.93);transition:none}
@@ -78,7 +80,7 @@ body.no-pads .pad,body.no-ult .ult{display:none}
 @keyframes pulse-soft{to{transform:scale(1.04)}}
 
 body[data-input=keys] #pads{padding-bottom:calc(20px + var(--sb));padding-left:calc(20px + var(--sl));padding-right:calc(20px + var(--sr))}
-body[data-input=keys] .cluster{grid-template-columns:repeat(2,112px);gap:6px}body[data-input=keys] .right{grid-template-columns:repeat(2,max-content)}body[data-input=keys] .right .pad{padding-right:12px}
+body[data-input=keys] .cluster{grid-template-columns:repeat(2,112px);gap:6px}body[data-input=keys] .right{grid-template-columns:repeat(3,max-content)}body[data-input=keys] .right .pad{padding-right:12px}
 body[data-input=keys] .pad{height:42px;border-radius:12px;flex-direction:row;justify-content:flex-start;gap:8px;padding:0 7px;font-size:13px;background:rgba(27,23,48,.92)}
 body[data-input=keys] .pad.hit{background:var(--red)}
 body[data-input=keys] .pad svg{display:none}
@@ -91,7 +93,7 @@ body[data-input=keys] .swap{display:none}
   body[data-input=keys] .ult{grid-column:1}
 }
 @media (max-width:720px){
-  body[data-input=keys] .cluster{grid-template-columns:repeat(2,40px)}body[data-input=keys] .right .pad{min-width:40px}
+  body[data-input=keys] .cluster{grid-template-columns:repeat(2,40px)}body[data-input=keys] .right{grid-template-columns:repeat(3,40px)}body[data-input=keys] .right .pad{padding:0}
   body[data-input=keys] .cluster .pad span{display:none}
   body[data-input=keys] .cluster .pad{justify-content:center;padding:0}
   body[data-input=keys] .cluster .ult{grid-column:1/-1}
@@ -106,7 +108,7 @@ body[data-input=keys] .swap{display:none}
    Touch: during the fight the left thumb has guard, with stance above it and the cell beside it kept for dodge; the finishers take that place when it is time to finish */
 .pad.guard{display:none}
 body.dueling .pad.guard{display:flex;background:#2b4a8c}
-body[data-input=touch].dueling:not(.finishing) .left{grid-template-rows:calc(var(--pad)*.6) calc(var(--pad)*1.4)}
+body[data-input=touch].dueling:not(.finishing) .left{grid-template-rows:calc(var(--pad)*.7) calc(var(--pad)*1.3)}
 body[data-input=touch].dueling:not(.finishing) .left .pad{height:auto;grid-column:1}
 body[data-input=touch].dueling:not(.finishing) .ult,body[data-input=touch].finishing .pad.guard{display:none}
 body.dueling .pad.guard.hit{background:#6f9bff}
@@ -141,7 +143,7 @@ body[data-input=keys].dueling .pad.guard{grid-column:1/-1}
 body.cut #duel{opacity:0}
 body.dueling{background:#15112a}body.dueling .score,body.dueling .score span{color:#fff}
 body.dueling .score #best{display:none}
-@media (orientation:landscape){body[data-input=touch] #duel .mine{bottom:calc(22px + var(--sb))!important}}
+@media (orientation:landscape){body[data-input=touch] #duel .mine{bottom:calc(22px + var(--sb))!important;left:calc(50% - var(--pad)/2);width:min(36vw,330px,calc(100vw - var(--pad)*5 - 80px))}}
 @media (orientation:landscape) and (max-width:700px){#duel .foe{left:39%;width:38vw}}
 @media (max-width:760px) and (orientation:portrait){#duel .foe{top:calc(112px + var(--st));width:min(84vw,420px)}#duTip{top:calc(168px + var(--st))}#duel .mine{width:min(70vw,300px)}}
 

@@ -42,7 +42,7 @@ function choose(s:HTMLElement){
   if(nudge(e instanceof HTMLSelectElement?e:null,1))return;browsing=false;e.click();const n=scope();if(n&&n!==s&&!n.contains(document.activeElement))enter(n);else if(!n)e.blur();
 }
 function back(s:HTMLElement){if(s instanceof HTMLDialogElement)s.close();else if(s.id==='sheet')$('#sheetX').click();else if(s.id==='stances')$('#btnStance').click();browse(false)}
-for(const d of document.querySelectorAll('dialog'))d.addEventListener('close',()=>{waitFor(null);if(device.now==='pad')browse(false)}); // the browser puts the focus back on the button that opened it: the next press is a punch again
+for(const d of document.querySelectorAll('dialog'))d.addEventListener('close',()=>{waitFor(null);if(device.now==='pad'&&!browsing)browse(false)}); // browsing: this event comes late, the D-pad may already have moved on. The browser puts the focus back on the button that opened it: the next press is a punch again
 
 /* ── Changing buttons ── */
 let waiting:string|null=null;const ROWS=[...ACTIONS.filter(a=>a.pad!=null).map(a=>a.id),'burst'],rowName=(id:string)=>id==='burst'?tr('burst'):actName(ACTIONS.find(a=>a.id===id));

@@ -10,7 +10,6 @@ export interface SaveData {
   binds?: Record<string, string | null>;
   padBinds?: Record<string, number | null>;
   best?: number;
-  news?: string; // something to tell this player once, see tellNews() in ui/input.ts
   photoCfg?: Record<string, unknown>;
   [k: string]: unknown; // fields of a newer version that this one does not know: kept as they are
 }
@@ -43,7 +42,6 @@ const STEPS: ((d: SaveData, old: OldKey) => SaveData)[] = [
   // 1 → 2: eight punch buttons, four for each hand, became four moves with the hands taking turns
   d => {
     const out: SaveData = { ...d }, was = d.binds;
-    if (d.opts || was || d.best) out.news = 'buttons'; // has played before: say it once
     if (!isObj(was)) return out;
     const { jab, cross, hookL, hookR, upL, upR, bodyL, bodyR, ...rest } = { ...OLD_KEYS, ...was };
     const mine = { straight: jab ?? cross, hook: hookL ?? hookR, upper: upL ?? upR, body: bodyL ?? bodyR } as Record<string, string | null>;

@@ -18,7 +18,6 @@ const LANG={
     duTipKeys:'Thấy chớp sáng thì bấm {0} (hoặc chuột phải) đúng lúc chạm để parry, giữ để đỡ',duTipPad:'Thấy chớp sáng thì bấm {0} đúng lúc chạm để parry, giữ để đỡ',duTipTouch:'Thấy chớp sáng thì bấm Đỡ đúng lúc chạm để parry, giữ để đỡ',duFinKeys:'KẾT LIỄU: {0}',duFinTouch:'KẾT LIỄU!',
     keysTitle:'Gán phím',resetKeys:'Về phím mặc định',keyNone:'Chưa gán',keyWait:'Bấm phím…',keyChange:'Đổi phím {0}',keyBad:'Phím này không gán được, chọn phím khác nhé',keySwap:'Đã đổi chỗ với {0}',shiftL:'Shift trái',shiftR:'Shift phải',
     padTitle:'Nút tay cầm',resetPad:'Về nút mặc định',padWait:'Bấm nút…',padBad:'Nút này dành cho menu, chọn nút khác nhé',burst:'Giữ để kết liễu',padOn:'Đã nhận tay cầm',padOff:'Tay cầm đã ngắt kết nối',padSound:'Bấm một phím hoặc chạm màn hình một lần để bật tiếng',
-    newKeys:'Nút đánh mới: {0} ra bốn kiểu đòn, hai tay tự luân phiên. Đổi phím trong Cài đặt.',newTouch:'Nút đánh mới: bốn nút bên phải ra bốn kiểu đòn, hai tay tự luân phiên.',
     // stances
     stances:'Chọn thế đánh',stanceNow:'Thế đánh: {0}',stanceBusy:'Đợi finisher xong đã nhé',stanceLoading:'Thế này đang tải, đợi chút nhé',stanceAbout:{boxing:'Đeo găng, bốn kiểu đấm',knuckle:'Nắm đấm trần, đòn như Boxing',weaving:'Tay trần kết ấn: gió, nước, lửa, tơ'},
     // photo on the bag
@@ -50,7 +49,6 @@ const LANG={
     duTipKeys:'When you see the glint, press {0} (or right click) as it lands to parry, hold to block',duTipPad:'When you see the glint, press {0} as it lands to parry, hold to block',duTipTouch:'When you see the glint, tap Guard as it lands to parry, hold to block',duFinKeys:'FINISH IT: {0}',duFinTouch:'FINISH IT!',
     keysTitle:'Key bindings',resetKeys:'Reset to default keys',keyNone:'Not set',keyWait:'Press a key…',keyChange:'Change key for {0}',keyBad:'That key can’t be used, pick another one',keySwap:'Swapped with {0}',shiftL:'Left Shift',shiftR:'Right Shift',
     padTitle:'Controller buttons',resetPad:'Reset to default buttons',padWait:'Press a button…',padBad:'That button is for the menus, pick another one',burst:'Hold to unleash',padOn:'Controller connected',padOff:'Controller disconnected',padSound:'Press any key or tap the screen once to turn on sound',
-    newKeys:'New attack buttons: {0} throw the four moves and your hands take turns. Change keys in Settings.',newTouch:'New attack buttons: the four on the right throw the four moves and your hands take turns.',
     // stances
     stances:'Choose a stance',stanceNow:'Stance: {0}',stanceBusy:'Wait for the finisher to end',stanceLoading:'This stance is still loading, try again in a moment',stanceAbout:{boxing:'Gloves on, four kinds of punches',knuckle:'Bare fists, same punches as Boxing',weaving:'Bare-hand seals: wind, water, fire, wire'},
     // photo on the bag

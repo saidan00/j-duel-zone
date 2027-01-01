@@ -15,11 +15,21 @@ async function play(){
   say(seq[0]==='straight,'&&seq[1]===',straight','J J: left, then right',seq);
   say(await E(()=>TG.hands.some(h=>h.queue&&h.queue[0]==='hook')),'K while both hands are busy waits for its turn');await E(()=>TT.step(120));
   await key('i');say(await E(()=>thrown()[0]==='upper'),'after a rest the left hand starts again',await E(()=>thrown()));await E(()=>TT.step(120));
+  // Esc: Settings, but first whatever small panel is open
+  const isOpen=q=>E(q=>{const e=document.querySelector(q);return e.tagName==='DIALOG'?e.open:!e.hidden},q);
+  await key('Escape');const e1=await isOpen('#settings');await E(()=>document.querySelector('#keys button').click());await key('Escape');const e2=await isOpen('#settings');await E(()=>{document.querySelector('#setBody').scrollTop=0});await key('Escape');say(e1&&e2&&!await isOpen('#settings'),'Esc opens Settings, cancels a key change, then closes Settings',[e1,e2]);
+  await E(()=>document.querySelector('#btnStance').click());const e3=await isOpen('#stances');await key('Escape');say(e3&&!await isOpen('#stances')&&!await isOpen('#settings'),'Esc closes the stance menu without opening Settings');
+  await p.keyboard.down('Escape');for(let i=0;i<4;i++)await p.keyboard.down('Escape');const e4=await isOpen('#settings');await p.keyboard.up('Escape');await key('Escape');say(e4&&!await isOpen('#settings'),'holding Esc opens Settings once');
+  const still=await E(()=>{TG.du.duToggle();TT.idle();TT.step(30);return TG.duel.clk});await key('Escape');const e5=await E(()=>{const c=TG.duel.clk;TT.step(30);return TG.duel.clk-c});await key('Escape');const e6=await E(()=>{const c=TG.duel.clk;TT.step(30);const d=TG.duel.clk-c;TG.du.duToggle();TT.step(60);return d});say(still>0&&e5===0&&e6>0,'a fight stands still while Settings is open, then goes on',[still,e5,e6]);
+  // placement: J K L in a row with I above K; with a controller, like its face buttons
+  const spots=()=>E(()=>{const c=id=>{const r=[...document.querySelectorAll('#pads .right .pad')][['straight','hook','upper','body'].indexOf(id)].getBoundingClientRect();return[Math.round(r.x+r.width/2),Math.round(r.y+r.height/2)]};return Object.fromEntries(['straight','hook','upper','body'].map(id=>[id,c(id)]))});
+  {const o=await spots();say(o.straight[1]===o.hook[1]&&o.hook[1]===o.body[1]&&o.straight[0]<o.hook[0]&&o.hook[0]<o.body[0]&&Math.abs(o.upper[0]-o.hook[0])<2&&o.upper[1]<o.hook[1],'buttons sit like J K L with I above K',o)}
   // taps
   const tapAt=async(dx)=>{const[x,y]=await E(()=>{const r=TG.glc.getBoundingClientRect();return[r.width/2,r.height*.45]});await p.mouse.click(x+dx,y);return E(()=>{const t=thrown();TT.step(120);return t.map(x=>x?1:0).join('')})};
   say(await tapAt(0)==='10'&&await tapAt(70)==='01'&&await tapAt(-70)==='10','taps: the middle starts left, the sides use their own hand');
   // controller
   await E(()=>{PAD.plug();TT.step()});await E(()=>tap(2,0));say(await E(()=>thrown()[0]==='straight'&&document.body.dataset.pad==='xbox'&&document.querySelector('#pads .left+.right .pad kbd').textContent==='X'),'X punches, the buttons now show X Y B A');
+  {const o=await spots();say(o.straight[0]<o.hook[0]&&o.hook[0]<o.upper[0]&&o.hook[1]<o.straight[1]&&o.body[1]>=o.straight[1]&&Math.abs(o.body[0]-o.hook[0])<2,'with a controller they sit like its face buttons',o)}
   await E(()=>TT.step(120));await E(()=>{TG.opts.fins=['none','none','none'];TG.setRage(100);PAD.set(7,true);TT.step();tap(3)});say(await E(()=>TG.game.busy),'RT + Y plays a finisher');
   await E(()=>{PAD.set(7,false);TT.idle();TT.step(60)});say(await E(()=>PAD.buzz.length>1&&PAD.buzz.some(b=>b.strongMagnitude===1)),'the controller rumbles, hardest on the finisher',await E(()=>PAD.buzz));
   await E(()=>{PAD.buzz.length=0;TG.opts.rumble=false;tap(2,30)});say(await E(()=>!PAD.buzz.length),'rumble can be turned off');await E(()=>{TG.opts.rumble=true});

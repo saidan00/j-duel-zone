@@ -69,7 +69,7 @@ Broken down from [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md). The reasons and des
 - [x] N0.1 A common action layer for keys, mouse, touch, controller
 - [x] N0.2 Four attack buttons, hands alternating
 - [x] N0.3 Rearrange phone buttons, portrait and landscape (the cell beside guard is kept for dodge, N2)
-- [x] N0.4 Controller: detection, rumble, button mapping, parry timing compensation (Menu / Options opens Settings until there is a pause screen, N1)
+- [x] N0.4 Controller: detection, rumble, button mapping, parry timing compensation (`Esc` and Menu / Options open Settings until there is a pause screen, N1)
 - [x] N0.5 Migrate players' old keys, update the key table and guide
 - [ ] **Milestone check:** training is fully playable with keys, touch and a real controller
 
