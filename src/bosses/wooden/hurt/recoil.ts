@@ -5,6 +5,7 @@ import {CAP,capped,ease,hurt,jolt} from '../../shared/recoil.ts';
 import {DU_STAND,duKick,duRig} from '../body.ts';
 import {duSparks} from '../show.ts';
 import {duel} from '../state.ts';
+import {wrecked} from './state.ts';
 import type {Effect} from '../../../combat/events.ts';
 import type {Pose14} from '../body.ts';
 import type {Layer} from './victim.ts';
@@ -18,12 +19,12 @@ const MAX=[CAP.root,CAP.root,CAP.root,CAP.turn,CAP.turn,CAP.turn,CAP.head,CAP.he
 let pain=0,n=0;
 export const recoil:Layer&{calm(k:number):void;sway(top:[number,number],foot:[number,number]):void}={
   take(e){
-    if(!e.push)return; // another layer deforms the body for this one
+    if(!e.push||wrecked.hole)return; // another layer deforms the body for this one; run through, it must stay on the axis of the hole
     const k=jolt(m3tv(bag.T,sub(e.at,bag.pos)),m3tv(bag.T,e.dir),e.push,HIP,++n);
     duKick(0,...k.root);duKick(3,...k.turn);duKick(6,...k.head);duKick(8,...k.L);duKick(11,...k.R);
     for(let i=0;i<14;i++)duRig.v[i]=capped(duRig.v[i],MAX[i]);
     pain=hurt(pain,k.j);
-    const top=e.tap?.1:.22;if(duel.white<top)duel.white=Math.min(top,duel.white+(e.tap?.05:.14));
+    if(duel.white<.10)duel.white=Math.min(.10,duel.white+(e.tap?.02:.05)); // faint: dozens of hits a second would bleach it
     if(n%(e.tap?5:2)===0)duSparks(e.at,e.tap?3:5,1.6,CHIP[e.effect]||WOOD,k.side);
   },
   step(dt){
