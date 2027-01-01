@@ -44,7 +44,7 @@ Opening screen ─┬─ Duel ──────── Boss map ── Preparati
 
 ### Skill menu and a smaller Settings
 
-*Proposed, waiting for the project owner's go-ahead. Nothing is built yet.*
+*Approved by the project owner on 01/01/2027. Nothing is built yet; work starts when they say so.*
 
 Settings has grown into a mix of three things: what you fight with, what belongs to the punching bag, and how the game runs. Each moves to where it is used.
 

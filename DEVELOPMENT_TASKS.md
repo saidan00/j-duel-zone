@@ -90,7 +90,7 @@ Broken down from [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md). The reasons and des
 - [x] N2.7 Test bots (`src/combat/bots.test.ts`, `tests/duel-play.mjs`): parry spam loses, dodge spam loses, playing correctly wins
 - [ ] **Milestone check, you play-test:** are counters and dodging fun. If not, fix the rules first
 
-### N2b. Skill menu and a smaller Settings *(needs N2; waiting for go-ahead)*
+### N2b. Skill menu and a smaller Settings *(needs N2; plan approved, not started)*
 - [ ] N2b.1 Skill menu: stance cards, three finisher slots, preview that returns to the menu; opened from the opening screen and from Training
 - [ ] N2b.2 Photo on the bag: a corner button in Training only, gone from Settings
 - [ ] N2b.3 Settings in three tabs: General, Controls, Display; the pause buttons stay above the tabs
