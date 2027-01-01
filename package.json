@@ -1,0 +1,17 @@
+{
+  "name": "j-punching-bag",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node tests/compare.mjs",
+    "test:look": "node tests/compare.mjs --save"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "acorn": "^8.19.2",
+    "playwright-core": "^1.66.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  }
+}

@@ -10,10 +10,10 @@ Chia nhỏ từ [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md). Lý do và thiết k
 ## Phần 1. Refactor
 
 ### R0. Lưới an toàn
-- [ ] R0.1 Cài Node.js LTS, tạo nhánh `refactor` từ `thu/parry`
-- [ ] R0.2 Đưa bộ kiểm tra từ thư mục tạm vào `tests/`, chạy bằng một lệnh
-- [ ] R0.3 Cố định ngẫu nhiên và đồng hồ khi kiểm tra, để hai lần chạy ra cùng một hình
-- [ ] R0.4 Chụp bộ ảnh gốc: 11 finisher, 3 stance, trận đấu; màn ngang và dọc
+- [x] R0.1 Cài Node.js LTS, tạo nhánh `refactor` từ `thu/parry`
+- [x] R0.2 Đưa bộ kiểm tra từ thư mục tạm vào `tests/`, chạy bằng một lệnh
+- [x] R0.3 Cố định ngẫu nhiên và đồng hồ khi kiểm tra, để hai lần chạy ra cùng một hình
+- [x] R0.4 Bộ gốc: 11 finisher, 3 stance, trận đấu, màn ngang và dọc. Không lưu ảnh mà chạy thẳng bản gốc ở commit `2ad4e69` cạnh bản mới
 - [ ] R0.5 Ghi số đo gốc: thời gian khung hình, lần mở đầu, lần mở thứ hai, dung lượng
 - [ ] **Chốt:** chạy hai lần liên tiếp, ảnh trùng nhau
 
@@ -36,12 +36,16 @@ Chia nhỏ từ [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md). Lý do và thiết k
 - [ ] R3.3 Giữ đường dự phòng khi trình duyệt không cho chạy luồng phụ
 - [ ] **Chốt:** lần mở thứ hai không chậm hơn số đo gốc
 
-### R4. Một giao diện cho bao và boss
-- [ ] R4.1 Viết giao diện `Target`, cho bao cát theo trước
-- [ ] R4.2 Chuyển 8 finisher đang đụng thẳng vào `bag`, mỗi đòn một commit
-- [ ] R4.3 Chuyển stance, dấu trên bao, phần vẽ và máy quay
-- [ ] R4.4 Cho võ sĩ giáp gỗ theo `Target`
-- [ ] **Chốt:** mã chung không còn `duel.on`; 11 finisher chạy với cả bao và boss
+### R4. Tách đòn và mục tiêu
+- [ ] R4.1 Kiểu `Hit`, `HitResolved` và hàng đợi sự kiện, kèm bài kiểm tra thứ tự
+- [ ] R4.2 Giao diện `Target`, bảng phản ứng theo nhãn; bao cát theo trước
+- [ ] R4.3 Đòn thường của ba stance phát `Hit` thay vì tự đẩy bao
+- [ ] R4.4 Tiếng, hình, máy quay, điểm, combo chuyển sang nghe `HitResolved`
+- [ ] R4.5 `hold()`: mượn quyền đặt vị trí, tự trả khi đòn xong hay bị huỷ
+- [ ] R4.6 Chuyển từng finisher sang `Hit` và `hold()`, mỗi đòn một commit
+- [ ] R4.7 Võ sĩ giáp gỗ theo `Target`, có bảng phản ứng riêng
+- [ ] R4.8 Mục tiêu giả trong bộ kiểm tra: mọi đòn đánh được mà không sửa đòn nào
+- [ ] **Chốt:** finisher và stance không còn đụng tới `bag` hay `duel`; 11 finisher chạy với cả bao và boss; hình trùng bộ gốc
 
 ### R5. Luật đấu và chuyển màn
 - [ ] R5.1 Tách luật ra `combat/`, không dính tới vẽ và tiếng, kèm bài kiểm tra

@@ -205,11 +205,10 @@ Quy tắc phụ thuộc: `combat` không biết tới `engine`; `finishers` và 
 ```ts
 /** Thứ người chơi đang đánh. Bao cát và mọi boss đều theo giao diện này. */
 interface Target {
-  pose: Pose;                                  // vị trí, hướng; finisher nhắm theo đây
+  pose: Pose;                                  // vị trí, hướng; đòn nhắm theo đây, chỉ đọc
   surface(angle: number, y: number): Vec3;     // điểm trên bề mặt để tay chạm vào
-  push(hit: Hit): void;                        // bị đánh thì lùi, lắc, nứt
-  launch(fly: Flight | null): void;            // finisher giành quyền đặt vị trí
-  shatter(hit: Hit): void;                     // vỡ: bao xé toạc, giáp văng mảnh
+  react(e: HitResolved): void;                 // nhận sự kiện trúng đòn, tự chọn phản ứng
+  hold(by: string): Hold;                      // finisher mượn quyền đặt vị trí: nhấc, hất, kéo
   draw(frame: Frame): void;
 }
 
@@ -224,6 +223,43 @@ interface BossDef {
 }
 ```
 
+### Tách đòn và mục tiêu bằng sự kiện
+
+Hiện nay finisher tự đẩy bao, tự gọi bao vỡ, tự đếm điểm, tự phát tiếng. Vì vậy thêm một boss là phải sửa từng finisher. Sau refactor, **đòn chỉ nói "tui vừa đánh gì", mục tiêu tự quyết phản ứng thế nào**.
+
+```
+Đòn / Finisher ──Hit──▶ Luật đấu ──HitResolved──▶ hàng đợi sự kiện ─┬─▶ Mục tiêu: lùi, nứt, cháy, vỡ
+  (dữ liệu)           (trúng? đỡ? parry?                            ├─▶ Hình: tia lửa, vết trên thân
+                       khắc chế? sát thương?)                       ├─▶ Tiếng, rung
+                                                                    ├─▶ Máy quay, quay chậm
+                                                                    └─▶ Điểm, combo, hype, thanh máu
+```
+
+```ts
+/** Đòn phát ra: chỉ mô tả cú đánh, không biết mục tiêu là bao hay boss. */
+interface Hit {
+  move: string; by: 'player' | 'boss';
+  type: 'fast' | 'heavy' | 'grab'; element?: Element;
+  at: Vec3; dir: Vec3; power: number;
+  effect: 'blunt' | 'slash' | 'pierce' | 'burn' | 'freeze' | 'shock' | 'crush';
+  final?: boolean;                             // cú chốt của finisher
+}
+/** Luật đấu trả lời. Mọi hệ thống chỉ nghe cái này. */
+interface HitResolved extends Hit {
+  result: 'hit' | 'blocked' | 'parried' | 'dodged' | 'countered';
+  damage: number; posture: number; kill: boolean;
+}
+```
+
+Sáu quy tắc, theo cách các game hành động thường làm:
+
+1. **Đòn là dữ liệu cộng dòng thời gian.** Mỗi đòn khai các mốc (ra tay, trúng, chốt), tới mốc thì phát sự kiện.
+2. **Luật chỉ ở một chỗ.** Trúng hay hụt, sát thương, khắc chế đều tính trong `combat/`. Đòn và mục tiêu không tự tính.
+3. **Phản ứng chọn theo nhãn, không theo tên đòn.** Mục tiêu có bảng `effect` → phản ứng và một phản ứng mặc định. Thêm đòn mới không phải sửa boss, thêm boss mới không phải sửa đòn. Cần cảnh riêng cho một cặp đòn và boss thì khai thêm một dòng đè lên.
+4. **Finisher mượn quyền điều khiển.** Nhấc, hất hay kéo mục tiêu là chuyển động liên tục, sự kiện không đủ. Finisher xin `hold()`, đặt vị trí qua đó, và quyền tự trả lại khi đòn xong hay bị huỷ.
+5. **Sự kiện xử lý ngay trong khung hình đó, theo thứ tự cố định.** Cú đấm không được trễ một khung, và chạy lại thì ra y hệt để kiểm tra được. Chỉ dùng cho việc xảy ra một lần; thứ thay đổi liên tục như vị trí thì đọc thẳng.
+6. **Dựng đối tượng bằng ghép phần.** Boss gồm thân, bộ đòn, bảng phản ứng, hệ, ghép lại chứ không kế thừa nhiều tầng. Không dùng hẳn kiến trúc ECS: game chỉ có 1vs1, ECS hợp với hàng trăm vật thể và ở đây chỉ thêm rườm rà.
+
 ### Các bước
 
 Làm trên nhánh `refactor`, tách từ `thu/parry`. Sau mỗi bước game vẫn chạy đủ và được commit riêng.
@@ -234,7 +270,7 @@ Làm trên nhánh `refactor`, tách từ `thu/parry`. Sau mỗi bước game v�
 | **R1. Vite, chưa đổi mã** | Vite ghép tệp đúng như `build.mjs`; có máy chủ thử tự nạp lại | Game giống hệt, ảnh trùng bộ gốc |
 | **R2. Tách mô-đun** | Viết công cụ tự tìm tên dùng chung rồi sinh `import`/`export`; đổi đuôi `.ts`, kiểu để lỏng. Biến bị gán từ tệp khác thì gom vào đối tượng | Không còn biến toàn cục, trình kiểm kiểu không báo thiếu tên |
 | **R3. Luồng phụ** | Mã dựng hình và tiếng hiện được cắt ra từ chữ trong mã nguồn bằng dấu `//@dung`. Đổi thành mô-đun thật mà luồng phụ tự `import`. Kho lưu dùng số phiên bản cho từng món | Lần mở thứ hai vẫn nhanh như hiện nay; sửa một món chỉ dựng lại món đó |
-| **R4. `Target`** | Bao cát và võ sĩ giáp gỗ cùng theo `Target`. Finisher và stance thôi gọi `bag` trực tiếp | Không còn `duel.on` trong mã chung, 11 finisher chạy với cả hai |
+| **R4. Tách đòn và mục tiêu** | Hàng đợi sự kiện có kiểu; đòn phát `Hit`, luật trả `HitResolved`; bao cát và võ sĩ giáp gỗ cùng theo `Target` và tự phản ứng; tiếng, hình, máy quay, điểm chuyển sang nghe sự kiện | Finisher và stance không còn đụng tới `bag`, `duel`, điểm hay thanh máu; thêm một mục tiêu giả mà không sửa đòn nào; 11 finisher chạy với cả bao và boss; hình y như cũ |
 | **R5. Luật đấu và màn hình** | Tách luật ra `combat/` có bài kiểm tra riêng; làm bộ chuyển màn; gom tuỳ chọn và tiến trình lưu có số phiên bản | Đổi qua lại hai chế độ nhiều lần không rò trạng thái; cài đặt cũ của người chơi còn nguyên |
 | **R6. Khoá kiểu, tải theo nhu cầu, tài liệu** | Bật kiểm kiểu chặt cho `core`, `combat`, `target`, `bosses`. Mỗi finisher, stance, boss là một gói tải riêng. Viết lại tài liệu cho AI | Lần mở đầu tải ít hơn hiện nay (đang là 2,1 MB trong một tệp); tài liệu có mẫu thêm boss |
 
