@@ -1,11 +1,23 @@
 /* Dựng sẵn ảnh khu rừng của finisher Orbital Energy Sphere. Ảnh rừng đứng yên nên game không còn shader này nữa (Windows mất gần 50 giây biên dịch), chỉ đọc bốn tấm trong src/data.
-   Cách dựng lại (chỉ khi sửa rừng):
-     1. Mở index.html bằng Chrome hoặc Edge (cần máy có GPU), mở Console.
-     2. Dán cả file này vào, Enter, chờ (biên dịch lần đầu có thể gần một phút). Trình duyệt tải xuống forest-wide.webp, forest-wide-depth.png, forest-tall.webp, forest-tall-depth.png.
-     3. Chép bốn file vào src/data rồi chạy node build.mjs.
-   Khung của từng ảnh (rg, tw, w, h) lấy từ OW_IMG trong src/js/79-fin-orbital-forest.js; thân cây OW_TR và NOISE cũng lấy từ game.
+   Cách dựng lại (chỉ khi sửa rừng), cần Chrome và máy có GPU, đã npm install:
+     node tools/bake-forest.mjs           ghi forest-wide.webp, forest-wide-depth.png, forest-tall.webp, forest-tall-depth.png vào tests/.out/forest/ để xem trước
+     node tools/bake-forest.mjs --write   ghi thẳng vào src/data, xong chạy node build.mjs
+   Công cụ mở game bằng dev server của Vite trong Chrome ẩn, lấy NOISE, OW, OW_TR và khung từng ảnh (OW_IMG: rg, tw, w, h) bằng import mô-đun, rồi tự vẽ trên canvas riêng.
+   Nhiễu trong shader (fract(sin(x)*43758.5)) ra khác nhau tuỳ GPU: lá, vỏ cây, mảng đất đổi hình, bố cục thì giữ nguyên. Bốn tấm trong src/data dựng bằng RTX 3060 và dựng lại trên card đó ra đúng từng byte,
+   nên Chrome được yêu cầu dùng card rời (máy một card thì không ảnh hưởng). Xem dòng GPU công cụ in ra: khác card thì đừng --write nếu không định đổi cả rừng.
    Màu là WebP có nén mất; độ sâu (log2(z)/7) phải nén không mất nên là PNG xám. */
-(async()=>{
+import {mkdir,writeFile} from 'node:fs/promises';
+import {join} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {createServer} from 'vite';
+import {chromium} from 'playwright-core';
+
+const ROOT=fileURLToPath(new URL('../',import.meta.url)),OUT=join(ROOT,process.argv.includes('--write')?'src/data':'tests/.out/forest');
+
+// Chạy trong trang
+async function bake(){
+const{NOISE,BG_VS}=await import('/src/engine/webgl.ts'),{OW,OW_TR,OW_IMG}=await import('/src/finishers/orbital/forest.ts');
+const glc=document.createElement('canvas'),gl=glc.getContext('webgl2'),files=[],log=[];
 const OS_WOOD=`#version 300 es
 precision highp float; out vec4 o; uniform vec2 uRes; uniform vec4 uRg; uniform highp int uAA; // uRg: ảnh phủ nửa bề ngang bao nhiêu, đáy, đỉnh, nửa bề ngang màn hình
 ${NOISE}
@@ -75,8 +87,12 @@ void main(){
   vec3 c=vec3(0); float z=0.; PX=(uRg.z-uRg.y)/uRes.y; int N=uAA; for(int i=0;i<N;i++){ vec2 j=(vec2(i%2,i/2)+.5)/2.-.5; if(N==1)j=vec2(0); vec2 u=(gl_FragCoord.xy+j)/uRes; scene(vec2((u.x*2.-1.)*uRg.x,mix(uRg.y,uRg.z,u.y))); c+=C; if(i==0)z=Z; }
   o=vec4(c/float(N),clamp(log2(z)/7.,0.,1.));
 }`;
-const P=program(BG_VS,OS_WOOD);compileProg(P);finishProg(P); // program() chỉ ghi lại mã, ở đây dịch và đợi luôn (chừng một phút)
-const save=window.BAKE_SAVE||((name,blob)=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)});
+const P=gl.createProgram();
+for(const[t,s]of[[gl.VERTEX_SHADER,BG_VS],[gl.FRAGMENT_SHADER,OS_WOOD]]){const h=gl.createShader(t);gl.shaderSource(h,s);gl.compileShader(h);gl.attachShader(P,h)}
+gl.linkProgram(P); // dịch và đợi luôn (chừng một phút)
+if(!gl.getProgramParameter(P,gl.LINK_STATUS))throw new Error('shader: '+[...gl.getAttachedShaders(P).map(h=>gl.getShaderInfoLog(h)),gl.getProgramInfoLog(P)].filter(Boolean).join('\n'));
+const U=n=>gl.getUniformLocation(P,n),b64=b=>new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result.slice(r.result.indexOf(',')+1));r.readAsDataURL(b)});
+gl.useProgram(P);gl.bindVertexArray(gl.createVertexArray());
 const crc=(()=>{const T=Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xedb88320^n>>>1:n>>>1;return n>>>0});return d=>{let c=~0;for(const b of d)c=T[(c^b)&255]^c>>>8;return~c>>>0}})();
 async function grayPng(w,h,g){ // PNG xám 8 bit, mỗi dòng chọn bộ lọc cho tổng sai lệch nhỏ nhất
   const raw=new Uint8Array((w+1)*h),line=new Uint8Array(w),paeth=(a,b,c)=>{const p=a+b-c,x=Math.abs(p-a),y=Math.abs(p-b),z=Math.abs(p-c);return x<=y&&x<=z?a:y<=z?b:c};
@@ -86,16 +102,37 @@ async function grayPng(w,h,g){ // PNG xám 8 bit, mỗi dòng chọn bộ lọc 
   return new Blob([new Uint8Array([137,80,78,71,13,10,26,10]),...chunk('IHDR',[...u32(w),...u32(h),8,0,0,0,0]),...chunk('IDAT',z),...chunk('IEND',[])],{type:'image/png'});
 }
 for(const[name,I]of Object.entries(OW_IMG)){
-  const{w,h}=I,tex=gl.createTexture(),fb=gl.createFramebuffer(),D=new Uint8Array(w*h*4);gl.activeTexture(gl.TEXTURE7);gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
-  gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0);gl.viewport(0,0,w,h);gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.useProgram(P.p);gl.bindVertexArray(bgVAO);
-  gl.uniform2f(P.u.uRes,w,h);gl.uniform4f(P.u.uRg,...I.rg,I.tw);gl.uniform1i(P.u.uAA,4);gl.drawArrays(gl.TRIANGLES,0,3);gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,D);
-  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,glc.width,glc.height);gl.enable(gl.DEPTH_TEST);gl.deleteFramebuffer(fb);gl.deleteTexture(tex);gl.activeTexture(gl.TEXTURE0);
+  const{w,h}=I,tex=gl.createTexture(),fb=gl.createFramebuffer(),D=new Uint8Array(w*h*4);gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0);gl.viewport(0,0,w,h);
+  gl.uniform2f(U('uRes'),w,h);gl.uniform4f(U('uRg'),...I.rg,I.tw);gl.uniform1i(U('uAA'),4);gl.drawArrays(gl.TRIANGLES,0,3);gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,D);
+  if(gl.isContextLost())throw new Error('mất ngữ cảnh WebGL khi vẽ '+name);
+  gl.deleteFramebuffer(fb);gl.deleteTexture(tex);
   const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),img=x.createImageData(w,h),g=new Uint8Array(w*h);
   for(let y=0;y<h;y++)for(let i=0;i<w;i++){const s=((h-1-y)*w+i)*4,d=(y*w+i)*4;img.data[d]=D[s];img.data[d+1]=D[s+1];img.data[d+2]=D[s+2];img.data[d+3]=255;g[y*w+i]=D[s+3]} // readPixels trả dòng dưới trước, file ảnh xếp dòng trên trước
   x.putImageData(img,0,0);
   const color=await new Promise(r=>c.toBlob(r,'image/webp',.82)),depth=await grayPng(w,h,g);
   const back=await createImageBitmap(depth,{colorSpaceConversion:'none',premultiplyAlpha:'none'});x.drawImage(back,0,0);const E=x.getImageData(0,0,w,h).data;let err=0;for(let i=0;i<g.length;i++)err=Math.max(err,Math.abs(E[i*4]-g[i]));
-  console.log(`${name} ${w}x${h}: màu ${color.size} byte, độ sâu ${depth.size} byte, sai độ sâu lớn nhất ${err}`);
-  await save(`forest-${name}.webp`,color);await save(`forest-${name}-depth.png`,depth);
+  log.push(`${name} ${w}x${h}: màu ${color.size} byte, độ sâu ${depth.size} byte, sai độ sâu lớn nhất ${err}`);
+  files.push([`forest-${name}.webp`,await b64(color)],[`forest-${name}-depth.png`,await b64(depth)]);
 }
-})();
+const info=gl.getExtension('WEBGL_debug_renderer_info');
+return{files,log,gpu:info&&gl.getParameter(info.UNMASKED_RENDERER_WEBGL)};
+}
+
+// OW_IMG không được xuất khỏi forest.ts: thêm lệnh xuất vào bản dev server gửi đi, mã nguồn game giữ nguyên
+const expose={name:'bake-forest',transform:(code,id)=>id.endsWith('/finishers/orbital/forest.ts')?{code:code+'\nexport{OW_IMG};',map:null}:undefined};
+const server=await createServer({root:ROOT,configFile:join(ROOT,'vite.config.ts'),logLevel:'error',plugins:[expose],server:{host:'127.0.0.1',port:0,hmr:false,watch:null}});
+let browser;
+try{
+  await server.listen();
+  browser=await chromium.launch({channel:'chrome',headless:true,args:['--mute-audio','--disable-gpu-watchdog','--force_high_performance_gpu']});
+  const page=await(await browser.newContext({serviceWorkers:'block'})).newPage();
+  page.on('pageerror',e=>console.error(String(e.stack||e).slice(0,400)));
+  await page.addInitScript(()=>{window.requestAnimationFrame=()=>0}); // vòng lặp game không cần chạy
+  await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/`);
+  await page.waitForFunction(()=>document.querySelector('#load')===null,null,{timeout:180000,polling:100});
+  const{files,log,gpu}=await page.evaluate(bake);
+  await mkdir(OUT,{recursive:true});
+  for(const[name,data]of files)await writeFile(join(OUT,name),Buffer.from(data,'base64'));
+  console.log([...log,'GPU: '+gpu,'Đã ghi vào '+OUT].join('\n'));
+}finally{await browser?.close();await server.close()}
