@@ -58,6 +58,7 @@ Chia nhỏ từ [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md). Lý do và thiết k
 - [ ] R6.2 Tách mỗi finisher, stance, boss thành gói tải riêng
 - [ ] R6.3 Sửa `sw.js` để chơi được khi mất mạng với nhiều tệp
 - [ ] R6.4 Cách đăng trang mới (**cần chủ kho mã đổi một mục trong Pages**)
+- [ ] R6.6 Sửa `tools/bake-forest.js` (công cụ dựng ảnh rừng): còn đọc tên toàn cục nên hỏng từ khi tách mô-đun
 - [ ] R6.5 Viết lại `AI_IMPLEMENTATION_GUIDE.md` và `README.md`
 - [ ] **Chốt, bạn chơi thử:** game y như cũ, lần mở đầu tải ít hơn 2,1 MB
 

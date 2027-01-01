@@ -4,4 +4,5 @@
 
 - If the guide and the code disagree, the code is right. Fix the guide in the same change.
 - Update the guide when you add a pattern, a shared system, a hook or a convention.
-- Edit `src/`, never `index.html`. Run `node build.mjs` and commit both together.
+- Edit `src/`, never `index.html`. Run `node build.mjs` and commit both together (Node, plus `npm install` once).
+- `src/` is ES modules, loaded in the order of `src/late.ts`: list new files there. Run `npm run check` before you finish.
