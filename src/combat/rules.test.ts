@@ -32,6 +32,18 @@ test('perfect parry: inside and outside ±perfect around perfectAt', () => {
   assert.equal(at(TUNING.perfectAt + TUNING.perfect + 1e-6), false);
   assert.equal(at(TUNING.perfectAt), true);
 });
+test('a heavy attack can only be parried perfectly, a press a little off just blocks it', () => {
+  const at = (early: number, move: AttackId) => { const r = resolved(guardAt(pending({}, move), 10 - early).events)!; return r.result + (r.perfect ? '!' : '') + (r.missed ?? '') }, T = TUNING;
+  for (const move of ['hook', 'slam'] as const) {
+    assert.equal(at(T.perfectAt + T.perfectHeavy - 1e-6, move), 'parried!');
+    assert.equal(at(T.perfectAt + T.perfectHeavy + 1e-6, move), 'blockedearly');
+    assert.equal(at(T.early - 1e-6, move), 'blockedearly');
+    assert.equal(at(T.perfectAt - T.perfectHeavy + 1e-6, move), 'parried!');
+    assert.equal(at(T.perfectAt - T.perfectHeavy - 1e-6, move), 'blockedlate');
+  }
+  assert.equal(at(T.early - 1e-6, 'jab'), 'parried');
+  const s = guardAt(pending({}, 'slam'), 10 - T.early + 1e-6).state; assert.ok(s.st < 60 && s.parries === 0);
+});
 test('normal and perfect parry: hype, stamina, posture, rest', () => {
   const a = guardAt(pending({ st: 50, quiet: 3 }), 9.85), b = guardAt(pending({ st: 50 }), 10);
   assert.deepEqual([a.state.hype, a.state.st, a.state.post, a.state.wait, a.state.quiet, a.state.status], [13, 68, 15, 0.95, 0, 'open']);

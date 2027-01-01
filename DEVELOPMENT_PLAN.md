@@ -52,7 +52,7 @@ Player and boss follow the same rules, so learning once covers both sides.
 | You attack **quick** while the boss is **guarding** | Deflected, the boss counterattacks |
 | You **guard** against a **quick** attack | Lose almost nothing |
 | You **guard** against a **heavy** attack | Costs a lot of stamina, easy to get guard broken |
-| You **parry** | Beats both quick and heavy attacks if timed right, but cannot parry a **grab** |
+| You **parry** | Beats a quick attack if timed right, a **heavy** one only if timed perfectly (otherwise it is just a guard). Cannot parry a **grab** |
 | You **dodge** | The only answer to a **grab**. Can dodge other attacks too, but gains no posture on the boss |
 
 **Tell colors:** quick attacks flash **blue**, heavy attacks flash **red**, and the boss's fists or weapon glow the same color from the wind-up. Grabs flash **yellow** with an exclamation mark. These three colors are reserved for attack types on every boss. Elements are shown only through body color, arena, sparks on hit and icons, never through tell color, so that Water and Fire are not confused with quick and heavy. Heavy attacks also flash bigger and have a lower warning sound, so they stay readable even if you cannot tell the colors apart.
@@ -66,7 +66,7 @@ The goal is that every tell has one right answer, and no button can be mashed to
 | Boss attack | Best answer | If you only parry | If you only dodge |
 |---|---|---|---|
 | Quick, blue | Parry | Win | Escape, but in a string you eat the next hit |
-| Heavy, red | Parry, or interrupt with a quick attack | Win | Escape, gain nothing more |
+| Heavy, red | Perfect parry, or interrupt with a quick attack | Win only with perfect timing, otherwise lose a lot of stamina | Escape, gain nothing more |
 | Grab, yellow | Dodge | Get hit and your guard breaks | Win |
 
 - **Grab:** spreads both arms wide then snatches, a pose very different from the other two. Warns longer (about 0.4 seconds instead of 0.27) because the player has to change buttons.
@@ -83,7 +83,7 @@ Every rule worth knowing is taught with illustrated cards **before the fight**, 
 | Before | Card | Illustration | Content |
 |---|---|---|---|
 | Boss 1 | Three tell colors | Three boss wind-ups side by side: blue, red, yellow | Blue is quick, red is heavy: parry. Yellow is grab: dodge |
-| Boss 1 | Timing the parry | The boss punches, the tell flashes, a timeline points at the exact press moment, sparks fly | Press guard right at contact. Holding blocks but costs stamina |
+| Boss 1 | Timing the parry | The boss punches, the tell flashes, a timeline points at the exact press moment, sparks fly | Press guard right at contact. Red needs perfect timing, a little off only blocks it and costs a lot of stamina |
 | Boss 1 | Grab | The scene turns gray, the boss spreads its glowing yellow arms; on one side blocking gets caught, on the other dodging escapes | Blocking and parrying both fail, only dodging works. If you see a gray screen, dodge |
 | Boss 1 | Cost of dodging | A string of two quick hits: dodge the first then eat the second, next to it parrying both | Dodging costs stamina, and at the end of the motion you cannot block right away. Parry strings |
 | Boss 1 | Posture break and finishing | The posture bar fills, the armor cracks, then the finisher | Parrying fills the posture bar. When the boss runs out of health, unleash a finisher |

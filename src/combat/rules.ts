@@ -1,7 +1,7 @@
 /* ───── Fight rules ─────
    Pure: no drawing, no sound, no clock reads. reduce(state, action, rng) returns the new state and the events.
    Every attack is quick ('fast'), heavy or a grab, and each has a right answer:
-     boss attacks   quick and heavy: parry, or guard at a price (heavy costs far more stamina). Grab: only a dodge works. A dodge works on everything but takes no posture, and leaves the player open for a moment
+     boss attacks   quick: parry, or guard at a small price. Heavy: only a perfect parry, a press a little off is just a guard, which costs a lot of stamina. Grab: only a dodge works. A dodge works on everything but takes no posture, and leaves the player open for a moment
      boss winds up  a quick hit late in a heavy wind-up interrupts it
      boss guards    heavy pushes the guard open; quick hits bounce off, and too many of them get a fast counterattack
    Not done yet: elements. That field is only carried along. */
@@ -16,6 +16,7 @@ export const TUNING = {
   hp: 420, my: 100, stMax: 100,
   tell: 0.27, // how long the tell comes before impact
   early: 0.17, perfect: 0.075, late: 0.055, perfectAt: 0.01, // parry window; perfectAt: center of the perfect parry
+  perfectHeavy: 0.05, // a heavy attack allows less, and nothing but a perfect parry works on it
   spam: 0.26, guardHold: 0.15, punchDrops: 0.3, // punchDrops: after a punch the held guard is down this long. Pressing guard again brings it up at once, mashing it does not
   dodge: {
     evade: 0.30, recover: 0.15, // out of reach, then back in place but not able to guard yet
@@ -209,7 +210,7 @@ function lose(s: DuelState, out: Out) {
 }
 
 /** The boss's attack has landed, becomes HitResolved. at: where the fist touches the player's hand */
-function bossHit(move: AttackId, side: Side, r: Pick<HitResolved, 'result' | 'damage' | 'posture' | 'kill' | 'perfect' | 'through'>): CombatEvent {
+function bossHit(move: AttackId, side: Side, r: Pick<HitResolved, 'result' | 'damage' | 'posture' | 'kill' | 'perfect' | 'missed' | 'through'>): CombatEvent {
   return {
     type: 'hit-resolved',
     data: { move, by: 'boss', type: TUNING.attacks[move].type, at: [side * 0.15, -0.03, 2.66], dir: [0, 0, 1], power: 1, effect: 'blunt', side, ...r },
@@ -229,10 +230,10 @@ function parry(s: DuelState, move: AttackId, side: Side, perfect: boolean, out: 
   else next(s, perfect ? TUNING.rest.perfect : TUNING.rest.parry, out);
 }
 
-function block(s: DuelState, move: AttackId, side: Side, out: Out) {
+function block(s: DuelState, move: AttackId, side: Side, out: Out, missed?: 'early' | 'late') {
   const K = TUNING.attacks[move], chip = K.dmg * TUNING.block.chip[K.type];
   s.st -= K.st; s.my -= chip;
-  out.push(bossHit(move, side, { result: 'blocked', damage: chip, posture: 0, kill: s.my <= 0 }));
+  out.push(bossHit(move, side, { result: 'blocked', damage: chip, posture: 0, kill: s.my <= 0, ...missed ? { missed } : {} }));
   if (s.st <= 0) {
     s.st = 0; s.stun = TUNING.block.stun; s.guard = false; s.hold = 0; s.hype *= TUNING.block.tiredHype;
     out.push({ type: 'tired', data: {} });
@@ -268,7 +269,9 @@ function resolve(s: DuelState, over: boolean, out: Out) {
   }
   if (!s.spam && s.press !== s.used && d <= TUNING.early && d >= -TUNING.late) {
     s.used = s.press; s.hit = null;
-    parry(s, move, side, Math.abs(d - TUNING.perfectAt) <= TUNING.perfect, out); return;
+    const heavy = TUNING.attacks[move].type === 'heavy', off = d - TUNING.perfectAt, perfect = Math.abs(off) <= (heavy ? TUNING.perfectHeavy : TUNING.perfect);
+    if (perfect || !heavy) parry(s, move, side, perfect, out); else block(s, move, side, out, off > 0 ? 'early' : 'late');
+    return;
   }
   if (guarding(s)) { s.hit = null; block(s, move, side, out); return }
   if (over) { s.hit = null; hurt(s, move, side, out) }

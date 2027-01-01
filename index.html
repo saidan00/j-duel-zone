@@ -1064,7 +1064,7 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 					parry: [
 						"Đỡ đúng lúc chạm",
 						"Bấm {0} ngay khi nắm tay chạm tới để parry: không mất máu, boss lung lay.",
-						"Giữ {0} cũng đỡ được, nhưng tốn sức, nhất là với đòn đỏ."
+						"Đòn đỏ phải bấm thật chuẩn: sớm hay trễ một chút là chỉ đỡ được, rất tốn sức."
 					],
 					grab: [
 						"Đòn vồ phải né",
@@ -1104,6 +1104,9 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 				duStopped: "CHẶN ĐÒN!",
 				duOpened: "PHÁ ĐỠ!",
 				duNoGuard: "Đòn này không đỡ được, hãy né nó!",
+				duEarly: "SỚM QUÁ!",
+				duLate: "TRỄ QUÁ!",
+				duRed: "Đòn đỏ phải canh thật chuẩn mới parry được",
 				duGrabKeys: "Hai tay dang rộng: bấm {0} để né!",
 				duGrabPad: "Hai tay dang rộng: bấm {0} để né!",
 				duGrabTouch: "Hai tay dang rộng: hãy né nó!",
@@ -1203,7 +1206,7 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 					["Đấm tiếp", "Sau K.O, bao mới tự thả xuống."]
 				],
 				guideBoss: "Duel: đấu với boss",
-				guideBossText: "Boss loé sáng trước mỗi đòn: xanh là đòn nhanh, đỏ là đòn nặng, vàng là đòn vồ. Bấm Đỡ đúng lúc chạm để parry, giữ để đỡ nhưng tốn sức. Đòn vồ không đỡ được, hãy né nó. Đấm nhanh chặn được đòn đỏ boss đang lấy đà, đấm nặng mở được thế đỡ của boss. Parry liên tiếp thì boss vỡ thế, đánh được mạnh tay. Boss hết máu thì bấm một nút finisher. Parry nhiều, mất ít máu và thắng nhanh thì hạng cao, từ C lên S.",
+				guideBossText: "Boss loé sáng trước mỗi đòn: xanh là đòn nhanh, đỏ là đòn nặng, vàng là đòn vồ. Bấm Đỡ đúng lúc chạm để parry, giữ để đỡ nhưng tốn sức. Đòn đỏ phải canh thật chuẩn mới parry được, lệch nhịp thì chỉ đỡ được. Đòn vồ không đỡ được, hãy né nó. Đấm nhanh chặn được đòn đỏ boss đang lấy đà, đấm nặng mở được thế đỡ của boss. Parry liên tiếp thì boss vỡ thế, đánh được mạnh tay. Boss hết máu thì bấm một nút finisher. Parry nhiều, mất ít máu và thắng nhanh thì hạng cao, từ C lên S.",
 				guideTips: "Mẹo nhỏ",
 				guideTipList: [
 					"Với Spirit Weaving, vết cháy, vết cắt trên bao cộng dồn cho tới khi bao nổ.",
@@ -1355,7 +1358,7 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 					parry: [
 						"Guard as it lands",
 						"Press {0} right as the fist arrives to parry: you lose nothing and it staggers.",
-						"Holding {0} works too, but it drains stamina, most of all against red."
+						"Red needs perfect timing: a little early or late only blocks it, at a high cost in stamina."
 					],
 					grab: [
 						"A grab must be dodged",
@@ -1395,6 +1398,9 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 				duStopped: "STOPPED!",
 				duOpened: "OPENED UP!",
 				duNoGuard: "You can’t block that one, dodge it!",
+				duEarly: "TOO EARLY!",
+				duLate: "TOO LATE!",
+				duRed: "Red attacks need perfect timing to parry",
 				duGrabKeys: "Arms spread wide: press {0} to dodge!",
 				duGrabPad: "Arms spread wide: press {0} to dodge!",
 				duGrabTouch: "Arms spread wide: dodge it!",
@@ -1494,7 +1500,7 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 					["Go again", "After the K.O., a new bag drops in by itself."]
 				],
 				guideBoss: "Duel: fight a boss",
-				guideBossText: "A boss glints before every attack: blue is quick, red is heavy, yellow is a grab. Press Guard as it lands to parry, or hold to block at the cost of stamina. A grab cannot be blocked: dodge it. A quick punch stops a red attack during its wind-up, a heavy one opens the boss’s guard. Keep parrying and its posture breaks, leaving it wide open. When its health is gone, press a finisher. Parry often, stay healthy and win fast for a better rank, from C up to S.",
+				guideBossText: "A boss glints before every attack: blue is quick, red is heavy, yellow is a grab. Press Guard as it lands to parry, or hold to block at the cost of stamina. Red needs perfect timing: a little off only blocks it. A grab cannot be blocked: dodge it. A quick punch stops a red attack during its wind-up, a heavy one opens the boss’s guard. Keep parrying and its posture breaks, leaving it wide open. When its health is gone, press a finisher. Parry often, stay healthy and win fast for a better rank, from C up to S.",
 				guideTips: "Tips",
 				guideTipList: [
 					"In Spirit Weaving, burns and cuts build up on the bag until it bursts.",
@@ -8011,7 +8017,7 @@ void main(){
 		if (broke) breakPosture(s, out);
 		else next(s, perfect ? TUNING.rest.perfect : TUNING.rest.parry, out);
 	}
-	function block(s, move, side, out) {
+	function block(s, move, side, out, missed) {
 		const K = TUNING.attacks[move], chip = K.dmg * TUNING.block.chip[K.type];
 		s.st -= K.st;
 		s.my -= chip;
@@ -8019,7 +8025,8 @@ void main(){
 			result: "blocked",
 			damage: chip,
 			posture: 0,
-			kill: s.my <= 0
+			kill: s.my <= 0,
+			...missed ? { missed } : {}
 		}));
 		if (s.st <= 0) {
 			s.st = 0;
@@ -8089,7 +8096,9 @@ void main(){
 		if (!s.spam && s.press !== s.used && d <= TUNING.early && d >= -TUNING.late) {
 			s.used = s.press;
 			s.hit = null;
-			parry(s, move, side, Math.abs(d - TUNING.perfectAt) <= TUNING.perfect, out);
+			const heavy = TUNING.attacks[move].type === "heavy", off = d - TUNING.perfectAt, perfect = Math.abs(off) <= (heavy ? TUNING.perfectHeavy : TUNING.perfect);
+			if (perfect || !heavy) parry(s, move, side, perfect, out);
+			else block(s, move, side, out, off > 0 ? "early" : "late");
 			return;
 		}
 		if (guarding(s)) {
@@ -8343,6 +8352,7 @@ void main(){
 			perfect: .075,
 			late: .055,
 			perfectAt: .01,
+			perfectHeavy: .05,
 			spam: .26,
 			guardHold: .15,
 			punchDrops: .3,
@@ -26551,7 +26561,11 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			duPlay("break", 1.1);
 		}
 	}
-	function duBlock({ move, side: s }) {
+	function duBlock({ move, side: s, missed }) {
+		if (missed) {
+			duWord(tr(missed === "early" ? "duEarly" : "duLate"), -s * .9, .4, .66, "#ffb0a3");
+			if (reds++ < 2) duTip(tr("duRed"), 2.6);
+		}
 		const at = [
 			s * DU_AT[0],
 			DU_AT[1],
@@ -26996,7 +27010,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			duEl.mine.style.bottom = y ? y + 10 + "px" : "";
 		}
 	}
-	var duEl, duTip, on, duHeat, SLIDE, duSeen, duLagV;
+	var duEl, duTip, reds, on, duHeat, SLIDE, duSeen, duLagV;
 	var init_show = __esmMin((() => {
 		init_base();
 		init_actions();
@@ -27035,6 +27049,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			duEl.tip.hidden = !s;
 			duel.tipT = secs;
 		};
+		reds = 0;
 		on = (type, fn) => battle.on(type, (e) => {
 			if (duel.on) fn(e);
 		}, PRIORITY.target);
@@ -28832,11 +28847,12 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 						told = s.bi;
 						if (s.bi === 0) freeze = REDUCED ? 1e9 : .55;
 					}
-					if ((what === "guard" || what === "dodge") && done !== s.bi && left <= LEAD && freeze <= 0) {
+					if ((what === "guard" || what === "early" || what === "dodge") && done !== s.bi && left <= (what === "early" ? EARLY : LEAD) && freeze <= 0) {
 						done = s.bi;
-						v.press = what;
-						api.press(what, true);
-						if (what === "guard") api.press("guard", false);
+						const id = what === "dodge" ? what : "guard";
+						v.press = id;
+						api.press(id, true);
+						if (id === "guard") api.press("guard", false);
 					} else if (what === "hold") v.press = "hold";
 				} else {
 					if (s.wait !== 99 && (s.status === "open" || s.status === "idle" || s.status === "stag")) api.commit({
@@ -28853,7 +28869,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			}
 		};
 	}
-	var CLIPS, LESSONS, SPEED, LEAD;
+	var CLIPS, LESSONS, SPEED, LEAD, EARLY;
 	var init_lesson = __esmMin((() => {
 		init_base();
 		init_rules();
@@ -28873,13 +28889,22 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 					answer: ["dodge"]
 				}
 			],
-			parry: [{
-				beats: [["jab", .62]],
-				answer: ["guard"]
-			}, {
-				beats: [["hook", .7]],
-				answer: ["guard"]
-			}],
+			parry: [
+				{
+					beats: [["jab", .62]],
+					answer: ["guard"]
+				},
+				{
+					beats: [["slam", .98]],
+					answer: ["early"],
+					rest: 1.1
+				},
+				{
+					beats: [["slam", .98]],
+					answer: ["guard"],
+					rest: 1.1
+				}
+			],
 			grab: [{
 				beats: [["grab", .8]],
 				answer: ["hold"],
@@ -28913,7 +28938,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			}]
 		};
 		LESSONS = Object.keys(CLIPS);
-		SPEED = .55, LEAD = .02;
+		SPEED = .55, LEAD = .02, EARLY = .13;
 	}));
 	// src/bosses/wooden/duel.ts
 	var duel_exports = /* @__PURE__ */ __exportAll({

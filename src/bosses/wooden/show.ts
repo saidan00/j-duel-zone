@@ -104,7 +104,9 @@ function duBreak(){ // posture break: the whole armor cracks open, completely ex
   duSparks([0,.35,.7],90,5,[1,.55,.15]);D.fx.push({k:1,at:()=>[0,.3,.4],r:3.4,t:0,life:.6,a:0,c:[1,.6,.25]});stage.blink=1;game.flash=Math.max(game.flash,.35);D.lines=1;if(!REDUCED)D.czTo=.95;if(opts.shake)game.quake=Math.max(game.quake,.6);game.stop=Math.max(game.stop,.16);duSlow(.22,.62);
   for(let i=FX.length;i--;)if((FX as Dot[])[i].k==='word')FX.splice(i,1);duWord(tr('duBreak'),0,.62,1.35,'#ff5a4d',.95);buzz(4,40,30,120);if(live()){duDuck(.05,.8);duPlay('break',1.1)}
 }
-function duBlock({move,side:s}:BossHit){
+let reds=0; // heavy attacks missed by a little since the page opened
+function duBlock({move,side:s,missed}:BossHit){
+  if(missed){duWord(tr(missed==='early'?'duEarly':'duLate'),-s*.90,.40,.66,'#ffb0a3');if(reds++<2)duTip(tr('duRed'),2.6)}
   const at=[s*DU_AT[0],DU_AT[1],DU_AT[2]+.05];duKnock(move==='slam'?0:s,[.05,-.12,.20]);duFlash(at,{k:2,r:.34,life:.10,c:[1,.62,.30]});duSparks(at,9,1.7,[1,.7,.4],s);
   game.stop=Math.max(game.stop,.03);if(opts.shake)game.quake=Math.max(game.quake,move==='slam'?.4:.2);game.kv+=move==='slam'?1.6:.8;duKick(2,-1);buzz(1,20);if(live())duPlay('block',move==='slam'?1.1:.8,s*.3,move==='slam'?.82:1);
 }

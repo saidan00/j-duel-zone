@@ -34,6 +34,7 @@ export interface HitResolved extends Hit {
   posture: number;  // how much the boss's posture changes (negative: decrease)
   kill: boolean;
   perfect?: boolean; // perfect parry or dodge
+  missed?: 'early' | 'late'; // blocked only because the press was a little off: a heavy attack needs a perfect parry
   through?: boolean; // the player guarded or tried to parry, but only a dodge stops this attack
 }
 
