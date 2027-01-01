@@ -22,7 +22,7 @@ Task shortcuts:
 |---|---|
 | New finisher | [Designing for Performance](#designing-for-performance), sections 3, 5 to 8, 12, 14, 15 |
 | New stance or new punch type | Sections 4, 5, 9, 13, 14, 15 |
-| New boss | Sections 1, 6 (hits, targets, duel rules), 13b, 14, 15 |
+| New boss | Sections 1, 6 (hits, targets, duel rules), 13b, 14, 15, and [SKILL_EFFECTS.md](SKILL_EFFECTS.md) |
 | Only sound | Sections 7, 14 |
 | Only visuals or shaders | [Designing for Performance](#designing-for-performance), sections 6, 8, 14 |
 | Anything that adds a visual effect, a mesh or a sound | [Designing for Performance](#designing-for-performance) first, **before choosing the look** |
@@ -243,7 +243,9 @@ So inside `step()`, `surface()`, `bag.pos`, `project()` and `view.VP` still hold
 | `src/ui/guide.ts` | In-game Guide dialog; reads `STANCE_LIST` and `stance.moves` |
 | `src/scenes/loop.ts` | `tick`, `warmCore`/`warmOne`/`warmNext`, adaptive resolution, startup (`loadStep`, `enterGame`) |
 | `src/data/` | `fin-*.jpg` thumbnails, `forest-*` scenery, `*.adpcm` audio, `*.mesh` baked hands |
-| `src/bosses/wooden/` | The duel: `state.ts` (`duel`), `duel.ts` (feeds the rules, per-frame step), `show.ts` (everything seen and heard), `lesson.ts` (the clips of the tutorial cards), `guard.ts` (player's guarding hands), `body.ts`, `sound.ts` |
+| `src/bosses/wooden/` | The duel: `state.ts` (`duel`), `duel.ts` (feeds the rules, per-frame step), `show.ts` (everything seen and heard), `lesson.ts` (the clips of the tutorial cards), `guard.ts` (player's guarding hands), `body.ts`, `sound.ts`; `hurt/` is what finishers do to it |
+| `src/bosses/shared/` | For every boss: `crush.ts` (armor squeezed out of shape), `hole.ts` (run through), `recoil.ts` (jolts, pure math) |
+| [SKILL_EFFECTS.md](SKILL_EFFECTS.md) | What each finisher and stance move does to its target, second by second, and how a target should react |
 | `src/combat/` | Pure rules, typed event queue and element table, with unit tests. `rules.ts` runs the duel; `bots.ts` plays it in the tests only; `elements.ts` is **not wired in yet** |
 | `tools/hands.mjs` | Bakes `src/data/fist.mesh` and `src/data/spear.mesh` |
 | `tools/bake-forest.mjs` | Renders `src/data/forest-*` again (section 6) |
@@ -302,7 +304,7 @@ Contract of the object passed to `addFinisher`. Only `id` and `start` are always
 | `lamp()` | `render` | Coloured lamp near the bag: `{at:[x,y,z,brightness], c:[r,g,b]}` or `null` (`orbital`) |
 | `crush()` | `render` | Deforms the bag: `{v:16 numbers for uCr, mesh}` or `null` (`orbital`) |
 | `links(out,pv,sw,gone)` | `render`, only while the body is flying | Custom chain (`orbital`) |
-| `sand:false` | `render` | Bag bursts without sand and dust (`orbital`) |
+| `sand:false` | `render` | Bag bursts without sand and dust (`orbital`, `serpent`, `inferno`) |
 | `covers()` | `render`, before `drawBack` | Return true when `drawBack` paints every pixel opaquely this frame: the gym background is then not drawn (`serpent`) |
 | `struck()` | the `finish` listener in `scenes/game.ts` | `finalPunch()` has landed; the finisher takes over and calls `defeat()` itself (`punch`) |
 | `rope` | `render`, chain above the hook | Height the chain reaches, 4.6 by default. Raise it while the camera looks up or stands far back, or the chain's end shows hanging in the air; `serpent` computes it from the view |
@@ -511,11 +513,13 @@ Shared code never asks whether a boss fight is on. It talks to `target` (`src/ta
 |---|---|
 | `effect` | How it hits: `blunt`, `slash`, `pierce`, `burn`, `freeze`, `shock`, `crush`. **Targets choose their reaction by this tag, never by move name** (`DU_REACT` in `duel.ts`; missing tags fall back to `blunt`) |
 | `spot`, `dent`, `push` | Where on the body, how deep, how hard. Without `push` the target works it out from `speed` and its own momentum. `push:0`: no force and no dent |
-| `mark` | Lasting mark; only targets that can show it do (the bag can, the wooden boss ignores it) |
+| `mark` | Lasting mark; only targets that can show it do (the bag shows all, the wooden boss only `hole`) |
 | `solo` | The attack does its own sound, VFX and camera |
 | `tap` | One jolt of a series: pushes, does not score |
 
 A new opponent that swings like the bag starts from `{...pendulum, id, training, pose:swingPose, resolve, draw, heat}` (template in section 13b); anything else implements `body`, `surface`, `take`, `hold`, `shatter`, `leave` and `renew` itself. `renew` must end with `game.busy=false` once the new one is in place.
+
+**A boss while a finisher plays.** `game.busy` pauses its rules, its guard and `react`, so `src/bosses/wooden/hurt/victim.ts` takes over: `take` and every call on the hold go to four layers, `pierce`, `fling`, `crush`, `recoil`. Each runs every frame and may return a pose for the springs; the first one that does wins. They write plain data into `hurt/state.ts`, which `body.ts` reads to draw. Blocks are placed by `uL` in the torso's frame and squeezed there, before `uB` puts the torso in the scene, so a dent runs across all blocks. A new finisher needs nothing for this as long as it goes through `strike` and `hold`; a new boss should answer the same calls. Timelines and advice per move: [SKILL_EFFECTS.md](SKILL_EFFECTS.md); update it with the move.
 
 ### Duel rules and scenes
 

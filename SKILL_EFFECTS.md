@@ -8,8 +8,8 @@ For whoever builds the next boss or target. It says what arrives, when, and what
 2. `react(e)` follows `take`, but not while `game.busy`. The whole finisher, lead punches included, is busy, so react from `take` there.
 3. `tap:true` is one jolt of a series: it scores nothing. `push:0` means no force and no dent: the finisher uses `crush()` instead.
 4. `hold(name)` lends the body: `still`, `sway`, `raise`, `bend`, `smooth`, `fly`, `wound`, `shards`, `release`. `none`, `rush`, `kame` and `purple` never take it.
-5. `draw(F)` gets the finisher as `F`. The target reads `F.crush()` (squeeze) and `F.lamp()` (colored lamp). `F.sun()` reaches every shader by itself. `F.lit()` (light from below) is read only by the bag.
-6. `shatter()` breaks it, `slump()` is called instead for a piercing kill, then `leave()` and `renew()`. `renew` must end with `game.busy=false`.
+5. `draw(F)` gets the finisher as `F`. The target reads `F.crush()` (squeeze) and `F.lamp()` (colored lamp). `F.sun()` reaches every shader by itself. `F.lit()` is light from below.
+6. `shatter()` breaks it, `slump()` is called instead for a piercing kill (it returns how much lower the K.O. text must sit), then `leave()` and `renew()`. `renew` must end with `game.busy=false`.
 7. `fin.t` is real seconds. Body physics and layers run on scene time, which slow motion and hit-stop slow down.
 8. Pressing the button again skips ahead: hits and calls in between may never arrive. No reaction may depend on having seen them.
 9. Finishers aim with `surface(ang,y)` and `target.body`, often every frame. Moving the torso moves the hands and effects with it.
@@ -19,7 +19,7 @@ Fields of a hit: `spot` is `{ang, y}` (angle 0 faces the player, `y` from mid bo
 
 ### The hold on a posed body
 
-The bag turns these calls into pendulum physics. A posed body only gets what its own code does with them: the wooden boss takes its place from `body.pos`, so the pendulum angles and twist never show on it.
+The bag turns these calls into pendulum physics. A posed body only gets what its own code does with them: on the wooden boss the pendulum's angles and twist never show, `victim.ts` answers each call instead.
 
 | Call | Bag | A body with a pose should |
 |---|---|---|
@@ -171,7 +171,7 @@ React: must not move while the hand is inside (1.64 to about 3.5). The drawn han
 | 6.79 | `defeat()` in mid air |
 | 7.84 | finisher ends |
 
-Light: `sun` green from the floor, `lit` green (bag only).
+Light: `sun` green from the floor, `lit` green.
 
 React: the flurry is a build-up. Every hit jolts its own spot and side; the jolts must stay readable at 40 a second, so add a growing stagger: guard breaking open, head lolling, dents or cracks collecting. At 5.03 to 5.74, hang there, dazed. The 64th is the payoff: deep fold, limbs flung forward, then the tumble. Visible: hands and text cover the sides and middle; the head shows above.
 
@@ -253,7 +253,7 @@ Every stance hit is one scored `take` with `side`, and `react` when not busy. `p
 Section 13b of [AI_IMPLEMENTATION_GUIDE.md](AI_IMPLEMENTATION_GUIDE.md) has the file template. The interface is [src/target/target.ts](src/target/target.ts). In this order:
 
 1. `body`, `surface`, `pose`: where it is. A shape that hangs like the bag spreads `pendulum`. Keep the chest near where the bag is: Infernal Arrow aims at a fixed point, (0, .22) at the bag's front.
-2. `resolve`, `draw`, `heat`: it can be punched and seen. `draw(F)` reads `F.crush()` and `F.lamp()`.
+2. `resolve`, `draw`, `heat`: it can be punched and seen. `draw(F)` reads `F.crush()`, `F.lamp()` and `F.lit()`.
 3. `react`: by `effect`, outside finishers.
 4. `take` while `game.busy`: jolts for every finisher hit.
 5. `hold`: start from `holdBag` and add to its calls, as the wooden boss does in [victim.ts](src/bosses/wooden/hurt/victim.ts). Every call must stop working after `release`.
@@ -263,18 +263,18 @@ Section 13b of [AI_IMPLEMENTATION_GUIDE.md](AI_IMPLEMENTATION_GUIDE.md) has the 
 
 | File | For |
 |---|---|
-| [src/bosses/shared/crush.ts](src/bosses/shared/crush.ts) | vertex shader code that squeezes rigid blocks with the finisher's `crush()` numbers, plus a wring around the hit <!-- CHECK --> |
-| [src/bosses/shared/hole.ts](src/bosses/shared/hole.ts) | fragment shader code that cuts a hole through a torso and shades its rim and wall <!-- CHECK --> |
-| `src/bosses/shared/recoil.ts` | pure math: a hit (point, direction, push) becomes capped velocity for the pose springs <!-- CHECK --> |
+| [src/bosses/shared/crush.ts](src/bosses/shared/crush.ts) | vertex shader code for a body of rigid blocks: with the finisher's `crush()` numbers the chest caves in and buckles, winds around the hit (`uSw`), and head and hips tip as solid pieces |
+| [src/bosses/shared/hole.ts](src/bosses/shared/hole.ts) | fragment shader code that cuts a hole through a torso, burns its rim and shades its splintered wall; `holeMesh(sdf, hole)` builds the wall from the torso's distance function. `holeWall` guesses where the skins are from the wooden boss's shape: give another torso its own numbers |
+| [src/bosses/shared/recoil.ts](src/bosses/shared/recoil.ts) | pure math: a hit (point, direction, push) becomes velocity for the pose springs, with a cap, and a pain level that fades in half a second |
 
-The wooden boss splits a finisher's damage into four layers in `src/bosses/wooden/hurt/`. Each hears hits, runs every frame and may ask for a pose; if several do, the first of pierce, fling, crush, recoil wins. <!-- CHECK -->
+The wooden boss splits a finisher's damage into four layers in `src/bosses/wooden/hurt/`. Each hears hits, runs every frame and may ask for a pose; if several do, the first of pierce, fling, crush, recoil wins.
 
 | Layer | Purpose |
 |---|---|
-| `recoil.ts` | every hit jolts the body where it lands; `still` and `sway` <!-- CHECK --> |
-| `pierce.ts` | the hole, the core going out, the body slumping; `wound` and `slump` <!-- CHECK --> |
-| `crush.ts` | squeezed by `crush()`, folded by `bend` <!-- CHECK --> |
-| `fling.ts` | swept up, whirled or thrown, limbs trailing; `raise` <!-- CHECK --> |
+| `recoil.ts` | every hit jolts the body where it lands; `still` and `sway`. While hits keep coming it reels. Silent once the body is run through |
+| `pierce.ts` | the hole, the core going out, the body slumping; `wound` and `slump`. The torso stays on the axis while the hand is inside |
+| `crush.ts` | squeezed by `crush()`, folded by `bend`; stays doubled over in flight |
+| `fling.ts` | swept up, whirled or thrown, limbs trailing; `raise` and `fly` |
 
 ### Testing
 

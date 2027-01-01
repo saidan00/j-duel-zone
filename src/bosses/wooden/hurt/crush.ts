@@ -10,17 +10,17 @@ import type {Pose14} from '../body.ts';
 import type {Squeeze} from '../../shared/crush.ts';
 import type {Layer} from './victim.ts';
 /* How the finisher's numbers, made for the bag, are scaled to this body. FOLD: radians of fold per unit of bend() */
-const DENT=.95,WIDE=1.35,FOLD=1.7,SWIRL=2.3,WIND=.45,GONE=-.9; // WIND: seconds the swirl takes to build up; GONE: the body is launched once it is this far back
+const DENT=.95,WIDE=1.35,FOLD=1.7,SWIRL=2.3,WIND=.45,GONE=-.9,DOUBLED=.85; // WIND: seconds the swirl takes to build up; GONE: the body is launched once it is this far back
 const SNAP=[[6,.3],[8,-.2],[10,.25],[11,.2],[13,.25]];
 const CHEST=[0,.16,.42],INTO=[0,0,-1];
 let at=CHEST,dir=INTO,z=0,zv=0,crater=0,hold=0,clock=0,held=0,sw=0,sv=0,on=false;
 const v=new Float32Array(16),out:Squeeze={v,swirl:0};
-const pinned=()=>bag.pos[2]>GONE;
+const pinned=()=>bag.pos[2]>GONE,away=()=>!!bag.fly&&!pinned(); // away: flying off, doubled over
 /** Called while drawing. F: the finisher playing */
 export function squeezeOf(F:DrawHooks):Squeeze|null{
   const c=F.crush&&F.crush();
   if(c){v.set(c.v);v[3]*=DENT;v[7]*=WIDE;v[8]*=.9;v[10]*=.8}
-  else if(crater>.004||Math.abs(z)>.004)v.set([...at,crater,...dir,.55,-z*FOLD,clock*4,.09*Math.exp(-clock/.15),clamp(crater*3,0,1),0,0,0,2.4]);
+  else if(crater>.004||Math.abs(z)>.004||away())v.set([...at,crater,...dir,.55,away()?Math.max(DOUBLED,-z*FOLD):-z*FOLD,clock*4,.09*Math.exp(-clock/.15),clamp(crater*3,0,1),0,0,0,2.4]);
   else return null;
   out.swirl=sw;return out;
 }
