@@ -17,7 +17,7 @@ export async function serve(what,{sw=false,cut}={}){ // sw: also serve the servi
 const seed=()=>{window.requestAnimationFrame=()=>0;let a=1;window.__seed=s=>{a=s|0};Math.random=()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}};
 /** Opens the game until everything is baked. opts is written into the player's settings before it runs. only: just wait for the loading screen to go. */
 export async function open(url,{w=960,h=540,opts={},args=[],errors=[],init,sw=false,only=false}={}){
-  const b=await chromium.launch({channel:'chrome',headless:true,args:['--mute-audio','--disable-gpu-watchdog','--autoplay-policy=no-user-gesture-required',...args]});
+  const b=await chromium.launch({channel:'chrome',headless:true,args:['--mute-audio','--force_high_performance_gpu','--disable-gpu-watchdog','--autoplay-policy=no-user-gesture-required',...args]});
   const p=await(await b.newContext({viewport:{width:w,height:h},deviceScaleFactor:1,serviceWorkers:sw?'allow':'block'})).newPage();
   p.on('pageerror',e=>errors.push(String(e.stack||e).slice(0,400)));p.on('console',m=>{if(m.type()==='error'&&!/404/.test(m.text()))errors.push(m.text().slice(0,400))});
   await p.addInitScript(seed);await p.addInitScript(o=>localStorage.setItem('punchbag.opts',JSON.stringify(o)),{sound:false,aa:false,...opts});

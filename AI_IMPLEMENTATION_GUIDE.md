@@ -957,7 +957,7 @@ Known limitations: `makeHand` meshes cannot morph (change pose by building a few
 
 ## 15. Testing and Validation Checklist
 
-Run `npm install` once. The browser tests need an installed Chrome.
+Run `npm install` once. The browser tests need an installed Chrome. They ask for the discrete graphics card (`--force_high_performance_gpu`): on a laptop the integrated one shares heat and power with the processor. Keep the flag in any new script that starts Chrome, and do not compare speed numbers taken on different cards.
 
 | Command | What it does |
 |---|---|
