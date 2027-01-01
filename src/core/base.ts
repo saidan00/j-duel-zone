@@ -14,7 +14,7 @@ const raw={
   get(k:string){try{const v=localStorage.getItem('punchbag.'+k);return v==null?undefined:JSON.parse(v)}catch{return undefined}},
   set(k:string,v:unknown){try{localStorage.setItem('punchbag.'+k,JSON.stringify(v));return true}catch{return false}},
   del(k:string){try{localStorage.removeItem('punchbag.'+k)}catch{}}
-},APART=['photo','session','parked','pkce'];
+},APART=['photo','session','parked','signin'];
 const load=()=>upgrade(raw.get('save'),raw.get);let save=load();
 if((raw.get('save') as {v?:unknown}|undefined)?.v!==save.v&&Object.keys(save).length>1)raw.set('save',save); // just migrated from the old version
 export const store={

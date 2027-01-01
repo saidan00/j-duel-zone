@@ -13,12 +13,12 @@ import type { Progress } from '../bosses/progress.ts';
 const V = SAVE_VERSION, copy = <T>(x: T): T => x === undefined ? x : JSON.parse(JSON.stringify(x));
 type Cut = '' | 'before' | 'after' | 'down' | 'wifi';
 function server() {
-  const rows = new Map<string, { data: any; rev: number }>(), users = new Map<string, string>(), codes = new Map<string, { user: string; challenge: string }>(), access = new Map<string, string>(), refresh = new Map<string, { user: string; next?: any }>();
+  const rows = new Map<string, { data: any; rev: number }>(), users = new Map<string, string>(), tokens = new Map<string, { user: string; nonce: string }>(), access = new Map<string, string>(), refresh = new Map<string, { user: string; next?: any }>();
   let n = 0, time = 1e9;
   const grant = (user: string) => { const a = 'access-' + ++n, r = 'refresh-' + n; access.set(a, user); refresh.set(r, { user }); return { access_token: a, refresh_token: r, expires_in: 3600, user: { id: user, email: user + '@example.invalid' } } };
   const answer = (path: string, method: string, body: any, token?: string): [number, unknown] => {
     const u = new URL(path), q = u.searchParams;
-    if (u.pathname === '/auth/v1/token' && q.get('grant_type') === 'pkce') { const c = codes.get(body.auth_code); codes.delete(body.auth_code); return c && createHash('sha256').update(body.code_verifier).digest('base64url') === c.challenge ? [200, grant(c.user)] : [404, { code: 'flow_state_not_found' }] }
+    if (u.pathname === '/auth/v1/token' && q.get('grant_type') === 'id_token') { const t = tokens.get(body.id_token); return t && body.provider === 'google' && createHash('sha256').update(body.nonce).digest('hex') === t.nonce ? [200, grant(t.user)] : [400, { error: 'invalid request' }] }
     if (u.pathname === '/auth/v1/token') { const r = refresh.get(body.refresh_token); return r && users.has(r.user) ? [200, r.next ??= grant(r.user)] : [400, { code: 'refresh_token_not_found' }] } // the one before the newest still works, as at Supabase
     if (u.pathname === '/auth/v1/logout') { access.delete(token!); return [204, null] }
     const me = access.get(token ?? ''); if (!me) return [401, { code: 'PGRST301' }];
@@ -30,7 +30,7 @@ function server() {
     row.data = body.data; row.rev++; return [200, [{ rev: row.rev }]];
   };
   return { rows, users, access, refresh, calls: [] as string[], get time() { return time }, pass(ms: number) { time += ms },
-    code(user: string, url: string) { users.set(user, user); const c = 'c' + ++n; codes.set(c, { user, challenge: new URL(url).searchParams.get('code_challenge')! }); return c }, answer };
+    google(user: string, url: string) { users.set(user, user); const t = 'token' + ++n, q = new URL(url).searchParams; tokens.set(t, { user, nonce: q.get('nonce')! }); return [t, q.get('state')!] as const }, answer };
 }
 class Device {
   box: Record<string, unknown> = {}; d: SaveData = { v: V }; free = true; reloads = 0; shown = 0; cut: (n: number) => Cut = () => ''; n = 0; during: (() => void) | null = null;
@@ -50,7 +50,7 @@ class Device {
     };
     this.cloud = createCloud(env);
   }
-  async in(user: string) { return this.cloud.finish(this.s.code(user, await this.cloud.start('https://x/'))) }
+  async in(user: string) { return this.cloud.finish(...this.s.google(user, await this.cloud.start('https://x/'))) }
   win(boss = 'wooden') { this.d = { ...this.d, progress: win((this.d.progress ?? {}) as Progress, boss, 'B', 60).progress } }
   set(o: object) { this.d = { ...this.d, opts: { ...this.d.opts, ...o } } }
   get wins() { return ((this.d.progress ?? {}) as Progress).wooden?.wins ?? 0 }
@@ -59,9 +59,9 @@ class Device {
 const two = async () => { const s = server(), a = new Device(s, 'a'), b = new Device(s, 'b'); assert.equal(await a.in('u'), 'ok'); assert.equal(await b.in('u'), 'ok'); return { s, a, b } };
 
 test('a guest sends nothing', async () => { const s = server(), a = new Device(s, 'a'); a.win(); assert.equal(await a.cloud.sync(), 'guest'); assert.equal(s.calls.length, 0) });
-test('the address for Google: our page to come back to, a challenge and never the verifier', async () => {
+test('the address for Google: our page to come back to, the nonce only as a hash', async () => {
   const a = new Device(server(), 'a'), q = new URL(await a.cloud.start('https://x/game/')).searchParams;
-  assert.equal(q.get('provider'), 'google'); assert.equal(q.get('redirect_to'), 'https://x/game/'); assert.match(q.get('code_challenge')!, /^[\w-]{43}$/); assert.ok(![...q.values()].includes(a.box.pkce as string));
+  assert.equal(q.get('redirect_uri'), 'https://x/game/'); assert.equal(q.get('response_type'), 'id_token'); assert.match(q.get('nonce')!, /^[0-9a-f]{64}$/); assert.ok(![...q.values()].includes((a.box.signin as { nonce: string }).nonce)); assert.equal(q.get('state'), (a.box.signin as { state: string }).state);
 });
 test('sign in, play, sync, sign in on a second device', async () => {
   const { s, a, b } = await two(); a.win(); a.set({ lang: 'en' }); assert.ok(a.cloud.unsent()); assert.equal(await a.cloud.sync(), 'ok'); assert.ok(!a.cloud.unsent());
@@ -69,7 +69,12 @@ test('sign in, play, sync, sign in on a second device', async () => {
   const n = s.rows.get('u')!.rev; await a.cloud.sync(); await b.cloud.sync(); assert.equal(s.rows.get('u')!.rev, n);
   assert.ok(!JSON.stringify(s.rows.get('u')).match(/access-|refresh-|example/), 'no tokens and no email in the save');
 });
-test('a wrong or used code: still a guest, nothing lost', async () => { const s = server(), a = new Device(s, 'a'); a.win(); await a.cloud.start('https://x/'); assert.equal(await a.cloud.finish('nope'), 'guest'); assert.equal(a.wins, 1); assert.equal(linkOf(a.d), null) });
+test('a wrong token, one made for somebody else, one nobody asked for: still a guest, nothing lost', async () => {
+  const s = server(), a = new Device(s, 'a'), b = new Device(s, 'b'), ok = () => { assert.equal(a.session, undefined); assert.equal(a.wins, 1); assert.equal(linkOf(a.d), null) }; a.win();
+  const [foreign, state] = s.google('v', await b.cloud.start('https://x/')); assert.equal(await a.cloud.finish(foreign, state), 'guest'); assert.equal(s.calls.length, 0); ok(); // a link somebody sent
+  const mine = new URL(await a.cloud.start('https://x/')).searchParams.get('state'); assert.equal(await a.cloud.finish(foreign, state), 'guest'); assert.equal(s.calls.length, 0); ok();
+  assert.equal(await a.cloud.finish(foreign, mine), 'guest'); ok(); await a.cloud.start('https://x/'); assert.equal(await a.cloud.finish('nope', (a.box.signin as { state: string }).state), 'guest'); ok();
+});
 test('no network, a paused project, the sign-in page of a wifi: the game keeps its save', async () => {
   const { a, s } = await two(); a.win(); for (const c of ['before', 'down', 'wifi', 'after'] as const) { a.cut = () => c; assert.equal(await a.cloud.sync(), 'wait'); assert.equal(a.wins, 1); assert.ok(a.session) }
   a.cut = () => ''; assert.equal(await a.cloud.sync(), 'ok'); assert.equal(s.rows.get('u')!.data.progress.wooden.wins, 1);
@@ -107,7 +112,7 @@ test('the account was deleted elsewhere', async () => { const { s, a } = await t
 test('the network cut at every single call, before and after it arrives: always the same end', async () => {
   for (const how of ['before', 'after', 'down'] as const) for (let at = 0; at < 14; at++) {
     const s = server(), a = new Device(s, 'a'), b = new Device(s, 'b'); a.win(); a.cut = n => n === at ? how : '';
-    for (let i = 0; i < 4 && !a.session; i++) await a.in('u'); // a lost code: the player presses the button again
+    for (let i = 0; i < 4 && !a.session; i++) await a.in('u'); // a lost answer: the player presses the button again
     b.win(); await b.in('u'); s.pass(4e6); a.win(); await a.cloud.sync(); b.win(); await b.cloud.sync(); await a.cloud.sync(); await a.cloud.leave(); a.win(); for (let i = 0; i < 3 && !a.session; i++) await a.in('u'); await a.cloud.sync(); await b.cloud.sync(); await a.cloud.sync();
     assert.deepEqual([a.wins, b.wins, s.rows.get('u')!.data.progress.wooden.wins], [5, 5, 5], `${how} ${at}`); assert.equal(a.box.parked, undefined);
   }

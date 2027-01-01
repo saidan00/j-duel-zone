@@ -676,7 +676,7 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 			"photo",
 			"session",
 			"parked",
-			"pkce"
+			"signin"
 		];
 		load = () => upgrade(raw.get("save"), raw.get);
 		save = load();
@@ -32144,6 +32144,8 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 	}));
 	// src/cloud/cloud.ts
 	var cloud_exports = /* @__PURE__ */ __exportAll({
+		CLIENT: () => CLIENT,
+		GOOGLE: () => GOOGLE,
 		KEY: () => KEY,
 		URL_: () => URL_,
 		createCloud: () => createCloud
@@ -32301,30 +32303,37 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			}
 		});
 		return {
-			/** The address of the Google sign-in. back: the page to return to */
+			/** The address of the Google sign-in. back: the page to return to, which must be in the list of the Google client, letter by letter.
+			Two random values stay here: `state` comes back as it is and proves that this browser asked. `nonce` goes out hashed and ends up inside the token, so a token made for anybody else is worth nothing here */
 			async start(back) {
-				const verifier = b64url(crypto.getRandomValues(/* @__PURE__ */ new Uint8Array(48))), hash = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)));
-				env.set("pkce", verifier);
-				return URL_ + "/auth/v1/authorize?" + new URLSearchParams({
-					provider: "google",
-					redirect_to: back,
-					code_challenge: b64url(hash),
-					code_challenge_method: "s256",
+				const state = random(), nonce = random(), hash = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(nonce)));
+				env.set("signin", {
+					state,
+					nonce
+				});
+				return GOOGLE + "?" + new URLSearchParams({
+					client_id: CLIENT,
+					redirect_uri: back,
+					response_type: "id_token",
+					scope: "openid email profile",
+					state,
+					nonce: hex(hash),
 					prompt: "select_account"
 				});
 			},
-			/** Back from Google with a code. 'guest': the code was not accepted */
-			finish: (code) => safe(async () => {
-				const verifier = env.get("pkce");
-				if (typeof verifier !== "string") return "guest";
-				const r = await call("/auth/v1/token?grant_type=pkce", {
+			/** Back from Google. 'guest': not accepted */
+			finish: (token, state) => safe(async () => {
+				const asked = env.get("signin");
+				if (!asked || typeof asked.nonce !== "string" || asked.state !== state) return "guest";
+				const r = await call("/auth/v1/token?grant_type=id_token", {
 					method: "POST",
 					body: {
-						auth_code: code,
-						code_verifier: verifier
+						provider: "google",
+						id_token: token,
+						nonce: asked.nonce
 					}
 				});
-				env.set("pkce", null);
+				env.set("signin", null);
 				if (r.status !== 200 || !r.body?.user?.id) return "guest";
 				keep(r.body);
 				return run();
@@ -32362,10 +32371,11 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			}
 		};
 	}
-	var URL_, KEY, Stop, b64url, sessionOf;
+	var URL_, KEY, GOOGLE, CLIENT, Stop, hex, random, sessionOf;
 	var init_cloud = __esmMin((() => {
 		init_merge();
 		URL_ = "https://vlaxuiufdszzjnzfotjn.supabase.co", KEY = "sb_publishable_K3ukV9hgaeXFvREsHVvUtA_1n5B27HE";
+		GOOGLE = "https://accounts.google.com/o/oauth2/v2/auth", CLIENT = "733385071918-slg2uqs9a0a8clreueerjbnfselsa2p8.apps.googleusercontent.com";
 		Stop = class extends Error {
 			out;
 			constructor(out) {
@@ -32373,7 +32383,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 				this.out = out;
 			}
 		};
-		b64url = (b) => btoa(String.fromCharCode(...b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+		hex = (b) => Array.from(b, (x) => x.toString(16).padStart(2, "0")).join(""), random = () => hex(crypto.getRandomValues(/* @__PURE__ */ new Uint8Array(24)));
 		sessionOf = (x) => {
 			const s = x;
 			return s && typeof s.user === "string" && typeof s.refresh === "string" ? s : null;
@@ -32452,15 +32462,12 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			return;
 		}
 		if (no) toast(tr(no === "access_denied" ? "acOff" : "acNo"), 4e3);
-		if (can && code && store.get("pkce", null)) {
-			const r = await run((c) => c.finish(code));
+		if (can && token) {
+			const r = await run((c) => c.finish(token, h.get("state")));
 			toast(session() ? tr(r === "ok" ? "acHello" : "acLater") : tr("acNo"), 4e3);
-		} else {
-			if (code && !session()) toast(tr("acNo"), 4e3);
-			soon(1500);
-		}
+		} else soon(1500);
 	}
-	var opts, game, can, page, session, linked, state, due, last, fails, timer, api, env, cloud, box, into, out, q, h, code, no;
+	var opts, game, can, page, session, linked, state, due, last, fails, timer, api, env, cloud, box, into, out, h, token, no;
 	var init_account = __esmMin((() => {
 		init_base();
 		init_lang();
@@ -32546,18 +32553,9 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		});
 		$("#btnSet").addEventListener("click", draw, true);
 		$("#langs").addEventListener("click", draw);
-		q = new URLSearchParams(location.search), h = new URLSearchParams(location.hash.slice(1)), code = q.get("code"), no = q.get("error") ?? h.get("error");
-		if (code || no) {
-			for (const k of [
-				"code",
-				"error",
-				"error_code",
-				"error_description",
-				"sb"
-			]) q.delete(k);
-			history.replaceState(null, "", location.pathname + (q.size ? "?" + q : ""));
-		}
-		if (code || no || session()) begin();
+		h = new URLSearchParams(location.hash.slice(1)), token = h.get("id_token"), no = h.get("error");
+		if (token || no) history.replaceState(null, "", location.pathname + location.search);
+		if (token || no || session()) begin();
 	}));
 	// src/late.ts
 	var init_late = __esmMin((() => {

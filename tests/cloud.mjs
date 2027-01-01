@@ -1,22 +1,23 @@
 /* The account in the real game, against a pretend Supabase inside this process: node tests/cloud.mjs [--mode test build folder] [--look folder]
    No request ever leaves the machine. Signing in, a second device, a fight, no network, signing out */
-import {mkdirSync} from 'node:fs';import {join} from 'node:path';import {serve,open} from './lib.mjs';import {URL_} from '../src/cloud/cloud.ts';
+import {mkdirSync} from 'node:fs';import {join} from 'node:path';import {serve,open} from './lib.mjs';import {createHash} from 'node:crypto';import {GOOGLE,URL_} from '../src/cloud/cloud.ts';
 const at=process.argv.indexOf('--look'),LOOK=at>0&&process.argv[at+1],dir=process.argv[2]&&at!==2?process.argv[2]:'tests/.out/build';if(LOOK)mkdirSync(LOOK,{recursive:true});
 const s=await serve(dir);let bad=0;const say=(ok,n,x='')=>{if(!ok)bad=1;console.log((ok?'ok    ':'FAIL  ')+n+(ok?'':' '+JSON.stringify(x)))};
-const calls=[];let row=null,down=false,n=0; // one player, one row
+const calls=[];let row=null,down=false,n=0,nonce=''; // one player, one row
 const CORS={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*'};
 async function supabase(r){
   const q=r.request(),u=new URL(q.url()),json=(status,b)=>r.fulfill({status,headers:CORS,contentType:'application/json',body:JSON.stringify(b)});if(q.method()==='OPTIONS')return r.fulfill({status:200,headers:CORS});
   calls.push(q.method()+' '+u.pathname);if(down)return r.abort();
-  if(u.pathname==='/auth/v1/authorize')return r.fulfill({contentType:'text/html',body:`<script>location.replace(${JSON.stringify(u.searchParams.get('redirect_to')+'?menu&code=c'+ ++n)})</script>`});
+  if(u.searchParams.get('grant_type')==='id_token'&&createHash('sha256').update(q.postDataJSON().nonce).digest('hex')!==nonce)return json(400,{error:'invalid request'});
   if(u.pathname==='/auth/v1/token')return json(200,{access_token:'access-'+ ++n,refresh_token:'refresh-'+n,expires_in:3600,user:{id:'u1',email:'player@example.invalid'}});
   if(u.pathname==='/auth/v1/logout')return r.fulfill({status:204,headers:CORS});
   if(q.method()==='GET')return json(200,row?[row]:[]);const b=q.postDataJSON();
   if(q.method()==='POST'){if(row)return json(409,{code:'23505'});row={data:b.data,rev:1};return json(201,[{rev:1}])}
   if('eq.'+row?.rev!==u.searchParams.get('rev'))return json(200,[]);row={data:b.data,rev:row.rev+1};return json(200,[{rev:row.rev}]);
 }
+const google=r=>{const q=new URL(r.request().url()).searchParams;nonce=q.get('nonce');return r.fulfill({contentType:'text/html',body:`<script>location.replace(${JSON.stringify(q.get('redirect_uri')+'?menu#state='+q.get('state')+'&id_token=t'+ ++n+'&authuser=0')})</script>`})}; // ?menu only for the test build
 const READY=()=>document.querySelector('#load')===null&&!!window.TG&&!TG.boot.on;
-async function start(size={}){const errors=[],g=await open(s.url+'?menu',{w:900,h:600,errors,only:true,...size});await g.p.route(URL_+'/**',supabase);
+async function start(size={}){const errors=[],g=await open(s.url+'?menu',{w:900,h:600,errors,only:true,...size});await g.p.route(URL_+'/**',supabase);await g.p.route(GOOGLE+'**',google);
   const E=(f,a)=>g.p.evaluate(f,a),until=(f,a,ms=12000)=>g.p.waitForFunction(f,a,{timeout:ms,polling:50}).then(()=>true,()=>false);
   return{...g,errors,E,until,note:()=>E(()=>document.querySelector('#acctNote').textContent),settings:()=>E(()=>{document.querySelector('#goSet').click();return{shown:!document.querySelector('#acct').hidden,who:document.querySelector('#acctWho').textContent,note:document.querySelector('#acctNote').textContent,in:!document.querySelector('#acctIn').hidden,out:!document.querySelector('#acctOut').hidden}}),
     close2:()=>E(()=>document.querySelector('#settings').close()),async in(){await E(()=>{if(!document.querySelector('#settings').open)document.querySelector('#goSet').click();document.querySelector('#acctIn').click()});await g.p.waitForURL(/\?menu$/,{timeout:30000}).catch(()=>{});await until(READY,null,60000);return until(()=>/"base":\{/.test(localStorage.getItem('punchbag.save')))}}}
@@ -26,7 +27,7 @@ const a=await start();let r=await a.settings();say(r.shown&&r.in&&!r.out&&r.note
 await a.E(()=>{TG.match.progress={wooden:{wins:2,rank:'A',time:55}};TG.store.set('progress',TG.match.progress);Object.assign(TG.opts,{lang:'en',stance:'weaving',shake:false,fins:['rush','kame','punch'],aa:true});TG.store.set('opts',TG.opts);TG.binds.guard='KeyP';TG.store.set('binds',TG.binds)});
 await new Promise(f=>setTimeout(f,3500));say(!calls.length,'as a guest nothing is sent',calls);
 say(await a.in(),'signed in, and the save is in the cloud');r=await a.E(()=>({url:location.search+location.hash,toast:document.querySelector('#toast').textContent,w:TG.match.progress.wooden?.wins}));
-say(/^\?menu=?$/.test(r.url)&&r.toast==='Signed in, your progress is saved online'&&r.w===2&&row.data.progress.wooden.wins===2&&row.data.opts.lang==='en'&&!('aa' in row.data.opts),'the code is gone from the address, guest progress came along',{r,row});
+say(r.url==='?menu'&&r.toast==='Signed in, your progress is saved online'&&r.w===2&&row.data.progress.wooden.wins===2&&row.data.opts.lang==='en'&&!('aa' in row.data.opts),'the token is gone from the address, guest progress came along',{r,row});
 r=await a.settings();say(r.who==='player@example.invalid'&&r.note==='Saved online'&&r.out&&!r.in,'Settings say who is signed in',r);await look(a,'signed-in');await a.close2();
 
 const b=await start({w:375,h:667});await b.E(()=>{TG.match.progress={wooden:{wins:1,rank:'S',time:90}};TG.store.set('progress',TG.match.progress)});await b.settings();await look(b,'phone-guest');
@@ -46,6 +47,6 @@ await b.E(()=>{document.querySelector('#btnHome').click();TG.tick(performance.no
 await b.E(()=>{TG.game.best=77;document.querySelector('#goSet').click();document.querySelector('#acctOut').click()});await b.until(()=>!/"link"/.test(localStorage.getItem('punchbag.save')));await b.p.waitForFunction(READY,null,{timeout:60000,polling:100});
 r=await b.E(()=>({save:localStorage.getItem('punchbag.save'),ses:localStorage.getItem('punchbag.session'),w:TG.match.progress.wooden,best:TG.game.best,key:TG.binds.guard,lang:TG.opts.lang}));
 say(!/progress|77|KeyP/.test(r.save)&&!r.ses&&!r.w&&r.best===0&&r.key==='KeyS'&&r.lang==='en'&&row.data.best===77&&calls.includes('POST /auth/v1/logout'),'signed out: an empty guest save, everything is in the cloud',{r,best:row.data.best});
-await b.p.goto(s.url+'?menu&error=access_denied&error_description=x');await b.until(READY,null,60000);say(await b.until(()=>document.querySelector('#toast').textContent==='Sign-in canceled')&&await b.E(()=>location.search==='?menu='||location.search==='?menu'),'canceled at Google: a short note',await b.E(()=>location.search));
+await b.p.goto(s.url+'?menu#error=access_denied&state=x');await b.p.reload();await b.until(READY,null,60000);say(await b.until(()=>document.querySelector('#toast').textContent==='Sign-in canceled')&&await b.E(()=>location.search+location.hash==='?menu'),'canceled at Google: a short note',await b.E(()=>location.href));
 say(!a.errors.length,'first device: no page errors',a.errors);say(!b.errors.filter(e=>!/ERR_FAILED|cloud save/.test(e)).length,'second device: no page errors',b.errors);
 await a.close();await b.close();s.close();console.log(bad?'SOME FAILED':'cloud: all passed');process.exit(bad);

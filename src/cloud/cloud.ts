@@ -1,19 +1,21 @@
 /* ───── The account and the cloud save ─────
-   Talks to Supabase with plain fetch: signing in with Google (PKCE, no secret in the page), keeping the session alive, and one sync at a time. What becomes of two saves is decided in merge.ts, the table and its rules are in supabase/setup.sql.
+   Talks to Supabase with plain fetch: signing in with Google, keeping the session alive, and one sync at a time. What becomes of two saves is decided in merge.ts, the table and its rules are in supabase/setup.sql.
    Loaded by ui/account.ts only for somebody who signs in, after the game has started. It knows nothing about the page or the game: everything comes in through Env, so cloud.test.ts can cut the network at any point.
+   Google sends the player straight back to the game with a signed token, and Supabase turns that into a session. Going through Supabase's own address instead would make Google's page show that address, which nobody knows.
    The order is always: read the cloud, merge, write the cloud, and only then store on the device. Stopping anywhere in between is harmless, the next sync gives the same result */
 import { linkOf, readCloud, same, signIn, signOut, sync } from './merge.ts';
 import type { SaveData } from '../core/save.ts';
 
-// Both are public: they are in the page of every player. The rules in supabase/setup.sql are what protects the saves
+// All public: they are in the page of every player. The rules in supabase/setup.sql are what protects the saves
 export const URL_ = 'https://vlaxuiufdszzjnzfotjn.supabase.co', KEY = 'sb_publishable_K3ukV9hgaeXFvREsHVvUtA_1n5B27HE';
+export const GOOGLE = 'https://accounts.google.com/o/oauth2/v2/auth', CLIENT = '733385071918-slg2uqs9a0a8clreueerjbnfselsa2p8.apps.googleusercontent.com';
 
 export interface Session { user: string; email: string; access: string; refresh: string; until: number }
 /** ok: everything is in the cloud. later: this is no moment to change what is on the screen, or too much was going on. wait: the cloud cannot be reached. again: the session has ended. old: a newer game wrote the save. guest: nobody is signed in */
 export type Outcome = 'ok' | 'later' | 'wait' | 'again' | 'old' | 'guest';
 export interface Env {
   fetch: typeof fetch; now(): number; id(): string;
-  get(k: 'session' | 'parked' | 'pkce'): unknown; set(k: 'session' | 'parked' | 'pkce', v: unknown): void; // v null: remove
+  get(k: 'session' | 'parked' | 'signin'): unknown; set(k: 'session' | 'parked' | 'signin', v: unknown): void; // v null: remove
   read(): SaveData; write(d: SaveData): void; // the save on this device
   free(): boolean;                            // may settings and progress change under the player right now?
   changed(): void;                            // the save now holds something from another device: show it
@@ -22,7 +24,7 @@ export interface Env {
 }
 class Stop extends Error { out: Outcome; constructor(out: Outcome) { super(out); this.out = out } }
 
-const b64url = (b: Uint8Array) => btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const hex = (b: Uint8Array) => Array.from(b, x => x.toString(16).padStart(2, '0')).join(''), random = () => hex(crypto.getRandomValues(new Uint8Array(24)));
 const sessionOf = (x: unknown): Session | null => { const s = x as Session | null; return s && typeof s.user === 'string' && typeof s.refresh === 'string' ? s : null };
 
 export function createCloud(env: Env) {
@@ -90,17 +92,18 @@ export function createCloud(env: Env) {
   const safe = (fn: () => Promise<Outcome>) => env.lock(async () => { try { return await fn() } catch (e) { if (e instanceof Stop) return e.out; throw e } });
 
   return {
-    /** The address of the Google sign-in. back: the page to return to */
+    /** The address of the Google sign-in. back: the page to return to, which must be in the list of the Google client, letter by letter.
+        Two random values stay here: `state` comes back as it is and proves that this browser asked. `nonce` goes out hashed and ends up inside the token, so a token made for anybody else is worth nothing here */
     async start(back: string): Promise<string> {
-      const verifier = b64url(crypto.getRandomValues(new Uint8Array(48))), hash = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
-      env.set('pkce', verifier);
-      return URL_ + '/auth/v1/authorize?' + new URLSearchParams({ provider: 'google', redirect_to: back, code_challenge: b64url(hash), code_challenge_method: 's256', prompt: 'select_account' });
+      const state = random(), nonce = random(), hash = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(nonce)));
+      env.set('signin', { state, nonce });
+      return GOOGLE + '?' + new URLSearchParams({ client_id: CLIENT, redirect_uri: back, response_type: 'id_token', scope: 'openid email profile', state, nonce: hex(hash), prompt: 'select_account' });
     },
-    /** Back from Google with a code. 'guest': the code was not accepted */
-    finish: (code: string) => safe(async () => {
-      const verifier = env.get('pkce'); if (typeof verifier !== 'string') return 'guest';
-      const r = await call('/auth/v1/token?grant_type=pkce', { method: 'POST', body: { auth_code: code, code_verifier: verifier } });
-      env.set('pkce', null); if (r.status !== 200 || !r.body?.user?.id) return 'guest';
+    /** Back from Google. 'guest': not accepted */
+    finish: (token: string, state: string | null) => safe(async () => {
+      const asked = env.get('signin') as { state?: unknown; nonce?: unknown } | null; if (!asked || typeof asked.nonce !== 'string' || asked.state !== state) return 'guest';
+      const r = await call('/auth/v1/token?grant_type=id_token', { method: 'POST', body: { provider: 'google', id_token: token, nonce: asked.nonce } });
+      env.set('signin', null); if (r.status !== 200 || !r.body?.user?.id) return 'guest';
       keep(r.body); return run();
     }),
     sync: () => safe(() => run()),
