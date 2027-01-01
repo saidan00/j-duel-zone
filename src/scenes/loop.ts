@@ -169,5 +169,5 @@ plan();needPacks().forEach(getPack);loadChan.port1.onmessage=loadStep;$('#loadGo
 /* Install on the device / play offline when opened over http(s). sw.js caches the whole game, so call it only after entering the game, to avoid competing for the network during loading */
 function offline(){if(/^https?:$/.test(location.protocol)&&'serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})}
 if(/^https?:$/.test(location.protocol)){
-  for(const[r,h]of[['manifest','manifest.webmanifest'],['icon','icon-192.png?v=2'],['apple-touch-icon','icon-180.png?v=2']]){const l=document.createElement('link');l.rel=r;l.href=h;document.head.append(l)}
+  for(const[r,h]of[['manifest','manifest.webmanifest'],['icon','icon-192.png?v=3'],['apple-touch-icon','icon-180.png?v=3']]){const l=document.createElement('link');l.rel=r;l.href=h;document.head.append(l)}
 }
