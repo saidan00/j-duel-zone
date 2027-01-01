@@ -99,7 +99,7 @@ Broken down from [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md). The reasons and des
 ### N3. Elements and stance switching *(needs N2b)*
 - [x] N3.1 One-file element table, with tests (`src/combat/elements.ts`, not yet wired into the duel)
 - [ ] N3.2 Preparation screen, built from the Skill menu's cards: 2 stances, attach elements, 3 finishers, hint of what the boss fears
-- [ ] N3.3 Stance switch button in the duel
+- [ ] N3.3 In a duel, the switch button (already there: `Q`, LT / L2, the corner button, the one above Guard on phones) goes between the two stances brought, instead of every unlocked one
 - [ ] N3.4 Sparks, text, sound for the four elements
 - [ ] N3.5 Per-spell elements for Spirit Weaving
 - [ ] **Milestone check:** reordering or adding a fake element needs only a table edit
