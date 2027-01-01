@@ -1,5 +1,4 @@
 // Tiếng chữ K.O. Mã thuần, chạy được cả ở luồng phụ: chỉ nhập từ tệp *.bake.ts (hoặc core/math.ts)
-// @ts-nocheck
 import {rnd} from '../core/num.bake.ts';
 import {KIT_SR,boom,decay,filt,finish,mixIn,noiseArr} from '../engine/sound.bake.ts';
 export const KO_HIT=.20; // cú dập nằm ở giây thứ mấy trong tiếng, trước đó là gió dồn tới. koEnd() canh cho trùng lúc chữ chạm màn hình

@@ -2,7 +2,6 @@
    Mọi chữ trong game nằm ở đây. Thêm tiếng mới: chép nguyên khối en, đổi mã, name và dịch, chỗ chọn ngôn ngữ trong Cài đặt tự nhận.
    Trong HTML: data-t="khoá" là chữ, data-ta="khoá" là nhãn cho trình đọc màn hình. Trong JS: tr('khoá', ...), {0} {1} là chỗ điền số liệu.
    Tên finisher không nằm ở đây: luôn là tiếng Anh, đặt ngay trong addFinisher */
-// @ts-nocheck
 import {$} from './base.ts';
 import {opts} from '../ui/actions.ts';
 import {applyInput,renderFins,renderKeys,renderPads,saveOpts,showBest,syncPhoto} from '../late.ts';
@@ -68,14 +67,14 @@ const LANG={
     aboutText:'j Punching Bag is a non-commercial project made for learning, experimentation and entertainment.',aboutBy:'Created by',aboutClaude:'AI assistant by Anthropic',aboutCode:'View the source on GitHub',aboutNote:'This is an independent personal project. It is not affiliated with, sponsored by or endorsed by any company, brand or work, including Anthropic.'
   }
 };
-if(!LANG[opts.lang])opts.lang='vi';
-export const tr=(k,...a)=>{const v=LANG[opts.lang][k]??LANG.vi[k];return typeof v==='string'?v.replace(/\{(\d)\}/g,(_,i)=>a[i]):v};
+if(!(LANG as Record<string,unknown>)[opts.lang as string])opts.lang='vi';
+export const tr=<T=string>(k:string,...a:unknown[]):T=>{const v=(LANG as Record<string,Record<string,unknown>>)[opts.lang as string][k]??(LANG.vi as Record<string,unknown>)[k];return(typeof v==='string'?v.replace(/\{(\d)\}/g,(_,i)=>a[i as unknown as number] as string):v) as T};
 export function applyLang(){ // điền chữ cố định, rồi vẽ lại những chỗ chữ thay đổi theo trạng thái
   document.documentElement.lang=opts.lang;document.title=tr('title');
-  for(const e of document.querySelectorAll('[data-t]'))e.textContent=tr(e.dataset.t);
-  for(const e of document.querySelectorAll('[data-ta]'))e.setAttribute('aria-label',tr(e.dataset.ta));
-  for(const e of $('#langs').children)e.setAttribute('aria-pressed',e.dataset.l===opts.lang);
+  for(const e of document.querySelectorAll<HTMLElement>('[data-t]'))e.textContent=tr(e.dataset.t!);
+  for(const e of document.querySelectorAll<HTMLElement>('[data-ta]'))e.setAttribute('aria-label',tr(e.dataset.ta!));
+  for(const e of $('#langs').children as HTMLCollectionOf<HTMLElement>)e.setAttribute('aria-pressed',(e.dataset.l===opts.lang) as unknown as string);
   renderPads();renderKeys();renderFins();showBest();applyInput();syncPhoto();
 }
-$('#langs').append(...Object.keys(LANG).map(l=>{const b=document.createElement('button');b.dataset.l=b.lang=l;b.textContent=LANG[l].name;b.onclick=()=>{opts.lang=l;saveOpts();$('#toast').classList.remove('on');applyLang()};return b}));
+$('#langs').append(...Object.keys(LANG).map(l=>{const b=document.createElement('button');b.dataset.l=b.lang=l;b.textContent=(LANG as Record<string,{name:string}>)[l].name;b.onclick=()=>{opts.lang=l;saveOpts();$('#toast').classList.remove('on');applyLang()};return b}));
 

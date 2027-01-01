@@ -1,16 +1,21 @@
 /* ───────── Vật lý bao: con lắc kép (xích + bao), xoắn, nảy, võng ───────── */
-// @ts-nocheck
 import {clamp,lerp} from '../core/base.ts';
 import {add,m3m,m3tv,m3v,mat,mul,norm,tilt} from '../core/math.ts';
 import {BH,BR,CHAIN,HALF} from '../engine/webgl.ts';
 import {target} from './target.ts';
+import type {Hit,HitResolved} from '../combat/events.ts';
+import type {Body,Flight,Hold,Target} from './target.ts';
+import type {Move} from './types.ts';
+export interface Bag { a1:number[]; w1:number[]; a2:number[]; w2:number[]; tw:number; twv:number; y:number; vy:number; bend:number[]; bv:number[]; top:number[]; T:number[]; M:number[]; pos:number[]; lift:number; lv:number; move:number; fly:Flight|null }
+export interface Ko { on:boolean; t:number; M:Float32Array|null; hit:number[] }
+export interface Dent { p:number[]; d:number[]; a:number; v:number; hold:number }
 import {chainSound,game,landSound} from '../late.ts';
 export const G=22,INERTIA=(3*BR*BR+BH*BH)/12;
-export const bag={a1:[0,0],w1:[0,0],a2:[0,0],w2:[0,0],tw:0,twv:0,y:0,vy:0,bend:[0,0],bv:[0,0],top:[0,0,0],T:[],M:[],pos:[0,0,0],lift:0,lv:0,move:0,fly:null}; // fly: bao đã đứt khỏi xích, {p: vị trí, R: hướng xoay, k: phóng to mảnh vỡ, far: đã thu nhỏ bao nhiêu vì ở xa, có thì thôi vẽ dây xích}, finisher tự đặt mỗi khung hình
-export const ko={on:false,t:0,M:null,hit:[0,0,0]}; // bao đang vỡ
-export const dents=Array.from({length:6},()=>({p:[0,0,0],d:[0,0,0],a:0,v:0,hold:0}));export let dentI=0;
+export const bag:Bag={a1:[0,0],w1:[0,0],a2:[0,0],w2:[0,0],tw:0,twv:0,y:0,vy:0,bend:[0,0],bv:[0,0],top:[0,0,0],T:[],M:[],pos:[0,0,0],lift:0,lv:0,move:0,fly:null}; // fly: bao đã đứt khỏi xích, {p: vị trí, R: hướng xoay, k: phóng to mảnh vỡ, far: đã thu nhỏ bao nhiêu vì ở xa, có thì thôi vẽ dây xích}, finisher tự đặt mỗi khung hình
+export const ko:Ko={on:false,t:0,M:null,hit:[0,0,0]}; // bao đang vỡ
+export const dents:Dent[]=Array.from({length:6},()=>({p:[0,0,0],d:[0,0,0],a:0,v:0,hold:0}));export let dentI=0;
 export const nextDent=()=>dents[dentI++%6];
-export function stepBag(dt){
+export function stepBag(dt:number){
   for(let i=0;i<2;i++){
     const rel=bag.w2[i]-bag.w1[i],over=Math.max(0,Math.abs(bag.a2[i])-.9);
     const c2=G*HALF*(bag.a1[i]-bag.a2[i])/INERTIA-rel*2.4, c1=(-G*bag.a1[i]-HALF*c2)/CHAIN+rel*.8, damp=Math.exp(-(1+over*6)*dt);
@@ -23,7 +28,7 @@ export function stepBag(dt){
     if(bag.y<=0){bag.y=0;const v=-bag.vy;bag.vy=v>.5?v*.28:0;if(v>.5)chainSound(clamp(v*.35,.2,1))}}
   for(const d of dents){if(d.hold>0){d.hold-=dt;continue}d.v+=(-900*d.a-26*d.v)*dt;d.a+=d.v*dt}
 }
-export function stepLift(dt){ // kéo cổ bao rách lên, rồi thả bao mới xuống
+export function stepLift(dt:number){ // kéo cổ bao rách lên, rồi thả bao mới xuống
   if(!bag.move)return;
   if(bag.move>0){bag.lv+=24*dt;bag.lift=Math.min(LIFT,bag.lift+bag.lv*dt);return}
   bag.lv-=28*dt;bag.lift+=bag.lv*dt;
@@ -39,34 +44,34 @@ export function swingPose(){ // bao cát: treo dưới xích, đung đưa
   bag.pos=add(bag.top,m3v(bag.T,[0,-HALF,0]));
   const c=Math.cos(bag.tw),s=Math.sin(bag.tw);bag.M=m3m(bag.T,[c,0,-s,0,1,0,s,0,c]);
 }
-export const bagSurface=(ang,y)=>add(bag.pos,m3v(bag.T,[BR*Math.sin(ang),y,BR*Math.cos(ang)]));
-export const bagBody={get pos(){return bag.pos},get T(){return bag.T},get M(){return bag.M},get tw(){return bag.tw},get anchor(){return[0,HALF+CHAIN+bag.lift,0]},get flying(){return!!bag.fly},get broken(){return ko.on},get moving(){return!!bag.move}};
-function pushBag(c,w,f,J,s){ // đẩy, xoay và làm lõm bao tại điểm w theo hướng f
+export const bagSurface=(ang:number,y:number)=>add(bag.pos,m3v(bag.T,[BR*Math.sin(ang),y,BR*Math.cos(ang)]));
+export const bagBody:Body={get pos(){return bag.pos},get T(){return bag.T},get M(){return bag.M},get tw(){return bag.tw},get anchor(){return[0,HALF+CHAIN+bag.lift,0]},get flying(){return!!bag.fly},get broken(){return ko.on},get moving(){return!!bag.move}};
+function pushBag(c:{ang:number;y:number;dent:number;K?:Move},w:ArrayLike<number>,f:ArrayLike<number>,J:number,s:number){ // đẩy, xoay và làm lõm bao tại điểm w theo hướng f
   const F=[f[0]*J,f[2]*J],hh=HALF-c.y;
   for(let i=0;i<2;i++){const d2=F[i]*(hh-HALF)/INERTIA;bag.w2[i]+=d2;bag.w1[i]+=(F[i]-HALF*d2)/CHAIN;bag.bv[i]+=F[i]*.75}
   const rx=w[0]-bag.pos[0],rz=w[2]-bag.pos[2];bag.twv=clamp(bag.twv+(rz*F[0]-rx*F[1])*3.4-(c.K&&c.K.twist?s*J*2.1*c.K.twist:0),-9,9); // đòn quệt ngang làm bao xoay
   if(f[1]>.3)bag.vy+=J*f[1]*1.45;
-  const cs=Math.cos(bag.tw),sn=Math.sin(bag.tw),un=(x,y,z)=>[x*cs-z*sn,y,x*sn+z*cs];
+  const cs=Math.cos(bag.tw),sn=Math.sin(bag.tw),un=(x:number,y:number,z:number)=>[x*cs-z*sn,y,x*sn+z*cs];
   const lf=m3tv(bag.T,c.K&&c.K.pull?mul(f,-1):f),d=nextDent();
   d.p=un(BR*Math.sin(c.ang),c.y,BR*Math.cos(c.ang));d.d=norm(un(lf[0]*.6-Math.sin(c.ang)*.6,lf[1]*.5,lf[2]*.6-Math.cos(c.ang)*.6));
   d.a=c.dent*1.15;d.v=0;d.hold=.04;
 }
-export function weigh(hit){ // lực thật tuỳ bao đang lao tới hay đang lùi ra, rồi đổi sang độ mạnh để làm hiệu ứng. Chỉ tính. Đòn cho sẵn push thì giữ nguyên
-  if(hit.push!=null)return hit;const V=hit.speed,f=hit.dir,hh=HALF-hit.spot.y,vx=CHAIN*bag.w1[0]+hh*bag.w2[0],vz=CHAIN*bag.w1[1]+hh*bag.w2[1];
+export function weigh(hit:Hit){ // lực thật tuỳ bao đang lao tới hay đang lùi ra, rồi đổi sang độ mạnh để làm hiệu ứng. Chỉ tính. Đòn cho sẵn push thì giữ nguyên
+  if(hit.push!=null)return hit;const V=hit.speed!,f=hit.dir,hh=HALF-hit.spot!.y,vx=CHAIN*bag.w1[0]+hh*bag.w2[0],vz=CHAIN*bag.w1[1]+hh*bag.w2[1];
   const rel=clamp(V-(vx*f[0]+vz*f[2]),V*.4,V*1.8),J=.27*rel*hit.power*(hit.final?1.55:1);return{...hit,push:J,power:clamp(J/1.6,.4,3)};
 }
-export const takeForce=e=>{if(e.push)pushBag({...e.spot,dent:e.dent,K:e.cmd&&e.cmd.K},e.at,e.dir,e.push,e.side||1)}; // push 0: đòn tự ép méo thân bằng crush(), không có nét lõm
+export const takeForce=(e:HitResolved)=>{if(e.push)pushBag({...e.spot!,dent:e.dent!,K:e.cmd&&e.cmd.K},e.at,e.dir,e.push,e.side||1)}; // push 0: đòn tự ép méo thân bằng crush(), không có nét lõm
 /* Finisher mượn thân (xem Hold ở target.ts) */
-export function holdBag(by,wound=()=>{}){
-  let on=true;const g=fn=>(...a)=>{if(on)fn(...a)};
+export function holdBag(by:string,wound:(w:{glow?:number;leak?:number})=>void=()=>{}):Hold{
+  let on=true;const g=<A extends unknown[]>(fn:(...a:A)=>void)=>(...a:A)=>{if(on)fn(...a)};
   return{by,
-    still:g(({swing:s=1,angle:a=1,spin:p=1,twist:t=1})=>{for(let i=0;i<2;i++){bag.w1[i]*=s;bag.w2[i]*=s;bag.a1[i]*=a;bag.a2[i]*=a}bag.twv*=p;bag.tw*=t}),
-    sway:g((t,f)=>{for(let i=0;i<2;i++){bag.w1[i]+=t[i];bag.w2[i]+=f[i]}}),
-    raise:g((y,spin)=>{bag.vy=(y-bag.y)*15;bag.y=Math.max(bag.y,.002);bag.twv=lerp(bag.twv,spin,.2)}),
-    bend:g((z,v)=>{if(z!=null)bag.bend[1]=z;if(v!=null)bag.bv[1]=v}),
+    still:g(({swing:s=1,angle:a=1,spin:p=1,twist:t=1}:Parameters<Hold['still']>[0])=>{for(let i=0;i<2;i++){bag.w1[i]*=s;bag.w2[i]*=s;bag.a1[i]*=a;bag.a2[i]*=a}bag.twv*=p;bag.tw*=t}),
+    sway:g((t:[number,number],f:[number,number])=>{for(let i=0;i<2;i++){bag.w1[i]+=t[i];bag.w2[i]+=f[i]}}),
+    raise:g((y:number,spin:number)=>{bag.vy=(y-bag.y)*15;bag.y=Math.max(bag.y,.002);bag.twv=lerp(bag.twv,spin,.2)}),
+    bend:g((z:number|null,v?:number)=>{if(z!=null)bag.bend[1]=z;if(v!=null)bag.bv[1]=v}),
     smooth:g(()=>{for(const d of dents)d.a=d.v=0}),
-    fly:g((f,flat)=>{bag.tw=bag.twv=0;if(flat)bag.bend=[0,0];bag.fly={...f}}),
-    shards:g(k=>{if(bag.fly)bag.fly.k=k}),
+    fly:g((f:Flight,flat?:boolean)=>{bag.tw=bag.twv=0;if(flat)bag.bend=[0,0];bag.fly={...f}}),
+    shards:g((k:number)=>{if(bag.fly)bag.fly.k=k}),
     wound:g(wound),
     release(){if(!on)return;on=false;if(!ko.on)bag.fly=null}, // đã vỡ thì mảnh vỡ cứ nằm đó tới lúc renew()
   };
@@ -77,8 +82,8 @@ export function shatterBag(){
 }
 export const leaveBag=()=>{bag.move=1;bag.lv=0};
 export function renewBag(){
-  ko.on=false;bag.fly=null;for(const k of['a1','w1','a2','w2','bend','bv'])bag[k]=[0,0];bag.tw=bag.twv=bag.y=bag.vy=0;for(const d of dents)d.a=d.v=0;
+  ko.on=false;bag.fly=null;for(const k of['a1','w1','a2','w2','bend','bv'] as const)bag[k]=[0,0];bag.tw=bag.twv=bag.y=bag.vy=0;for(const d of dents)d.a=d.v=0;
   bag.lift=LIFT;bag.lv=0;bag.move=-1;
 }
 /** Thân con lắc dùng chung: bao cát và boss gỗ cùng đứng trên nó */
-export const pendulum={body:bagBody,surface:bagSurface,take:takeForce,hold:by=>holdBag(by),shatter:shatterBag,leave:leaveBag,renew:renewBag};
+export const pendulum:Pick<Target,'body'|'surface'|'take'|'hold'|'shatter'|'leave'|'renew'>={body:bagBody,surface:bagSurface,take:takeForce,hold:by=>holdBag(by),shatter:shatterBag,leave:leaveBag,renew:renewBag};

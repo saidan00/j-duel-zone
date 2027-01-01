@@ -2,7 +2,6 @@
    Luật nằm ở src/combat/rules.ts, tệp này chỉ đưa việc vào luật (commit) rồi chuyển sự kiện luật trả về cho show.ts. Thân đối thủ ở body.ts, tiếng ở sound.ts, tay đỡ ở guard.ts.
    Đối thủ đánh theo chuỗi nhịp: lấy đà (wind) → chớp sáng báo trước đúng TUNING.tell giây → tung (strike) → chạm. Bấm đỡ sát lúc chạm là parry, giữ từ trước là đỡ.
    duel.clk chạy theo giờ của cảnh (chậm khi quay chậm, gần đứng khi khựng hình), nên cửa sổ parry luôn khớp với hình đang thấy */
-// @ts-nocheck
 import {$,REDUCED,clamp,lerp,rnd} from '../../core/base.ts';
 import {add,m3tv,mix3,sub} from '../../core/math.ts';
 import {hurry,isReady} from '../../engine/webgl.ts';
@@ -24,24 +23,29 @@ import {osLineP} from '../../engine/lines.ts';
 import {prev} from '../../scenes/loop.ts';
 import {duSong,duSongStop} from './sound.ts';
 import {ease} from '../../core/num.bake.ts';
+import type {Effect,Hit,HitResolved} from '../../combat/events.ts';
+import type {Action,DuelState,SeqBeat,Step} from '../../combat/rules.ts';
+import type {Target} from '../../target/target.ts';
+import type {Hand} from '../../target/types.ts';
+interface React { back:number; twist:number; chip?:number[] }
 Object.defineProperty(duel,'progs',{get:()=>[duP,duQuadP,osLineP]});
 
 /* Chỗ duy nhất đổi trạng thái trận. Thanh nộ trong trận chính là hype */
-function commit(s){const h=duel.s.hype;duel.s=s;if(s.hype!==h)setRage(s.hype)}
-function act(a,first){ // first: việc phải làm trước khi các sự kiện được diễn
+function commit(s:DuelState){const h=duel.s.hype;duel.s=s;if(s.hype!==h)setRage(s.hype)}
+function act(a:Action,first?:(was:DuelState)=>void){ // first: việc phải làm trước khi các sự kiện được diễn
   const was=duel.s,{state,events}=reduce(was,a,Math.random);commit(state);if(first)first(was);emitAll(battle,events);battle.flush();return was;
 }
 
 /* ── Vào, ra, hiệp mới ── */
-const show=on=>{duel.on=on;document.body.classList.toggle('dueling',on);duEl.box.hidden=!on;$('#btnDuel').setAttribute('aria-pressed',on);duel.slow=0;duel.s={...createDuel(),parries:duel.parries};duFresh();duSongStop();measureInset()}; // parries: đã biết parry rồi thì khỏi nhắc nút nữa
+const show=(on:boolean)=>{duel.on=on;document.body.classList.toggle('dueling',on);duEl.box.hidden=!on;$('#btnDuel').setAttribute('aria-pressed',on as unknown as string);duel.slow=0;duel.s={...createDuel(),parries:duel.parries};duFresh();duSongStop();measureInset()}; // parries: đã biết parry rồi thì khỏi nhắc nút nữa
 addScene({id:'duel',target:()=>duTarget,dark:1,ready(){if(isReady(duel))return null;hurry(duel);return'duLoading'},enter(){show(true);duWarm()},exit(){show(false)}});
 function duLand(){ // vừa chạm đất
   act({type:'land'});duGreet();
 }
 
 /* ── Nút bấm ── */
-const again=was=>{if(was.status==='lose'&&duel.state!=='lose')game.slow=1}; // vừa đấu lại
-export function duGuard(on){
+const again=(was:DuelState)=>{if(was.status==='lose'&&duel.state!=='lose')game.slow=1}; // vừa đấu lại
+export function duGuard(on:boolean){
   const D=duel;if(!on){act({type:'guard',down:false});return}if(!D.on)return;
   const offset=clamp((performance.now()-prev)/1000,0,.05)*D.rate; // phần lẻ từ khung hình trước tới lúc bấm
   again(act({type:'guard',down:true,offset,busy:!!(game.busy||swap.to)},was=>{if(D.press===was.press||was.status==='lose')return;duGuardUp()}));
@@ -49,31 +53,31 @@ export function duGuard(on){
 const duStuck=()=>{if(duel.state!=='lose')return!canPunch(duel.s);again(act({type:'punch-pressed'}));return true}; // đang gục, hết sức, hoặc chờ kết liễu thì không đấm được
 
 /* ── Mình đấm trúng nó ── */
-let blow=null; // cú đang xử lý: luật đã tính xong ở resolve, tới react mới áp dụng
-function duResolveHit(hit){
-  hit=weigh(hit);blow=reduce(duel.s,{type:'player-hit',hit,speed:hit.speed,busy:game.busy},Math.random);
-  const e=blow.events[0];return{...hit,result:'hit',damage:e?e.data.damage:0,posture:e?e.data.posture:0,kill:!!hit.final};
+let blow:Step|null=null; // cú đang xử lý: luật đã tính xong ở resolve, tới react mới áp dụng
+function duResolveHit(hit:Hit):HitResolved{
+  hit=weigh(hit);blow=reduce(duel.s,{type:'player-hit',hit,speed:hit.speed!,busy:game.busy},Math.random);
+  const e=blow.events[0];return{...hit,result:'hit',damage:e?(e.data as HitResolved).damage:0,posture:e?(e.data as HitResolved).posture:0,kill:!!hit.final};
 }
 /* Cú trúng thuộc loại nào thì võ sĩ gỗ phản ứng ra sao. Chọn theo nhãn effect, không theo tên đòn; nhãn không có ở đây thì theo blunt.
    back: bật ngửa, twist: vặn người, chip: màu vụn bắn ra */
-const DU_REACT={
+const DU_REACT:Partial<Record<Effect,React>>&{blunt:React}={
   blunt:{back:1,twist:1},
   slash:{back:.7,twist:1.5,chip:[.75,.62,.40]},
   burn:{back:1.1,twist:.7,chip:[1,.45,.10]},
   crush:{back:-.6,twist:.8},
 };
-function duReact({effect,at:w,power:p,side:s=0}){ // gọi khi không phải lúc diễn finisher
-  const D=duel,{state,events}=blow;if(!events.length)return;const stag=D.state==='stag',soft=D.state==='atk'?.25:stag?1.25:1;D.white=Math.max(D.white,stag?.55:.32);
+function duReact({effect,at:w,power:p,side:s=0}:Omit<HitResolved,'side'>&{side?:number}){ // gọi khi không phải lúc diễn finisher
+  const D=duel,{state,events}=blow!;if(!events.length)return;const stag=D.state==='stag',soft=D.state==='atk'?.25:stag?1.25:1;D.white=Math.max(D.white,stag?.55:.32);
   const{back:b,twist:q,chip}=DU_REACT[effect]||DU_REACT.blunt;duKick(2,-1.5*p*soft*b);duKick(4,-1.3*p*soft*b,s*.7*p*soft*q);duKick(3,s*1.1*p*soft*q);duKick(6,-2*p*soft*b,-s*1.6*p*soft*q);if(chip)duSparks(w,4,1.4,chip);if(stag)duSparks(w,7,2.2,[1,.55,.2]);
   commit(state);emitAll(battle,events.slice(1)); // sự kiện đầu là chính cú này, strike() đang phát rồi
 }
 
 /* ── Mỗi khung hình ── */
-function duArm(b,bt){ // đưa nắm đấm đang tung tới chỗ tay mình
-  const D=duel,s=b.side,i=s<0?0:1,k=b.move,T=m3tv(bag.M,sub([s*DU_AT[0],DU_AT[1],DU_AT[2]],bag.pos)),p=clamp((bt-b.wind)/TUNING.attacks[k].strike,0,1),e=Math.pow(p,1.9),u=1-e,A=D.from,c=k==='hook'?[s*1.25,.10,1.35]:k==='slam'?[s*.20,1.55,1.15]:add(mix3(A,T,.5),[s*.10,-.02,0]);
+function duArm(b:SeqBeat,bt:number){ // đưa nắm đấm đang tung tới chỗ tay mình
+  const D=duel,s=b.side,i=s<0?0:1,k=b.move,T=m3tv(bag.M,sub([s*DU_AT[0],DU_AT[1],DU_AT[2]],bag.pos)),p=clamp((bt-b.wind)/TUNING.attacks[k].strike,0,1),e=Math.pow(p,1.9),u=1-e,A=D.from!,c=k==='hook'?[s*1.25,.10,1.35]:k==='slam'?[s*.20,1.55,1.15]:add(mix3(A,T,.5),[s*.10,-.02,0]);
   for(let j=0;j<3;j++){duRig.x[8+i*3+j]=u*u*A[j]+2*u*e*c[j]+e*e*T[j];duRig.v[8+i*3+j]=0}
 }
-function duStep(dt,raw){
+function duStep(dt:number,raw:number){
   const D=duel;D.raw=raw;if(!D.on||document.querySelector('dialog[open]'))return; // mở bảng cài đặt thì trận đứng yên
   const was=D.s,S=was.status,t=was.t+dt,b=S==='atk'&&was.seq[was.bi],bt=was.bt+dt*speedOf(was);D.rate=raw>0?dt/raw:1;
   if(D.slow>0&&(D.slow-=raw)<=0){D.czTo=0;if(!game.busy)game.slow=1}
@@ -95,10 +99,10 @@ function duStep(dt,raw){
   emitAll(battle,events.slice(lead));battle.flush();
   if(S==='stag'&&D.state==='idle')duKick(1,2);if(S==='rage'&&D.state==='idle')D.czTo=0;
   duSpring(dt,b&&bt>=b.wind&&D.state==='atk'&&D.n===was.n&&D.bi===was.bi?(b.side<0?0:1):-1);
-  if(D.guard||D.hold>0){for(const h of hands)if(h.phase==='idle'||h.phase==='back')duRaise(h)}else duHandsBack();
+  if(D.guard||D.hold>0){for(const h of hands as unknown as Hand[])if(h.phase==='idle'||h.phase==='back')duRaise(h)}else duHandsBack();
   duSong();duHud();
 }
 for(const t of['blur','pagehide'])addEventListener(t,()=>duGuard(false));
-const duTarget={...pendulum,id:'wooden',training:false,resolve:duResolveHit,react:duReact,pose:duPoseBag,landed:duLand,draw:duDraw,drawFx:duDrawFx,camera:duCam,heat:duHeat,stuck:duStuck,guard:duGuard,guardPose:duHand,noFinisher:()=>finisherGate(game.rage,duel.s)==='not-finish'?'duNoFin':null};
+const duTarget:Target={...pendulum,id:'wooden',training:false,resolve:duResolveHit,react:duReact,pose:duPoseBag,landed:duLand,draw:duDraw,drawFx:duDrawFx,camera:duCam,heat:duHeat,stuck:duStuck,guard:duGuard,guardPose:duHand,noFinisher:()=>finisherGate(game.rage,duel.s)==='not-finish'?'duNoFin':null};
 steps.push(duStep);
 export {duel,duRig};
