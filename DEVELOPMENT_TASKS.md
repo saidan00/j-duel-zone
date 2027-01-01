@@ -31,10 +31,10 @@ Chia nhỏ từ [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md). Lý do và thiết k
 - [ ] **Chốt:** không còn biến toàn cục, không thiếu tên, ảnh trùng bộ gốc
 
 ### R3. Luồng phụ
-- [ ] R3.1 Đổi các khối `//@dung` thành mô-đun mà luồng phụ tự nạp
-- [ ] R3.2 Kho lưu theo số phiên bản từng món, tự dọn món cũ
-- [ ] R3.3 Giữ đường dự phòng khi trình duyệt không cho chạy luồng phụ
-- [ ] **Chốt:** lần mở thứ hai không chậm hơn số đo gốc
+- [x] R3.1 Đổi các khối `//@dung` thành mô-đun mà luồng phụ tự nạp
+- [x] R3.2 Kho lưu theo số phiên bản từng món, tự dọn món cũ
+- [x] R3.3 Giữ đường dự phòng khi trình duyệt không cho chạy luồng phụ
+- [x] **Chốt:** lần mở thứ hai không chậm hơn số đo gốc
 
 ### R4. Tách đòn và mục tiêu
 - [x] R4.1 Kiểu `Hit`, `HitResolved` và hàng đợi sự kiện, kèm bài kiểm tra thứ tự

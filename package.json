@@ -11,7 +11,9 @@
     "test:look": "node tests/compare.mjs --save",
     "test:unit": "node --test \"src/**/*.test.ts\"",
     "check": "node tools/check.mjs && tsc -p .",
-    "test:rules": "node tests/rules-parity.mjs"
+    "test:rules": "node tests/rules-parity.mjs",
+    "test:all": "sh tests/all.sh",
+    "test:bakes": "node tests/bakes.mjs"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

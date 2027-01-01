@@ -92,8 +92,8 @@ Numbers in this section were measured on the reference machine. Almost all the t
 ### Rules for loading
 
 1. **Compile time is a design limit.** What makes a shader slow to compile is noise or an SDF called many times inside nested loops, because Windows unrolls and inlines all of it. Prefer a noise texture (`n3`) to computed noise, one SDF call in one loop, and uniforms to several near-identical programs. Reuse existing programs (`osLineP`, `starP`, `aqFluid`) before writing one.
-2. Everything slow in JavaScript is a bake (`baker`, `kept`) queued with `later`, with the finisher's id. Never build on the first frame of a scene, and never leave it to the player's first press.
-3. Keep blocks (`//@dung`) small and free of game state, so that a later tuning change does not rebuild the player's whole store.
+2. Everything slow in JavaScript is a bake (a `*.bake.ts` builder, read with `kept`) queued with `later`, with the finisher's id. Never build on the first frame of a scene, and never leave it to the player's first press.
+3. Keep `*.bake.ts` files small and free of game state, so that a later tuning change does not rebuild the player's whole store.
 4. List every program in `progs` and make `warm()` reach every shader, or the first use stutters.
 5. Prefer code to files: a sound is synthesised, a texture generated once. Ship a file only when computing it is slow, and compress it (lossy WebP for colour, lossless for depth).
 
@@ -133,7 +133,7 @@ cost('orbital')                                        // milliseconds per frame
 - Single-page browser game: WebGL2 for the scene, a 2D canvas for text and dots, Web Audio for sound. No framework, no runtime libraries. Vite, TypeScript and Playwright are dev tools only (`package.json`).
 - `build.mjs` builds `src/main.ts` with Vite (`vite.config.ts`, `tools/vite-game.ts`) into one unminified `<script>` in `index.html`, inlines `src/style.css`, and replaces `@b64 <file>@` with the base64 of `src/data/<file>`. It needs Node and one `npm install`.
 - **Every file in `src/` is an ES module.** `src/main.ts` imports `src/late.ts`, which lists every game module with `export * from` **in load order**. Consequences:
-  - A new file must get its line in `src/late.ts`, or it is never loaded (and its `//@dung` blocks are not collected).
+  - A new file must get its line in `src/late.ts`, or it is never loaded. Exception: `*.bake.ts` files, which are imported where they are used.
   - Import directly from modules listed **above** yours. A direct import of a module listed below would pull it forward and change the load order.
   - A name from a module listed below comes from `late.ts` (`import {x} from '../late.ts'`) and may be used **only inside functions**, never at load.
   - `tools/check.mjs` (part of `npm run check`) counts the names imported from `late.ts` and fails above `LATE_MAX`. Do not add any: place your file low enough in `late.ts`. If you remove some, lower `LATE_MAX`.
@@ -174,7 +174,8 @@ So inside `step()`, `surface()`, `bag.pos`, `project()` and `view.VP` still hold
 | `src/core/base.ts` | `$`, `clamp`, `lerp`, `rnd`, `REDUCED`, `store` (localStorage, prefix `punchbag.`) |
 | `src/ui/actions.ts` | `ACTIONS` (8 punch slots, 3 finisher slots, stance key), `opts`, `binds` |
 | `src/core/lang.ts` | `LANG` (vi, en), `tr()`, `applyLang()` |
-| `src/engine/bake.ts` | Build once, keep in IndexedDB: `baker`, `kept`; Web Workers that build (`crew`); startup job queue: `later`, `bgJobs`; `boot.on` (loading screen is up) |
+| `src/engine/bake.ts` | Build once, keep in IndexedDB: `kept`; Web Workers that build (`crew`); startup job queue: `later`, `bgJobs`; `boot.on` (loading screen is up) |
+| `src/engine/bakes.ts`, `src/engine/bake-worker.ts`, `*.bake.ts` | Table of every baked kind and its builder; worker entry; the pure builders themselves |
 | `src/core/math.ts` | Vectors as arrays, 3x3 and 4x4 matrices |
 | `src/engine/webgl.ts` | GL context, bag/hand/background shaders, `program`, `mesh`, `grid`, `keptMesh`, `netData`, SDF helpers |
 | `src/engine/view.ts` | Camera (`view`), `project`, `pxPerUnit` |
@@ -526,12 +527,12 @@ Particles: compute position from `fin.t` and an index hash (`osHash`) instead of
 - Static scenery is drawn once into a texture (`pmSeal`), then only sampled. A static scene whose shader is expensive to compile is baked offline instead: the Orbital forest ships as two images per orientation in `src/data/forest-*` (lossy WebP colour, lossless grey PNG depth), decoded on demand by `osForestReady()` and merged on the GPU into one RGBA texture (alpha = `log2(z)/7`, units 8 and 9 used briefly). `tools/bake-forest.js` (paste into the browser console) is the re-bake script, but it reads game names as globals, which the module build no longer has, and `OW_IMG` (the framing, in `src/finishers/orbital/forest.ts`) is not exported: it needs adapting before the next re-bake.
 - Build meshes, textures and sounds with **`later(id,fn,w)`** (`src/engine/bake.ts`), one item per call; never with your own `setTimeout`. `id` is the finisher or stance that needs it (`''` = shared): it cannot be used until its jobs are done. `w` is its weight in the progress bar. For sounds use `laterSounds(id,['kit:name'],w)`.
 - **Anything slow and computed is a bake**: a pure function that returns typed arrays (or objects/arrays of them), built in a Web Worker and kept in IndexedDB.
-  1. Put the function and everything it uses between lines `//@dung <block>` and `//@het` (several stretches may share a name, in any file).
-  2. Declare it: `baker('kind','toan luoi myblock',myData)`. The second argument lists every block it needs.
+  1. Put the builder in a `*.bake.ts` file next to its feature. Such a file may import only other `*.bake.ts` files or `src/core/math.ts` (`npm run check` enforces it): no DOM, WebGL, audio context or game state.
+  2. Declare it with one line in `src/engine/bakes.ts`: `kind:myData`, the function imported by name directly from its file.
   3. Get it with `kept('kind',args,n)`, or `keptMesh('kind',args)` for a mesh, inside a `later` job. `makeHand` and `laterSounds` already do this.
-  - Shared blocks: `toan` (maths, `ease`), `luoi` (SDF helpers, `netData`), `tay` (hands), `tieng` (filters, mixing), `nen` (ADPCM), `goc` (`PACK` samples), `khi` (`ws…`, `hump`, `bubbles`), `gio` (`filtBy`, `gust`, `osWave`, `osPing`), `bam` (hash).
-  - The worker receives only those blocks. Anything missing is a `ReferenceError` in the console (`dựng … ở luồng phụ`); the item is then built on the main thread on every visit and never kept, so **treat that message as a bug** and add the block.
-  - The key is a hash of the blocks' text, the function name and `args`. Changing a block rebuilds what uses it; changing anything else in the game rebuilds nothing. So game state (screen size, camera, flight path) must come in through `args` (`aqRushPath`), never be read inside. Only constants go in a block. A comment inside a block counts as a change too.
+  - Shared builders: `src/core/num.bake.ts` (`clamp`, `lerp`, `rnd`, `ease`), `src/engine/mesh.bake.ts` (SDF helpers, `netData`), `src/stances/hand.bake.ts` (hands), `src/engine/sound.bake.ts` (filters, mixing), `src/engine/sample.bake.ts` (ADPCM, `PACK` samples), `src/stances/weaving/air.bake.ts` (air, `hump`, `bubbles`), `src/finishers/punch/wind.bake.ts` and `src/finishers/orbital/wave.bake.ts` (wind, pings), `src/finishers/orbital/hash.bake.ts` (hash).
+  - The worker is bundled on its own from `src/engine/bake-worker.ts` and embedded in the page as text. If workers are blocked or crash, everything is built on the main thread; `tests/worker-fail.mjs` covers both.
+  - The key is a hash, computed at build time, of the builder's file and every file it imports, plus the function name and `args`. Changing one of those files rebuilds what uses it; changing anything else in the game rebuilds nothing. So game state (screen size, camera, flight path) must come in through `args` (`aqRushPath`), never be read inside. A comment in such a file counts as a change too. `tests/bakes.mjs` compares every item bit by bit with an earlier version.
   - If the item is not kept yet, `kept` stops the job (it throws `WAIT`) and the job runs again from the top later: call `kept` before changing any state, and do not wrap it in `try`. Outside a job it builds on the spot.
   - Without workers or storage everything is computed on the page, and the loading screen waits for all of it.
 - Also call the builder in `start()` as a fallback, for a player who triggers it early (`osHands`, `pmHands` in their `start()`).
@@ -569,7 +570,7 @@ light sound set ('first') → firstMix → own compressor → output
 
 | | Live synthesis | Pre-rendered buffers |
 |---|---|---|
-| How | `tone`/`burst` inside `cueSound` | `baker('x',blocks,k=>Float32Array)` + `laterSounds(id,['x:name'])` + `takes('x:name')` |
+| How | `tone`/`burst` inside `cueSound` | `x:build` in `bakes.ts`, `build(k)` returns `Float32Array`s + `laterSounds(id,['x:name'])` + `takes('x:name')` |
 | Used by | `kame`, `purple`, `blaze`, `spear`, accents in `palms` | `orbital`, `palms` seal and slaps, `punch` launch, weaving, K.O. slam |
 | Prefer for | Small accents, quick work | **Any main or layered sound**: filters, stereo, Doppler, exact sync |
 
@@ -578,7 +579,7 @@ Building blocks: `noiseArr`, `filt`, `filtBy` (moving filter), `boom`, `decay`, 
 Registration, from `src/finishers/orbital/sound.ts`:
 
 ```js
-baker('orb','toan tieng nen goc gio khi cau cautieng',osPair);  // 'orb:charge' → osPair('charge') → [left, right], in a worker
+// src/engine/bakes.ts:  orb:osPair,   'orb:charge' → osPair('charge') → [left, right], in a worker
 EARS.orb=k=>[k];                                                 // stereo pair; the function gives the arguments for osPair
 laterSounds('orbital',['charge','hit','fly','boom'].map(k=>'orb:'+k),10); // played as 'orb:charge0' and 'orb:charge1'
 ```
