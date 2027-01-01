@@ -128,6 +128,12 @@ Design: [docs/bosses/guardian/](docs/bosses/guardian/README.md), approved on 202
 - [ ] N6.4 Feint and element change tutorial card
 - [ ] **Milestone check:** the final fight forces the use of both stances
 
+### S. Story *(direction chosen 02/01/2027, see [docs/STORY.md](docs/STORY.md))*
+- [ ] S1 *You:* review the lines
+- [ ] S2 The four lines of each boss: enters, phase 2, beaten, you lose. Boss 1 first, boss 2 and 3 together with their fights
+- [ ] S3 Opening, shown once, can be skipped
+- [ ] S4 End of chapter 1 *(needs N6)*
+
 ### N7. Polish *(needs everything)*
 - [ ] N7.1 Balance the difficulty of the three bosses, ranking thresholds
 - [ ] N7.2 Test on real devices: Android, iPhone, Firefox, Safari, controller

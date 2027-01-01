@@ -1,0 +1,103 @@
+# Story: The ring in your head (Võ đài trong đầu)
+
+**Status:** direction chosen by the project owner on 2027-01-02. The lines below are a first draft waiting for the owner's review. Nothing is in the game yet.
+
+**In one sentence:** after a bad day you go home and punch the bag; punch hard enough and it opens the Duel Zone, where everything you have bottled up stands waiting in armor.
+
+## How it holds the game together
+
+| In the game | In the story |
+|---|---|
+| Mayhem (Xả stress) | The real world: you, the bag, your day |
+| Duel | Inside your head |
+| A boss | One feeling you have bottled up. It wears armor because you never look at it straight |
+| A finisher | The moment you let it out |
+| Winning a stance or an element | The feeling is not gone: you can now carry it, and it is yours to use |
+| Losing | Nothing is lost. It waits, you come back |
+
+## Rules for telling it
+
+- **Thin.** One line when the boss enters, one at phase 2, one at the end. No cutscene, nothing to click through. A player who never reads a word misses nothing needed to play.
+- **One line is at most about 50 characters,** in everyday words, spoken to the player as "bạn" / "you".
+- **Kind when you lose.** Never blame, never mock.
+- **It is a game, not therapy.** No medical words, no advice, no promise that playing heals anything.
+- **The fight shows the feeling.** How a boss looks and strikes has to say it before the words do.
+- **Hidden until met.** A locked boss shows neither its name nor its feeling.
+- The rule of every fight still holds: no text may cover the boss's face.
+
+## Opening, shown once, can be skipped
+
+| Vietnamese | English |
+|---|---|
+| Hôm nay tệ thật. | Today was a bad one. |
+| Bạn đấm bao cát. Rồi lại đấm. | You punch the bag. And again. |
+| Phía sau nó, có ai đó vừa đứng dậy. | Behind it, someone just stood up. |
+
+## Chapter 1: the first release
+
+Three bosses are only the beginning. The chapter closes on its own and leaves a door open.
+
+### 1. Woodclad (Mộc Giáp Võ Sĩ): the rut (sự ì)
+
+Every day the same, until you go stiff as wood. It is rigid, its blows are honest, and it cracks a little each time you answer one in time.
+
+| When | Vietnamese | English |
+|---|---|---|
+| Enters | Ngày nào cũng như ngày nào. Nó đứng đó lâu rồi. | Every day the same. It has stood here a while. |
+| Phase 2 | Nó không muốn bạn thay đổi. | It does not want you to change. |
+| Beaten | Gỗ nứt rồi. Mai thử đi đường khác nhé. | The wood cracked. Take another road tomorrow. |
+| You lose | Đứng dậy được là đã khác hôm qua. | Getting up already beats yesterday. |
+
+### 2. Thunder-armored Guardian (Lôi Giáp Vệ Binh): pressure (áp lực)
+
+Closed armor outside, nothing but a storm inside. It hides behind its shield, and light taps only make it boom. It opens when you hit it for real.
+
+| When | Vietnamese | English |
+|---|---|---|
+| Enters | Bạn bảo mình ổn. Nó thì không. | You said you were fine. It is not. |
+| Phase 2, the shield bursts | Nén nữa là vỡ. | Hold it in, and it bursts. |
+| Beaten | Sấm tan rồi. Thở đi. | The thunder is gone. Breathe. |
+| You lose | Nặng quá thì đặt xuống đã. Nó vẫn chờ. | Too heavy? Put it down. It will wait. |
+
+### 3. Fire Swordsman (Kiếm khách lửa): anger (cơn giận)
+
+Fast, hot, hard to read. In phase 2 it changes from Fire to Lightning: under the anger is the pressure from the fight before.
+
+| When | Vietnamese | English |
+|---|---|---|
+| Enters | Nó đến trước khi bạn kịp nghĩ. | It is here before you can think. |
+| Phase 2, Fire turns to Lightning | Dưới cơn giận còn có thứ khác. | There is something under the anger. |
+| Beaten | Lửa vẫn cháy. Giờ bạn là người cầm nó. | The fire still burns. Now you hold it. |
+| You lose | Chậm lại một nhịp. Nó chỉ nhanh thôi. | Slow down a beat. Fast is all it is. |
+
+### End of chapter 1
+
+| Vietnamese | English |
+|---|---|
+| Lần đầu tiên, trong đầu bạn im lặng. | For the first time, it is quiet in here. |
+| Rồi ở cuối phòng, một cánh cửa nữa hé mở. | Then, at the far end, another door opens. |
+
+## More bosses
+
+Every new boss is one more feeling, and the story takes any number of them. Bosses come in chapters of about three. A chapter has its own small ending and opens the next door, so the game feels finished after every update.
+
+Ideas to pick from. **None of these is decided:**
+
+| Feeling | How it could fight | Element |
+|---|---|---|
+| Overthinking (nghĩ quá nhiều) | Endless strings of small quick hits, hard to find the gap | Wind |
+| Sadness (nỗi buồn) | Slow, flowing, one move runs into the next | Water |
+| Burden (gánh nặng) | Huge and slow, every blocked hit drains your stamina | Earth |
+| Procrastination (trì hoãn) | Winds up, waits, and strikes late | None |
+| Fear (nỗi sợ) | A dark arena, feints, backs away when you step in | None |
+| Comparison (so sánh) | Copies the stance you bring and does it a little better | Yours |
+| Perfectionism (cầu toàn) | Forgives nothing: only perfect parries shake it | None |
+
+**The very last boss is you,** fighting with the stances you have learned. It ends the whole story, not a chapter, so it stays out of the plan until the owner decides to end it. You do not destroy it: the last blow is a hand held out.
+
+## Checklist for a new boss
+
+1. Name its feeling in one or two everyday words.
+2. Find the one habit in its fight that shows that feeling.
+3. Write its four lines in both languages: enters, phase 2, beaten, you lose.
+4. Say what the player carries away, as a stance or an element.

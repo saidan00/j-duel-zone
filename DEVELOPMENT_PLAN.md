@@ -211,6 +211,8 @@ The full design of each boss, with drawings, is in [docs/bosses/](docs/bosses/RE
 
 **Elements are earned the hard way** (decided by the project owner, 01/01/2027). The player starts with none and boss 1 gives none, so boss 2 has to be beaten without a counter. Only then comes the first element, Lightning. Element slots stay locked until the player owns one.
 
+**Story** (direction chosen by the project owner, 02/01/2027): "The ring in your head". Each boss is a feeling the player has bottled up, told in one line at a time. These three are only the first chapter; more bosses follow after the first release. Lines, rules and ideas for later bosses: [docs/STORY.md](docs/STORY.md).
+
 Still open, to settle before boss 2 and boss 3 are built:
 
 - **What boss 1 gives,** and which boss gives the Sword. Spirit Weaving comes from boss 2 (decided by the project owner), so its Wind spell cannot be used to counter boss 2 the first time. The game still gives it for boss 1 (`reward` in `src/bosses/catalog.ts`): change that together with boss 2.

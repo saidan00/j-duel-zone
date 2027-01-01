@@ -6,6 +6,8 @@
 
 ![Woodclad standing, winding up each attack, and guarding](moves.webp)
 
+**Story:** it is the rut, every day the same until you go stiff as wood. Its lines are in [STORY.md](../../STORY.md).
+
 ## Look
 
 - A wooden samurai. Blue-black lacquer, red cords, gold edges, flat gold horns, a helmet closed over the whole face.
