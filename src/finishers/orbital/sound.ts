@@ -1,6 +1,6 @@
-/* ───── Tiếng của Orbital Energy Sphere ─────
-   Bốn đoạn dựng sẵn lúc rảnh, mỗi đoạn hai kênh trái phải: charge (tụ lực, chạy song song với hình từ giây 0), hit (chạm bao), fly (bao văng đi), boom (nổ ở xa). Tiếng chính của hit, fly, boom nằm ngay mẫu đầu tiên và được gọi trong đúng khung hình có việc đó, nên không lệch hình.
-   Gió xoáy quay theo osTurn(), nhịp siêu trầm đập theo OS.PULSE, tiếng huýt nhỏ dần theo quãng đường osRun() của bao */
+/* ───── Sounds of Orbital Energy Sphere ─────
+   Four segments baked at idle time, each with left and right channels: charge (charging, runs alongside the picture from second 0), hit (touching the bag), fly (bag flying off), boom (distant explosion). The main sound of hit, fly and boom is on the very first sample and is triggered in the same frame as the event, so it stays in sync with the picture.
+   The swirling wind spins with osTurn(), the sub-bass beats with OS.PULSE, the whistle fades with the bag's travel distance osRun() */
 // @ts-nocheck
 import {EARS,laterSounds} from '../../engine/audio.ts';
 import {playTake} from '../shared/play.ts';
