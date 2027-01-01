@@ -1,4 +1,4 @@
-/* ───── Godspeed Barrage: hàng chục nắm đấm trút xuống, đếm số cú, rồi chốt bằng cú đấm thật ───── */
+/* ───── Godspeed Barrage: dozens of fists pour down, the hits are counted, then a real punch closes it ───── */
 // @ts-nocheck
 import {clamp,lerp,rnd} from '../core/base.ts';
 import {opts} from '../ui/actions.ts';
@@ -14,7 +14,7 @@ import {burst,live,tapSound} from '../engine/audio.ts';
 import {addFinisher,ease,endFinisher,fin,finalPunch,keep,soloHit} from './finisher.ts';
 import {rushSpot} from './shared/hud.ts';
 import {kiP,kiPass} from './kame.ts';
-const RUSH=1.55,rush={g:[],next:0,n:0,m:0,pop:0}; // giây; g: các nắm đấm đang bay
+const RUSH=1.55,rush={g:[],next:0,n:0,m:0,pop:0}; // seconds; g: the fists in flight
 function rushHit(g){
   const w=surface(g.ang,g.y);rush.n++;rush.pop=1;soloHit(g.ang,g.y,.10,[g.f[0]*.9,.02,g.f[2]*.42],.13,{at:w,side:g.s,power:.5});
   game.shake=Math.min(.9,game.shake+.20);game.flash=Math.min(.45,game.flash+.12);if(opts.shake)game.quake=Math.max(game.quake,.10);
@@ -44,7 +44,7 @@ addFinisher({id:'rush',lead:4,hands:false,
     }
   },
   draw2D(){if(rush.n)bigText('×'+rush.n,rushSpot(),1+.30*rush.pop,-.10,['#fff','#ffe15a','#ff7a3d','#ff4438'][Math.min(3,rush.n/14|0)])},
-  progs:[kiP], // quầng sáng mượn của Hyperblast
+  progs:[kiP], // glow borrowed from Hyperblast
   warm(){const a=keep(rush,'g');fin.t=.2;rush.g=[];return a}
 });
 

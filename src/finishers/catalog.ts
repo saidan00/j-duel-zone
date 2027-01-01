@@ -1,8 +1,8 @@
-/* Mọi finisher, theo thứ tự hiện trong Cài đặt. name luôn là tiếng Anh. load: gói của nó, tên tệp phải trùng với id (tools/vite-game.ts dựa vào đó).
-   random: false thì không vào danh sách ngẫu nhiên; options: id khối tuỳ chọn riêng trong Cài đặt. Phần còn lại khai trong addFinisher() của từng đòn */
+/* Every finisher, in the order shown in Settings. name is always English. load: its package, the file name must match the id (tools/vite-game.ts relies on that).
+   random: false keeps it out of the random list; options: id of its own options block in Settings. The rest is declared in each move's addFinisher() */
 export interface FinisherCard { id: string; name: string; random?: false; options?: string; load?: () => Promise<unknown> }
 export const CATALOG: FinisherCard[] = [
-  { id: 'none', name: 'Straight Punch', random: false }, // nằm sẵn trong phần chính: straight.ts
+  { id: 'none', name: 'Straight Punch', random: false }, // already inside the main part: straight.ts
   { id: 'punch', name: 'Punch Seriously', options: 'lineOpts', load: () => import('./punch/punch.ts') },
   { id: 'kame', name: 'Hyperblast', load: () => import('./kame.ts') },
   { id: 'rush', name: 'Godspeed Barrage', load: () => import('./rush.ts') },

@@ -1,7 +1,7 @@
 // @ts-nocheck
 import {later} from '../../engine/bake.ts';
 import {ac,bus,live,toBuf,unpack,up2x} from '../../engine/audio.ts';
-/* Câu thoại của Punch Seriously, nhúng sẵn trong file */
+/* Spoken line of Punch Seriously, embedded in the file */
 export const voice={buf:null};
 later('punch',()=>{voice.buf=toBuf(up2x(unpack(VOICE)))});
 export function playVoice(){
