@@ -1288,7 +1288,7 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 				aa: "Khử răng cưa",
 				aaNote: "Tắt thì game nhẹ hơn, viền hơi răng cưa. Đổi xong, đóng Cài đặt là game tự tải lại.",
 				acct: "Lưu tiến trình lên mạng",
-				acNote: "Đăng nhập để chơi tiếp trên máy khác. Email Google của bạn được lưu để nhận ra bạn.",
+				acNote: "Email Google của bạn sẽ được lưu",
 				acIn: "Đăng nhập bằng Google",
 				acBack: "Đăng nhập lại",
 				acOut: "Đăng xuất",
@@ -1608,7 +1608,7 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 				aa: "Smooth edges",
 				aaNote: "Turning it off makes the game run lighter, with slightly jagged edges. The game reloads when you close Settings.",
 				acct: "Save your progress online",
-				acNote: "Sign in to keep playing on another device. Your Google email is stored to recognize you.",
+				acNote: "Your Google email will be stored",
 				acIn: "Sign in with Google",
 				acBack: "Sign in again",
 				acOut: "Sign out",
@@ -32455,7 +32455,10 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		if (can && code && store.get("pkce", null)) {
 			const r = await run((c) => c.finish(code));
 			toast(session() ? tr(r === "ok" ? "acHello" : "acLater") : tr("acNo"), 4e3);
-		} else soon(1500);
+		} else {
+			if (code && !session()) toast(tr("acNo"), 4e3);
+			soon(1500);
+		}
 	}
 	var opts, game, can, page, session, linked, state, due, last, fails, timer, api, env, cloud, box, into, out, q, h, code, no;
 	var init_account = __esmMin((() => {

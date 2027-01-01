@@ -72,6 +72,6 @@ async function begin(){
   if(boot.on){setTimeout(begin,200);return}
   if(no)toast(tr(no==='access_denied'?'acOff':'acNo'),4000);
   if(can&&code&&store.get('pkce',null)){const r=await run(c=>c.finish(code)),s=session();toast(s?tr(r==='ok'?'acHello':'acLater'):tr('acNo'),4000)}
-  else soon(1500);
+  else{if(code&&!session())toast(tr('acNo'),4000);soon(1500)} // a code without its other half: the sign-in was started in another browser or app
 }
 if(code||no||session())begin();
