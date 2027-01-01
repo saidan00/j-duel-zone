@@ -160,7 +160,7 @@ body.dueling .score #best{display:none}
 @media (max-height:500px) and (orientation:landscape){ /* a phone on its side: the boss reaches the top edge, so its bars and the hint go to the free place on its left, the combo under the buttons on the right. 24vh: half its head and a raised fist */
   #duel .foe{--w:calc(50vw - 24vh - 16px - var(--sl));left:calc(16px + var(--sl));top:calc(13px + var(--st));width:min(340px,var(--w));transform:none;text-align:left}#duel .foe b{display:block;line-height:18px;text-shadow:0 0 3px #15112a,0 1px 4px #15112a}#duel .foe .life{height:12px}#duel .foe .poise{width:auto;margin-top:5px}
   #duTip:not(.hot){left:calc(16px + var(--sl));top:calc(68px + var(--st));transform:none;max-width:min(340px,calc(50vw - 32vh - 16px - var(--sl)));padding:6px 10px;font-size:13px;text-align:left}
-  body.dueling .score{left:auto;right:calc(16px + var(--sr));top:calc(56px + var(--st))}body.dueling .score :is(b,span){display:none}body.dueling #combo{color:#fff;text-shadow:0 1px 4px #15112a}
+  body.dueling .score{left:auto;right:calc(16px + var(--sr));top:calc(56px + var(--st))}body.dueling .score :is(b,span){display:none}body.dueling #combo{transform-origin:100% 50%;color:#fff;text-shadow:0 1px 4px #15112a}
 }
 @media (max-width:760px) and (orientation:portrait){ /* a tall, narrow screen: the boss's bars share the top row with the two buttons and the hint sits above the player's bars, so nothing covers the boss's face */
   #duel .foe{left:calc(16px + var(--sl));right:calc(124px + var(--sr));top:calc(13px + var(--st));width:auto;transform:none;text-align:left}#duel .foe b{display:block;line-height:18px;text-shadow:0 0 3px #15112a,0 1px 4px #15112a}#duel .foe .life{height:12px}#duel .foe .poise{width:auto;margin-top:5px}
