@@ -1,4 +1,4 @@
-/* ───── Luật đấu, tách từ bản đấu thử (src/js/41-duel.js) ─────
+/* ───── Luật đấu, tách từ bản đấu thử (src/bosses/wooden/duel.ts) ─────
    Thuần: không vẽ, không phát tiếng, không đọc đồng hồ. reduce(state, action, rng) trả state mới và các sự kiện.
    Chưa làm: khắc chế loại đòn, né, đòn vồ, hệ. Trường type, element chỉ mang theo, chưa đổi kết quả. */
 import type { AttackType, Beat, CombatEvent, Hit, HitResolved, Side } from './events.ts';

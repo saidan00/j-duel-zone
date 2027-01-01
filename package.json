@@ -10,7 +10,8 @@
     "test": "node tests/compare.mjs",
     "test:look": "node tests/compare.mjs --save",
     "test:unit": "node --test \"src/**/*.test.ts\"",
-    "check": "node tools/check.mjs && tsc -p ."
+    "check": "node tools/check.mjs && tsc -p .",
+    "test:rules": "node tests/rules-parity.mjs"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
