@@ -18,23 +18,16 @@ const neck=(x:number,y:number,z:number)=>{const X=Math.abs(x),q=Math.hypot(x,z+.
 const HORN=Array.from({length:17},(_,i)=>{const t=i/16,u=1-t,b=(p:number,q:number,r:number,s:number)=>u*u*u*p+3*u*u*t*q+3*u*t*t*r+t*t*t*s;return[b(.03,.33,.20,.35),b(.125,.14,.44,.69),.030+.010*Math.sin(Math.min(1,t*1.6)*Math.PI/2)-.034*Math.pow(t,2.2)]});
 const horns=(x:number,y:number,z:number)=>{const X=Math.abs(x);let d=9;for(let i=0;i<16;i++)d=Math.min(d,blade(X,y,HORN[i]![0]!,HORN[i]![1]!,HORN[i+1]![0]!,HORN[i+1]![1]!,HORN[i]![2]!,HORN[i+1]![2]!));
   return Math.min(both(d,Math.abs(z-.287+.24*(y-.10)+.55*X*X)-.016,.010),both(Math.hypot(x,y-.125)-.060,Math.abs(z-.285)-.032,.010))};
-/* Face guard, after the iron half masks (menpo) in the Metropolitan Museum: 32025, 32027, 32039, and the full masks 22520 and 24176.
-   A dark upper plate carries on from the helmet and holds the eye slits. The mask itself starts below the eyes: its top edge sags under each eye, climbs the bridge of the nose
-   and sweeps up to the ears; strong nose, cheeks creased from the nostrils to the jaw, a grim mouth with a lip around it, and a jaw that narrows to a small blunt chin */
-const edge=(X:number)=>-.070+5.2*Math.max(0,X-.10)**2+.068*Math.exp(-X*X/.0013); // top edge of the mask
-const lipY=(X:number)=>-.180-3.2*X*X,mouth=(X:number,y:number)=>X>.070?Math.hypot(X-.070,y-lipY(X)):Math.abs(y-lipY(X))-.015*Math.sqrt(1-(X/.070)**4);
-const crease=(X:number,y:number,p:number[][])=>{let d=9;for(let i=0;i<p.length-1;i++)d=Math.min(d,blade(X,y,p[i]![0]!,p[i]![1]!,p[i+1]![0]!,p[i+1]![1]!,0,0));return d},gs=(d:number,w:number)=>Math.exp(-d*d/w/w);
-const C1=[[.046,-.088],[.082,-.100],[.104,-.130],[.110,-.172],[.094,-.222]],C2=[[.118,-.080],[.148,-.106],[.156,-.144],[.142,-.190]];
-const face=(x:number,y:number,z:number)=>{const X=Math.abs(x),e=y-edge(X),m2=mouth(X,y);
-  let u=ell(x,y,z,0,-.03,.0,.238,.30,.236);u=smin(u,cap(X,y,z,[.022,.004,.246],[.170,.062,.165],.018,.015),.018);u=Math.max(u,-cap(X,y,z,[.046,-.030,.262],[.142,.004,.182],.016,.023)); // upper plate, brow, eye slits
-  let b=ell(x,y,z,0,-.05,.0,.250,.36,.240);b=smax(b,(X-.238)*.836-(y+.050)*.549,.022); // mask: sides narrow from the ears to the chin
-  b=smin(b,ell(X,y,z,.118,-.088,.165,.060,.040,.058),.040);b=smin(b,ell(x,y,z,0,-.272,.165,.050,.054,.078),.035); // cheekbones, chin
-  b=smax(b,(-y-.326+.62*(.19-z))*.85,.030); // underside of the jaw, rising toward the ears
-  b+=.011*gs(crease(X,y,C1),.017)+.008*gs(crease(X,y,C2),.014)+.007*gs(y+.228,.015)*clamp((.07-X)*25,0,1);
-  b=smin(b,cap(x,y,z,[0,-.004,.226],[0,-.098,.278],.013,.027),.022);b=smin(b,ell(X,y,z,.033,-.104,.246,.021,.018,.027),.012); // nose and nostrils
-  let m=both(b,e,.006);m=Math.min(m,both(b-.009,Math.abs(e+.008)-.008,.005)); // rolled top edge
-  m=Math.min(m,both(b-.008,Math.abs(m2-.006)-.006,.005));m=Math.max(m,-Math.max(m2,-(b+.040))); // lip, open mouth
+/* Face guard. A dark upper plate carries on from the helmet and holds the eye slits. Below it one smooth plate shaped like a shield covers nose and mouth,
+   with a keel down the middle; a rolled band along its top edge dips under each eye. An upright bar covers each cheek and a band runs around the chin */
+const edge=(X:number)=>{const t=clamp(X/.095,0,1);return-.018-.042*t*t*(3-2*t)+3.5*Math.max(0,X-.11)**2}; // top edge of the shield
+const shield=(X:number,y:number)=>{const a=X/.184,t=Math.max(0,-.05-y)/.262;return(a**2.2+t**1.48-1)/Math.hypot(11.96*a**1.2,5.65*t**.48,3)}; // distance to its outline, below zero inside
+const face=(x:number,y:number,z:number)=>{const X=Math.abs(x),e=y-edge(X),s=shield(X,y);
+  let u=ell(x,y,z,0,-.03,.0,.238,.30,.236);u=smin(u,cap(X,y,z,[.022,.004,.246],[.170,.062,.165],.018,.015),.018);u=Math.max(u,-cap(X,y,z,[.046,-.030,.262],[.142,.004,.182],.016,.023),-.075-y); // upper plate, brow, eye slits
+  const b=ell(x,y,z,0,-.06,.0,.252,.46,.236),keel=b-.034*Math.max(0,1-X/.15),jaw=(-y-.368+.75*(.19-z))*.8;
+  let m=both(b-.002,Math.max(s-.046,jaw),.008);m=Math.min(m,both(b-.012,Math.max(Math.abs(s-.023)-.021,y+.165+.45*(.20-X),jaw-.006),.006)); // cheek bars, chin band over their ends
+  m=Math.min(m,both(keel-.012,Math.max(s,e),.005),both(keel-.024,Math.max(Math.abs(e+.011)-.011,s-.003),.006)); // shield, rolled top edge
   return Math.max(Math.min(u,m),-.06-z)};
 /* Throat guard: three plates hanging under the chin in U curves */
-const throat=(x:number,y0:number,z:number)=>{const y=y0-1.1*x*x,q=Math.hypot(x,z-.03),d=-.272-y,t=clamp(d/.056,0,2.999),R=.122+.72*d+.014*Math.min(t%1/.86,(1-t%1)/.14);return both((Math.abs(q-R)-.011)*.8,Math.max(y+.272,-.440-y,-.07-z),.008)};
-export const HEAD={bowl:()=>netData(bowl,[-.40,-.02,-.36],[.40,.42,.42],.0115),neck:()=>netData(neck,[-.48,-.30,-.50],[.48,.08,.20],.0115),horns:()=>netData(horns,[-.40,.03,.02],[.40,.73,.36],.0105),face:()=>netData(face,[-.29,-.36,-.27],[.29,.22,.34],.0074),throat:()=>netData(throat,[-.34,-.45,-.10],[.34,-.10,.34],.0095)};
+const throat=(x:number,y0:number,z:number)=>{const y=y0-1.1*x*x,q=Math.hypot(x,z-.03),d=-.290-y,t=clamp(d/.056,0,2.999),R=.088+.92*d+.014*Math.min(t%1/.86,(1-t%1)/.14);return both((Math.abs(q-R)-.011)*.8,Math.max(y+.290,-.458-y,-.07-z),.008)};
+export const HEAD={bowl:()=>netData(bowl,[-.40,-.02,-.36],[.40,.42,.42],.0115),neck:()=>netData(neck,[-.48,-.30,-.50],[.48,.08,.20],.0115),horns:()=>netData(horns,[-.40,.03,.02],[.40,.73,.36],.0105),face:()=>netData(face,[-.29,-.38,-.10],[.29,.22,.34],.0064),throat:()=>netData(throat,[-.36,-.47,-.10],[.36,-.10,.36],.0095)};
