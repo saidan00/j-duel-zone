@@ -6,3 +6,14 @@
 - Update the guide when you add a pattern, a shared system, a hook or a convention.
 - Edit `src/`, never `index.html`. Run `node build.mjs` and commit both together (Node, plus `npm install` once).
 - `src/` is ES modules, loaded in the order of `src/late.ts`: list new files there. Run `npm run check` before you finish.
+
+## Sub agents
+
+The user has asked for this: spawn Sonnet sub agents (`model: "sonnet"`) without asking again. The main agent makes the decisions; sub agents carry them out.
+
+- **Give to a sub agent:** work that only follows a clear instruction (mechanical conversions, running and measuring, wide searches, writing tests to a given spec), and independent pieces that can run at the same time. Start independent ones together.
+- **Keep in the main agent:** architecture, trade-offs, rules and feel of the game, unclear bugs, merging, and the final check. Also anything a few tool calls settle: a new agent has to read everything from the start.
+- **Brief:** goal, files it may touch, decisions already made, what done looks like, which checks to run. Tell it to stop and report when it meets a choice the brief does not cover.
+- **No overlap:** two agents never edit the same file. Agents that edit at the same time each get their own worktree and leave `index.html` alone; the main agent builds it once after merging.
+- **Browser tests:** at most two running at a time across all agents, or Chrome pages crash and timings are wrong. Measure speed with nothing else running.
+- **Check the result:** read the diff and rerun the checks yourself before merging or reporting it done.
