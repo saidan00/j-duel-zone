@@ -139,8 +139,8 @@ Broken down from [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md). The reasons and des
 - [x] L2a SQL file for the table and its access rules, a check to run on the real project, setup guide (`supabase/`), test in a local Postgres (`tests/cloud-sql.mjs`)
 - [x] L2b The project exists, the page can reach the table, Google accepts the client, visitors are refused
 - [x] L3 Sign-in and sync from Settings; offline changes are sent later; tests against a pretend Supabase (`src/cloud/cloud.test.ts`, `tests/cloud.mjs`)
-- [ ] L3b *You:* sign in once with a real Google account, see that the save arrives
-- [ ] L4 Profile screen: name, picture, achievements, sync state, sign out, delete the account; short privacy page for Google
+- [x] L3b *You:* signed in with a real Google account
+- [x] L4 Profile screen: name, picture, achievements, sync state, sign out, delete the account; privacy page in both languages
 - [ ] L5 Try two devices, no network, a paused project, another account, a real phone
 - [ ] **Milestone check:** play offline, go online, open on a second device: nothing is lost; with Supabase unreachable the game plays as today
 

@@ -38,7 +38,10 @@ Google sends the player straight back to the game, and the game passes the signe
 
 Do not upload a logo: it starts a review.
 
-Leave the publishing status at **Testing** for now. With only these three permissions, people who are not on the list of test users [can sign in as well](https://support.google.com/cloud/answer/15549945). Before the release, press **Publish app**; Google then wants a link to [a home page and a privacy policy](https://support.google.com/cloud/answer/15549049), which come with step L4.
+Leave the publishing status at **Testing** for now. With only these three permissions, people who are not on the list of test users [can sign in as well](https://support.google.com/cloud/answer/15549945). Before the release, press **Publish app**; Google then wants links to [a home page and a privacy policy](https://support.google.com/cloud/answer/15549049), under **Branding**:
+
+- home page: `https://saidan00.github.io/j-punching-bag/`
+- privacy policy: `https://saidan00.github.io/j-punching-bag/privacy.html`
 
 ## 4. Site URL
 

@@ -18,7 +18,7 @@ Drawn up on 01/01/2027, based on the `thu/parry` branch (`8de4c87`). This docume
 | Attaching elements | Stances have no built-in element; the player attaches one before the fight. Spirit Weaving alone has an element per spell, in exchange for weaker attacks |
 | Finishers | All 11 finishers work with every stance. In a boss fight they are only used to finish |
 | Technology | Web, a hand-written WebGL2 renderer, TypeScript + Vite. No React Native, no Three.js |
-| Saving | Local storage stays the main store, so the game always works offline. Profile, progress and the player's settings also sync to **Supabase** for players who sign in with Google. Working from Settings, the profile screen is still to come, see "Cloud save" |
+| Saving | Local storage stays the main store, so the game always works offline. Profile, progress and the player's settings also sync to **Supabase** for players who sign in with Google. Working, still to be tried on real devices, see "Cloud save" |
 | Order | Refactor first, add content later. `main` is frozen during the refactor |
 | First release | 3 bosses, 3 stances (Boxing, Spirit Weaving, Sword), released on the web. Packaging as an app comes later |
 
@@ -344,7 +344,7 @@ Today the public site serves `index.html` from `main` directly. With many chunks
 
 ### Cloud save (Supabase)
 
-*Plan agreed with the project owner on 02/01/2027. L1 to L3 are done: signing in and syncing work from Settings (`src/cloud/`, `src/ui/account.ts`, `supabase/`). The project runs in the Mumbai region.* Front end and Supabase only, no server of our own. Not tied to N3 to N7.
+*Plan agreed with the project owner on 02/01/2027. L1 to L4 are done: profile screen, signing in, syncing, deleting the account (`src/cloud/`, `src/ui/profile.ts`, `src/ui/account.ts`, `supabase/`, `privacy.html`). The project runs in the Mumbai region.* Front end and Supabase only, no server of our own. Not tied to N3 to N7.
 
 **Principles**
 
@@ -377,7 +377,7 @@ The photo stays on the device because the README promises it is not sent anywher
 - One table, `saves`, with one row per player and a size limit of 32 KB. Created by `supabase/setup.sql`. First planned as two tables; the profile now sits inside the save, so one write is either complete or did not happen. A public list of players would get its own table later.
 - The row has a counter, `rev`. A write names the one it read, so a slower device never overwrites a faster one: it reads and merges again. The database itself refuses a save from an older game.
 - **Row level security:** a player reads and writes only their own row. The publishable key inside the page is public, so these rules are the real protection. The secret key and the Google client secret never go into the repository, the page or a chat.
-- Deleting the account also deletes the player's rows.
+- Deleting the account also deletes the player's row. The save on the device stays, as the save of a guest.
 - **Results come from the player's own browser and can be faked.** Fine for a personal save; a public leaderboard would need checks on a server.
 - Supabase keeps the player's Google email. Say so at the sign-in button and in the README.
 

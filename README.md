@@ -97,7 +97,7 @@ Turn off **Smooth edges** in Settings: the game runs lighter, at the cost of sli
 
 ## Saving online
 
-Signing in is optional. Without it everything stays in the browser. With a Google account (Settings > General) progress and the player's settings also follow to other devices; the game still works offline and catches up later. The button style, smooth edges, vibration and the photo belong to the device and are never sent. Stored at [Supabase](https://supabase.com): the save, and the name, email and picture address that Google passes on. Each player can only reach their own.
+Signing in is optional. Without it everything stays in the browser. With a Google account (Profile, on the opening screen) the name and picture of the profile, progress and the player's settings also follow to other devices; the game still works offline and catches up later. The button style, smooth edges, vibration and the photo belong to the device and are never sent. Stored at [Supabase](https://supabase.com): the save, and the name, email and picture address that Google passes on. Each player can only reach their own, and can delete the account with everything in it on the same screen. Details: [privacy.html](privacy.html), in both languages.
 
 ## Photo on the bag
 
@@ -138,6 +138,7 @@ Bare hands in every stance and every finisher share one builder in `src/stances/
 - `.github/workflows/pages.yml`: every time `main` changes, checks the code, builds `dist/` and publishes it to the public site. It only publishes if the repository owner has chosen **Settings → Pages → Source: GitHub Actions**; otherwise the site still serves the root `index.html`
 - `tools/bake-forest.mjs`: rebuilds the forest images of Orbital Energy Sphere. The result depends on the graphics card, so only run it when you want to change the forest
 - `tools/hands.mjs`: sculpts the bare fist and the spear hand and writes `src/data/*.mesh`; only needed when changing hand shapes
+- `privacy.html`: the privacy page, linked from the profile and the Guide
 - `sw.js`, `manifest.webmanifest`, `icon-*.png`: used when installing on a phone and when offline. The multi-file version has its own `sw.js`, generated from `tools/sw-dist.js`
 - `icon.svg`: the logo source. When changing the logo, re-export the three PNG sizes and bump the `?v=` number in `manifest.webmanifest` and `src/scenes/loop.ts`, so installed devices get the new icon
 
