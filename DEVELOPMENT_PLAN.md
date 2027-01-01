@@ -93,7 +93,7 @@ Every rule worth knowing is taught with illustrated cards **before the fight**, 
 - **Pictures come from the game itself:** each card is a looping clip of a few seconds, performed with the real boss, moves and effects, slowed down and pausing at the key moment. This adds no image files, and changing a move automatically updates the picture. Players with reduced motion turned on see a still frame of that moment.
 - **Buttons match the device** in hand: keys, controller buttons or touch buttons, even after keys have been rebound.
 - **When it appears:** by itself the first time you fight each boss, flipping through cards, with a skip button. It does not appear again on rematches.
-- **Replaying:** a button on the preparation screen and in the pause menu, and a section in the Guide panel collecting every unlocked card.
+- **Replaying:** a button on the preparation screen, and a section in the Guide panel (the **?** button, during a fight too) collecting every unlocked card. Not in Settings: one place is enough.
 - **Adding a boss adds cards:** each boss declares its own cards in data, consisting of the clip and two lines of text in Vietnamese and English.
 
 ### Controls

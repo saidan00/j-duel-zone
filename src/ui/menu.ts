@@ -9,7 +9,7 @@ import {audioOn} from '../engine/audio.ts';
 import {steps,target} from '../target/target.ts';
 import {goTo} from '../scenes/scene.ts';
 import {home} from '../scenes/home.ts';
-import {closeLesson,goHome,match,openLesson,rematch,retryFight,startFight} from '../scenes/match.ts';
+import {closeLesson,goHome,match,rematch,retryFight,startFight} from '../scenes/match.ts';
 import {ROSTER} from '../bosses/catalog.ts';
 import {beaten,stateOf} from '../bosses/progress.ts';
 import {device,how,label} from './device.ts';
@@ -101,10 +101,9 @@ addEventListener('keydown',e=>{ // ui/input.ts leaves every key alone while a me
 /* ── Pause: the top of Settings ── */
 $('#btnHome').onclick=()=>goHome();
 $('#btnSet').addEventListener('click',()=>{
-  const fighting=!!match.boss&&!match.lost;$('#playRow').hidden=!box.hidden;$('#playOn').hidden=$('#playAgain').hidden=!fighting;$('#playLearn').hidden=!fighting||!target.lessons;$('#setT').textContent=tr(fighting?'paused':'settings');
+  const fighting=!!match.boss&&!match.lost;$('#playRow').hidden=!box.hidden;$('#playOn').hidden=$('#playAgain').hidden=!fighting;$('#setT').textContent=tr(fighting?'paused':'settings');
   ($('#playOn') as HTMLButtonElement).autofocus=fighting;$('#playLeave').textContent=tr(fighting?'playQuit':'playLeave');
 },true);
 const settings=dlg as unknown as HTMLDialogElement;$('#playOn').onclick=()=>settings.close();
-$('#playLearn').onclick=()=>{settings.close();if(!openLesson())toast(tr('duBusy'))};
 $('#playAgain').onclick=()=>{settings.close();retryFight()};
 $('#playLeave').onclick=()=>{settings.close();goHome()};
