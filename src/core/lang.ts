@@ -42,6 +42,10 @@ const LANG={
     // settings
     settings:'Cài đặt',tabGeneral:'Chung',tabControls:'Điều khiển',tabDisplay:'Hiển thị',finSlots:'Ba nút kết liễu',punchOpt:'Punch Seriously: chữ và tiếng',finRandom:'Ngẫu nhiên',finTry:'Xem thử',finBusy:'Đợi bao mới xuống đã nhé',finLoading:'Finisher đang tải, đợi chút nhé',
     pads:'Kiểu nút',padsAuto:'Tự động',padsShow:'Cảm ứng',padsHide:'Bàn phím',showPads:'Hiện nút đánh',showUlt:'Hiện nút finisher',ultTouch:'Khi tắt: đầy nộ thì giữ ngón tay trên bao để ra ngẫu nhiên một trong ba finisher.',ultKeys:'Khi tắt: đầy nộ thì bấm {0}.',ultNone:'Khi tắt: cần gán phím kết liễu mới ra được finisher.',sound:'Âm thanh',shake:'Rung màn hình khi đấm',rumble:'Rung điện thoại, tay cầm',words:'Chữ BỐP, BINH, HỰ',aa:'Khử răng cưa',aaNote:'Tắt thì game nhẹ hơn, viền hơi răng cưa. Đổi xong, đóng Cài đặt là game tự tải lại.',
+    // account, src/ui/account.ts
+    acct:'Lưu tiến trình lên mạng',acNote:'Đăng nhập để chơi tiếp trên máy khác. Email Google của bạn được lưu để nhận ra bạn.',acIn:'Đăng nhập bằng Google',acBack:'Đăng nhập lại',acOut:'Đăng xuất',
+    acBusy:'Đang đồng bộ…',acOk:'Đã lưu lên mạng',acDue:'Có thay đổi mới, sẽ lưu khi bạn ở menu',acWait:'Chưa kết nối được. Tiến trình vẫn lưu trong máy này.',acAgain:'Phiên đăng nhập đã hết. Tiến trình vẫn lưu trong máy này.',acOld:'Có bản game mới, tải lại trang để đồng bộ.',
+    acHello:'Đã đăng nhập, tiến trình được lưu lên mạng',acLater:'Đã đăng nhập, tiến trình sẽ được lưu lên mạng sau',acNo:'Chưa đăng nhập được, thử lại nhé',acOff:'Đã huỷ đăng nhập',
     // guide and project notice, laid out in src/ui/guide.ts
     guide:'Hướng dẫn',guideTabs:['Cách chơi','Điều khiển','Cài đặt','Về dự án'],
     guideIntro:'Đấu tay đôi với boss, hoặc xả stress vài phút với bao cát: đấm thoả thích, đổi thế, dán ảnh lên bao rồi tung đòn kết liễu. Có nhiều thế đánh và nhiều finisher có cảnh diễn. Chơi ngay trên trình duyệt, không cần cài hay đăng nhập.',
@@ -88,6 +92,10 @@ const LANG={
     // settings
     settings:'Settings',tabGeneral:'General',tabControls:'Controls',tabDisplay:'Display',finSlots:'The three unleash buttons',punchOpt:'Punch Seriously: text and voice',finRandom:'Random',finTry:'Preview',finBusy:'Wait for the new bag to drop',finLoading:'This finisher is still loading, try again in a moment',
     pads:'Button style',padsAuto:'Auto',padsShow:'Touch',padsHide:'Keyboard',showPads:'Show attack buttons',showUlt:'Show finisher buttons',ultTouch:'When off: once rage is full, hold the bag to unleash one of your three finishers at random.',ultKeys:'When off: once rage is full, press {0}.',ultNone:'When off: you need an unleash key to use a finisher.',sound:'Sound',shake:'Screen shake on hit',rumble:'Phone and controller vibration',words:'POW, BAM, OOF pop-ups',aa:'Smooth edges',aaNote:'Turning it off makes the game run lighter, with slightly jagged edges. The game reloads when you close Settings.',
+    // account, src/ui/account.ts
+    acct:'Save your progress online',acNote:'Sign in to keep playing on another device. Your Google email is stored to recognize you.',acIn:'Sign in with Google',acBack:'Sign in again',acOut:'Sign out',
+    acBusy:'Syncing…',acOk:'Saved online',acDue:'New changes, saved when you are in the menu',acWait:'No connection. Your progress is still saved on this device.',acAgain:'Your session has ended. Your progress is still saved on this device.',acOld:'There is a newer version of the game. Reload the page to sync.',
+    acHello:'Signed in, your progress is saved online',acLater:'Signed in, your progress will be saved online later',acNo:'Could not sign in, please try again',acOff:'Sign-in canceled',
     // guide and project notice, laid out in src/ui/guide.ts
     guide:'Guide',guideTabs:['How to play','Controls','Settings','About'],
     guideIntro:'Duel a boss one on one, or take a quick stress break with the punching bag: punch away, switch stances, put a photo on the bag, then finish it in style. There are many stances and animated finishers to choose from. Play right in your browser, with nothing to install and no sign-up.',

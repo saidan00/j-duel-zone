@@ -24,6 +24,6 @@ export const ACT=Object.fromEntries(ACTIONS.map(a=>[a.id,a]));
 export const opts=Object.assign({sound:true,shake:!REDUCED,words:true,line:true,showPads:true,showUlt:true,pads:'auto',lang:'vi',stance:'boxing',aa:true,rumble:true},store.get('opts',{}));
 if(!Array.isArray(opts.fins))opts.fins=REDUCED?['none','punch','kame']:['punch','kame','blaze'];
 /* Saved bindings over the defaults. An action that is new to the player stays empty when its default is already used for something else */
-const merged=(name,def)=>{const old=store.get(name,{}),b=Object.assign(def(),old);for(const[id,v]of Object.entries(def()))if(!(id in old)&&Object.values(old).includes(v))b[id]=null;return b};
+export const merged=(name,def)=>{const old=store.get(name,{}),b=Object.assign(def(),old);for(const[id,v]of Object.entries(def()))if(!(id in old)&&Object.values(old).includes(v))b[id]=null;return b};
 export const defaults=()=>Object.fromEntries(ACTIONS.map(a=>[a.id,a.key])),padDefaults=()=>({...Object.fromEntries(ACTIONS.filter(a=>a.pad!=null).map(a=>[a.id,a.pad])),burst:7});
 export const binds=merged('binds',defaults),padBinds=merged('padBinds',padDefaults);

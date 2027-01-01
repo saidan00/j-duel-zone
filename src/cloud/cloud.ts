@@ -1,0 +1,119 @@
+/* ───── The account and the cloud save ─────
+   Talks to Supabase with plain fetch: signing in with Google (PKCE, no secret in the page), keeping the session alive, and one sync at a time. What becomes of two saves is decided in merge.ts, the table and its rules are in supabase/setup.sql.
+   Loaded by ui/account.ts only for somebody who signs in, after the game has started. It knows nothing about the page or the game: everything comes in through Env, so cloud.test.ts can cut the network at any point.
+   The order is always: read the cloud, merge, write the cloud, and only then store on the device. Stopping anywhere in between is harmless, the next sync gives the same result */
+import { linkOf, readCloud, same, signIn, signOut, sync } from './merge.ts';
+import type { SaveData } from '../core/save.ts';
+
+// Both are public: they are in the page of every player. The rules in supabase/setup.sql are what protects the saves
+export const URL_ = 'https://vlaxuiufdszzjnzfotjn.supabase.co', KEY = 'sb_publishable_K3ukV9hgaeXFvREsHVvUtA_1n5B27HE';
+
+export interface Session { user: string; email: string; access: string; refresh: string; until: number }
+/** ok: everything is in the cloud. later: this is no moment to change what is on the screen, or too much was going on. wait: the cloud cannot be reached. again: the session has ended. old: a newer game wrote the save. guest: nobody is signed in */
+export type Outcome = 'ok' | 'later' | 'wait' | 'again' | 'old' | 'guest';
+export interface Env {
+  fetch: typeof fetch; now(): number; id(): string;
+  get(k: 'session' | 'parked' | 'pkce'): unknown; set(k: 'session' | 'parked' | 'pkce', v: unknown): void; // v null: remove
+  read(): SaveData; write(d: SaveData): void; // the save on this device
+  free(): boolean;                            // may settings and progress change under the player right now?
+  changed(): void;                            // the save now holds something from another device: show it
+  reload(): void;                             // the save now belongs to somebody else: start over
+  lock<T>(fn: () => Promise<T>): Promise<T>;  // one at a time over all tabs
+}
+class Stop extends Error { out: Outcome; constructor(out: Outcome) { super(out); this.out = out } }
+
+const b64url = (b: Uint8Array) => btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const sessionOf = (x: unknown): Session | null => { const s = x as Session | null; return s && typeof s.user === 'string' && typeof s.refresh === 'string' ? s : null };
+
+export function createCloud(env: Env) {
+  const session = () => sessionOf(env.get('session'));
+  async function call(path: string, o: { method?: string; body?: unknown; token?: string; prefer?: string } = {}): Promise<{ status: number; body: any }> {
+    let r: Response, text: string;
+    try {
+      r = await env.fetch(URL_ + path, { method: o.method ?? 'GET', cache: 'no-store', signal: AbortSignal.timeout(15000), ...o.body === undefined ? {} : { body: JSON.stringify(o.body) },
+        headers: { apikey: KEY, 'content-type': 'application/json', ...o.token ? { authorization: 'Bearer ' + o.token } : {}, ...o.prefer ? { prefer: o.prefer } : {} } });
+      text = await r.text();
+    } catch { throw new Stop('wait') }
+    if (r.status >= 500 || r.status === 429 || r.status === 408) throw new Stop('wait'); // busy, or the free project is paused
+    try { return { status: r.status, body: text ? JSON.parse(text) : null } } catch { throw new Stop('wait') } // not Supabase: the sign-in page of some wifi
+  }
+  function keep(b: any): Session {
+    const s: Session = { user: b.user.id, email: b.user.email ?? '', access: b.access_token, refresh: b.refresh_token, until: env.now() + b.expires_in * 1000 };
+    env.set('session', s); return s;
+  }
+  async function renew(s: Session): Promise<Session> {
+    const r = await call('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: s.refresh } });
+    if (r.status === 200 && r.body?.access_token) return keep(r.body);
+    if (r.status === 401) throw new Stop('wait'); // about the key of the page, not about this player
+    env.set('session', null); throw new Stop('again');
+  }
+  /** A call to the table in the name of the player */
+  async function table(query: string, o: { method?: string; body?: unknown; prefer?: string } = {}) {
+    let s = session(); if (!s) throw new Stop('guest');
+    if (s.until - env.now() < 60000) s = await renew(s);
+    let r = await call('/rest/v1/saves?' + query, { ...o, token: s.access });
+    if (r.status === 401) { s = await renew(s); r = await call('/rest/v1/saves?' + query, { ...o, token: s.access }) } // the clock of the device may be wrong
+    if (r.body?.code === '23503') { env.set('session', null); throw new Stop('again') } // the account was deleted elsewhere
+    if (r.body?.code === 'PT409') throw new Stop('old');
+    return r;
+  }
+  /** One round for one save. null: another device was faster, try again */
+  async function round(d: SaveData, user: string): Promise<SaveData | null> {
+    const got = await table(`select=data,rev&user_id=eq.${user}`); if (got.status !== 200 || !Array.isArray(got.body)) throw new Stop('wait');
+    const row = got.body[0] as { data: unknown; rev: number } | undefined, r = sync(d, row?.data ?? null);
+    if (r === 'newer') throw new Stop('old'); if (r === 'signed-out') throw new Stop('guest');
+    if (!r.send) return r.save;
+    const put = row ? await table(`user_id=eq.${user}&rev=eq.${row.rev}&select=rev`, { method: 'PATCH', body: { data: r.send }, prefer: 'return=representation' })
+      : await table('select=rev', { method: 'POST', body: { data: r.send }, prefer: 'return=representation' });
+    if (put.status === 409 || put.status === 200 && !put.body?.length) return null;
+    if (put.status !== 200 && put.status !== 201) throw new Stop('wait');
+    return r.save;
+  }
+  const parked = (): Record<string, SaveData> => { const p = env.get('parked'); return p && typeof p === 'object' ? { ...p as Record<string, SaveData> } : {} };
+  const park = (user: string, d: SaveData | null) => { const p = parked(); delete p[user]; if (d) p[user] = d; env.set('parked', Object.keys(p).length ? p : null) };
+
+  async function run(leaving = false): Promise<Outcome> {
+    const s = session(); if (!s) return linkOf(env.read()) ? 'again' : 'guest';
+    for (let i = 0; i < 6; i++) {
+      const left = parked()[s.user]; // what this player did here before signing out without a network
+      if (left) { if (await round(left, s.user)) park(s.user, null); continue }
+      let d = env.read(); const link = linkOf(d);
+      if (link && link.user !== s.user) { park(link.user, d); env.write(signIn(signOut(d), s.user, env.id())); env.reload(); return 'later' } // somebody else signed in after a session had ended
+      if (!link) { d = signIn(d, s.user, env.id()); env.write(d) }
+      const next = await round(d, s.user); if (!next || !same(env.read(), d)) continue; // something was done here in the meantime
+      if (leaving) return 'ok';
+      const news = !same({ ...next, link: 0 }, { ...d, link: 0 }); if (news && !env.free()) return 'later';
+      env.write(next); if (news) env.changed(); return 'ok';
+    }
+    return 'later';
+  }
+  const safe = (fn: () => Promise<Outcome>) => env.lock(async () => { try { return await fn() } catch (e) { if (e instanceof Stop) return e.out; throw e } });
+
+  return {
+    /** The address of the Google sign-in. back: the page to return to */
+    async start(back: string): Promise<string> {
+      const verifier = b64url(crypto.getRandomValues(new Uint8Array(48))), hash = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
+      env.set('pkce', verifier);
+      return URL_ + '/auth/v1/authorize?' + new URLSearchParams({ provider: 'google', redirect_to: back, code_challenge: b64url(hash), code_challenge_method: 's256', prompt: 'select_account' });
+    },
+    /** Back from Google with a code. 'guest': the code was not accepted */
+    finish: (code: string) => safe(async () => {
+      const verifier = env.get('pkce'); if (typeof verifier !== 'string') return 'guest';
+      const r = await call('/auth/v1/token?grant_type=pkce', { method: 'POST', body: { auth_code: code, code_verifier: verifier } });
+      env.set('pkce', null); if (r.status !== 200 || !r.body?.user?.id) return 'guest';
+      keep(r.body); return run();
+    }),
+    sync: () => safe(() => run()),
+    /** Always works. Without a network the save is parked on this device, and sent when the same player signs in here again */
+    leave: () => env.lock(async () => {
+      let out: Outcome; try { out = await run(true) } catch (e) { if (!(e instanceof Stop)) throw e; out = e.out }
+      const s = session(), d = env.read(), link = linkOf(d);
+      if (link && out !== 'ok') park(link.user, d);
+      if (s) { env.set('session', null); await call('/auth/v1/logout?scope=local', { method: 'POST', token: s.access }).catch(() => {}) }
+      env.write(signOut(env.read())); env.reload();
+    }),
+    /** Anything on this device that the cloud does not have yet? */
+    unsent(): boolean { const d = env.read(), l = linkOf(d); if (!l) return false; const base = readCloud(l.base); if (!base || base === 'newer') return true; const r = sync(d, base); return typeof r !== 'object' || !!r.send },
+  };
+}
+export type CloudApi = ReturnType<typeof createCloud>;

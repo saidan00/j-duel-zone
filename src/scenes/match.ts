@@ -76,7 +76,7 @@ function close(){again=match.lost=wanted=only=false;if(match.teaching){match.tea
 afterKO.run=()=>{ // the boss is gone and the next one would drop in now
   const b=match.boss;if(!b)return false;
   if(fin.cur){game.script.push({t:.05,fn:()=>{afterKO.run!()}});return true} // let the finisher's own scene end first
-  const r=grade(match.tally,b.par,TUNING.my),{progress,...won}=win(match.progress,b.key,r.rank,r.time),gift=b.reward?.stance;
+  const r=grade(match.tally,b.par,TUNING.my),{progress,...won}=win(readProgress(store.read().progress),b.key,r.rank,r.time),gift=b.reward?.stance;
   if(won.first&&gift&&Array.isArray(opts.bring)&&owned(STANCE_LIST as {id:string}[],lockedStances(ROSTER,match.progress)).length<2){opts.bring=[...bringing(),gift];saveOpts()} // the second slot has just opened: the new stance goes in
   match.progress=progress;store.set('progress',progress);home.dark=true;game.busy=false;
   match.ended({...r,...won,boss:b});goTo('home');close();return true;
