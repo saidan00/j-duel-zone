@@ -723,7 +723,7 @@ Near-copies already in the code, tied to their own state; do not add a third: `o
 | File | The entry file is named after the id: `src/finishers/<id>.ts`, or `src/finishers/<id>/<id>.ts` with `<part>.ts` beside it. Stances `src/stances/<id>.ts` or a folder, bosses `src/bosses/<name>/<id>.ts` |
 | Order | Menu order is the order in `catalog.ts`. Load order matters only in the core: `src/late.ts` |
 | Prefix | Two or three letters: `OS_*` constants, `OS` state object, `osThing` functions. Taken: `SP SPL KI HP BC TS PM OS OSL OSK OW OC WV WS KN CUT AQ AQF AD IA IAF IC` |
-| Language | Code comments, README and commit messages are Vietnamese; finisher and stance names are English |
+| Language | English everywhere: docs, comments, commit messages, tool and test output, finisher and stance names. Vietnamese only in the game's own text (`LANG`, loading screen). Older Vietnamese comments and docs are being converted; translate what you touch. Editing a comment in a `*.bake.ts` file changes its hash, so players rebuild those items once |
 | Style | Dense lines, no trailing formatter. Match the neighbouring files |
 
 ### Configured versus hard-coded

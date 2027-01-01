@@ -1,6 +1,6 @@
-# Dựng bản nhiều tệp và đưa lên GitHub Pages mỗi khi main có thay đổi.
-# Chỉ đăng khi chủ kho mã đã chọn Settings → Pages → Source: GitHub Actions. Chưa chọn thì vẫn kiểm mã, còn trang tiếp tục lấy index.html ở gốc như cũ.
-name: Đăng trang
+# Builds the multi-file version and publishes it to GitHub Pages on every push to main.
+# It deploys only when Settings → Pages → Source is "GitHub Actions". Otherwise it still checks the code, and Pages keeps serving the root index.html.
+name: Deploy site
 on:
   push:
     branches: [main]
@@ -27,17 +27,17 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm run test:unit
-      - name: index.html ở gốc có khớp src/ không
+      - name: Check that the root index.html matches src/
         run: node build.mjs --check
       - run: npm run build:dist
       - id: source
-        name: Pages đang lấy trang từ đâu
+        name: Check the Pages source
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           type=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .build_type || echo none)
           if [ "$type" = workflow ]; then echo "on=yes" >> "$GITHUB_OUTPUT"
-          else echo "::notice::Chưa đăng bản nhiều tệp: vào Settings → Pages → Source, chọn GitHub Actions rồi chạy lại. Hiện tại: $type"; fi
+          else echo "::notice::Multi-file version not deployed: set Settings → Pages → Source to GitHub Actions, then run this again. Current source: $type"; fi
       - if: steps.source.outputs.on == 'yes'
         uses: actions/upload-pages-artifact@v5
         with:

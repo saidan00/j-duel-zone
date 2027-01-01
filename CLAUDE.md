@@ -6,6 +6,7 @@
 - Update the guide when you add a pattern, a shared system, a hook or a convention.
 - Edit `src/`, never `index.html`. Run `node build.mjs` and commit both together (Node, plus `npm install` once).
 - `src/` is ES modules. Core files load in the order of `src/late.ts`. Each finisher, stance and boss is its own package, listed in its folder's `catalog.ts` and never imported by the core. Run `npm run check` before you finish.
+- **English only, except the game's own language text.** Docs, code comments, commit messages, workflow names, and tool and test output are in English. Vietnamese belongs only in what the player reads in the game (`LANG` in `src/core/lang.ts` and the loading screen in `src/index.html`). Older Vietnamese comments and docs are still being converted: when you touch one, translate it.
 
 ## Sub agents
 

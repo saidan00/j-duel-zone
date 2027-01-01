@@ -57,10 +57,11 @@ Chia nhỏ từ [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md). Lý do và thiết k
 - [x] R6.1 Bật kiểm kiểu chặt cho `core`, `combat`, `target`, `bosses`
 - [x] R6.2 Tách mỗi finisher, stance, boss thành gói tải riêng
 - [x] R6.3 Sửa `sw.js` để chơi được khi mất mạng với nhiều tệp
-- [ ] R6.4 Cách đăng trang mới: luồng `.github/workflows/pages.yml` đã có, còn đợi đưa lên `main` và **chủ kho mã chọn Settings → Pages → Source: GitHub Actions**
+- [ ] R6.4 New publishing: `.github/workflows/pages.yml` runs and deploys. Still open: the old branch-based deploy also runs and can overwrite it (**owner: Settings → Pages → Source: GitHub Actions**)
 - [x] R6.6 Sửa `tools/bake-forest.js` (công cụ dựng ảnh rừng)
 - [x] R6.5 Viết lại `AI_IMPLEMENTATION_GUIDE.md` và `README.md`
-- [ ] **Chốt, bạn chơi thử:** game y như cũ, lần mở đầu tải ít hơn 2,1 MB
+- [ ] R6.7 Convert the remaining Vietnamese comments, docs, tool and test output to English (rule in `CLAUDE.md`). Do all `*.bake.ts` comments in one release: they change the hash, so players rebuild their kept items once
+- [x] **Chốt, bạn chơi thử:** game y như cũ, lần mở đầu tải ít hơn 2,1 MB
 
 ## Phần 2. Nội dung
 
