@@ -7,7 +7,7 @@ Drawn up on 01/01/2027, based on the `thu/parry` branch (`8de4c87`). This docume
 | Item | Decision |
 |---|---|
 | Gameplay | 1 on 1, first-person view. The number one goal is the hype when attacking, parrying and unleashing a finisher |
-| Modes | The main menu picks **Duel** (a boss fight) or **Training**. Training is today's punching bag, kept as is, only the controls change to the new button set |
+| Modes | The main menu picks **Duel** (a boss fight) or **Training**, called **Stress relief** (Xả stress) in the game. Training is today's punching bag, kept as is, only the controls change to the new button set |
 | Progression | Gradual unlocking: beating a boss unlocks the next. A beaten boss can be replayed freely and is ranked |
 | Weapons | Called **stances**; the word "weapon" is not used. Bring up to 2 stances into a fight, one button switches between them. Bare Knuckle is a look of Boxing, not a stance of its own: whoever owns only Boxing brings one stance |
 | Attack type counters | Quick → Heavy → Guard → Quick (the arrow means "beats") |

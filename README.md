@@ -10,9 +10,9 @@ Or open `index.html` in Chrome, Edge, Firefox or Safari and play, with no networ
 
 ## How to play
 
-The opening screen has two modes, **Duel** and **Training**, and **Skills**, where you choose your stance and three finishers. `Esc` (Menu on a controller, the Settings button on a phone) pauses; from there you can leave or start the fight again.
+The opening screen has two modes, **Duel** and **Stress relief**, and **Skills**, where you choose your stance and three finishers. `Esc` (Menu on a controller, the Settings button on a phone) pauses; from there you can leave or start the fight again.
 
-### Training
+### Stress relief
 
 1. **Punch**: click or tap the bag itself, or use the keys, a controller or the on-screen buttons. One button per move; your hands take turns.
 2. **Fill the rage bar**: every hit extends the red bar under the three finisher buttons; chaining hits into a combo fills it faster.
@@ -33,7 +33,7 @@ Dodging works on every attack, but costs stamina and leaves you unable to guard 
 
 Parries fill the boss's posture bar until it breaks. When its health is gone, unleash a finisher. If you go down, choose between trying again and going back to the map.
 
-Each win is ranked S, A, B or C from how well you answered its attacks, the health you have left and the time. Beating a boss unlocks the next one, and the first win gives a reward: Woodclad gives the Spirit Weaving stance for duels. Training has every stance from the start. The second and third boss are not in the game yet. Progress is kept in your browser.
+Each win is ranked S, A, B or C from how well you answered its attacks, the health you have left and the time. Beating a boss unlocks the next one, and the first win gives a reward: Woodclad gives the Spirit Weaving stance for duels. Stress relief has every stance from the start. The second and third boss are not in the game yet. Progress is kept in your browser.
 
 In the game, the book button at the top right opens the Guide panel: how to play, the current key bindings, what each setting means and an introduction to the project.
 
@@ -64,7 +64,7 @@ For a clean screen, turn off **Show attack buttons** and **Show finisher buttons
 
 ## Finishers
 
-On the **Skills** screen (from the opening screen, or the lightning button in Training), pick slot 1, 2 or 3, then choose the finisher for it. Press **Preview** to see it right away without filling the rage bar; afterwards you are back on the same screen:
+On the **Skills** screen (from the opening screen, or the lightning button in Stress relief), pick slot 1, 2 or 3, then choose the finisher for it. Press **Preview** to see it right away without filling the rage bar; afterwards you are back on the same screen:
 
 - **Punch Seriously**: an anime eye close-up cuts across, a fist rushes at the screen, then the punch sends the bag flying off to the horizon: a shockwave splits the sea of clouds in two, leaving a clear lane of sky behind, and the bag bursts at the end of it. As soon as the bag flies off, the punching arm carries on with its momentum and then lowers out of frame. This move also has an option for the text and the line 「お前はもう死んでいる」 (turning it off makes it faster).
 - **Hyperblast**: both hands gather energy at the hip, then blast straight into the bag, with a shout timed to the text.
@@ -97,7 +97,7 @@ Turn off **Smooth edges** in Settings: the game runs lighter, at the cost of sli
 
 ## Photo on the bag
 
-In Training, press the picture button at the top right and choose a photo, drag and drop a file onto the page, or copy an image and press `⌘V` / `Ctrl+V`. The photo is stored in the browser itself and is not sent anywhere.
+In Stress relief, press the picture button at the top right and choose a photo, drag and drop a file onto the page, or copy an image and press `⌘V` / `Ctrl+V`. The photo is stored in the browser itself and is not sent anywhere.
 
 ## Playing on a phone
 
@@ -105,7 +105,7 @@ Open https://saidan00.github.io/j-punching-bag/ and play. The first visit takes 
 
 ## Stances
 
-Pick up to two to bring into a duel on the **Skills** screen or on the screen before the fight, and switch between them with the stance button or `Q`; the first one is in your hands at the start. Boxing can be fought with gloves or bare hands (Bare Knuckle). In Training every stance is open and the same button goes through all of them. The game remembers your choices. Blue dots mark quick moves, red dots heavy ones. You cannot switch while a finisher is playing.
+Pick up to two to bring into a duel on the **Skills** screen or on the screen before the fight, and switch between them with the stance button or `Q`; the first one is in your hands at the start. Boxing can be fought with gloves or bare hands (Bare Knuckle). In Stress relief every stance is open and the same button goes through all of them. The game remembers your choices. Blue dots mark quick moves, red dots heavy ones. You cannot switch while a finisher is playing.
 
 - **Boxing** (default): gloves on, four kinds of punches.
 - **Bare Knuckle**: separately sculpted bare fists, no gloves, a tight guard on both sides of the bag. Moves, power, sounds and keys are the same as Boxing.
