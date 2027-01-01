@@ -1,0 +1,94 @@
+// Blueprint of the Fire Swordsman. Redraw: node docs/bosses/swordsman/source/draw.mjs
+import {add,cross,dot,frame,len,mat,mul,norm,plates,sub,type Item,type V} from '../../shared/plate.ts';import {HAT,PARTS} from './body.bake.ts';
+const COLORS=`
+#define COAT C(51.,44.,66.)
+#define COAT2 C(84.,74.,104.)
+#define DARK C(28.,24.,38.)
+#define STRAW C(208.,184.,142.)
+#define STRAW2 C(146.,121.,86.)
+#define RUST C(150.,62.,30.)
+#define STEEL C(163.,173.,200.)
+#define STEEL2 C(92.,100.,128.)
+#define PI 3.14159265
+float ln(float d,float w){return smoothstep(w,w*.45,abs(d));}
+float seg(vec2 p,vec2 a,vec2 b){vec2 d=b-a;return length(p-a-d*clamp(dot(p-a,d)/dot(d,d),0.,1.));}
+float tri(float v){return abs(fract(v)-.5)*2.;}
+vec3 hot(float k){return uGlow==1?(k>.66?C(243.,238.,255.):k>.33?C(186.,164.,255.):C(132.,96.,255.)):(k>.66?C(255.,241.,214.):k>.33?C(255.,190.,108.):C(255.,128.,36.));}
+float eye(vec2 q){float X=abs(q.x);float k=(X-.032)/.122;return k>0.&&k<1.&&q.y>.006+.030*k&&q.y<.018+.062*k&&q.y<.050+.9*(1.-k)*.12?1.:0.;}
+float crack(vec2 p){float d=min(seg(p,vec2(0.,.60),vec2(-.05,.40)),seg(p,vec2(-.05,.40),vec2(.05,.24)));d=min(d,seg(p,vec2(.05,.24),vec2(-.03,.04)));d=min(d,seg(p,vec2(-.03,.04),vec2(.03,-.20)));
+  d=min(d,min(seg(p,vec2(-.05,.40),vec2(-.20,.48)),seg(p,vec2(.05,.24),vec2(.20,.32))));return min(d,seg(p,vec2(-.03,.04),vec2(-.15,-.04)));}
+vec3 paint(vec3 p,vec3 n,out float e){e=0.;vec3 a=COAT;float X=abs(p.x);bool two=uGlow==1;
+  if(uPart==0){ // coat, sash
+    if(p.z>.0){float u=p.x-mix(.11,-.15,(p.y+.30)/1.02),w=p.x-mix(-.11,.15,(p.y+.30)/1.02); // u: edge of the panel on top
+      if(two){float h=.045+.16*smoothstep(-.30,.62,p.y);a=X<h?DARK:COAT;if(abs(X-h-.02)<.02)a=COAT2;float k=crack(p.xy);if(X<h+.01&&k<.019){a=hot(k<.008?1.:0.);e=1.;}}
+      else{a=u<0.?COAT2:w>0.?COAT:DARK;if(abs(u)<.030)a=STRAW;else if(u>0.&&abs(w)<.030)a=STRAW2;}
+    }else{a=mix(a,COAT2,ln(p.x,.008));vec2 q=p.xy-vec2(0.,.30);float r=length(q);if(r<.150){a=r>.128?STRAW2:DARK; // flame badge on the back
+      vec2 f=q-vec2(0.,-.085);for(int i=-1;i<=1;i++){float j=float(i),t=f.y/(i==0?.200:.125),c=f.x-j*(.030+.040*t)-.016*sin(t*5.);if(t>0.&&t<1.&&abs(c)<(i==0?.040:.030)*pow(sin(PI*pow(t*.95+.05,.5)),.9))a=STRAW;}}}
+    if(p.y<-.280){a=mix(two?COAT2:STRAW2,two?DARK:STRAW,ln(p.y+.37,.020));}
+  }else if(uPart==1){ // skirt: pleats, hem that smoulders
+    float an=atan(p.x,p.z/.86)/PI*9.,hem=p.y+2.60-.19*tri(an)*(.62+.38*sin(an*PI/9.*4.+1.));a=tri(an/2.)>.5?COAT:COAT*.80;
+    if(hem<.50)a=two?C(66.,46.,116.):C(88.,46.,50.);if(hem<.26)a=two?C(88.,58.,176.):RUST;if(hem<.045){a=hot(hem<.022?.5:0.);e=1.;}
+    float t=clamp(-p.y/2.60,0.,1.),R=mix(.285,.70,pow(t,.86))+.034*(tri(an/2.)-.5)*clamp(-p.y*1.6,0.,1.);if(length(vec2(p.x,p.z/.86))<R-.025){a=DARK;e=0.;} // inside
+  }else if(uPart==2){a=two?COAT2:STRAW;if(p.y<-.45){a=two?COAT:STRAW2;a=mix(a,two?COAT2:STRAW,ln(p.y+.90,.03));}
+  }else if(uPart==3){a=DARK;if(p.z>.05&&eye(p.xy)>.5){e=1.;a=hot(abs(X-.09)<.03?1.:.5);}
+  }else if(uPart==4){a=STRAW;float q=length(p.xz);if(p.y<-.215&&(p.z<.06||p.y<-.235))a=p.y<-.325?STRAW2:STRAW*.86;else if(p.z>0.)a=mix(a,STRAW2,max(ln(X-.02-.9*(p.y+.20),.008)*step(p.y,-.06),ln(p.y+.05+.25*X,.007)));
+  }else if(uPart==5){ // straw hat
+    float q=length(p.xz),an=atan(p.x,p.z),c=.45*(1.-q/.76)-.040*sin(PI*clamp(q/.76,0.,1.));bool under=p.y<c-.006&&q<.745;
+    a=under?STRAW2*.62:STRAW;float rib=ln((fract(an/PI*8.)-.5)*q*.39,.0065)*step(.07,q),rg=max(max(ln(q-.24,.008),ln(q-.43,.008)),ln(q-.62,.008));a=mix(a,under?DARK:STRAW2,max(rib,rg));if(!under&&(q>.725||q<.055))a=STRAW2;
+    float b=length((p-vec3(.63,.02,.40))*vec3(1.,.5,1.))-.185;if(b<.155)a=mix(a,STRAW2*.72,.85);if(b<.085)a=DARK;if(b<.030){e=1.;a=hot(b<.012?.5:0.);}
+  }else if(uPart==6){a=STRAW;float t=p.x/1.12,cy=.085*sin(t*5.2)+.05*t,v=(p.y-cy)/(.095+.045*t);a=mix(a,STRAW2,ln(abs(v)-.55,.07));float k=1.12-.11*tri(v+.2)-p.x;if(k<.26)a=STRAW2*.7;if(k<.13)a=DARK;if(k<.045){e=1.;a=hot(0.);}
+  }else if(uPart==7){e=1.;a=hot(n.z*1.02-.95*p.y-.06);
+  }else if(uPart==8)a=COAT;
+  else if(uPart==9){a=COAT2;if(p.z<.545){a=STRAW;a=mix(a,STRAW2,ln(fract(p.z*13.+p.x*1.4)-.5,.16));}
+  }else if(uPart==10){a=COAT*1.1;if(p.z>.345)a=STRAW2;if(p.z>.385)a=COAT2;
+  }else if(uPart==11){float c=.11*pow(clamp((p.y-.2)/1.85,0.,1.),2.); // blade: the cutting edge is -x
+    if(p.y>.228){a=STEEL;if(p.x-c>.012)a=STEEL2;if(p.x-c<-.018){e=1.;a=hot(p.x-c<-.034?0.:1.);}}else if(p.y>.18)a=STEEL2;else if(p.y<-.18)a=STEEL2;else a=mix(DARK,STEEL2,ln(tri(p.y*7.)-.25-.5*abs(sin(atan(p.x,p.z))),.16));
+  }else if(uPart==12){a=DARK*1.25;if(p.y<.075||p.y>1.66)a=STEEL2;if(abs(p.y-.34)<.034)a=two?COAT2:STRAW2;
+  }else{a=DARK*1.15;if(p.y<-.045+.30*X&&p.z>.02&&p.y>-.29)a=COAT2;if(p.z>.05&&p.y>-.045+.30*X&&eye(p.xy)>.5){e=1.;a=hot(abs(X-.09)<.03?1.:.5);}
+    else if(p.z>0.&&p.y>.07&&min(seg(p.xy,vec2(.02,.25),vec2(.05,.16)),seg(p.xy,vec2(.05,.16),vec2(.015,.09)))<.009){e=1.;a=hot(.5);}}
+  return a;}`;
+const plate=plates(COLORS,PARTS),X:V=[1,0,0],Y:V=[0,1,0],Z:V=[0,0,1];
+/* ── Standing: sword up at its right, left hand free, nothing hides the face ── */
+const HEAD:V=[0,1.10,.03],HATY=1.235,roof=(q:number)=>HAT.H*(1-q/HAT.R)-.040*Math.sin(Math.PI*Math.min(1,q/HAT.R));
+// a lock of fire at p, pointing along d, l long, w wide
+const fire=(p:V,d:V,l:number,w:number,g:number,side:V=[1,0,0]):Item=>{const y=norm(d),x=norm(sub(side,mul(y,dot(side,y))));return['flame',mat(mul(x,w),mul(y,l),mul(cross(x,y),w),p),g]};
+const rim=(a:number,q:number):V=>[Math.sin(a)*q,HATY+roof(q)-.01,.0+Math.cos(a)*q];
+const HATPART:Item[]=[['hat',mat(X,Y,Z,[0,HATY,0])],fire(rim(.66,.66),[.35,1,.1],.30,.34,0),fire(rim(1.00,.55),[.50,1,0],.38,.42,0),fire(rim(1.36,.68),[.85,1,0],.27,.32,0)];
+const tailAt=(p:V,d:V,k:number):Item=>{const x=norm(d),y=norm(sub(Y,mul(x,dot(Y,x))));return['tail',mat(mul(x,k),mul(y,k),mul(cross(x,y),k),p)]};
+const D1=norm([.80,.16,-.56]),D2=norm([.62,-.20,-.72]),P1:V=[.13,.82,-.12],P2:V=[.06,.76,-.17];
+const SCARF:Item[]=[tailAt(P1,D1,1),tailAt(P2,D2,.80),fire(add(P1,add(mul(D1,.99),[0,-.04,0])),[.8,.55,-.5],.27,.34,0),fire(add(P2,add(mul(D2,.80),[0,-.05,0])),[.7,.35,-.7],.22,.28,0)];
+const body=(g:number):Item[]=>{const o:Item[]=[['torso',mat(X,Y,Z,[0,0,0]),g],['skirt',mat(X,Y,Z,[0,-.42,0]),g],['knot',mat(X,Y,Z,[0,0,0]),g]];
+  for(const s of[-1,1]){const L1=.56,L2=.66,Sh:V=[s*.43,.545,0],F:V=s<0?[-.80,.0,.58]:[.72,-.45,.26],d=sub(F,Sh),l=Math.min(len(d),L1+L2-.01),z=norm(d),c=(L1*L1+l*l-L2*L2)/(2*L1*l);let po:V=[s*.75,-.75,-.60];po=norm(sub(po,mul(z,dot(po,z))));
+    const E=add(Sh,add(mul(z,L1*c),mul(po,L1*Math.sqrt(1-c*c)))),U=frame(sub(E,Sh),[0,1,.01]),W=norm(sub(F,E)),S=frame(W,Y);
+    o.push(['up',mat(U[0]!,U[1]!,U[2]!,Sh)],['sleeve',mat(S[0]!,S[1]!,S[2]!,E)]);
+    if(s<0){let t:V=[-.20,1,.10];t=norm(sub(t,mul(W,dot(t,W))));const x=mul(t,-1);o.push(['fore',mat(x,cross(W,x),W,E)]);
+      let bx:V=[.85,0,-.50];bx=norm(sub(bx,mul(t,dot(bx,t))));o.push(['sword',mat(bx,t,cross(bx,t),add(E,add(mul(W,.715),mul(cross(W,x),-.01)))),g]);}
+    else{let x:V=[.15,.1,-1];x=norm(sub(x,mul(W,dot(x,W))));o.push(['fore',mat(x,cross(W,x),W,E)]);}}
+  const y=norm([.40,-.66,-.58]),x=norm(sub([0,1,0],mul(y,dot([0,1,0],y))));o.push(['sheath',mat(x,y,cross(x,y),[.255,-.36,.10]),g]);return o};
+const face:Item[]=[['head',mat(X,Y,Z,HEAD)],['wrap',mat(X,Y,Z,HEAD)]],ONE=[...body(0),...face,...HATPART,...SCARF];
+const hair=([[0,.80,.66],[.42,.66,.56],[-.42,.62,.56],[.88,.48,.46],[-.88,.52,.46]]as[number,number,number][]).map(([a,l,w],i)=>fire([Math.sin(a)*.14,1.10+.02+Math.cos(a)*.17,-.03-.03*i%.05],[Math.sin(a),Math.cos(a),-.22],l,w,1,[i%2?-1:1,0,0]));
+const COAL:Item[]=[['coal',mat(X,Y,Z,HEAD),1],...hair],TWO=[...body(1),...COAL];
+/* ── The sheet: 2400 x 1980, the four views at one scale and on one floor line, close-ups below ── */
+const K=214,W=2400,TOP=212,top=1.97,FLOOR=-3.02,Yp=(y:number)=>TOP+(top-y)*K,CW=620,CHh=Math.ceil((top-FLOOR)*K)+24,DPR=2;
+const sheet=document.querySelector<HTMLElement>('#bp')!,svg=document.querySelector<SVGSVGElement>('#ink')!;let s='';
+const T=(x:number,y:number,t:string,z=22,a='start',o='')=>{s+=`<text x="${x}" y="${y}" font-size="${z}" text-anchor="${a}" ${o}>${t}</text>`},L=(x1:number,y1:number,x2:number,y2:number,o='')=>{s+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" ${o}/>`};
+const view=(x:number,y:number,w:number,h:number,yaw:number,k:number,cx:number,cy:number,l:Item[])=>{const c=document.createElement('canvas');c.width=w*DPR;c.height=h*DPR;c.style.cssText=`left:${x-w/2}px;top:${y}px;width:${w}px;height:${h}px`;sheet.insertBefore(c,svg);plate(c,yaw,k*DPR,cx,cy,l)};
+const VIEWS=[{yaw:0,x:500,n:'FRONT',d:'what the player sees'},{yaw:Math.PI,x:1020,n:'BACK',d:'flame badge, knot of the sash'},{yaw:Math.PI/2,x:1540,n:'ITS LEFT SIDE',d:'the side of the sheath'},{yaw:-Math.PI/2,x:2060,n:'ITS RIGHT SIDE',d:'the side of the sword'}];
+L(60,Yp(FLOOR),W-60,Yp(FLOOR),'class="floor"');
+for(const[y,n]of[[HATY+HAT.H+.04,'Hat'],[1.14,'Eyes'],[.66,'Shoulders'],[-.37,'Sash'],[FLOOR,'Floor']]as[number,string][]){if(y>FLOOR)L(216,Yp(y),W-60,Yp(y),'class="guide"');T(204,Yp(y)+(y===FLOOR?-10:7),n,20,'end')}
+for(const v of VIEWS){view(v.x,TOP-12,CW,CHh,v.yaw,K,0,top+12/K-CHh/2/K,ONE);L(v.x,TOP-30,v.x,Yp(FLOOR)+26,'class="axis"');T(v.x,Yp(FLOOR)+60,v.n,28,'middle','class="b"');T(v.x,Yp(FLOOR)+90,v.d,20,'middle','class="q"')}
+{const A=Yp(HATY+HAT.H+.04),B=Yp(FLOOR);L(92,A,92,B,'class="dim" marker-start="url(#ar)" marker-end="url(#ar)"');s+=`<text transform="translate(83 ${(A+B)/2}) rotate(-90)" font-size="20" text-anchor="middle" class="halo">height ${(HATY+HAT.H+.04-FLOOR).toFixed(2)}</text>`}
+/* close-ups */
+const y0=1436,HK=236,HH=440,HW=520,HC=1.13,CL=[...face,...HATPART,...SCARF],HV=[{yaw:0,x:350,n:'Front'},{yaw:-.70,x:850,n:'Three quarters'}];
+T(60,y0+4,'HAT AND FACE CLOTH',26,'start','class="b"');for(const v of HV){view(v.x,y0+14,HW,HH,v.yaw,HK,.20,HC,CL);T(v.x,y0+HH+40,v.n,20,'middle','class="q"')}
+const num=(n:number,p:V,tx:number,ty:number,v=HV[0]!)=>{const x=v.x+(p[0]!*Math.cos(v.yaw)-p[2]!*Math.sin(v.yaw)-.20)*HK,y=y0+14+HH/2-(p[1]!-HC)*HK;s+=`<path d="M${x} ${y}L${tx} ${ty}" class="lead"/><circle cx="${x}" cy="${y}" r="4.5"/><circle cx="${tx}" cy="${ty}" r="15" class="tag"/>`;T(tx,ty+7,String(n),19,'middle','class="tagt"')};
+num(1,[-.34,1.44,0],110,1560);num(2,[.60,1.27,0],575,1530);num(3,[-.09,1.14,0],110,1745);num(4,[-.06,.97,0],110,1800);num(5,[.50,.84,0],590,1840);
+['Straw hat, rim just above the eyes','Burning edge: steady fire, never flashes','Only the eyes show in the shade','Straw cloth over nose and mouth','Scarf ends show which way it moves'].forEach((t,i)=>{const y=y0+50+i*50;s+=`<circle cx="1100" cy="${y-7}" r="15" class="tag"/>`;T(1100,y,String(i+1),19,'middle','class="tagt"');T(1126,y,t,20)});
+T(1560,y0+4,'PHASE 2',26,'start','class="b"');view(1635,y0+14,270,478,0,92,0,-.52,TWO);
+T(1086,y0+330,'PHASE 2: the hat and the scarf burn away.',20,'start','class="b2"');T(1086,y0+362,'Under them: a head of coal, hair of',20);T(1086,y0+392,'lightning, the coat torn open.',20);
+const bx=1800;T(bx,y0+4,'COLORS AND MATERIALS',26,'start','class="b"');
+([['#332c42','Coat, skirt'],['#544a68','Top panel, gloves'],['#d0b88e','Straw: hat, cloth'],['#927956','Straw, shaded'],['#a3adc8','Steel: blade'],['#1c1826','Coal, lacquer'],['#ff8024','Glow, fire'],['#8460ff','Glow, lightning']]as[string,string][]).forEach(([c,t],i)=>{const x=bx+(i%2)*280,y=y0+28+(i>>1)*50;s+=`<rect x="${x}" y="${y}" width="36" height="36" rx="4" fill="${c}" stroke="#e8f1ff" stroke-width="1.5"/>`;T(x+48,y+25,t,18.5)});
+const by=y0+262;s+=`<rect x="${bx}" y="${by}" width="${W-60-bx}" height="186" class="box"/><path d="M${bx} ${by+98}H${W-60}M${bx+290} ${by+98}V${by+186}" class="box"/>`;
+T(bx+26,by+46,'FIRE SWORDSMAN',32,'start','class="b"');T(bx+26,by+80,'Boss 3, the wanderer in the hat',22);
+([['Projection','Orthographic, game units'],['Status','Draft, not in the game']]as[string,string][]).forEach(([a,b],i)=>{const x=bx+22+i*290,y=by+130;T(x,y,a,18,'start','class="q"');T(x,y+32,b,20)});
+svg.insertAdjacentHTML('beforeend',s);document.body.dataset.ready='1';

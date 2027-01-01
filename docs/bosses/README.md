@@ -6,7 +6,7 @@ One folder per boss: what it looks like, how it fights, what it teaches, and wha
 |---|---|---|---|---|---|
 | 1 | [Woodclad](wooden/README.md) | Mộc Giáp Võ Sĩ | None | Watch the tell, parry | In the game |
 | 2 | [Thunder-armored Guardian](guardian/README.md) | Lôi Giáp Vệ Binh | Lightning, fears Wind | Read the guard, break it with heavy attacks | Design approved, not in code yet |
-| 3 | Fire Swordsman | Kiếm khách lửa | Fire, fears Water; phase 2 Lightning, fears Wind | Switch stance mid-fight, feints | Only an idea, see "Three bosses" in [DEVELOPMENT_PLAN.md](../../DEVELOPMENT_PLAN.md) |
+| 3 | [Fire Swordsman](swordsman/README.md) | Kiếm khách lửa | Fire, fears Water; phase 2 Lightning, fears Wind | Switch stance mid-fight, feints | Blueprint waiting for approval, attacks not designed yet |
 
 The folder name is the boss's key in `ROSTER` (`src/bosses/catalog.ts`).
 
