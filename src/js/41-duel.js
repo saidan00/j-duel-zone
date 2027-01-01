@@ -7,17 +7,18 @@ const DU={HP:420,MY:100,TELL:.27, // máu đối thủ, máu mình, chớp báo 
   EARLY:.17,PERF:.075,LATE:.055, // bấm sớm tối đa bao lâu còn là parry; trong khoảng này là chuẩn; bấm trễ vẫn tính
   SPAM:.26, // bấm dồn nhanh hơn mức này mà cú trước không trúng parry thì cú sau chỉ là đỡ
   AT:[.15,-.03,2.66]}; // nắm đấm của nó chạm tay mình ở đâu (x nhân với bên)
-const DU_HIT={ // wind: lấy đà, strike: tung, dmg: máu mất, st: thể lực mất khi đỡ, post: thế của nó mất khi bị parry, w: độ nặng của lò xo lúc lấy đà
-  jab:{wind:.52,strike:.11,dmg:9,st:12,post:15,w:15},
-  hook:{wind:.62,strike:.15,dmg:14,st:20,post:20,w:12},
-  slam:{wind:.98,strike:.16,dmg:24,st:38,post:30,w:8.5}
+const DU_TELL={fast:[.16,.52,1],heavy:[1,.10,.05]}; // màu chớp báo và nắm đấm lúc lấy đà: đòn nhanh xanh dương, đòn nặng đỏ
+const DU_HIT={ // type: nhanh hay nặng, wind: lấy đà, strike: tung, dmg: máu mất, st: thể lực mất khi đỡ, post: thế của nó mất khi bị parry, w: độ nặng của lò xo lúc lấy đà
+  jab:{type:'fast',wind:.52,strike:.11,dmg:9,st:12,post:15,w:15},
+  hook:{type:'heavy',wind:.62,strike:.15,dmg:14,st:20,post:20,w:12},
+  slam:{type:'heavy',wind:.98,strike:.16,dmg:24,st:38,post:30,w:8.5}
 };
 const DU_MOVES={jab:['jab'],slam:['slam'],combo:['jab',['jab',.31],['hook',.44]],flurry:['jab',['jab',.25],['jab',.25],['slam',.70]],feint:[['slam',1.42]]}; // [đòn, lấy đà riêng]
 const DU_TEACH=['jab','jab','slam','combo'],DU_BAG1=['jab','slam','combo','combo'],DU_BAG2=['combo','flurry','flurry','slam','feint'];
 const DU_HOT=[[1,.36,.05],[1,.07,.04]];
 const duel={id:'duel',on:false,get progs(){return[duP,duQuadP,osLineP]},state:'idle',t:0,wait:1,clk:0,rate:1,raw:0,phase:1,round:0,hp:DU.HP,post:0,my:DU.MY,st:100,hype:0,
   seq:[],bi:0,bt:0,side:1,n:0,last:'',told:false,from:null,hit:null,press:-9,used:-9,spam:false,guard:false,hold:0,stun:0,quiet:0,
-  hot:[...DU_HOT[0]],core:1,white:0,crack:0,fist:[0,0],slow:0,cz:0,czTo:0,cr:0,lines:0,dark:0,blink:0,fx:[],seen:{}};
+  hot:[...DU_HOT[0]],core:1,white:0,crack:0,fist:[0,0],glow:[DU_TELL.fast,DU_TELL.fast],slow:0,cz:0,czTo:0,cr:0,lines:0,dark:0,blink:0,fx:[],seen:{}};
 
 /* Card đồ hoạ chỉ thật sự dựng shader ở lần vẽ đầu (trên AMD khựng tới .4 giây), nên vẽ mồi mọi hiệu ứng ở ngoài khung hình lúc đối thủ còn đang rơi, đừng để rơi trúng cú parry đầu tiên */
 function duWarm(){const at=()=>[0,-40,0];for(const k of[0,1,2])duel.fx.push({k,at,r:.1,t:0,life:.3,a:0,c:[1,1,1]});duel.fx.push({k:9,at,n:6,v:.1,c:[1,1,1],s:0,t:0,life:.3,sd:1});duel.lines=.01}
@@ -64,14 +65,14 @@ function duAttack(){
   D.n++;D.last=m;D.seq=DU_MOVES[m].map(b=>{const[k,w]=Array.isArray(b)?b:[b];return{k,K:DU_HIT[k],wind:w||DU_HIT[k].wind}});D.bi=0;D.side=Math.random()<.5?-1:1;duGo('atk');duBeat();
 }
 function duBeat(){ // vào tư thế lấy đà của nhịp này
-  const D=duel,b=D.seq[D.bi],s=b.s=D.side;D.side=-s;D.bt=0;D.told=false;D.from=null;duRig.w=b.K.w*(D.bi?1.35:1);
+  const D=duel,b=D.seq[D.bi],s=b.s=D.side;D.side=-s;D.glow[s<0?0:1]=DU_TELL[b.K.type];D.bt=0;D.told=false;D.from=null;duRig.w=b.K.w*(D.bi?1.35:1);
   const F={[s<0?'L':'R']:b.k==='jab'?[s*.92,.50,-.02]:b.k==='hook'?[s*1.20,.30,.10]:[s*.46,1.52,-.20],[s<0?'R':'L']:b.k==='slam'?[-s*.16,1.44,-.06]:[-s*.24,.56,.62]};
   duSet({root:b.k==='slam'?[-s*.04,.10,-.34]:[s*.05,-.05,-.16],turn:b.k==='jab'?[s*.50,-.02,s*.04]:b.k==='hook'?[s*.82,.04,-s*.14]:[s*.14,-.30,0],head:b.k==='slam'?[-.10,0]:[.06,-s*(b.k==='hook'?.62:.38)],...F});
   if(live())duPlay(b.k==='slam'?'heave':'creak',b.k==='slam'?.7:.35,b.s*.4);
 }
 function duStepAtk(dt){
   const D=duel,b=D.seq[D.bi],i=b.s<0?0:1,K=b.K,end=b.wind+K.strike;D.bt+=dt*duSpeed();D.fist[i]=Math.max(D.fist[i],ease(D.bt,b.wind*.15,b.wind));
-  if(!D.told&&D.bt>=end-DU.TELL*duSpeed()){D.told=true;D.fx.push({k:0,at:()=>duFist(i),r:b.k==='slam'?1.5:1.25,t:0,life:.27,a:b.s*.25,c:b.k==='slam'?[1,.22,.12]:[1,.78,.35]});if(live())duPlay('tell',b.k==='slam'?.75:.5,b.s*.5,b.k==='slam'?.72:1)}
+  if(!D.told&&D.bt>=end-DU.TELL*duSpeed()){D.told=true;D.fx.push({k:0,at:()=>duFist(i),r:K.type==='heavy'?1.5:1.25,t:0,life:.27,a:b.s*.25,c:DU_TELL[K.type]});if(live())duPlay('tell',K.type==='heavy'?.75:.5,b.s*.5,K.type==='heavy'?.72:1)}
   if(D.bt<b.wind)return -1;
   const to=()=>m3tv(bag.M,sub([b.s*DU.AT[0],DU.AT[1],DU.AT[2]],bag.pos));
   if(!D.from){D.from=duRig.x.slice(8+i*3,11+i*3);duRig.w=24;const s=b.s;

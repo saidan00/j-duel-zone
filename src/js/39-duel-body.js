@@ -33,7 +33,7 @@ baker('duel','toan luoi vosi',duData);
 const DU_PARTS=['torso','head','pad','up','fore','skirt'],duMesh={};for(const k of DU_PARTS)later('duel',()=>{duMesh[k]=keptMesh('duel',[k])});
 
 const DU_FS=LIGHT+NOISE+`
-in vec3 vW,vN,vL,vLN; in float vA; uniform vec3 uCam,uHot,uLampC; uniform int uPart; uniform vec4 uK,uLamp; // uK: lõi và mắt sáng cỡ nào, loé trắng khi trúng, nứt, nắm đấm nung; uLamp: đèn của finisher
+in vec3 vW,vN,vL,vLN; in float vA; uniform vec3 uCam,uHot,uFist,uLampC; uniform int uPart; uniform vec4 uK,uLamp; // uK: lõi và mắt sáng cỡ nào, loé trắng khi trúng, nứt, nắm đấm nung; uLamp: đèn của finisher
 const vec3 INK=vec3(.030,.030,.082),RED=vec3(.42,.012,.020),GOLD=vec3(.80,.44,.12);
 float ln(float d,float w){return smoothstep(w,w*.35,abs(d));}
 void main(){
@@ -49,7 +49,8 @@ void main(){
     if(horn>.5){g=1.;} }
   else if(uPart==2){ float r=fract((p.y+.63)/.13); g=ln(r-.90,.10)*step(0.,p.x+.08); a=mix(a,RED,ln(fract(p.z*9.)-.5,.18)*step(.2,r)*step(r,.78)*step(0.,p.x)); }
   else if(uPart==3){ if(abs(p.z-.50)<.040){a=vec3(.10,.10,.13);sp=.25;} else { float w=vn(vec2(p.z*3.,atan(p.y,p.x)*5.))*.6+vn(vec2(p.z*9.,atan(p.y,p.x)*19.))*.4; a=mix(vec3(.30,.13,.045),vec3(.62,.34,.15),w); rough=.62;sp=.03; } }
-  else if(uPart==4){ if(p.z>.735){ a=RED; rough=.26; ao*=mix(.6,1.,smoothstep(.0,.35,vA)); hot=uK.w*smoothstep(.72,1.05,p.z); } else { g=max(ln(p.z-.66,.030),ln(p.z-.16,.022)); a=mix(a,RED,ln(fract(p.z*8.)-.5,.14)*step(p.y,-.02)*step(.2,p.z)*step(p.z,.58)); } }
+  else if(uPart==4){ if(p.z>.735){ a=vec3(.060,.058,.085); rough=.30; sp=.22; // thép tối: màu đỏ để dành báo đòn nặng
+      ao*=mix(.6,1.,smoothstep(.0,.35,vA)); hot=uK.w*smoothstep(.72,1.05,p.z); } else { g=max(ln(p.z-.66,.030),ln(p.z-.16,.022)); a=mix(a,RED,ln(fract(p.z*8.)-.5,.14)*step(p.y,-.02)*step(.2,p.z)*step(p.z,.58)); } }
   else { float s=cos(atan(p.x,p.z)*9.); a=mix(RED*.55,INK*1.3,smoothstep(-.35,.05,s)); rough=mix(.9,.45,smoothstep(-.35,.05,s)); float r=fract(-p.y/.30); g=ln(r-.94,.03)*smoothstep(-.1,.2,s); ao*=.55+.45*smoothstep(-.5,.4,s); }
   a=mix(a,GOLD,g); rough=mix(rough,.30,g); sp=mix(sp,.45,g);
   float lit=hot; if(uPart==0)lit*=uK.x*(.75+.25*vn(p.xy*18.+uK.x)); else if(uPart==1)lit*=uK.x*1.1;
@@ -57,7 +58,7 @@ void main(){
   if(uK.z>0.){ float q=abs(vn(p.xy*6.5+p.z*4.)-.5),w=ln(q,.030+.02*uK.z)*smoothstep(1.02-uK.z,1.25-uK.z,vn(p.yz*3.1+p.x*2.)+.25); c+=uHot*w*2.2*uK.z; } // giáp nứt dần khi sắp vỡ thế
   if(uLamp.w>0.){vec3 l=uLamp.xyz-vW; float d=length(l); c+=uLampC*uLamp.w*(.25+.75*max(dot(n,l/d),0.))*.5/(.35+2.*d*d);}
   float rim=1.-max(dot(n,v),0.); c+=mix(vec3(.30,.38,.95),uHot,.35)*pow(rim,3.)*.55*ao; // viền sáng tách khỏi nền tối
-  if(uPart==4){c*=1.-.3*lit;c+=uHot*lit*(.75+1.1*rim);}else c+=uHot*lit*2.1+vec3(1.,.9,.75)*max(0.,lit-.9)*.7; c=mix(c,vec3(2.4),uK.y*(.08+.92*rim*rim));
+  if(uPart==4){c*=1.-.88*lit;c+=uFist*lit*(.85+1.3*rim);}else c+=uHot*lit*2.1+vec3(1.,.9,.75)*max(0.,lit-.9)*.7; c=mix(c,vec3(2.4),uK.y*(.08+.92*rim*rim));
   o=vec4(tone(c),1.);
 }`;
 /* Một ô vuông đặt quanh một điểm: chớp báo đòn, vành sóng, loé chạm */
@@ -109,7 +110,7 @@ function duBurst(){const k=len(ko.M.slice(0,3)),hit=[ko.hit[0],clamp(ko.hit[1],-
 function duDraw(F){
   const u=duP.u,B=mat(bag.M.slice(0,3),bag.M.slice(3,6),bag.M.slice(6,9),bag.pos);gl.useProgram(duP.p);gl.uniformMatrix4fv(u.uVP,false,view.VP);gl.uniform3fv(u.uCam,view.cam);gl.uniform3fv(u.uHot,duel.hot);
   const l=F.lamp&&F.lamp();gl.uniform4fv(u.uLamp,l?l.at:[0,0,0,0]);gl.uniform3fv(u.uLampC,l?l.c:[0,0,0]);
-  const put=(part,m,arm)=>{gl.uniform1i(u.uPart,DU_PARTS.indexOf(part));gl.uniform4f(u.uK,duel.core,duel.white,duel.crack,arm?duel.fist[arm-1]:0);gl.uniformMatrix4fv(u.uM,false,m);draw(duMesh[part])};
+  const put=(part,m,arm)=>{gl.uniform1i(u.uPart,DU_PARTS.indexOf(part));if(arm)gl.uniform3fv(u.uFist,duel.glow[arm-1]);gl.uniform4f(u.uK,duel.core,duel.white,duel.crack,arm?duel.fist[arm-1]:0);gl.uniformMatrix4fv(u.uM,false,m);draw(duMesh[part])};
   if(ko.on){if(!duDebris)duBurst();const t=ko.t;for(const q of duDebris){const R=rotAxis(q.ax,q.w*t),K=ko.M,r=i=>[q.m[i],q.m[i+1],q.m[i+2]],g=v=>m3v([K[0],K[1],K[2],K[4],K[5],K[6],K[8],K[9],K[10]],v),p=add(add([K[12],K[13],K[14]],g(q.c)),add(mul(q.v,t),[0,-4.9*t*t*q.k,0]));
       put(q.part,mat(g(m3v(R,r(0))),g(m3v(R,r(4))),g(m3v(R,r(8))),p),q.arm)}}
   else{duDebris=null;if(bag.move>0&&bag.lift>3.5)return;for(const[part,m,arm]of duParts())put(part,m4m(B,m),arm)}
