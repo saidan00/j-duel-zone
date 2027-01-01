@@ -32,7 +32,7 @@
 
 <img src="avatar.webp" width="256" alt="Avatar of Woodclad">
 
-Shown beside its health bar, in the list of wins, and as a picture the player can choose in the profile. `avatar.svg` is the original, drawn by `source/avatar.mjs`; the game uses a 256x256 copy, `src/data/face-wooden.webp`. It still shows the helmet of before, and so does the picture of the boss in the menu. It has to read at 40 pixels inside a circle: big face, bright eyes, horns inside the circle.
+Shown beside its health bar, in the list of wins, and as a picture the player can choose in the profile. `avatar.svg` is the original, drawn by `source/avatar.mjs`; the game uses a 256x256 copy, `src/data/face-wooden.webp`. The picture of the boss in the menu, `src/data/boss-wooden.jpg`, is taken from the real fight: take it again when the model changes. It has to read at 40 pixels inside a circle: big face, bright eyes, horns inside the circle.
 
 ## Attacks
 
