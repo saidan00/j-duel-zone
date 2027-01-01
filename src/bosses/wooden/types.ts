@@ -12,5 +12,5 @@ export interface DuFx {
 export type Duel = Readonly<Omit<DuelState, 'status'>> & {
   readonly state: Status; readonly progs: object[];
   id: string; on: boolean; s: DuelState; rate: number; raw: number; from: number[] | null;
-  hot: number[]; core: number; white: number; crack: number; fist: number[]; glow: number[][]; lean: number; leanTo: number; leanT: number; tipT: number; gray: number; grayTo: number; grayK: number; slips: number; slow: number; cz: number; czTo: number; cr: number; lines: number; fx: DuFx[];
+  hot: number[]; core: number; white: number; crack: number; fist: number[]; glow: number[][]; lean: number; leanTo: number; leanT: number; trail: number; tipT: number; gray: number; grayTo: number; grayK: number; slips: number; slow: number; cz: number; czTo: number; cr: number; lines: number; fx: DuFx[];
 };

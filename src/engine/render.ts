@@ -20,10 +20,10 @@ export function gloveMat(h,at=h.pose.pos){const f=h.pose.f,u=norm(sub(h.pose.u,m
   return mat(mul(x,g*(1+q)),mul(u,g*(1+q)),mul(f,g*(1-q*1.2)),at)}
 export function armTube(o,a,b,r){const d=sub(b,a),z=norm(d),x=norm(cross([0,1,.01],z)),y=cross(z,x);gl.uniformMatrix4fv(o.uM,false,mat(mul(x,r),mul(y,r),d,a));draw(armMesh)}
 /* Gym background. late: drawn after the bag and hands, at the farthest depth, so covered areas skip shading (in portrait the bag and hands cover up to 30%) */
-function drawGym(late){
-  const c=project([0,0,0]),sc=glc.width/view.W;gl.bindVertexArray(bgVAO);gl.useProgram(bgP.p);
+function drawGym(late){ // far behind the target: when the player steps aside, its center follows most of the way
+  const w=view.sway,c=project([w?w.x*.7:0,0,0]),sc=glc.width/view.W;gl.bindVertexArray(bgVAO);gl.useProgram(bgP.p);
   if(late){gl.depthRange(1,1);gl.depthFunc(gl.LEQUAL);gl.depthMask(false)}else gl.disable(gl.DEPTH_TEST);
-  gl.uniform2f(bgP.u.uC,c[0]*sc,(view.H-c[1])*sc);gl.uniform2f(bgP.u.uRes,glc.width,glc.height);gl.uniform1f(bgP.u.uRot,game.rot);gl.uniform1f(bgP.u.uHit,REDUCED?0:game.flash);
+  gl.uniform2f(bgP.u.uC,c[0]*sc,(view.H-c[1])*sc);gl.uniform2f(bgP.u.uRes,glc.width,glc.height);gl.uniform1f(bgP.u.uRot,w?game.rot+w.roll:game.rot);gl.uniform1f(bgP.u.uHit,REDUCED?0:game.flash);
   gl.uniform1f(bgP.u.uRage,game.heat);gl.uniform2f(bgP.u.uDark,stage.dark,stage.dark*stage.blink);gl.uniform1f(bgP.u.uWave,REDUCED?0:game.wave);gl.drawArrays(gl.TRIANGLES,0,3);
   if(late){gl.depthRange(0,1);gl.depthFunc(gl.LESS);gl.depthMask(true)}
 }
@@ -51,7 +51,10 @@ export function render(){
   if(F.draw3D)F.draw3D(o);
   if(gym&&(hands.some(h=>h.smear||h.cmd&&h.cmd.K.cast)||STANCE_LIST.some(s=>s.busy&&s.busy()))){gymNow();gl.useProgram(objP.p)} // smears and magic are transparent layers
   for(const s of STANCE_LIST)if(s.drawFx&&s.busy()){s.drawFx();gl.useProgram(objP.p)} // magic in flight: behind the hands, in front of the bag
-  if(F.hands!==false&&stage.hands)for(const h of hands)stance.draw(o,h,ball); // hands, drawn by the current stance
+  if(F.hands!==false&&stage.hands){ // hands, drawn by the current stance. They belong to the player's body, so they step aside together with the camera
+    const w=view.sway;if(w){gl.uniformMatrix4fv(o.uVP,false,view.handVP);gl.uniform3fv(o.uCam,[view.cam[0]-w.x,view.cam[1]-w.y,view.cam[2]])}
+    for(const h of hands)stance.draw(o,h,ball);
+  }
   gymNow();
   if(target.drawFx)target.drawFx(F);
   if(F.drawFront)F.drawFront();

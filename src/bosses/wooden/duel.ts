@@ -79,9 +79,9 @@ function duReact({effect,at:w,power:p,result,side:s=0}:Omit<HitResolved,'side'>&
 }
 
 /* ── Every frame ── */
-function duArm(b:SeqBeat,bt:number){ // bring the fist being thrown to where my hand is; a grab brings both, from the sides. A player leaning away sees it pass by
+function duArm(b:SeqBeat,bt:number){ // bring the fist being thrown to where my hand is; a grab brings both, from the sides. It goes for the place where the player stood, so whoever stepped aside sees it pass by
   const D=duel,k=b.move,grab=k==='grab',p=clamp((bt-b.wind)/TUNING.attacks[k].strike,0,1),e=Math.pow(p,1.9),u=1-e;
-  for(const s of grab?[-1,1]:[b.side]){const i=s<0?0:1,T=m3tv(bag.M,sub([s*(grab?.30:DU_AT[0])-D.lean*1.05,DU_AT[1],DU_AT[2]],bag.pos)),A=D.from!.slice(i*3,i*3+3),c=grab?[s*1.55,.20,1.25]:k==='hook'?[s*1.25,.10,1.35]:k==='slam'?[s*.20,1.55,1.15]:add(mix3(A,T,.5),[s*.10,-.02,0]);
+  for(const s of grab?[-1,1]:[b.side]){const i=s<0?0:1,T=m3tv(bag.M,sub([s*(grab?.30:DU_AT[0]),DU_AT[1],DU_AT[2]],bag.pos)),A=D.from!.slice(i*3,i*3+3),c=grab?[s*1.55,.20,1.25]:k==='hook'?[s*1.25,.10,1.35]:k==='slam'?[s*.20,1.55,1.15]:add(mix3(A,T,.5),[s*.10,-.02,0]);
   for(let j=0;j<3;j++){duRig.x[8+i*3+j]=u*u*A[j]+2*u*e*c[j]+e*e*T[j];duRig.v[8+i*3+j]=0}}
 }
 function duStep(dt:number,raw:number){
@@ -91,7 +91,7 @@ function duStep(dt:number,raw:number){
   if(D.slow>0&&(D.slow-=raw)<=0){D.czTo=0;if(!game.busy)game.slow=1}
   for(let i=D.fx.length-1;i>=0;i--)if((D.fx[i].t+=raw*(game.stop>0?.45:1))>D.fx[i].life)D.fx.splice(i,1);
   D.cz+=(D.czTo-D.cz)*(1-Math.exp(-raw*(D.czTo?16:6)));D.cr*=Math.exp(-raw*5.5);D.lines=Math.max(0,D.lines-raw*3.2);D.white*=Math.exp(-raw*11);
-  D.leanT-=dt;D.lean+=((D.leanT>0?D.leanTo:0)-D.lean)*(1-Math.exp(-dt*(D.leanT>0?24:9)));if(Math.abs(D.lean)<.001)D.lean=0;
+  D.leanT-=dt;D.lean+=((D.leanT>0?D.leanTo:0)-D.lean)*(1-Math.exp(-dt*(D.leanT>0?22:10)));if(Math.abs(D.lean)<.001)D.lean=0;D.trail+=(D.lean-D.trail)*(1-Math.exp(-dt*11));if(!D.lean&&Math.abs(D.trail)<.001)D.trail=0;
   if(game.busy)D.grayK=12;if(!(b&&b.move==='grab'))D.grayTo=0;D.gray+=(D.grayTo-D.gray)*(1-Math.exp(-raw*D.grayK));if(Math.abs(D.grayTo-D.gray)<.01)D.gray=D.grayTo;setGray(D.gray);
   if(D.tipT>0&&(D.tipT-=raw)<=0)duTip('');
   const near=ease(D.post,45,100)*.75;D.crack=lerp(D.crack,S==='stag'||S==='finish'||S==='fin'?1:near,1-Math.exp(-raw*5));

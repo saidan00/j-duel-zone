@@ -33,7 +33,7 @@ export const duTip=(s:string,secs=0)=>{duEl.tip.textContent=s;duEl.tip.hidden=!s
 /* Graphics cards only really build a shader on its first draw (a hitch of up to .4 seconds on AMD), so warm up every effect off screen while the opponent is still falling; don't let it land on the first parry */
 export function duWarm(){const at=()=>[0,-40,0];for(const k of[0,1,2])duel.fx.push({k,at,r:.1,t:0,life:.3,a:0,c:[1,1,1]});duel.fx.push({k:9,at,n:6,v:.1,c:[1,1,1],s:0,t:0,life:.3,sd:1});duel.lines=.01}
 export function duFresh(){ // the body stands back in guard pose, turn off all unfinished effects
-  Object.assign(duel,{white:0,crack:0,core:1,fist:[0,0],cz:0,czTo:0,cr:0,fx:[],lean:0,leanT:0,gray:0,grayTo:0,hot:[...DU_HOT[0]]});
+  Object.assign(duel,{white:0,crack:0,core:1,fist:[0,0],cz:0,czTo:0,cr:0,fx:[],lean:0,leanT:0,trail:0,gray:0,grayTo:0,hot:[...DU_HOT[0]]});
   duRig.x=[...DU_REST];duRig.v.fill(0);duRig.w=11;duSet({});duEl.end.hidden=true;duTip('')}
 
 /* ── Tools ── */
@@ -72,10 +72,10 @@ function duDodge({side:s,ok}:{side:Side;ok:boolean}){
 }
 function duDodged({type,perfect}:BossHit){
   const D=duel,grab=type==='grab';D.leanT=Math.max(D.leanT,.16);D.grayTo=0;D.grayK=30;if(grab&&!D.slips++||D.tipT>0)duTip('');
-  if(!perfect){duWord(tr('duDodge'),-D.leanTo*.5,.42,.62,'#fff',.5);buzz(2,24);return}
-  D.gray=0;setGray(0);D.lines=1;stage.blink=1;game.flash=Math.max(game.flash,.2);if(!REDUCED)D.czTo=.30;duWord(tr('duDodgePerfect'),-D.leanTo*.5,.55,1,'#ffe15a');buzz(3,18,30,60);
+  if(!perfect){duWord(tr('duDodge'),0,.42,.62,'#fff',.5);buzz(2,24);return}
+  D.gray=0;setGray(0);D.lines=1;stage.blink=1;game.flash=Math.max(game.flash,.2);if(!REDUCED)D.czTo=.30;duWord(tr('duDodgePerfect'),0,.55,1,'#ffe15a');buzz(3,18,30,60);
   duSlow(grab?.24:.32,grab?.50:.30);if(live()){duDuck(.16,.42);duPlay('perfect',.8,0,1.18)}
-  if(D.state==='open'){duRig.w=8;duSet(grab?{root:[D.leanTo*.18,-.26,.62],turn:[D.leanTo*.35,.52,D.leanTo*.10],head:[.42,.1],L:[-.34,-.05,.62],R:[.34,-.10,.58]}:{root:[D.leanTo*.10,-.14,.34],turn:[D.leanTo*.25,.34,0],head:[.28,0],L:[-.42,.04,.44],R:[.44,.06,.42]});duKick(2,2.5)} // it stumbles past, wide open
+  if(D.state==='open'){duRig.w=8;duSet(grab?{root:[0,-.26,.62],turn:[D.leanTo*.20,.52,0],head:[.42,.1],L:[-.34,-.05,.62],R:[.34,-.10,.58]}:{root:[0,-.14,.34],turn:[D.leanTo*.15,.34,0],head:[.28,0],L:[-.42,.04,.44],R:[.44,.06,.42]});duKick(2,2.5)} // it falls forward through the empty spot, wide open. Never sideways: the player is the one who moved
 }
 /* ── The boss guards ── */
 function duShield(){duRig.w=17;duSet({root:[0,-.10,-.14],turn:[0,.16,0],head:[.16,0],L:[-.13,.74,.64],R:[.13,.70,.68]});if(live())duPlay('raise',.9,0,.7)}
@@ -141,12 +141,20 @@ on('round-start',()=>{duFresh();setRage(0)});
 
 /* ── Drawing ── */
 export const duHeat=()=>duel.state==='finish'?1:Math.max(duel.phase>1&&duel.core>.5?.72:0,Math.pow(duel.hype/100,1.6)*.6);
-export function duCam(){view.cam[2]-=duel.cz;view.cam[1]+=duel.cz*.05;if(opts.shake)view.roll+=duel.cr;if(duel.state==='lose'){const e=ease(duel.t,0,.35);view.cam[1]-=.55*e;view.pitch-=.10*e;if(opts.shake)view.roll+=.12*e}}
+/* A dodge moves the player, never the boss: the camera steps aside and dips, the head tilts, and the eyes stay on the boss, so it is seen from the side while the background swings the other way */
+const SLIDE=1.05; // how far, in scene units: enough for a fist to pass beside the face
+function duSway(){
+  const D=duel,x=D.lean*SLIDE,far=Math.abs(x);if(!D.lean&&!D.trail)return;
+  const off=Math.min(far*.35,view.tan*view.aR*5*.14),y=-.13*D.lean*D.lean,roll=opts.shake?-.11*D.lean:0; // off: how far the boss ends up from the middle, little on a narrow screen
+  view.cam[0]+=x;view.cam[1]+=y;view.roll+=roll;view.sway={x,y,roll,yaw:Math.sign(x)*Math.atan((far-off)/5),lag:(D.lean-D.trail)*.34};
+}
+export function duCam(){duSway();view.cam[2]-=duel.cz;view.cam[1]+=duel.cz*.05;if(opts.shake)view.roll+=duel.cr;if(duel.state==='lose'){const e=ease(duel.t,0,.35);view.cam[1]-=.55*e;view.pitch-=.10*e;if(opts.shake)view.roll+=.12*e}}
 export function duDrawFx(){ // sparks, flashes, shockwave rings, speed lines: over both hands
-  const D=duel;if(!D.fx.length&&D.lines<=0)return;
+  const D=duel,rush=REDUCED?0:Math.min(1,Math.abs(D.lean-D.trail)*1.6);if(!D.fx.length&&D.lines<=0&&rush<.05)return;
   osLines(()=>{
     for(const q of D.fx)if(q.k===9){const A=q.at(),H=(j:number)=>{const v=Math.sin((j+1)*12.9898+q.sd!*7.7)*43758.5453;return v-Math.floor(v)},P=(d:number[],t:number)=>{const u=(1-Math.exp(-4.2*t))/4.2;return[A[0]+d[0]*u,A[1]+d[1]*u-2.6*t*t,A[2]+d[2]*u]};
       for(let j=0;j<q.n!;j++){const a=H(j)*6.283,r=.25+.95*H(j+200),v=q.v!*r,d=[Math.cos(a)*v+q.s!*v*.35,Math.sin(a)*v+.5,(H(j+400)-.35)*v*.7],L=q.life*(.35+.65*H(j+600)),k=q.t/L;if(k>=1)continue;const t1=q.t,t0=Math.max(0,t1-.045-.03*r);osSeg(spPx(P(d,t0)),spPx(P(d,t1)),.002,.017*(1.2-k),q.c,(1-k*k)*1.4,.8)}}
+    if(rush>=.05){const W=(glc as HTMLCanvasElement).width,Hh=(glc as HTMLCanvasElement).height,f=Math.floor(performance.now()/42);for(let j=0;j<22;j++){const a=duHash(j*3+f*17),b=duHash(j*5+f*11),y=Hh*(j+a)/22,x=W*(b*1.3-.3),l=W*(.10+.25*a)*rush;osSeg([x,y,Hh*.5],[x+l,y+view.roll*l,Hh*.5],.0006,.003+.006*b,[1,1,1],rush*.5*Math.min(1,Math.abs(y/Hh-.45)*3),1)}} // the world rushing past sideways
     if(D.lines>0&&!REDUCED){const W=(glc as HTMLCanvasElement).width,Hh=(glc as HTMLCanvasElement).height,c=spPx([0,.15,1.5]),R=Math.hypot(W,Hh)*.62,f=Math.floor(performance.now()/42);for(let j=0;j<46;j++){const h=duHash(j*3+f*17),a=(j+duHash(j+f*5))/46*6.283,r0=R*(.52+.34*h),x=Math.cos(a),y=Math.sin(a);osSeg([c[0]+x*r0,c[1]+y*r0,Hh*.5],[c[0]+x*R*1.35,c[1]+y*R*1.35,Hh*.5],.0004,.005+.010*duHash(j+f),[1,1,1],Math.min(1,D.lines)*.75,1)}}
   });
   const quads=D.fx.filter(q=>q.k<9);if(!quads.length)return;gl.disable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.useProgram(duQuadP.p);gl.bindVertexArray(bgVAO);

@@ -6,7 +6,7 @@ function trips(stance){
   const gl=TG.gl,live={};for(const k of['Texture','Buffer','Framebuffer','Renderbuffer','Program','Shader','VertexArray']){live[k]=0;const c=gl['create'+k].bind(gl),d=gl['delete'+k].bind(gl);gl['create'+k]=(...a)=>{live[k]++;return c(...a)};gl['delete'+k]=x=>{if(x)live[k]--;return d(x)}}
   const zero=()=>{for(const k of['a1','w1','a2','w2','bend','bv'])TG.bag[k]=[0,0];TG.bag.tw=TG.bag.twv=0},near=v=>JSON.parse(JSON.stringify(v,(k,x)=>typeof x==='number'?Math.abs(x)<2e-3?0:+x.toFixed(3):x));
   const snap=()=>{TT.step(150);zero();TG.game.time=100;TG.game.rot=0;TT.step(1);const{hits,best,last,time,rot,...g}=TG.game;
-    return near({g,bag:{...TG.bag,pos:0,T:0,M:0,top:0},hands:TG.hands.map(h=>[h.phase,h.queue,h.smear,h.squash,h.pose.pos]),target:TG.target.id,scene:TG.scene.now.id,stage:TG.stage,fx:TG.FX.length,steps:TG.steps.length,on:TG.duel.on,guard:TG.duel.guard,gray:TG.duel.gray,lean:TG.duel.lean,side:TG.view.side,
+    return near({g,bag:{...TG.bag,pos:0,T:0,M:0,top:0},hands:TG.hands.map(h=>[h.phase,h.queue,h.smear,h.squash,h.pose.pos]),target:TG.target.id,scene:TG.scene.now.id,stage:TG.stage,fx:TG.FX.length,steps:TG.steps.length,on:TG.duel.on,guard:TG.duel.guard,gray:TG.duel.gray,lean:TG.duel.lean,trail:TG.duel.trail,side:TG.view.side,
       dfx:TG.duel.on?0:TG.duel.fx.length,fin:TG.fin.cur,cls:document.body.className,hud:document.querySelector('#duel').hidden,menu:document.querySelector('#menu').hidden,cam:TG.view.cam,roll:TG.view.roll,gl:live})};
   TT.reset();TT.idle();TG.pickStance(stance);TT.step(200);const ids=Object.keys(TG.STANCES[stance].moves),hit=i=>TG.act(ids[i%ids.length]);
   const visit=i=>{const go=()=>{let n=0;while(TG.scene.now.id!=='duel'&&n++<900){TG.du.duToggle();TT.step()}};go();
