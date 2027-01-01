@@ -37,7 +37,7 @@ Chia nhỏ từ [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md). Lý do và thiết k
 - [ ] **Chốt:** lần mở thứ hai không chậm hơn số đo gốc
 
 ### R4. Tách đòn và mục tiêu
-- [ ] R4.1 Kiểu `Hit`, `HitResolved` và hàng đợi sự kiện, kèm bài kiểm tra thứ tự
+- [x] R4.1 Kiểu `Hit`, `HitResolved` và hàng đợi sự kiện, kèm bài kiểm tra thứ tự
 - [ ] R4.2 Giao diện `Target`, bảng phản ứng theo nhãn; bao cát theo trước
 - [ ] R4.3 Đòn thường của ba stance phát `Hit` thay vì tự đẩy bao
 - [ ] R4.4 Tiếng, hình, máy quay, điểm, combo chuyển sang nghe `HitResolved`
@@ -89,7 +89,7 @@ Chia nhỏ từ [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md). Lý do và thiết k
 - [ ] **Chốt, bạn chơi thử:** khắc chế và né có vui không. Chưa vui thì sửa luật trước
 
 ### N3. Hệ và đổi stance *(cần N1, N2)*
-- [ ] N3.1 Bảng hệ một tệp, kèm bài kiểm tra
+- [x] N3.1 Bảng hệ một tệp, kèm bài kiểm tra (`src/combat/elements.ts`, chưa nối vào trận)
 - [ ] N3.2 Màn chuẩn bị: 2 stance, gắn hệ, 3 finisher, gợi ý boss sợ gì
 - [ ] N3.3 Nút đổi stance trong trận
 - [ ] N3.4 Tia lửa, chữ, tiếng cho bốn hệ

@@ -134,7 +134,7 @@ export const RING = [
   { id: 'lightning', ready: true,  /* … */ },
   { id: 'earth',     ready: false, /* … */ },   // giữ sẵn chỗ, chưa hiện trong game
 ];
-export const POWER = { strong: 1.5, weak: 0.7, same: 1 };
+export const POWER = { strong: 1.5, weak: 0.7, neutral: 1 };
 ```
 
 | Muốn | Chỉ cần |
