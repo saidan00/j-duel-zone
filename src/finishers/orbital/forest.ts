@@ -1,5 +1,5 @@
 /* ───── Orbital Energy Sphere, phần khu rừng: một trảng đất trống giữa rừng, thân cây cao, tán lá, bụi rậm, nắng lọt xuống nền đất ─────
-   Rừng đứng yên nên được dựng sẵn thành ảnh (công cụ và shader vẽ rừng ở tools/bake-forest.js), kênh alpha giữ độ sâu. Mỗi khung hình chỉ đọc lại tấm này: rung máy thì gần xa lệch nhau đúng theo độ sâu, bụi luồn được trước sau thân cây, quả cầu và vụ nổ chiếu sáng được lên cây.
+   Rừng đứng yên nên được dựng sẵn thành ảnh (công cụ và shader vẽ rừng ở tools/bake-forest.mjs), kênh alpha giữ độ sâu. Mỗi khung hình chỉ đọc lại tấm này: rung máy thì gần xa lệch nhau đúng theo độ sâu, bụi luồn được trước sau thân cây, quả cầu và vụ nổ chiếu sáng được lên cây.
    Mặt đất nằm ở y = -OW.G. Mọi khoảng cách tính từ chỗ máy quay lúc đứng yên (0, 0, 5) */
 // @ts-nocheck
 import {BG_VS,bgVAO,gl,glc,program} from '../../engine/webgl.ts';
@@ -7,7 +7,7 @@ import {view} from '../../engine/view.ts';
 import {OSK,OS_N3} from '../shared/targets.ts';
 export const OW={G:1.6,tex:null,none:null,rg:[0,0,0,0],tw:0}; // rg: ảnh phủ tới đâu (nửa bề ngang, đáy, đỉnh, tính bằng độ dốc của tia nhìn) và nửa bề ngang màn hình; tw: cây trong ảnh được xếp cho nửa bề ngang nào
 export const OW_TR=[[-.775,10.4,.50,2.3],[-.405,8.9,.30,4.1],[.500,9.1,.30,6.4],[-1.00,5.3,.40,1.2],[.915,6.7,.32,8.7]]; // cây gần: chỗ đứng theo bề ngang màn hình, cách máy quay bao xa, bán kính, hạt
-const OW_IMG={ // ảnh ngang và ảnh dọc. rg, tw, w, h cũng là khung mà tools/bake-forest.js dựng theo
+const OW_IMG={ // ảnh ngang và ảnh dọc. rg, tw, w, h cũng là khung mà tools/bake-forest.mjs dựng theo
   wide:{rg:[.80,-.47,.47],tw:.654,w:2048,h:1203,color:'@url forest-wide.webp@',depth:'@url forest-wide-depth.png@'},
   tall:{rg:[.36,-1.28,.60],tw:.225,w:800,h:2089,color:'@url forest-tall.webp@',depth:'@url forest-tall-depth.png@'}
 };
