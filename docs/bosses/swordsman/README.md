@@ -34,7 +34,14 @@
 
 ## Phase 2, at half health
 
+![Blueprint of phase 2: front, back, left and right](blueprint-phase-2.webp)
+
 - The hat and the scarf burn away. Under them: **a head of coal with hair of lightning**, and a coat torn open over a chest full of bright cracks.
+- The hair sweeps back over the whole head. Like the fire on the hat, it is only a symbol in the drawing: in the game it is a moving lightning effect.
+- The face is a smooth plate that narrows to the chin, with brighter eyes and one crack down the brow. A torn collar is left around the neck.
+- The back splits open along the spine, through the flame badge.
+- Wrist wraps, sash and trims are charred, so nothing straw-colored is left. Sword, sheath and the shape of the skirt fire stay the same.
+- 4.89 tall with the hair.
 - Element changes from Fire (fears Water) to Lightning (fears Wind). Every orange part turns violet; arena color and music change with it.
 
 ## Decided before
@@ -60,4 +67,4 @@
 
 ## Drawing it again
 
-`node docs/bosses/swordsman/source/draw.mjs` redraws the blueprint from `source/` (needs Chrome). The drawing engine is [shared/plate.ts](../shared/plate.ts), ready for the next bosses.
+`node docs/bosses/swordsman/source/draw.mjs` redraws both blueprints from `source/` (needs Chrome). The drawing engine is [shared/plate.ts](../shared/plate.ts), ready for the next bosses.

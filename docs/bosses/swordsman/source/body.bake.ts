@@ -38,10 +38,13 @@ const sword=(x:number,y:number,z:number)=>{const c=bow(y),w=.046*clamp((2.05-y)/
   const bl=Math.max((Math.abs(x-c-.5*(.046-w))-w)*.9,Math.abs(z)-.015,.2-y,y-2.05);return Math.min(bl,smax(smax(Math.abs(x)-.115,Math.abs(z)-.060,.03),Math.abs(y-.205)-.020,.01),smax(Math.hypot(x,z*1.25)-.036,Math.abs(y-.01)-.20,.01),smax(Math.hypot(x,z*1.1)-.045,Math.abs(y+.205)-.022,.01))};
 const sheath=(x:number,y:number,z:number)=>{const c=bow(y+.2);let d=smax(Math.hypot(x-c,z*1.5)-.058,Math.abs(y-.90)-.90,.02);d=Math.min(d,smax(Math.hypot(x-c,z*1.45)-.068,Math.abs(y-.035)-.035,.01),smax(Math.hypot(x-c,z*1.45)-.066,Math.abs(y-.34)-.030,.01));return Math.min(d,smax(Math.hypot(x-c,z*1.45)-.068,Math.abs(y-1.74)-.07,.02))};
 // under the hat, phase 2: a head of coal, a smooth plate narrowing to the chin
-const coal=(x:number,y:number,z:number)=>{const X=Math.abs(x);let d=smin(ell(x,y,z,0,.045,-.01,.190,.215,.205),cap(x,y,z,[0,-.08,.06],[0,-.225,.105],.120,.040),.07);
-  const pl=smax(smin(ell(x,y,z,0,-.05,.022,.196,.170,.212),cap(x,y,z,[0,-.10,.085],[0,-.235,.122],.108,.040),.06),y+.045-.30*X,.01);d=Math.min(d,smax(pl,-z+.02,.02));return Math.min(d,smax(Math.hypot(x,z+.01)-.100,Math.abs(y+.27)-.10,.02))};
+// The plate has a keel, the jaw narrows to a V; around the neck what is left of the collar, open in front
+const jaw=(X:number,y:number)=>.775*X-.632*y-.208;
+export const PLATE=(x:number,y:number,z:number)=>{const X=Math.abs(x);return Math.max(smax(smax(ell(x,y,z,0,-.045,.020,.205,.245,.215),jaw(X,y),.035),z+.42*X-.225,.03),y+.045-.30*X,.02-z,-.262-y)};
+const coal=(x:number,y:number,z:number)=>{const X=Math.abs(x);let d=smax(ell(x,y,z,0,.030,-.01,.190,.230,.205),jaw(X,y),.05);d=Math.min(d,PLATE(x,y,z));d=Math.min(d,smax(Math.hypot(x,z+.015)-lerp(.115,.175,clamp((-.22-y)/.2,0,1)),Math.abs(y+.30)-.13,.02));
+  const q=Math.hypot(x,z+.01),a=Math.atan2(x,z+.01),R=lerp(.245,.205,clamp((y+.42)/.25,0,1));return Math.min(d,Math.max(Math.abs(q-R)-.016,-.44-y,y+.150+.060*tri(a*2.1+.15)+.05*clamp(1.5-Math.abs(a),0,1),.52-Math.abs(a)+.9*(-.44-y+.1)))};
 export const PARTS:Record<string,()=>ReturnType<typeof netData>>={
   torso:()=>netData(torso,[-.52,-.50,-.34],[.52,.82,.34],.0115),skirt:()=>netData(skirt,[-.80,-2.66,-.70],[.80,.04,.70],.0155),knot:()=>netData(knot,[-.24,-1.20,-.62],[.24,-.24,-.18],.010),
   head:()=>netData(head,[-.22,-.24,-.23],[.22,.28,.23],.012),wrap:()=>netData(wrap,[-.32,-.48,-.30],[.32,.06,.32],.0095),hat:()=>netData(hat,[-.80,-.06,-.80],[.80,.52,.80],.0125),
   tail:()=>netData(tail,[-.03,-.28,-.14],[1.16,.30,.14],.010),flame:()=>netData(flame,[-.26,-.05,-.24],[.42,1.03,.24],.016),up:()=>netData(up,[-.19,-.19,-.19],[.19,.19,.62],.012),fore:()=>netData(fore,[-.19,-.19,.16],[.19,.19,.86],.0105),sleeve:()=>netData(sleeve,[-.24,-.36,-.14],[.24,.24,.44],.0105),
-  sword:()=>netData(sword,[-.15,-.26,-.09],[.24,2.09,.09],.0085),sheath:()=>netData(sheath,[-.09,-.04,-.08],[.22,1.85,.08],.0095),coal:()=>netData(coal,[-.24,-.40,-.25],[.24,.30,.27],.0095)};
+  sword:()=>netData(sword,[-.15,-.26,-.09],[.24,2.09,.09],.0085),sheath:()=>netData(sheath,[-.09,-.04,-.08],[.22,1.85,.08],.0095),coal:()=>netData(coal,[-.29,-.47,-.30],[.29,.30,.28],.0095)};
