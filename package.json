@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "test": "node tests/compare.mjs",
     "test:look": "node tests/compare.mjs --save",
+    "lab": "vite build --mode test --outDir tests/.out/build --emptyOutDir --logLevel error && node tests/lab.mjs",
     "test:unit": "node --test \"src/**/*.test.ts\"",
     "check": "node tools/check.mjs && tsc -p .",
     "test:all": "sh tests/all.sh",

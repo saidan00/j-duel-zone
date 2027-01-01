@@ -193,7 +193,7 @@ So inside `step()`, `surface()`, `bag.pos`, `project()` and `view.VP` still hold
 | `vite.config.ts`, `tools/vite-game.ts` | Both build shapes and the dev server (section 1) |
 | `tools/sw-dist.js`, `.github/workflows/pages.yml` | Service worker of `dist/`; checks and publishes the site |
 | `tools/check.mjs` | Missing or wrong names in every file, the `late.ts` count, strict folders, and the import rules of `src/combat/`, `*.bake.ts`, `src/finishers/` and `src/stances/` |
-| `tests/` | `compare.mjs` (frame-by-frame comparison), `scenes.mjs` (scenarios), `all.sh`, `targets.mjs`, `duel-play.mjs`, `scene-leak.mjs`, `sounds.mjs`, `input.mjs` (keys, taps, a pretend controller, button layout), `menu.mjs`, `bakes.mjs`, `worker-fail.mjs`, `packs.mjs` (packages and offline), `load.mjs` (load time and size), `lib.mjs`, `hook.js`. What each one covers: section 15 |
+| `tests/` | `compare.mjs` (frame-by-frame comparison), `scenes.mjs` (scenarios), `all.sh`, `targets.mjs`, `duel-play.mjs`, `scene-leak.mjs`, `sounds.mjs`, `input.mjs` (keys, taps, a pretend controller, button layout), `menu.mjs`, `bakes.mjs`, `worker-fail.mjs`, `packs.mjs` (packages and offline), `load.mjs` (load time and size), `lab.mjs` (not a test: a page to try finishers on), `lib.mjs`, `hook.js`. What each one covers: section 15 |
 | `src/main.ts`, `src/late.ts` | Entry point; load order of the core |
 | `src/engine/packs.ts`, `src/finishers/catalog.ts`, `src/stances/catalog.ts`, `src/bosses/catalog.ts` | Packages: loading and retry; the list of every finisher, stance and boss |
 | `src/test-hook.ts` | Same, plus `window.TG` for tests and the console |
@@ -962,6 +962,7 @@ Run `npm install` once. The browser tests need an installed Chrome. They ask for
 | Command | What it does |
 |---|---|
 | `npm run check` | Names, `late.ts` count, import rules, then `tsc`. Seconds |
+| `npm run lab` | Builds the test version and serves it at http://localhost:5182 with a panel: play any finisher on the boss or the bag without fighting, slow down, freeze, go frame by frame. New finishers appear in it by themselves |
 | `npm run test:unit` | Unit tests of `src/combat/`, `src/bosses/progress.ts`, `src/core/save.ts`, `src/stances/turn.ts` and `src/ui/pad-map.ts` |
 | `npm run test:all` | All 15 picture scenarios in three parallel groups, about a minute |
 | `npm run test:targets` | Every finisher and stance against a dummy target and the wooden boss. Run it after touching an attack or a target |
