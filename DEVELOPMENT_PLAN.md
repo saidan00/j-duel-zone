@@ -185,7 +185,7 @@ For that to work, the code must follow three rules:
 2. The preparation screen, icons, guide and the "what element the boss fears" hint are generated from the table.
 3. Bosses, Spirit Weaving spells and rewards only record the element's `id`.
 
-An automated test reports an error if, after editing the table, there is a boss whose counter element the player cannot yet have, or a reward pointing to an element that is not open.
+An automated test reports an error if, after editing the table, a reward points to an element that is not open. A boss whose counter the player cannot have yet is allowed: boss 2 is meant to be like that.
 
 ### Three stances
 
@@ -205,9 +205,15 @@ Bare Knuckle is a look of Boxing because the moves are identical, and nothing ab
 | Teaches the player | Watch the tell, parry | Read the guard, break it with heavy attacks | Switch stance mid-fight, quick strings, feints |
 | Look | Already done | Big, slow, large shield | Slim, fast, long sword |
 | Phase 2 | Faster, adds guarding | Shield breaks, strikes with both hands | Changes element, changes arena color and music |
-| Reward for winning | Spirit Weaving stance, Fire and Wind elements | Sword stance, Water element | Lightning element (saved for the Earth boss later), higher difficulty |
+| Reward for winning | Spirit Weaving stance, no element | Sword stance, **Lightning** element, the first one the player gets | To be settled with the boss, see below |
 
-The player starts with Boxing and no element: boss 1 has none either, so elements begin after it. This chain always has a solution: Wind from boss 1 counters boss 2; Water from boss 2 counters boss 3's first phase, then Wind counters the later phase, so the final boss encourages using both stances.
+**Elements are earned the hard way** (decided by the project owner, 01/01/2027). The player starts with none and boss 1 gives none, so boss 2 has to be beaten without a counter. Only then comes the first element, Lightning. Element slots stay locked until the player owns one.
+
+Still open, to settle before boss 2 and boss 3 are built:
+
+- **Spirit Weaving against boss 2.** Its Wind spell would counter Lightning, which breaks the rule above. Suggested: a spell only counts as its element once the player owns that element.
+- **What Lightning is for.** It beats only Earth, which is not in the first release, and it is neutral against the planned boss 3 (Fire, then Lightning). Suggested: open Earth and give it to boss 3, so the element won from boss 2 pays off at once.
+- **What boss 3 gives,** and where Fire, Wind and Water come from.
 
 ## 3. Refactor
 
