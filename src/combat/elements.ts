@@ -1,6 +1,6 @@
-/* ───── Khắc chế hệ: một bảng duy nhất ─────
-   Thứ tự chính là luật: mỗi hệ thắng hệ đứng ngay sau, hệ cuối thắng hệ đầu. Đổi thứ tự hay thêm hệ chỉ sửa bảng RING.
-   ready: false = giữ sẵn chỗ trong vòng, chưa hiện trong game. Nhờ Thổ giữ chỗ nên Lôi chưa khắc ai và Thuỷ chưa bị ai khắc. */
+/* ───── Elemental counters: a single table ─────
+   The order is the rule: each element beats the one right after it, the last beats the first. To reorder or add an element, edit only the RING table.
+   ready: false = holds a place in the ring, not shown in the game yet. Because Earth holds its place, Lightning beats nothing yet and Water is beaten by nothing yet. */
 export const RING = [
   { id: 'water', ready: true },
   { id: 'fire', ready: true },
@@ -11,13 +11,13 @@ export const RING = [
 
 export type ElementId = (typeof RING)[number]['id'];
 
-/** Hệ số nhân sát thương và thanh thế */
+/** Multiplier for damage and posture */
 export const POWER = { strong: 1.5, weak: 0.7, neutral: 1 } as const;
 
 export type Relation = keyof typeof POWER;
 export interface Matchup { relation: Relation; damage: number; posture: number }
 
-/** Hệ của người đánh so với hệ của bên đỡ đòn. Thiếu một trong hai hệ thì trung tính. */
+/** The attacker's element against the defender's. If either has no element it is neutral. */
 export function matchup<T extends string = ElementId>(
   attacker: T | undefined, defender: T | undefined,
   ring: readonly { readonly id: T }[] = RING as unknown as readonly { readonly id: T }[],

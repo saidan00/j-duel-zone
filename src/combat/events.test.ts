@@ -8,7 +8,7 @@ const make = (limit?: number) => {
   return { errors, q: new EventQueue<M>(e => errors.push(e), limit) };
 };
 
-test('người nghe chạy theo priority, bằng nhau thì theo thứ tự đăng ký; chỉ chạy khi flush', () => {
+test('listeners run by priority, ties in subscription order; only run on flush', () => {
   const { q } = make(), log: string[] = [];
   q.on('a', () => log.push('score'), PRIORITY.score);
   q.on('a', () => log.push('target'), PRIORITY.target);
@@ -19,26 +19,26 @@ test('người nghe chạy theo priority, bằng nhau thì theo thứ tự đăn
   q.flush();
   assert.deepEqual(log, ['score', 'audio1', 'audio2', 'target']);
 });
-test('emit trong lúc flush: cùng lần flush, sau các sự kiện đang chờ', () => {
+test('emit during a flush: same flush, after the pending events', () => {
   const { q } = make(), log: string[] = [];
   q.on('a', n => { log.push('a' + n); if (n === 1) { q.emit('b', 9); q.flush(); log.push('after') } });
   q.on('b', n => log.push('b' + n));
   q.emit('a', 1); q.emit('a', 2); q.flush();
   assert.deepEqual(log, ['a1', 'after', 'a2', 'b9']);
 });
-test('vòng lặp vô tận thì ném lỗi rõ ràng, lần flush sau vẫn sạch', () => {
+test('an infinite loop throws a clear error, the next flush is still clean', () => {
   const { q } = make(20);
   let count = 0;
   const off = q.on('a', n => { count++; q.emit('a', n) });
   q.emit('a', 1);
-  assert.throws(() => q.flush(), /quá 20 sự kiện.*a → a/);
+  assert.throws(() => q.flush(), /more than 20 events.*a → a/);
   assert.equal(count, 20);
   q.flush();
   assert.equal(count, 20);
   off(); q.emit('a', 1); q.flush();
   assert.equal(count, 20);
 });
-test('huỷ đăng ký chỉ gỡ đúng lượt đó', () => {
+test('unsubscribing removes only that one registration', () => {
   const { q } = make();
   let n = 0;
   const f = () => { n++ };
@@ -46,7 +46,7 @@ test('huỷ đăng ký chỉ gỡ đúng lượt đó', () => {
   off(); off(); q.emit('a', 0); q.flush();
   assert.equal(n, 1);
 });
-test('một người nghe lỗi không chặn người khác, kể cả khi onError cũng lỗi', () => {
+test('one failing listener does not block the others, even when onError also fails', () => {
   const { q, errors } = make();
   let ran = 0;
   q.on('a', () => { throw new Error('x') });
@@ -58,7 +58,7 @@ test('một người nghe lỗi không chặn người khác, kể cả khi onEr
   bad.emit('a', 0); bad.flush();
   assert.equal(ran, 2);
 });
-test('emitAll đưa sự kiện của luật vào hàng đợi', () => {
+test('emitAll puts the rules\' events into the queue', () => {
   const q = new EventQueue(() => {}), got: number[] = [];
   q.on('round-start', d => got.push(d.round));
   emitAll(q, [{ type: 'round-start', data: { round: 3 } }]); q.flush();

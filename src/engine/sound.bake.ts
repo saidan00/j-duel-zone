@@ -1,8 +1,8 @@
-// Lọc và trộn sóng âm, dùng chung cho mọi tiếng. Mã thuần, chạy được cả ở luồng phụ: chỉ nhập từ tệp *.bake.ts (hoặc core/math.ts)
+// Waveform filtering and mixing, shared by all sounds. Pure code, also runs in the worker: imports only from *.bake.ts files (or core/math.ts)
 // @ts-nocheck
 export const KIT_SR=44100;
 export const noiseArr=n=>{const a=new Float32Array(n);for(let i=0;i<n;i++)a[i]=Math.random()*2-1;return a};
-export function filt(x,type,f0,q=.7,f1=f0,sweep=0){ // bộ lọc 2 cực; f0→f1 trong sweep giây
+export function filt(x,type,f0,q=.7,f1=f0,sweep=0){ // 2-pole filter; f0→f1 over sweep seconds
   const y=new Float32Array(x.length);let a=0,b=0,g,k=1/q,a1,a2,a3;
   for(let i=0;i<x.length;i++){
     if(i%32===0&&(i===0||sweep)){const u=sweep?Math.min(1,i/KIT_SR/sweep):0;g=Math.tan(Math.PI*Math.min(.45,f0*Math.pow(f1/f0,u)/KIT_SR));a1=1/(1+g*(g+k));a2=g*a1;a3=g*a2}

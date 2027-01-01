@@ -1,11 +1,11 @@
-// Tiếng của trận đấu thử. Mã thuần, chạy được cả ở luồng phụ: chỉ nhập từ tệp *.bake.ts (hoặc core/math.ts)
+// Sounds of the trial fight. Pure code, also runs in the worker: imports only from *.bake.ts files (or core/math.ts)
 import {rnd} from '../../core/num.bake.ts';
 import {KIT_SR,boom,decay,filt,finish,mixIn,noiseArr} from '../../engine/sound.bake.ts';
 export const DU_LEN={parry:.55,perfect:1.5,block:.30,break:1.7,hurt:.45,fall:1.3,roar:2.1,charge:1.05,tell:.28,swing:.34,heave:.75,creak:.30,raise:.16,taiko:.70,low:1.0,rim:.10,hat:.07,bass:.24,stab:.55};
 export type DuSound=keyof typeof DU_LEN;
 export function duSound(k:DuSound){
   const S=KIT_SR,n=DU_LEN[k]*S|0,o=new Float32Array(n),N=()=>noiseArr(n),env=(x:Float32Array,f:(t:number)=>number)=>{for(let i=0;i<n;i++)x[i]*=f(i/S);return x};
-  const ring=(f0:number,list:number[][],g:number,at=0)=>{const a=at*S|0;for(const[r,v,t]of list)for(const d of[.9985,1.0017]){const w=2*Math.PI*f0*r*d/S,p=rnd(0,6);for(let i=a;i<n;i++){const u=i-a;o[i]+=g*v*.5*Math.sin(w*u+p)*Math.exp(-u/(t*S))*Math.min(1,u/10)}}}; // kim loại: nhiều âm lệch nhau, âm cao tắt trước
+  const ring=(f0:number,list:number[][],g:number,at=0)=>{const a=at*S|0;for(const[r,v,t]of list)for(const d of[.9985,1.0017]){const w=2*Math.PI*f0*r*d/S,p=rnd(0,6);for(let i=a;i<n;i++){const u=i-a;o[i]+=g*v*.5*Math.sin(w*u+p)*Math.exp(-u/(t*S))*Math.min(1,u/10)}}}; // metal: several detuned partials, the high ones die first
   const steel=[[1,.7,.16],[1.47,.9,.14],[2.09,1,.11],[2.83,.9,.085],[3.71,.7,.06],[5.02,.5,.045],[6.4,.35,.03]];
   if(k==='parry'){ring(1480,steel,.8);mixIn(o,decay(filt(N(),'high',3200,.8),.006),2.6);mixIn(o,decay(filt(N(),'band',1800,.8),.022),1.3);mixIn(o,boom(n,210,75,.02,.06),1.5);return finish(o,1.7)}
   if(k==='perfect'){ring(1870,steel.map(([a,b,c])=>[a,b,c*2.6]),.75);ring(3740,[[1,.5,.5],[1.5,.35,.4]],.5,.01);mixIn(o,decay(filt(N(),'high',3600,.8),.007),3.2);mixIn(o,boom(n,260,58,.03,.10),2.4);mixIn(o,boom(n,92,36,.18,.42),1.7,.015);mixIn(o,env(filt(N(),'band',5200,1.2,1400,.9),t=>Math.exp(-t/.28)*Math.min(1,t/.05)),.5);return finish(o,1.8)}

@@ -1,10 +1,10 @@
-/* ───────── Khung hình ───────── */
+/* ───────── Frame ───────── */
 // @ts-nocheck
 import {$,clamp,lerp} from '../core/base.ts';
 import {dot,m4m} from '../core/math.ts';
 import {glc} from './webgl.ts';
 export const fxc=$('#fx'),fx=fxc.getContext('2d');
-export const view={W:1,H:1,dpr:1,q:1,inset:0,insetTo:0,tan:.37,aR:1,k:1,cam:[0,0,5],roll:0,pitch:0,axes:null,VP:null}; // pitch: cúi đầu xuống bao nhiêu radian; axes: ba trục của máy quay (phải, lên, lùi)
+export const view={W:1,H:1,dpr:1,q:1,inset:0,insetTo:0,tan:.37,aR:1,k:1,cam:[0,0,5],roll:0,pitch:0,axes:null,VP:null}; // pitch: how many radians the head is bowed; axes: the camera's three axes (right, up, back)
 export function resize(){
   view.W=innerWidth;view.H=innerHeight;view.dpr=Math.min(devicePixelRatio||1,2);
   glc.width=Math.round(view.W*view.dpr*view.q);glc.height=Math.round(view.H*view.dpr*view.q);
@@ -30,4 +30,4 @@ export function updateView(dt){
 export function project(p){const m=view.VP,w=m[3]*p[0]+m[7]*p[1]+m[11]*p[2]+m[15];
   return[((m[0]*p[0]+m[4]*p[1]+m[8]*p[2]+m[12])/w*.5+.5)*view.W,(.5-(m[1]*p[0]+m[5]*p[1]+m[9]*p[2]+m[13])/w*.5)*view.H]}
 export const pxPerUnit=z=>(view.H-view.inset)/(2*view.tan*(5-z));
-export const spPx=p=>{const m=view.VP,w=Math.max(.2,m[3]*p[0]+m[7]*p[1]+m[11]*p[2]+m[15]);return[((m[0]*p[0]+m[4]*p[1]+m[8]*p[2]+m[12])/w*.5+.5)*glc.width,((m[1]*p[0]+m[5]*p[1]+m[9]*p[2]+m[13])/w*.5+.5)*glc.height,glc.height*view.k/(2*view.tan*w)]}; // pixel trên canvas WebGL, và một đơn vị ở đó dài bao nhiêu pixel
+export const spPx=p=>{const m=view.VP,w=Math.max(.2,m[3]*p[0]+m[7]*p[1]+m[11]*p[2]+m[15]);return[((m[0]*p[0]+m[4]*p[1]+m[8]*p[2]+m[12])/w*.5+.5)*glc.width,((m[1]*p[0]+m[5]*p[1]+m[9]*p[2]+m[13])/w*.5+.5)*glc.height,glc.height*view.k/(2*view.tan*w)]}; // pixels on the WebGL canvas, and how many pixels one unit is long there

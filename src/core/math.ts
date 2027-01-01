@@ -1,6 +1,6 @@
-/* ───────── Toán ───────── */
+/* ───────── Math ───────── */
 import {lerp} from './num.bake.ts';
-type Vec=ArrayLike<number>; // chỉ đọc: nhận cả mảng thường, Float32Array, Vec3
+type Vec=ArrayLike<number>; // read only: accepts plain arrays, Float32Array, Vec3
 type V3=[number,number,number];
 const V=(x:number,y:number,z:number)=>[x,y,z];
 export const add=(a:Vec,b:Vec):V3=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]], sub=(a:Vec,b:Vec):V3=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
@@ -15,6 +15,6 @@ export const mat=(x:Vec,y:Vec,z:Vec,p:Vec)=>new Float32Array([x[0],x[1],x[2],0,y
 export function m4m(a:Vec,b:Vec){const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+r]*b[c*4+k];o[c*4+r]=s}return o}
 export function rotAxis(u:readonly number[],a:number){const c=Math.cos(a),s=Math.sin(a),t=1-c,[x,y,z]=u;
   return[t*x*x+c,t*x*y+s*z,t*x*z-s*y, t*x*y-s*z,t*y*y+c,t*y*z+s*x, t*x*z+s*y,t*y*z-s*x,t*z*z+c]}
-// xoay sao cho trục dọc (0,-1,0) nghiêng theo (ax,az) radian
+// rotate so that the vertical axis (0,-1,0) tilts by (ax,az) radians
 export function tilt(ax:number,az:number){const a=Math.hypot(ax,az);return a<1e-6?[1,0,0,0,1,0,0,0,1]:rotAxis([-az/a,0,ax/a],a)}
 

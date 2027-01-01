@@ -1,4 +1,4 @@
-/* ───────── Vẽ ───────── */
+/* ───────── Drawing ───────── */
 // @ts-nocheck
 import {REDUCED} from '../core/base.ts';
 import {add,cross,dot,len,m3tv,m3v,mat,mix3,mul,norm,sub} from '../core/math.ts';
@@ -19,7 +19,7 @@ export const linkAt=(p,dir,roll,k=1)=>{const z=norm(dir),r=norm(cross(Math.abs(z
 export function gloveMat(h,at=h.pose.pos){const f=h.pose.f,u=norm(sub(h.pose.u,mul(f,dot(h.pose.u,f)))),x=mul(cross(u,f),h.s),q=h.squash*.10,g=gloveScale(at[2]);
   return mat(mul(x,g*(1+q)),mul(u,g*(1+q)),mul(f,g*(1-q*1.2)),at)}
 export function armTube(o,a,b,r){const d=sub(b,a),z=norm(d),x=norm(cross([0,1,.01],z)),y=cross(z,x);gl.uniformMatrix4fv(o.uM,false,mat(mul(x,r),mul(y,r),d,a));draw(armMesh)}
-/* Nền phòng tập. late: vẽ sau bao và tay, ở độ sâu xa nhất, nên chỗ đã bị che thì khỏi tính màu (màn hình dọc bao và tay che tới 30%) */
+/* Gym background. late: drawn after the bag and hands, at the farthest depth, so covered areas skip shading (in portrait the bag and hands cover up to 30%) */
 function drawGym(late){
   const c=project([0,0,0]),sc=glc.width/view.W;gl.bindVertexArray(bgVAO);gl.useProgram(bgP.p);
   if(late){gl.depthRange(1,1);gl.depthFunc(gl.LEQUAL);gl.depthMask(false)}else gl.disable(gl.DEPTH_TEST);
@@ -28,16 +28,16 @@ function drawGym(late){
   if(late){gl.depthRange(0,1);gl.depthFunc(gl.LESS);gl.depthMask(true)}
 }
 export function render(){
-  const F=fin.cur||{};let gym=!fin.cur&&!ko.on; // gym: còn nợ nền, phải vẽ trước lớp trong suốt đầu tiên. Diễn finisher hay bao nổ thì vẽ nền trước như thường
+  const F=fin.cur||{};let gym=!fin.cur&&!ko.on; // gym: the background is still owed, must be drawn before the first transparent layer. While a finisher plays or the bag explodes, draw the background first as usual
   gl.viewport(0,0,glc.width,glc.height);
   const gymNow=()=>{if(gym){gym=false;drawGym(true)}};
   gl.disable(gl.DEPTH_TEST);gl.bindVertexArray(bgVAO);
-  if(!gym&&!(F.covers&&F.covers()))drawGym(); // đòn tự vẽ nền kín cả màn hình thì khỏi vẽ nền phòng tập
+  if(!gym&&!(F.covers&&F.covers()))drawGym(); // if the move draws its own full-screen background, skip the gym background
   if(F.drawBack)F.drawBack();
   gl.enable(gl.DEPTH_TEST);gl.clear(gl.DEPTH_BUFFER_BIT);
 
   target.draw(F);
-  if(stars.length){gymNow(); // sao va chạm: đè lên bao nhưng nằm sau găng
+  if(stars.length){gymNow(); // impact stars: over the bag but behind the gloves
     gl.disable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.useProgram(starP.p);gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,burstTex);gl.activeTexture(gl.TEXTURE0);gl.uniform1i(starP.u.uTex,2);gl.bindVertexArray(bgVAO);
     for(const s of stars){const p=s.t/s.life,k=s.r*(.5+.5*Math.min(1,p*3.5));
       gl.uniform3fv(starP.u.uTint,s.tint||STAR_GOLD);gl.uniform4f(starP.u.uQ,s.x/view.W*2-1,1-s.y/view.H*2,k/view.W*2,k/view.H*2);gl.uniform4f(starP.u.uS,s.n,s.rot,s.rot>3.14?-1:1,p>.6?(1-p)/.4:1);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}
@@ -49,9 +49,9 @@ export function render(){
   if(target.drawRig)target.drawRig(o,F,ball);
   if(F.drawMid){F.drawMid();gl.useProgram(objP.p)}
   if(F.draw3D)F.draw3D(o);
-  if(gym&&(hands.some(h=>h.smear||h.cmd&&h.cmd.K.cast)||STANCE_LIST.some(s=>s.busy&&s.busy()))){gymNow();gl.useProgram(objP.p)} // vệt nhoè và phép là lớp trong suốt
-  for(const s of STANCE_LIST)if(s.drawFx&&s.busy()){s.drawFx();gl.useProgram(objP.p)} // phép đang bay: sau tay, trước bao
-  if(F.hands!==false)for(const h of hands)stance.draw(o,h,ball); // tay, vẽ theo thế đang dùng
+  if(gym&&(hands.some(h=>h.smear||h.cmd&&h.cmd.K.cast)||STANCE_LIST.some(s=>s.busy&&s.busy()))){gymNow();gl.useProgram(objP.p)} // smears and magic are transparent layers
+  for(const s of STANCE_LIST)if(s.drawFx&&s.busy()){s.drawFx();gl.useProgram(objP.p)} // magic in flight: behind the hands, in front of the bag
+  if(F.hands!==false)for(const h of hands)stance.draw(o,h,ball); // hands, drawn by the current stance
   gymNow();
   if(target.drawFx)target.drawFx(F);
   if(F.drawFront)F.drawFront();

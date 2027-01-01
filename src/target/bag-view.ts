@@ -1,4 +1,4 @@
-/* ───── Bao cát như một mục tiêu: thân bao, lúc vỡ, dây xích, bụi cát ───── */
+/* ───── The punching bag as a target: bag body, breaking, chain, sand dust ───── */
 import {add,len,m3tv,m3v,mat,mix3,mul,norm,sub} from '../core/math.ts';
 import {BR,CHAIN,DUST,HALF,SAND,SWIVEL,bagMesh,bagP,draw,gl,glc,linkMesh,sandMesh,sandP,shardMesh,shardP,stumpMesh} from '../engine/webgl.ts';
 import {view} from '../engine/view.ts';
@@ -35,13 +35,13 @@ function drawBag(F:DrawHooks){
 }
 function drawChain(o:Program['u'],F:DrawHooks,ball:(p:number[],r:number)=>void){
   gl.uniform1i(o.uKind,2);const links:Float32Array[]=[],pv=[0,HALF+CHAIN+bag.lift,0],up=norm(sub(pv,bag.top)),sw=add(bag.top,add(mul(up,SWIVEL*.6),m3v(bag.T,[0,SWIVEL*.4,0]))),slack=Math.sqrt(bag.y)*.22;
-  const fly=bag.fly,gone=fly&&ko.on;if(fly)sw.splice(0,3,...add(bag.pos,m3v(bag.M,[0,HALF+SWIVEL,0]))); // bao đứt xích: bốn dây ngắn bay theo bao, khúc xích trên còn treo lủng lẳng
+  const fly=bag.fly,gone=fly&&ko.on;if(fly)sw.splice(0,3,...add(bag.pos,m3v(bag.M,[0,HALF+SWIVEL,0]))); // bag off the chain: four short cords fly with the bag, the upper chain segment still dangles
   if(F.links&&fly)F.links(links,pv,sw,gone);else{if(!gone&&!(fly&&fly.far<.9))for(let i=0;i<4;i++){const a=Math.PI/4+i*Math.PI/2;chain(add(bag.pos,m3v(bag.M,[Math.sin(a)*(BR-.07),HALF,Math.cos(a)*(BR-.07)])),sw,slack*.4*Math.cos(a),links)}
   if(fly)chain(pv,add(pv,[.16*Math.sin(game.time*7),-.80,.30*Math.cos(game.time*6)]),0,links);else chain(sw,pv,slack,links)}chain(pv,[0,(fin.cur&&(fin.cur as DrawHooks).rope||4.6)+bag.lift,0],0,links);
   gl.bindVertexArray(linkMesh.vao);for(const m of links){gl.uniformMatrix4fv(o.uM,false,m);gl.drawElements(gl.TRIANGLES,linkMesh.n,gl.UNSIGNED_INT,0)}
   if(!gone)ball(sw,.034);
 }
-function drawDust(F:DrawHooks){ // bụi mờ phủ lên sau cùng
+function drawDust(F:DrawHooks){ // faint dust laid over everything last
   if(ko.on&&F.sand!==false){
     gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.useProgram(sandP.p);gl.uniform1i((sandP as unknown as Program).u.uDust,1);
     gl.bindVertexArray(sandMesh.vao);gl.drawArrays(gl.POINTS,SAND,DUST);gl.depthMask(true);gl.disable(gl.BLEND);
@@ -49,6 +49,6 @@ function drawDust(F:DrawHooks){ // bụi mờ phủ lên sau cùng
 }
 export const bagTarget:Target={...pendulum,id:'bag',training:true,pose:swingPose,draw:drawBag,drawRig:drawChain,drawFx:drawDust,
   take(e){if(e.mark)scar(e as Marked);takeForce(e)},hold:by=>holdBag(by,wound),renew(){hurtClear();renewBag()},
-  resolve:hit=>({...weigh(hit),result:'hit',damage:0,posture:0,kill:!!hit.final}), // bao không có máu, chỉ vỡ khi dính cú chốt
+  resolve:hit=>({...weigh(hit),result:'hit',damage:0,posture:0,kill:!!hit.final}), // the bag has no health, it only breaks on a closing blow
   heat:()=>Math.pow(game.rage/100,3)*.8};
 setTarget(bagTarget);scene.now=addScene({id:'training',target:()=>bagTarget});

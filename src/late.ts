@@ -1,6 +1,6 @@
-// Nạp mọi phần của game theo đúng thứ tự này. Tệp nào cần tên của tệp đứng SAU nó thì lấy qua đây, và chỉ được dùng bên trong hàm, không dùng ngay lúc nạp.
-// Mỗi chỗ lấy qua đây là một mối phụ thuộc ngược cần gỡ dần; tools/check.mjs đếm và không cho tăng.
-// Finisher, thế đánh (trừ Boxing) và boss không nằm ở đây: mỗi cái là một gói tải riêng, xem engine/packs.ts
+// Load every part of the game in exactly this order. A file that needs a name from a file AFTER it gets it through here, and may only use it inside functions, never at load time.
+// Each name taken through here is a backward dependency to remove gradually; tools/check.mjs counts them and forbids increases.
+// Finishers, stances (except Boxing) and bosses are not here: each is a separately loaded package, see engine/packs.ts
 export * from './core/base.ts';
 export * from './ui/actions.ts';
 export * from './core/lang.ts';

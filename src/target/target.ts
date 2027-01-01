@@ -1,81 +1,81 @@
-/* ───── Mục tiêu: thứ đang đứng trước mặt, bao cát hoặc một boss ─────
-   Mã chung (vòng lặp, vẽ, nút bấm, đòn) chỉ hỏi `target`, không hỏi đó là ai. Thêm một mục tiêu là viết một đối tượng theo giao diện này rồi setTarget(). */
+/* ───── Target: whatever stands in front, a punching bag or a boss ─────
+   Shared code (loop, drawing, buttons, moves) only asks `target`, never who it is. To add a target, write an object following this interface, then setTarget(). */
 import type { Hit, HitResolved, Vec3 } from '../combat/events.ts';
 
-/** Thân mục tiêu lúc này. Chỉ đọc, đòn nhắm theo đây; muốn dời thì strike() hoặc hold() */
+/** The target's body right now. Read only, moves aim by this; to move it use strike() or hold() */
 export interface Body {
   readonly pos: number[];
-  /** Hướng xoay 3×3, xếp theo cột. T: chưa tính xoắn, M: đã tính */
+  /** 3×3 orientation, column major. T: twist not applied, M: applied */
   readonly T: number[]; readonly M: number[];
-  /** Đang xoắn quanh trục đứng bao nhiêu radian */
+  /** How many radians it is twisted around the vertical axis */
   readonly tw: number;
-  /** Chỗ treo phía trên đầu */
+  /** Suspension point above the head */
   readonly anchor: number[];
-  readonly flying: boolean;  // đang bị hất khỏi chỗ đứng
-  readonly broken: boolean;  // vừa bị hạ, đang vỡ
-  readonly moving: boolean;  // cái cũ đang rút đi hoặc cái mới đang rơi xuống
+  readonly flying: boolean;  // being flung from where it stands
+  readonly broken: boolean;  // just taken down, breaking apart
+  readonly moving: boolean;  // the old one is withdrawing or the new one is dropping in
 }
-/** p: vị trí, R: hướng xoay (nhân sẵn độ thu nhỏ), far: thu nhỏ bao nhiêu vì ở xa, k: phóng to mảnh vỡ */
+/** p: position, R: orientation (with shrink already multiplied in), far: how much it is shrunk for distance, k: fragment scale-up */
 export interface Flight { p: number[]; R: number[]; far: number; k: number }
 
-/** Quyền điều khiển thân mục tiêu mà finisher đang mượn. Trả rồi thì gọi gì cũng không có tác dụng */
+/** Control of the target body that a finisher is borrowing. Once returned, calls have no effect */
 export interface Hold {
   readonly by: string;
-  /** Ghì lại: nhân mỗi khung hình. swing: đà đung đưa, angle: độ nghiêng, spin: đà xoắn, twist: độ xoắn */
+  /** Hold down: multipliers applied every frame. swing: swing momentum, angle: tilt, spin: twist momentum, twist: twist amount */
   still(k: { swing?: number; angle?: number; spin?: number; twist?: number }): void;
-  /** Lay nhẹ: cộng vào đà của đầu thân và chân thân theo [ngang, sâu] */
+  /** Light shake: add to the momentum of the upper and lower body as [sideways, depth] */
   sway(top: [number, number], foot: [number, number]): void;
-  /** Kéo lên độ cao y và xoay tít với tốc độ spin */
+  /** Lift to height y and spin at speed spin */
   raise(y: number, spin: number): void;
-  /** Gập thân quanh chỗ trúng; v là đà gập thay vì độ gập */
+  /** Fold the body around the hit point; v is fold momentum instead of fold amount */
   bend(z: number | null, v?: number): void;
-  /** Vuốt phẳng mọi vết lõm */
+  /** Smooth out every dent */
   smooth(): void;
-  /** Hất khỏi chỗ đứng và đặt thẳng vào đây, gọi lại mỗi khung hình. flat: thân duỗi thẳng */
+  /** Fling it from where it stands and place it straight here, call again every frame. flat: body stretched straight */
   fly(f: Flight, flat?: boolean): void;
-  /** Ngay trước defeat(): mảnh vỡ to bao nhiêu */
+  /** Right before defeat(): how big the fragments are */
   shards(k: number): void;
-  /** Lỗ thủng (mark 'hole'): miệng lỗ sáng bao nhiêu, còn chảy bao nhiêu giây */
+  /** Hole (mark 'hole'): how brightly the hole mouth glows, how many more seconds it leaks */
   wound(w: { glow?: number; leak?: number }): void;
   release(): void;
 }
 
 export interface Target {
   id: string;
-  /** Chỗ để tập: trúng đòn thì đầy thanh nộ, tung finisher lúc nào cũng được, xem thử được trong Cài đặt */
+  /** A place to practice: hits fill the rage bar, finishers can be used any time, they can be previewed in Settings */
   training: boolean;
   readonly body: Body;
-  /** Điểm trên bề mặt thân: góc quanh thân (0 là phía người chơi), độ cao so với giữa thân */
+  /** Point on the body surface: angle around the body (0 is the player's side), height relative to mid body */
   surface(ang: number, y: number): number[];
-  /** Luật: cú này trúng ra sao, mất bao nhiêu. Chỉ tính, chưa đổi gì */
+  /** Rules: how this blow lands, how much is lost. Only computes, changes nothing yet */
   resolve(hit: Hit): HitResolved;
-  /** Thân nhận lực, vết lõm và dấu của mọi cú trúng, kể cả trong finisher */
+  /** The body takes the force, dent and mark of every hit, including during finishers */
   take(e: HitResolved): void;
-  /** Phản ứng của nhân vật với cú vừa trúng, chọn theo nhãn effect. Không gọi trong lúc diễn finisher */
+  /** The character's reaction to the hit just taken, chosen by the effect label. Not called while a finisher plays */
   react?(e: HitResolved): void;
-  /** Cho finisher mượn thân. Đừng gọi thẳng, dùng hold() bên dưới */
+  /** Lends the body to a finisher. Do not call directly, use hold() below */
   hold(by: string): Hold;
-  /** Bị hạ: vỡ ra tại chỗ; rút xác cũ đi; đưa cái mới vào, tới nơi thì tự đặt game.busy=false */
+  /** Taken down: breaks apart in place; remove the old remains; bring the new one in, and on arrival set game.busy=false itself */
   shatter(): void; leave(): void; renew(): void;
-  /** Đặt vị trí khi không có finisher nào đang giữ */
+  /** Set the position when no finisher is holding it */
   pose(): void;
-  /** Vừa rơi xuống tới nơi, sẵn sàng */
+  /** Just finished dropping in, ready */
   landed?(): void;
-  /** F là finisher đang diễn, hoặc {} */
+  /** F is the playing finisher, or {} */
   draw(F: any): void;
-  /** Xích, dây treo: vẽ bằng shader đồ vật o, trước hai tay */
+  /** Chain, suspension cord: drawn with object shader o, before both hands */
   drawRig?(o: any, F: any, ball: (p: number[], r: number) => void): void;
-  /** Lớp trong suốt, sau hai tay */
+  /** Transparent layer, after both hands */
   drawFx?(F: any): void;
   camera?(): void;
-  /** Nền nóng lên bao nhiêu, 0 tới 1 */
+  /** How much the background heats up, 0 to 1 */
   heat(): number;
-  /** Người chơi đang không đấm được (kiệt sức, gục, chờ kết liễu). Có thể xử lý luôn cú bấm đó, ví dụ bấm để đấu lại */
+  /** The player currently cannot punch (exhausted, down, awaiting the finishing blow). May handle that press itself, for example press to rematch */
   stuck?(): boolean;
   guard?(on: boolean): void;
-  /** Tay người chơi lúc đang đỡ (h.phase === 'guard') */
+  /** The player's hand while guarding (h.phase === 'guard') */
   guardPose?(h: any): void;
-  /** Chưa tung được finisher thì trả về tên câu nhắc trong LANG */
+  /** If a finisher cannot be used yet, returns the name of a hint in LANG */
   noFinisher?(): string | null;
 }
 
@@ -84,13 +84,13 @@ export const setTarget = (t: Target) => { releaseHold(); target = t };
 export const surface = (ang: number, y: number) => target.surface(ang, y);
 
 let held: Hold | null = null;
-/** Finisher mượn quyền đặt vị trí mục tiêu. endFinisher() tự trả; đòn khác hay màn khác giành lấy thì cũng tự trả */
+/** A finisher borrows the right to place the target. endFinisher() returns it; another move or scene taking it also returns it */
 export const hold = (by: string): Hold => { releaseHold(); return held = target.hold(by) };
 export const releaseHold = () => { held?.release(); held = null };
 
-/** Nền phòng tập: dark 0 là phòng sáng, 1 là sân đấu tối; blink loé sáng lên một nhịp */
+/** Gym background: dark 0 is a bright room, 1 a dark arena; blink flashes once */
 export const stage = { dark: 0, blink: 0 };
 
 type Step = (dt: number, raw: number) => void;
-/** Việc mỗi khung hình của từng chế độ, chạy ngay trước khi đặt vị trí mục tiêu */
+/** Per-frame work of each mode, run right before placing the target */
 export const steps: Step[] = [];

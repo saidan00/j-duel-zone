@@ -1,4 +1,4 @@
-/* ───────── Ảnh dán lên bao ───────── */
+/* ───────── Photo stuck on the bag ───────── */
 import {$,clamp,store} from '../core/base.ts';
 import {tr} from '../core/lang.ts';
 import {BH,BR,aniso,decalTex,gl} from '../engine/webgl.ts';
@@ -8,7 +8,7 @@ type Mode='full'|'circle'|'wrap';
 interface Fit { x:number; y:number; z:number }
 interface PhotoCfg { mode:Mode; full:Fit; circle:Fit; wrap:Fit }
 export const photo={src:null as HTMLCanvasElement|null,alpha:false,cfg:{mode:'circle',full:null,circle:null,wrap:null} as unknown as PhotoCfg,dirty:false,uMode:0,box:[0,0,1,1]};
-const CIRC=.40; // bán kính miếng dán tròn
+const CIRC=.40; // radius of the round sticker
 const newCfg=(mode:Mode):PhotoCfg=>({mode,full:{x:0,y:0,z:1},circle:{x:0,y:0,z:1},wrap:{x:0,y:0,z:1}});
 const ZR={full:[.45,1.9],circle:[1,4],wrap:[1,4]};
 const zoomTo=(m:Mode,z:number)=>100*Math.log(z/ZR[m][0])/Math.log(ZR[m][1]/ZR[m][0]), zoomFrom=(m:Mode,s:number)=>ZR[m][0]*Math.pow(ZR[m][1]/ZR[m][0],s/100);
@@ -16,7 +16,7 @@ export function buildDecal(){
   photo.dirty=false;
   if(!photo.src){photo.uMode=0;return}
   const m=photo.cfg.mode,c=photo.cfg[m],iw=photo.src.width,ih=photo.src.height,cv=(buildDecal as {cv?:HTMLCanvasElement}).cv||((buildDecal as {cv?:HTMLCanvasElement}).cv=document.createElement('canvas')),g=cv.getContext('2d')!;
-  // khung = kích thước vùng ảnh trên mặt bao (đơn vị thế giới)
+  // frame = size of the image area on the bag surface (world units)
   const cover=(w:number,h:number)=>{const s=Math.max(w/iw,h/ih)*c.z;c.x=clamp(c.x,-(iw*s-w)/2,(iw*s-w)/2);c.y=clamp(c.y,-(ih*s-h)/2,(ih*s-h)/2);return s};
   if(m==='wrap'){
     const w=2.5707963*BR,h=BH,k=1536/h,s=cover(w,h);cv.width=Math.round(w*k);cv.height=1536;
@@ -67,7 +67,7 @@ export function toggleSheet(on:boolean){
   $('#sheet').hidden=!on;document.body.classList.toggle('sheet-open',on);syncPhoto();
 }
 export const CTRL=/Mac|iPhone|iPad/.test(navigator.platform||navigator.userAgent)?'⌘':'Ctrl+';
-$('#btnPhoto').onclick=()=>{(dlg as HTMLDialogElement).close();toggleSheet(true)}; // bảng ảnh nằm ngoài Cài đặt vì còn phải kéo ảnh ngay trên bao
+$('#btnPhoto').onclick=()=>{(dlg as HTMLDialogElement).close();toggleSheet(true)}; // the photo panel sits outside Settings because the photo still has to be dragged on the bag itself
 $('#sheetX').onclick=()=>toggleSheet(false);
 $('#pick').onclick=()=>$('#file').click();
 $('#file').onchange=e=>{const f=(e.target as HTMLInputElement).files![0];(e.target as HTMLInputElement).value='';if(f)setPhoto(f)};

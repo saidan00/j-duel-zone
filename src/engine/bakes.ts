@@ -1,6 +1,6 @@
-/* Mọi loại đồ dựng sẵn: loại → hàm dựng. Thêm món mới: viết hàm dựng trong một tệp *.bake.ts rồi khai một dòng ở đây.
-   Dòng nào cũng phải là `loại:tênHàm`, tên hàm nhập thẳng từ tệp dựng: tools/vite-game.ts đọc tệp này để tính dấu riêng cho từng loại (mã của tệp dựng và mọi tệp nó nhập).
-   Hàm dựng chỉ được trả về mảng số có kiểu (Float32Array...), hoặc object/mảng chứa chúng */
+/* Every kind of baked item: kind → bake function. To add a new item: write the bake function in a *.bake.ts file, then declare one line here.
+   Every line must be `kind:functionName`, with the function name imported directly from the bake file: tools/vite-game.ts reads this file to compute a separate stamp per kind (the code of the bake file and every file it imports).
+   Bake functions may only return typed arrays (Float32Array...), or objects/arrays containing them */
 import {duData} from '../bosses/wooden/body.bake.ts';
 import {duSound} from '../bosses/wooden/sound.bake.ts';
 import {iaFigData} from '../finishers/inferno/figure.bake.ts';

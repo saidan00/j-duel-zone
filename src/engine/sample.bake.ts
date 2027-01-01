@@ -1,15 +1,15 @@
-// Tiếng đấm nhúng sẵn, đã giải nén. Mã thuần, chạy được cả ở luồng phụ: chỉ nhập từ tệp *.bake.ts (hoặc core/math.ts)
+// Embedded punch sounds, already decompressed. Pure code, also runs in the worker: imports only from *.bake.ts files (or core/math.ts)
 // @ts-nocheck
 import {clamp} from '../core/num.bake.ts';
-/* Bộ Refined style: trộn từ ba tiếng đấm trên Pixabay (Pixabay Content License), đã cắt gọn, đổi cao độ và lọc bớt dải siêu trầm.
-   a: "Punch" của soraatwod, b: "Hard Punch SFX" của DRAGON-STUDIO, c: "Power Punch" của Universfield */
+/* The Refined style kit: mixed from three punch sounds on Pixabay (Pixabay Content License), trimmed, pitch shifted and with some of the sub-bass filtered out.
+   a: "Punch" by soraatwod, b: "Hard Punch SFX" by DRAGON-STUDIO, c: "Power Punch" by Universfield */
 const PACK_SRC={
   a:'@b64 hit-a.adpcm@',
   b:'@b64 hit-b.adpcm@',
   c:'@b64 hit-c.adpcm@'
 };
-/* Tiếng nhúng sẵn được nén ADPCM (mỗi mẫu 4 bit) và game tự giải nén. Không dùng AAC/MP3 với decodeAudioData:
-   có máy chạy Edge thiếu bộ giải mã AAC nên tiếng im lặng. Bước nhảy: 7·1,1^i, nửa byte thấp đi trước */
+/* The embedded sounds are ADPCM compressed (4 bits per sample) and the game decompresses them itself. Do not use AAC/MP3 with decodeAudioData:
+   some machines running Edge lack the AAC decoder, so the sound is silent. Step size: 7·1.1^i, low nibble first */
 const STEP=Array.from({length:89},(_,i)=>Math.round(7*Math.pow(1.1,i))),STEP_ADJ=[-1,-1,-1,-1,2,4,6,8];
 export function unpack(b64){
   const b=atob(b64),x=new Float32Array(b.length*2);let p=0,i=0;
