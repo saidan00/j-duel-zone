@@ -1,6 +1,6 @@
 # Boss 2: Thunder-armored Guardian (Lôi Giáp Vệ Binh)
 
-**Status:** designed, not in code. Look and colors were settled with the project owner on 2027-01-02; the whole design still waits for a final yes.
+**Status:** the whole design was approved by the project owner on 2027-01-02. Not in code yet; building it starts when the owner says so.
 
 **Idea:** its shield is a Đông Sơn bronze drum. Hit it quickly and the drum booms and throws you off; hit it hard and the shield swings open. Boss 1 teaches how to answer an attack, this one teaches **which attack to use**.
 
