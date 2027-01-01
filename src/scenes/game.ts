@@ -7,6 +7,7 @@ import {BR,hurry,isReady} from '../engine/webgl.ts';
 import {project,pxPerUnit,view} from '../engine/view.ts';
 import {target} from '../target/target.ts';
 import {PRIORITY} from '../combat/events.ts';
+import {TUNING,finisherGate,trainingRage} from '../combat/rules.ts';
 import {battle} from './battle.ts';
 import {requestPunch,throwPunch} from '../stances/hands.ts';
 import {nextStance,stance,swap} from '../stances/stance.ts';
@@ -17,15 +18,15 @@ export const elHits=$('#hits'),elCombo=$('#combo'),elBest=$('#best');
 export const showBest=()=>elBest.textContent=game.best>2?tr('best',game.best):'';
 function countHit(){
   game.hits++;elHits.textContent=game.hits;
-  game.combo=performance.now()-game.last<1400?game.combo+1:1;game.last=performance.now();
+  const now=performance.now();game.combo=now-game.last<TUNING.combo.window*1000?game.combo+1:1;game.last=now;
   if(game.combo>game.best){game.best=game.combo;showBest()}
   if(game.combo>2){elCombo.textContent=`Combo ×${game.combo}`;elCombo.classList.add('on');
     if(!REDUCED)elCombo.animate([{transform:'scale(1.35)'},{transform:'scale(1)'}],{duration:160,easing:'ease-out'})}
 }
 /* Ai nghe gì khi có cú trúng (strike() ở battle.ts). Điểm đếm trước vì phần sau cần số combo. Đòn solo tự lo tiếng, hình, máy quay; cú tap chỉ đẩy mục tiêu */
-const full=fn=>e=>{if(!e.solo)fn(e)};
-battle.on('hit-resolved',e=>target.take(e),PRIORITY.body);
-battle.on('hit-resolved',({cmd,tap})=>{if(tap)return;countHit();if(!game.busy&&target.training)setRage(game.rage+(3.2+Math.min(game.combo,20)*.09)*(cmd.K.rage||1))},PRIORITY.score);
+const mine=fn=>e=>{if(e.by==='player')fn(e)},full=fn=>mine(e=>{if(!e.solo)fn(e)}); // đòn của boss thì boss tự lo phần diễn
+battle.on('hit-resolved',mine(e=>target.take(e)),PRIORITY.body);
+battle.on('hit-resolved',mine(({cmd,tap})=>{if(tap)return;countHit();if(!game.busy&&target.training)setRage(trainingRage(game.rage,game.combo,cmd.K.rage))}),PRIORITY.score);
 battle.on('hit-resolved',full(({power:p,dir,final})=>{
   game.stop=final?.20:game.combo>6?.012+.012*p:.016+.022*p;game.shake=Math.min(1.6,game.shake+(final?1.5:.22*p));game.flash=Math.min(1,game.flash+(final?1:.24*p));
   game.lean=clamp(game.lean+dir[0]*.5*p,-1,1);
@@ -35,8 +36,8 @@ battle.on('hit-resolved',full(({move,power:p,at,final})=>{
   if(navigator.vibrate&&document.body.dataset.input==='touch')navigator.vibrate(final?[140,30,90,30,160]:Math.round(10+14*p));
 }),PRIORITY.audio);
 battle.on('hit-resolved',full(e=>spawnFx(e.at,e.power,e.cmd,e.from)),PRIORITY.vfx);
-battle.on('hit-resolved',e=>{if(target.react&&!game.busy)target.react(e)},PRIORITY.target);
-battle.on('hit-resolved',e=>{if(!e.final)return;const f=fin.cur;f&&f.struck?f.struck():knockOut()},PRIORITY.finish);
+battle.on('hit-resolved',mine(e=>{if(target.react&&!game.busy)target.react(e)}),PRIORITY.target);
+battle.on('hit-resolved',mine(e=>{if(!e.final)return;const f=fin.cur;f&&f.struck?f.struck():knockOut()}),PRIORITY.finish);
 battle.on('finish',f=>knockOut(f));
 export function setRage(v){
   game.rage=clamp(v,0,100);const b=$('#pads'),full=game.rage>=100;b.style.setProperty('--fill',game.rage/100);
@@ -45,7 +46,7 @@ export function setRage(v){
 export function unleash(slot){ // slot: nút finisher thứ mấy, đếm từ 0. Trả về true nếu ra đòn
   if(game.busy||swap.to)return;
   const no=target.noFinisher&&target.noFinisher();if(no){toast(tr(no));return}
-  if(game.rage<100){toast(tr('rageLow',Math.floor(game.rage)));return}
+  if(finisherGate(game.rage,null)==='rage-low'){toast(tr('rageLow',Math.floor(game.rage)));return}
   const f=pickFinisher(opts.fins[slot]);
   if(!f||!isReady(f)){if(f)hurry(f);toast(tr('finLoading'));return} // chưa tải xong: không tốn thanh nộ
   game.busy=true;let t=0;const n=f.lead??10,seq=n?stance.lead.slice(-n):[];

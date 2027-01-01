@@ -9,7 +9,8 @@ import {add,cross,dot,len,m3m,m3tv,m3v,m4m,mat,mul,norm,rotAxis,sub} from '../..
 import {HALF,LIGHT,NOISE,OBJ_VS,STAR_VS,draw,gl,keptMesh,program} from '../../engine/webgl.ts';
 import {view} from '../../engine/view.ts';
 import {bag,ko} from '../../target/bag.ts';
-import {duel,fin} from '../../late.ts';
+import {duel} from './state.ts';
+import {fin} from '../../late.ts';
 import {ease} from '../../core/num.bake.ts';
 
 const DU_PARTS=['torso','head','pad','up','fore','skirt'],duMesh={};for(const k of DU_PARTS)later('duel',()=>{duMesh[k]=keptMesh('duel',[k])});

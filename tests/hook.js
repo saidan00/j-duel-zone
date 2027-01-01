@@ -6,5 +6,5 @@ window.TG ??= {
   ready:()=>!boot.on&&!JOBS.length&&[...STANCE_LIST,...Object.values(FINISHERS)].every(isReady)&&(typeof duel==='undefined'||isReady(duel)),
   calm(){warmList=[];warmAt=1e15},
   clock(t){prev=t},
-  du:typeof duel==='undefined'?null:{DU_MOVES,DU_HIT,duGo,duBeat,duGuard,duToggle,duBreak},
+  du:typeof duel==='undefined'?null:{DU_MOVES,DU_HIT,duGo,duBeat,duGuard,duToggle,duBreak,duRig},
 };

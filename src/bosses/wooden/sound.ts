@@ -1,7 +1,7 @@
 /* ───── Đấu thử: tiếng. Tiếng va dựng sẵn ở luồng phụ; nhạc là trống dồn lớp theo thanh hype, xếp lịch trước vài nhịp nên không phụ thuộc khung hình ───── */
 // @ts-nocheck
 import {clamp,rnd} from '../../core/base.ts';
-import {duel} from './duel.ts';
+import {duel} from './state.ts';
 import {ac,firstMix,hall,hits,isFirst,laterSounds,live,room,takes} from '../../engine/audio.ts';
 import {DU_LEN} from './sound.bake.ts';
 laterSounds('duel',Object.keys(DU_LEN).map(k=>'duelsnd:'+k));

@@ -123,6 +123,9 @@ function beat(s: DuelState, out: Out) {
   out.push({ type: 'beat-start', data: beatInfo(s) });
 }
 
+/** Vào nhịp s.bi ngay, không qua lượt chọn đòn. Cho thẻ hướng dẫn và bài kiểm tra */
+export function startBeat(state: DuelState): Step { const s = { ...state }, events: Out = []; beat(s, events); return { state: s, events } }
+
 function attack(s: DuelState, rng: Rng, out: Out) {
   const pool = s.phase > 1 ? TUNING.pool2 : TUNING.pool1;
   let m: string;
