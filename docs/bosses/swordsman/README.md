@@ -14,6 +14,7 @@
 - The rim of the hat sits just above the eyes. Only the eyes show in its shade; a straw-colored cloth covers nose and mouth and narrows to the chin.
 - **The fire is small and steady:** a bite out of the rim on its left, the two scarf ends, the foot of the skirt, the cutting edge of the sword.
 - **Fire on the skirt is wild** (chosen by the project owner over a tidier version): thin curling tongues of uneven height, one layer over another, with hooked tips, lumps burned black at the foot and a wavy hem. Orange, never red, because red is the tell of a heavy attack.
+- **Fire on the hat and the scarf ends is only a symbol in the blueprint** (decided by the project owner). In the game it is a real burning effect: moving flames, sparks and a little smoke. Do not copy the drawn shapes.
 - The two scarf ends stream behind it and show which way it is moving.
 - **Sword in its right hand**, on the left of the screen. The left hand is free for a grab. The sheath hangs at its left hip.
 - On the back: a flame badge and the knot of the sash.
@@ -42,6 +43,7 @@
 
 ## Watch out when building
 
+- **Burning effect on the hat rim and both scarf ends,** not solid flame shapes, see "Look". It follows the hat and the scarf as they move, stays clear of the eyes, flares up and ends when they burn away in phase 2, and must stay light enough for weak machines.
 - **Orange lies between the red and the yellow tell.** The fire burns evenly and never flashes, and the glow of the blade goes dark just before a tell, so that only the tell is bright.
 - **Straw is close to the yellow of a grab.** Dull it while the screen is gray, as with the bronze of boss 2. The gloves are plum for the same reason.
 - **The hat must not hide the eyes.** The player looks slightly up at it: tilt the hat back in every wind-up, and check the eyes from the player's own height.
