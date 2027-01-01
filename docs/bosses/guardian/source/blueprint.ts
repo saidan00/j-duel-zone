@@ -1,4 +1,4 @@
-import {PARTS} from './body.bake.ts';import LAC from './lac-bird.svg?raw';
+import {PARTS} from './body.bake.ts';import LAC from './lac-bird.svg?raw';import {bend} from './bend.mjs';
 type V=number[];const add=(a:V,b:V)=>a.map((v,i)=>v+b[i]),sub=(a:V,b:V)=>a.map((v,i)=>v-b[i]),mul=(a:V,k:number)=>a.map(v=>v*k),dot=(a:V,b:V)=>a.reduce((s,v,i)=>s+v*b[i],0),len=(a:V)=>Math.sqrt(dot(a,a)),norm=(a:V)=>mul(a,1/len(a)),cross=(a:V,b:V)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const mat=(x:V,y:V,z:V,p:V)=>new Float32Array([...x,0,...y,0,...z,0,...p,1]),mm=(a:ArrayLike<number>,b:ArrayLike<number>)=>{const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++)for(let k=0;k<4;k++)o[c*4+r]+=a[k*4+r]*b[c*4+k];return o};
 const frame=(z:V,up:V)=>{z=norm(z);const x=norm(cross(up,z));return[x,cross(z,x),z]};
@@ -124,7 +124,7 @@ s=s.replace(/<path[^>]*\/><circle[^>]*\/><text[^>]*><\/text>/g,'');
 /* lower strip: face of the shield, colors, notes */
 const y0=1232,sc=document.createElement('canvas');place(sc,78,y0-14,292,292);plate(sc,0,226*DPR,0,0,[['shield',mat(X,Y,Z,[0,0,0])]]);
 T(396,y0+28,'BRONZE DRUM SHIELD','26','start','class="b"');['Seen head on, 1.28 across','Star of 12 points, 6 Lac birds, comb ring','The two engraved rings light up when','it is hit with the shield raised'].forEach((t,i)=>T(396,y0+66+i*31,t,21));
-s+=`<svg x="396" y="${y0+178}" width="248" height="91" viewBox="0 0 300 110">${LAC.slice(LAC.indexOf('<path'),LAC.indexOf('</svg>')).replace('#68441a','#e6b05c').replace('#e6b05c" d="M105','#123a75" d="M105')}</svg>`;T(660,y0+232,'Lac bird',21,'start','class="q"');
+s+=`<svg x="396" y="${y0+178}" width="248" height="107" viewBox="0 0 300 130">${['ink','cut'].map((id,i)=>`<path fill="${i?'#123a75':'#e6b05c'}" d="${bend(LAC.match(new RegExp('id="'+id+'"[^>]* d="([^"]+)"'))![1],31.9*300/30.6)}"/>`).join('')}</svg>`;T(660,y0+232,'Lac bird',21,'start','class="q"');
 T(900,y0+28,'COLORS AND MATERIALS','26','start','class="b"');
 ([['#323856','Blue-black steel: body, helmet'],['#485176','Lighter steel: chest, jaw'],['#ba7e34','Bronze: shoulders, fists, belt'],['#e6b05c','Bright bronze: edges, crest'],['#68441a','Dark bronze: grooves, mid plate'],['#469288','Patina: engraved lines'],['#8c68ff','Thunder: eyes, core, joints']]as[string,string][]).forEach(([c,t],i)=>{const x=900+Math.floor(i/4)*352,y=y0+52+(i%4)*48;s+=`<rect x="${x}" y="${y}" width="36" height="36" rx="4" fill="${c}" stroke="#e8f1ff" stroke-width="1.5"/>`;T(x+50,y+26,t,21)});
 const bx=1690;s+=`<rect x="${bx}" y="${y0-14}" width="${W-60-bx}" height="284" class="box"/><path d="M${bx} ${y0+92}H${W-60}M${bx} ${y0+181}H${W-60}M${bx+325} ${y0+92}V${y0+270}" class="box"/>`;
