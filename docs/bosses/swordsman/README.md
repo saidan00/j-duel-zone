@@ -12,7 +12,8 @@
 
 - **Wide flat hat, thin body, long sword.** Nobody else has this outline: boss 1 is broad with horns, boss 2 is bulky with a crest and a shield.
 - The rim of the hat sits just above the eyes. Only the eyes show in its shade; a straw-colored cloth covers nose and mouth and narrows to the chin.
-- **The fire is small and steady:** a bite out of the rim on its left, the two scarf ends, the hem of the skirt, the cutting edge of the sword.
+- **The fire is small and steady:** a bite out of the rim on its left, the two scarf ends, the foot of the skirt, the cutting edge of the sword.
+- **Fire on the skirt** follows the picture the project owner gave: curling tongues of uneven height with hooked tips and round valleys between them, a bright rim, and a foot burned black in lumps. It is drawn in orange, not in the red of the picture, because red is the tell of a heavy attack.
 - The two scarf ends stream behind it and show which way it is moving.
 - **Sword in its right hand**, on the left of the screen. The left hand is free for a grab. The sheath hangs at its left hip.
 - On the back: a flame badge and the knot of the sash.
@@ -27,6 +28,7 @@
 | `#a3adc8` steel | Blade |
 | `#1c1826` coal | Face in the shade, sheath, body in phase 2 |
 | `#ff8024` orange | Fire, phase 1 |
+| `#d8561c` dark orange | Fire on the skirt, inside its `#ffbe6c` rim |
 | `#8460ff` violet | Lightning, phase 2 |
 
 ## Phase 2, at half health

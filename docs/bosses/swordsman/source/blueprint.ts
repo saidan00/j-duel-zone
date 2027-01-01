@@ -17,6 +17,14 @@ vec3 hot(float k){return uGlow==1?(k>.66?C(243.,238.,255.):k>.33?C(186.,164.,255
 float eye(vec2 q){float X=abs(q.x);float k=(X-.032)/.122;return k>0.&&k<1.&&q.y>.006+.030*k&&q.y<.018+.062*k&&q.y<.050+.9*(1.-k)*.12?1.:0.;}
 float crack(vec2 p){float d=min(seg(p,vec2(0.,.60),vec2(-.05,.40)),seg(p,vec2(-.05,.40),vec2(.05,.24)));d=min(d,seg(p,vec2(.05,.24),vec2(-.03,.04)));d=min(d,seg(p,vec2(-.03,.04),vec2(.03,-.20)));
   d=min(d,min(seg(p,vec2(-.05,.40),vec2(-.20,.48)),seg(p,vec2(.05,.24),vec2(.20,.32))));return min(d,seg(p,vec2(-.03,.04),vec2(-.15,-.04)));}
+// Fire on the skirt. g: angle around it, v: height above the hem. Each tongue: angle, height, half width, sway (its sign says which way the tip curls)
+const vec4 TONGUE[15]=vec4[15](vec4(-0.86,0.90,0.103,-1.),vec4(-0.43,0.50,0.083,1.),vec4(-0.05,0.36,0.076,-1.),vec4(0.35,0.62,0.089,1.),vec4(0.80,1.04,0.110,1.),vec4(1.24,0.46,0.081,-1.),vec4(1.65,0.70,0.093,1.),vec4(2.06,0.38,0.077,-1.),vec4(2.48,0.94,0.105,-1.),vec4(2.92,0.52,0.084,1.),vec4(-2.98,0.36,0.076,-1.),vec4(-2.59,0.64,0.090,1.),vec4(-2.13,1.00,0.108,1.),vec4(-1.70,0.44,0.080,-1.),vec4(-1.30,0.58,0.087,1.));
+float sm(float a,float b,float k){float h=max(k-abs(a-b),0.)/k;return min(a,b)-h*h*k*.25;}
+float tongues(float g,float v){float d=v-.165-.055*sin(g*5.+1.);for(int i=0;i<15;i++){vec4 T=TONGUE[i];float h=T.y,q=clamp(v/h,0.,1.),x=mod(g-T.x+PI,2.*PI)-PI;
+  x=x*.64-T.w*((.030+.055*h)*sin(q*6.2-1.1)*smoothstep(0.,.3,q)+(.045+.075*h)*pow(q,4.));float w=T.z*(.9*exp(-q*8.)+1.02*pow(1.-q,.66)*(.78+.34*sin(q*6.8-2.1)));
+  d=sm(d,max(abs(x)-w,(v-h)*.5),.060);}return d;}
+float lumps(float g,float v){float d=v-.05;for(int i=0;i<19;i++){float f=float(i),c=-PI+(f+.5+.25*sin(f*2.7))*.3307,h=.095+.080*sin(f*4.1+1.),r=.036+.014*sin(f*1.9+2.),x=(mod(g-c+PI,2.*PI)-PI)*.66-.030*sin(v*15.+f*2.)*smoothstep(0.,.1,v);
+  d=sm(d,length(vec2(x,(v-h)*.8))-r,.02);if(v<h)d=sm(d,abs(x)-r*.62,.03);}return d;}
 vec3 paint(vec3 p,vec3 n,out float e){e=0.;vec3 a=COAT;float X=abs(p.x);bool two=uGlow==1;
   if(uPart==0){ // coat, sash
     if(p.z>.0){float u=p.x-mix(.11,-.15,(p.y+.30)/1.02),w=p.x-mix(-.11,.15,(p.y+.30)/1.02); // u: edge of the panel on top
@@ -26,8 +34,8 @@ vec3 paint(vec3 p,vec3 n,out float e){e=0.;vec3 a=COAT;float X=abs(p.x);bool two
       vec2 f=q-vec2(0.,-.085);for(int i=-1;i<=1;i++){float j=float(i),t=f.y/(i==0?.200:.125),c=f.x-j*(.030+.040*t)-.016*sin(t*5.);if(t>0.&&t<1.&&abs(c)<(i==0?.040:.030)*pow(sin(PI*pow(t*.95+.05,.5)),.9))a=STRAW;}}}
     if(p.y<-.280){a=mix(two?COAT2:STRAW2,two?DARK:STRAW,ln(p.y+.37,.020));}
   }else if(uPart==1){ // skirt: pleats, hem that smoulders
-    float an=atan(p.x,p.z/.86)/PI*9.,hem=p.y+2.60-.19*tri(an)*(.62+.38*sin(an*PI/9.*4.+1.));a=tri(an/2.)>.5?COAT:COAT*.80;
-    if(hem<.50)a=two?C(66.,46.,116.):C(88.,46.,50.);if(hem<.26)a=two?C(88.,58.,176.):RUST;if(hem<.045){a=hot(hem<.022?.5:0.);e=1.;}
+    float g=atan(p.x,p.z/.86),an=g/PI*9.,v=p.y+2.60;a=tri(an/2.)>.5?COAT:COAT*.80;
+    float d=tongues(g,v),k=lumps(g,v);if(d<0.){a=two?C(96.,62.,200.):C(216.,86.,28.);if(d>-.017){a=hot(.5);e=1.;}}if(k<0.){a=DARK;e=0.;} // burned black at the foot
     float t=clamp(-p.y/2.60,0.,1.),R=mix(.285,.70,pow(t,.86))+.034*(tri(an/2.)-.5)*clamp(-p.y*1.6,0.,1.);if(length(vec2(p.x,p.z/.86))<R-.025){a=DARK;e=0.;} // inside
   }else if(uPart==2){a=two?COAT2:STRAW;if(p.y<-.45){a=two?COAT:STRAW2;a=mix(a,two?COAT2:STRAW,ln(p.y+.90,.03));}
   }else if(uPart==3){a=DARK;if(p.z>.05&&eye(p.xy)>.5){e=1.;a=hot(abs(X-.09)<.03?1.:.5);}

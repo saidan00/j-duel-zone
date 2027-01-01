@@ -11,7 +11,7 @@ const torso=(x:number,y:number,z:number)=>{const t=clamp((y+.45)/1.05,0,1),w=ler
 export const skirtR=(t:number)=>lerp(.285,.70,Math.pow(t,.86));
 const SK=2.60;
 const skirt=(x:number,y:number,z:number)=>{const zz=z/.86,q=Math.hypot(x,zz),a=Math.atan2(x,zz),t=clamp(-y/SK,0,1),n=a/Math.PI*9;
-  const R=skirtR(t)+.034*(tri(n/2)-.5)*clamp(-y*1.6,0,1);return Math.max((Math.abs(q-R+.025)-.025)*.75,y,(-y-SK+.19*tri(n)*(.62+.38*Math.sin(a*4+1)))*.5)};
+  const R=skirtR(t)+.034*(tri(n/2)-.5)*clamp(-y*1.6,0,1);return Math.max((Math.abs(q-R+.025)-.025)*.75,y,-y-SK)};
 // knot of the sash and its two ends, down the back
 const knot=(x:number,y:number,z:number)=>{let d=ell(x,y,z,0,-.37,-.275,.085,.085,.060);for(const s of[-1,1]){d=smin(d,ell(x,y,z,s*.115,-.355,-.275,.090,.060,.040),.015);
   const t=clamp((-.40-y)/2.6,0,1),cx=s*(.055+.10*(-.40-y)),cz=-(skirtR(t)*.86+.035);d=Math.min(d,Math.max(Math.abs(x-cx)-.050,Math.abs(z-cz)*.9-.018,y+.38,-(y+(s>0?1.12:1.00))+.10*(x-cx)*s/.05*.5))}return d};
