@@ -91,7 +91,12 @@ export function game({test=false,one=false}={}):Plugin{
         for(const[fileName,source]of files)this.emitFile({type:'asset',fileName,source});
       }
       this.emitFile({type:'asset',fileName:'index.html',source:html});
-      for(const name of Object.keys(STATIC))this.emitFile({type:'asset',fileName:name,source:readFileSync(new URL(name,ROOT))});
+      for(const name of Object.keys(STATIC))if(one||name!=='sw.js')this.emitFile({type:'asset',fileName:name,source:readFileSync(new URL(name,ROOT))});
+      if(!one){ // sw.js biết đủ mọi tệp của bản này. Dấu của bản tính cả nội dung trang và chính sw.js
+        const sw=lf(readFileSync(new URL('tools/sw-dist.js',ROOT),'utf8')),core=['./','index.html',...Object.keys(STATIC).filter(n=>n!=='sw.js'),main.fileName,...main.imports,...[...files.keys()].filter(f=>f.includes('/bake-')||/fin-(punch|kame|blaze)-/.test(f))];
+        const rest=[...chunks.map(c=>c.fileName),...files.keys()].filter(f=>!core.includes(f)).sort(),list=(l:string[])=>JSON.stringify(l).slice(1,-1);
+        this.emitFile({type:'asset',fileName:'sw.js',source:slot(slot(slot(sw,"'@build@'",JSON.stringify(sign(html+rest.join()+sw+Object.keys(STATIC).filter(n=>n!=='sw.js').map(n=>sign(readFileSync(new URL(n,ROOT))))))),"'@core@'",list(core)),"'@files@'",list(rest))});
+      }
     },
     configureServer(server){
       server.watcher.add(SRC);

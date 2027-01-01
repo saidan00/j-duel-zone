@@ -10,7 +10,7 @@ import {resize,updateView,view} from '../engine/view.ts';
 import {bag,ko,poseBag,stepBag,stepLift} from '../target/bag.ts';
 import {hurtBag,hurtClear,hurtP,stepHurt} from '../target/damage.ts';
 import {hands,idlePose,stepHand} from '../stances/hands.ts';
-import {STANCES,STANCE_LIST,setStance,stance,stepSwap,swap} from '../stances/stance.ts';
+import {STANCES,STANCE_LIST,pickStance,setStance,stance,stepSwap,swap} from '../stances/stance.ts';
 import {elCombo,game} from './game.ts';
 import {steps,target} from '../target/target.ts';
 import {drawFx,stars} from '../engine/fx.ts';
@@ -19,6 +19,7 @@ import {buildDecal,photo,restorePhoto} from '../target/photo.ts';
 import {renderKeys,renderPads,syncSound} from '../ui/input.ts';
 import {fetchPack,onPack,retryPacks} from '../engine/packs.ts';
 import {BOSSES} from '../bosses/catalog.ts';
+import {scene} from './scene.ts';
 import {render} from '../engine/render.ts';
 import {FINISHERS,fin,stepFinisher} from '../finishers/finisher.ts';
 export let prev=performance.now(),acc=0;
@@ -122,14 +123,17 @@ function plan(){ // tính lại phải đợi những gì: gọi lúc đầu và
 onPack(x=>{
   if(x===want){setStance(x);renderPads();renderKeys()}
   if(boot.on){plan();if(coreUp&&x.warm)warmList.push(x);return}
-  queueProgs([...PROGS].sort((a,b)=>a.slow-b.slow));bgJobs();pollReady([x]);if(x.warm)warmList.push(x);
+  queueProgs([...PROGS].sort((a,b)=>a.slow-b.slow));bgJobs();pollReady([x]);if(x.warm)warmList.push(x);if(x.id===opts.stance)backTo(x);
 });
+// Vào game rồi gói của thế đã chọn mới về: đợi lúc nghỉ tay ở phần luyện tập thì cầm lại, trừ khi người chơi đã chọn thế khác
+function backTo(x){if(opts.stance!==x.id||stance===x)return;if(!isReady(x)||game.busy||swap.to||scene.now.id!=='training'||performance.now()-game.last<600)setTimeout(backTo,300,x);else pickStance(x.id)}
 const getPack=x=>fetchPack(x).then(ok=>{if(!ok&&x.pack.bad<2)setTimeout(getPack,800,x)});
 /* Vào game rồi mới tải nốt các gói khác, mỗi lần một gói, lúc không đánh, boss trước. Trình duyệt bật tiết kiệm dữ liệu thì chỉ tải khi người chơi chọn tới */
 let restT=0,restWait=0;
 function restPacks(){
   clearTimeout(restT);if(navigator.connection?.saveData&&!opts.fins.includes('random'))return;
-  const x=[...Object.values(BOSSES),...order].find(x=>x.pack&&!x.pack.bad);if(!x)return;
+  const left=[...Object.values(BOSSES),...order].filter(x=>x.pack),x=left.find(x=>!x.pack.bad);
+  if(!x){if(left.some(x=>x.pack.bad<4))restT=setTimeout(()=>{const y=left.filter(x=>x.pack&&x.pack.bad<4).sort((a,b)=>a.pack.bad-b.pack.bad)[0];if(y)fetchPack(y).then(restPacks)},5000);return} // gói hỏng thì 5 giây sau thử lại, tối đa bốn lần. Có mạng lại (online) hay người chơi chọn tới thì lại thử
   if(game.busy||performance.now()-game.last<600&&++restWait<20){restT=setTimeout(restPacks,200);return}
   restWait=0;fetchPack(x).then(()=>{restT=setTimeout(restPacks,50)});
 }
@@ -153,12 +157,12 @@ function loadStep(){
 }
 function enterGame(){
   if(!boot.on)return;boot.on=false;boot.in=performance.now();const el=$('#load');el.classList.add('out');document.body.classList.remove('loading');setTimeout(()=>el.remove(),400);
-  updateView(0);bag.w1[0]=.05;prev=performance.now();warmAt=prev+500;requestAnimationFrame(tick);pollReady(order);warmList=order.filter(x=>x.warm&&!x.warmed);if(!boot.rest){boot.rest=true;queueProgs(order.flatMap(x=>x.progs||[]).concat(PROGS))}bgJobs();restT=setTimeout(restPacks,300);
+  updateView(0);bag.w1[0]=.05;prev=performance.now();warmAt=prev+500;requestAnimationFrame(tick);pollReady(order);warmList=order.filter(x=>x.warm&&!x.warmed);if(!boot.rest){boot.rest=true;queueProgs(order.flatMap(x=>x.progs||[]).concat(PROGS))}bgJobs();restT=setTimeout(restPacks,300);setTimeout(offline,1500);
 }
 plan();needPacks().forEach(getPack);loadChan.port1.onmessage=loadStep;$('#loadGo').onclick=enterGame;restorePhoto();loadStep();
 
-/* Cài lên máy / chơi offline khi mở qua http(s) */
+/* Cài lên máy / chơi offline khi mở qua http(s). sw.js lưu cả game, nên chỉ gọi sau khi vào game, để không giành mạng với lúc loading */
+function offline(){if(/^https?:$/.test(location.protocol)&&'serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})}
 if(/^https?:$/.test(location.protocol)){
   for(const[r,h]of[['manifest','manifest.webmanifest'],['icon','icon-192.png?v=2'],['apple-touch-icon','icon-180.png?v=2']]){const l=document.createElement('link');l.rel=r;l.href=h;document.head.append(l)}
-  if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }

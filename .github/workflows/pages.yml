@@ -1,0 +1,57 @@
+# Dựng bản nhiều tệp và đưa lên GitHub Pages mỗi khi main có thay đổi.
+# Chỉ đăng khi chủ kho mã đã chọn Settings → Pages → Source: GitHub Actions. Chưa chọn thì vẫn kiểm mã, còn trang tiếp tục lấy index.html ở gốc như cũ.
+name: Đăng trang
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read
+    outputs:
+      on: ${{ steps.source.outputs.on }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm run test:unit
+      - name: index.html ở gốc có khớp src/ không
+        run: node build.mjs --check
+      - run: npm run build:dist
+      - id: source
+        name: Pages đang lấy trang từ đâu
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          type=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .build_type || echo none)
+          if [ "$type" = workflow ]; then echo "on=yes" >> "$GITHUB_OUTPUT"
+          else echo "::notice::Chưa đăng bản nhiều tệp: vào Settings → Pages → Source, chọn GitHub Actions rồi chạy lại. Hiện tại: $type"; fi
+      - if: steps.source.outputs.on == 'yes'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+  deploy:
+    needs: build
+    if: needs.build.outputs.on == 'yes'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.out.outputs.page_url }}
+    steps:
+      - id: out
+        uses: actions/deploy-pages@v5

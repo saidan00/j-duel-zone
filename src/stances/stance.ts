@@ -44,7 +44,8 @@ export const addStance=s=>{const o=fill(STANCES[s.id],s);Object.assign(KINDS,o.k
 /* Đổi thế: hai tay hạ xuống, khuất hẳn rồi mới đổi, sau đó đưa lên */
 export const swap={to:null,t:0},SWAP_DOWN=.14,SWAP_UP=.24;
 export function pickStance(id){
-  if(!STANCES[id]||id===(swap.to||stance.id))return;
+  if(!STANCES[id])return;
+  if(id===(swap.to||stance.id)){if(opts.stance!==id){opts.stance=id;saveOpts()}return} // đang cầm tạm thế này vì thế đã chọn chưa tải xong: giờ là chọn thật
   if(game.busy){toast(tr('stanceBusy'));return}
   if(!isReady(STANCES[id])){hurry(STANCES[id]);toast(tr('stanceLoading'));return}
   opts.stance=id;saveOpts();audioOn();
