@@ -75,7 +75,7 @@ async function lessons(){ // the tutorial cards: by themselves the first time, n
   await key('Escape');await E(()=>{document.querySelector('#playLeave').click();TT.step(5)});await key('Enter');await enter();a=await E(()=>at());say(a.scene==='duel'&&!a.page,'not again the second time',a);
   await key('Escape');await E(()=>{document.querySelector('#playLeave').click();TT.step(5);document.querySelector('#goGuide').click();document.querySelector('#guideBody button').click()});await enter();a=await E(()=>at());await key('Escape');const c=await E(()=>{TT.step(10);return{...at(),boss:TG.match.boss}});say(a.page==='mLearn'&&c.scene==='home'&&!c.boss,'from the Guide: only the cards, then back to the menu',{a,c});
   await E(()=>{if(at().page!=='mMap')document.querySelector('#goBoss').click();TT.step(5);document.querySelector('#mapHelp').click()});await enter();a=await E(()=>{const r={...at(),guide:document.querySelector('#guide').open};for(let i=0;i<4;i++)document.querySelector('#learnNext').click();r.last=document.querySelector('#learnNext').textContent;document.querySelector('#learnNext').click();TT.step(10);return{...r,then:at(),boss:TG.match.boss}});
-  say(a.page==='mLearn'&&!a.guide&&/^(Xong|Done)$/.test(a.last)&&a.then.page==='mMap'&&a.then.scene==='home'&&!a.boss,'? on the boss map: only the cards, then the map again',a);
+  say(a.page==='mLearn'&&!a.guide&&/^(Xong|Done)$/.test(a.last)&&a.then.page==='mMap'&&a.then.scene==='home'&&!a.boss,'the book on the boss map: only the cards, then the map again',a);
   say(!g.errors.length,'no page errors',g.errors.slice(0,3));await g.close();
 }
 async function layout(){ // nothing may be cut off or too small at any size, in both languages

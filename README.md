@@ -29,13 +29,13 @@ Pick a boss on the map. The color of the glint tells you the attack:
 | Red | Heavy | Parry. Blocking costs a lot of stamina. A quick punch during the wind-up stops it |
 | Yellow, the screen turns gray | Grab | Guard does not help: **dodge** |
 
-Dodging works on every attack, but costs stamina and leaves you unable to guard for a moment. Later in the fight the boss raises its own guard: heavy punches push it open, quick ones bounce off. On the buttons a blue dot marks quick moves, a red dot heavy ones. Cards with moving pictures explain all this before your first fight; open them again with the **?** on the boss map, or from the **?** button at the top right during a fight.
+Dodging works on every attack, but costs stamina and leaves you unable to guard for a moment. Later in the fight the boss raises its own guard: heavy punches push it open, quick ones bounce off. On the buttons a blue dot marks quick moves, a red dot heavy ones. Cards with moving pictures explain all this before your first fight; open them again with the book button on the boss map, or from the book button at the top right during a fight.
 
 Parries fill the boss's posture bar until it breaks. When its health is gone, unleash a finisher. If you go down, choose between trying again and going back to the map.
 
 Each win is ranked S, A, B or C from how well you answered its attacks, the health you have left and the time. Beating a boss unlocks the next one, and the first win gives a reward: Woodclad gives the Spirit Weaving stance for duels. Training has every stance from the start. The second and third boss are not in the game yet. Progress is kept in your browser.
 
-In the game, the **?** button at the top right opens the Guide panel: how to play, the current key bindings, what each setting means and an introduction to the project.
+In the game, the book button at the top right opens the Guide panel: how to play, the current key bindings, what each setting means and an introduction to the project.
 
 Finishers contain fast flashes. If they bother you, choose Straight Punch (no scene) and turn off **Screen shake on hit** in Settings.
 

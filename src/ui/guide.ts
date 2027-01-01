@@ -1,4 +1,4 @@
-/* ───── Guide and project notice: the ? button in the corner, four tabs. The text is in LANG (src/core/lang.ts), this file only lays it out.
+/* ───── Guide and project notice: the book button in the corner, four tabs. The text is in LANG (src/core/lang.ts), this file only lays it out.
    Rebuilt each time it opens, so language, bindings and stance are always right ───── */
 // @ts-nocheck
 import {$} from '../core/base.ts';
