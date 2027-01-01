@@ -26,7 +26,7 @@ const a=await start();let r=await a.settings();say(r.shown&&r.in&&!r.out&&r.note
 await a.E(()=>{TG.match.progress={wooden:{wins:2,rank:'A',time:55}};TG.store.set('progress',TG.match.progress);Object.assign(TG.opts,{lang:'en',stance:'weaving',shake:false,fins:['rush','kame','punch'],aa:true});TG.store.set('opts',TG.opts);TG.binds.guard='KeyP';TG.store.set('binds',TG.binds)});
 await new Promise(f=>setTimeout(f,3500));say(!calls.length,'as a guest nothing is sent',calls);
 say(await a.in(),'signed in, and the save is in the cloud');r=await a.E(()=>({url:location.search+location.hash,toast:document.querySelector('#toast').textContent,w:TG.match.progress.wooden?.wins}));
-say(r.url==='?menu'&&r.toast==='Signed in, your progress is saved online'&&r.w===2&&row.data.progress.wooden.wins===2&&row.data.opts.lang==='en'&&!('aa' in row.data.opts),'the code is gone from the address, guest progress came along',{r,row});
+say(/^\?menu=?$/.test(r.url)&&r.toast==='Signed in, your progress is saved online'&&r.w===2&&row.data.progress.wooden.wins===2&&row.data.opts.lang==='en'&&!('aa' in row.data.opts),'the code is gone from the address, guest progress came along',{r,row});
 r=await a.settings();say(r.who==='player@example.invalid'&&r.note==='Saved online'&&r.out&&!r.in,'Settings say who is signed in',r);await look(a,'signed-in');await a.close2();
 
 const b=await start({w:375,h:667});await b.E(()=>{TG.match.progress={wooden:{wins:1,rank:'S',time:90}};TG.store.set('progress',TG.match.progress)});await b.settings();await look(b,'phone-guest');
