@@ -22,7 +22,7 @@ Task shortcuts:
 |---|---|
 | New finisher | [Designing for Performance](#designing-for-performance), sections 3, 5 to 8, 12, 14, 15 |
 | New stance or new punch type | Sections 4, 5, 9, 13, 14, 15 |
-| New boss | Sections 1, 6 (hits, targets, duel rules), 13b, 14, 15, and [SKILL_EFFECTS.md](SKILL_EFFECTS.md) |
+| New boss | Its design in [docs/bosses/](docs/bosses/README.md), sections 1, 6 (hits, targets, duel rules), 13b, 14, 15, and [SKILL_EFFECTS.md](SKILL_EFFECTS.md) |
 | Only sound | Sections 7, 14 |
 | Only visuals or shaders | [Designing for Performance](#designing-for-performance), sections 6, 8, 14 |
 | Anything that adds a visual effect, a mesh or a sound | [Designing for Performance](#designing-for-performance) first, **before choosing the look** |

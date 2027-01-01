@@ -113,6 +113,8 @@ Broken down from [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md). The reasons and des
 - [ ] **Milestone check:** 11 finishers work from this stance
 
 ### N5. Boss 2, Thunder-armored Guardian *(needs N2)*
+Design: [docs/bosses/guardian/](docs/bosses/guardian/README.md), waiting for final approval.
+
 - [ ] N5.1 Extract a shared body framework from boss 1
 - [ ] N5.2 Body, shield, move set
 - [ ] N5.3 Phase 2, arena, music

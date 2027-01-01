@@ -1,0 +1,82 @@
+# Boss 2: Thunder-armored Guardian (Lôi Giáp Vệ Binh)
+
+**Status:** designed, not in code. Look and colors were settled with the project owner on 2027-01-02; the whole design still waits for a final yes.
+
+**Idea:** its shield is a Đông Sơn bronze drum. Hit it quickly and the drum booms and throws you off; hit it hard and the shield swings open. Boss 1 teaches how to answer an attack, this one teaches **which attack to use**.
+
+## Look
+
+![Blueprint: front, back, left and right](blueprint.webp)
+
+- **A hollow suit of armor with only a storm inside.** Violet light shows in every gap: visor, core, waist, elbows, and the vents on its back.
+- Big and slow next to boss 1, with a feather crest in place of horns.
+- **Shield in its right hand**, on the left of the screen. The left hand punches.
+- **Drum pauldrons are small caps** on top of the shoulders, tilted up, outward and a little forward. They must never cover the upper arm.
+- The back carries a bronze sun, two rows of thunder vents and a neck guard. The inside of the shield is a bronze cross to hold it by.
+
+| Color | Used for |
+|---|---|
+| `#323856` blue-black steel | Body, helmet, skirt |
+| `#485176` lighter steel | Chest plate, jaw |
+| `#ba7e34` bronze | Shoulders, fists, belt, shield |
+| `#e6b05c` bright bronze | Edges, crest, face of the shield |
+| `#68441a` dark bronze | Grooves, middle plate of the skirt |
+| `#469288` patina | Engraved lines |
+| `#8c68ff` violet | Eyes, core, joints, cracks |
+
+Hit sound: low and ringing, a full boom on the shield. Hits dent it and throw sparks. Arena: a temple yard on a rainy night. Music: mostly drums.
+
+## Attacks
+
+![Phases and wind-ups](moves.webp)
+
+*The sketch is older than the blueprint: its shoulders are too big. Where the two differ, the blueprint is right.*
+
+| Attack | Type | Phase | Answer |
+|---|---|---|---|
+| Straight punch (Đấm thẳng) | Quick, blue | 1, 2 | Parry |
+| Shield sweep (Quét khiên) | Quick, blue | 1 | Parry |
+| Shield ram (Húc khiên) | Heavy, red | 1 | Perfect parry, or a quick hit to interrupt |
+| Thunder hammer (Búa sấm) | Heavy, red, the longest wind-up | 1, 2 | The same |
+| Grab (Vồ) | Grab, yellow, gray screen | 1, 2 | Dodge |
+| Twin hammers (Song chùy) | Heavy, red, the hardest hit of the fight | 2 | Perfect parry, or a quick hit to interrupt |
+
+## Shield
+
+After every one or two strings it raises the shield:
+
+| The player | What happens |
+|---|---|
+| Hits heavy | The shield swings open, its flank is exposed |
+| Hits quickly | Bounces off, one ring of the drum lights up. At two rings it counters with a shield sweep |
+| Does nothing | When the time is up it rams |
+
+The shield cracks as health drops, so it needs no bar of its own.
+
+## Phase 2, at half health
+
+- The drum bursts in two and **the halves lock onto both fists** as gauntlets. The sky turns violet, the core brightens, thunder leaks from cracks in the chest, helmet and skirt, and the drums speed up.
+- It strikes with both hands. Quick hits in a string come **evenly, like a drum beat**, so a player who finds the rhythm can parry them all; the heavy hit at the end comes later than the beat.
+- It guards less, only crossing its arms once or twice.
+
+**Finish:** the armor bursts apart and the storm inside gets out. By then the shield is already broken, so it is never in the way of a finisher.
+
+## Rewards and numbers
+
+- Health about 520, a good player needs about 60 seconds. To be tuned with bots and by playing.
+- Choosing the right attack wins; only quick hits, or only heavy ones, should rarely win.
+- One tutorial card before the fight: breaking a guard.
+- Gives the **Spirit Weaving** stance and the **Lightning** element; element slots open from here. Anyone who already got Spirit Weaving from boss 1 keeps it.
+
+## Watch out when building
+
+- **Bronze is close to the yellow of a grab.** Dull the bronze while the screen is gray, so that only the two hands glow.
+- **Dark body on a dark arena.** Light its outline.
+- **Twin hammers hides the eyes in the sketch.** Keep the fists apart, beside the head.
+- **Height.** It is 3.87 tall on the blueprint and boss 1 is about 4.8, because of its long skirt. Lengthen the skirt or enlarge the whole body.
+- The pauldrons turn with the arms, as on boss 1. Check every wind-up for overlap.
+- The shapes in `source/body.bake.ts` were made for drawing: same axes and mesh helpers as the game, but too many triangles for it.
+
+## Drawing it again
+
+`node docs/bosses/guardian/source/draw.mjs` redraws both pictures from `source/` (needs Chrome).

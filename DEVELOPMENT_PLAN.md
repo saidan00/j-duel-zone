@@ -199,11 +199,13 @@ Bare Knuckle is a look of Boxing because the moves are identical, and nothing ab
 
 ### Three bosses
 
+The full design of each boss, with drawings, is in [docs/bosses/](docs/bosses/README.md).
+
 | | Woodclad | Thunder-armored Guardian | Fire Swordsman |
 |---|---|---|---|
 | Element, fears | None | Lightning, fears **Wind** | Fire, fears **Water**. Phase 2 switches to Lightning, fears **Wind** |
 | Teaches the player | Watch the tell, parry | Read the guard, break it with heavy attacks | Switch stance mid-fight, quick strings, feints |
-| Look | Already done | Big, slow, large shield | Slim, fast, long sword |
+| Look | Already done | Big, slow, hollow armor with a storm inside, bronze drum shield | Slim, fast, long sword |
 | Phase 2 | Faster, adds guarding | Shield breaks, strikes with both hands | Changes element, changes arena color and music |
 | Reward for winning | To be settled | **Spirit Weaving** stance and **Lightning** element, the first of each that the player wins | To be settled with the boss, see below |
 
