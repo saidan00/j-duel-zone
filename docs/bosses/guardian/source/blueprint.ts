@@ -1,4 +1,4 @@
-import {PARTS} from './body.bake.ts';
+import {PARTS} from './body.bake.ts';import LAC from './lac-bird.svg?raw';
 type V=number[];const add=(a:V,b:V)=>a.map((v,i)=>v+b[i]),sub=(a:V,b:V)=>a.map((v,i)=>v-b[i]),mul=(a:V,k:number)=>a.map(v=>v*k),dot=(a:V,b:V)=>a.reduce((s,v,i)=>s+v*b[i],0),len=(a:V)=>Math.sqrt(dot(a,a)),norm=(a:V)=>mul(a,1/len(a)),cross=(a:V,b:V)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const mat=(x:V,y:V,z:V,p:V)=>new Float32Array([...x,0,...y,0,...z,0,...p,1]),mm=(a:ArrayLike<number>,b:ArrayLike<number>)=>{const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++)for(let k=0;k<4;k++)o[c*4+r]+=a[k*4+r]*b[c*4+k];return o};
 const frame=(z:V,up:V)=>{z=norm(z);const x=norm(cross(up,z));return[x,cross(z,x),z]};
@@ -20,14 +20,14 @@ float seg(vec2 p,vec2 a,vec2 b,float r1,float r2){vec2 d=b-a;float t=clamp(dot(p
 struct M{vec3 a;float r,m,e,h;}; // color, roughness, metal, glow, height of the relief
 void tint(inout M s,vec3 c,float k,float h){s.a=mix(s.a,c,k);s.h+=h*k;}
 float star(vec2 q,float n,float A,float B){float w=3.14159265/n,a=abs(mod(atan(q.x,q.y)+w,2.*w)-w),r=length(q);vec2 p=r*vec2(sin(a),cos(a)),u=vec2(0,A),v=B*vec2(sin(w),cos(w)),d=normalize(v-u);return dot(p-u,vec2(-d.y,d.x));}
-float bird(vec2 p){float d=seg(p,vec2(-4.,0),vec2(4.,.2),1.1,.9);d=min(d,seg(p,vec2(4.,.3),vec2(9.5,1.2),.9,.15));d=min(d,seg(p,vec2(4.,.6),vec2(1.,2.6),.7,.2));d=min(d,seg(p,vec2(1.,0),vec2(-4.,5.),1.3,.3));d=min(d,seg(p,vec2(0.,0),vec2(-4.5,-4.2),1.2,.3));d=min(d,seg(p,vec2(-4.,0),vec2(-9.,.9),.9,.5));return min(d,seg(p,vec2(-4.,0),vec2(-8.6,-1.3),.8,.4));}
+uniform sampler2D uBird;float inBird=0.;
 void drum(inout M s,vec2 q){float r=length(q),a=atan(q.x,q.y);s.a=BR;
   tint(s,BR3,smoothstep(51.,52.,r),0.);tint(s,BR2,smoothstep(41.5,40.5,r),.001);
   float k=fract(a/6.2831853*36.+r*.06)-.5;tint(s,BR3,ln(k,.20)*smoothstep(43.5,44.2,r)*smoothstep(51.,50.3,r),-.005);tint(s,PAT,ln(r-42.,1.1),-.006);
-  tint(s,PAT,ln(r-27.5,.9)+ln(r-39.5,.7),-.005);tint(s,BR3,ln(r-25.,.7),-.005);
-  float A=mod(a,1.04719755)-.5235988;vec2 p=vec2(r*A,r-33.5);tint(s,BR3,smoothstep(.35,-.35,bird(p)),.006);
-  tint(s,BR3,ln(fract(a/6.2831853*48.)-.5,.22)*ln(r-22.5,1.4),-.003);
-  float t=star(q,12.,20.5,8.);tint(s,BR3,smoothstep(.35,-.35,-t)*step(r,21.),.007);tint(s,BR2,smoothstep(7.6,7.,r),.004);}
+  tint(s,PAT,ln(r-24.,.9)+ln(r-39.5,.7),-.005);tint(s,BR3,ln(r-21.7,.7),-.005);
+  float A=mod(a,1.04719755)-.5235988;vec2 p=vec2(A*31.9/30.6,(r-31.9)/11.6);if(abs(p.x)<.5&&abs(p.y)<.5){inBird=1.;tint(s,BR3,texture(uBird,p+.5).r,.006);} // six Lac birds along the ring, heads counterclockwise as on the Ngoc Lu drum; a little more alpha tells the line pass not to outline them
+  tint(s,BR3,ln(fract(a/6.2831853*48.)-.5,.22)*ln(r-19.4,1.3),-.003);
+  float t=star(q,12.,17.8,7.);tint(s,BR3,smoothstep(.35,-.35,-t)*step(r,18.2),.007);tint(s,BR2,smoothstep(6.6,6.,r),.004);}
 M mtl(vec3 p,vec3 n){ M s=M(IRON,.42,.55,0.,0.);float X=abs(p.x),q;
   if(uPart==0){ // torso
     float yb=p.y+.045+.05*exp(-p.x*p.x*9.),t=clamp((p.y+.12)/.72,0.,1.),pw=mix(.24,.37,t);
@@ -65,20 +65,22 @@ M mtl(vec3 p,vec3 n){ M s=M(IRON,.42,.55,0.,0.);float X=abs(p.x),q;
   }else if(uPart>=9){s.a=S(30.,18.,70.);s.m=0.;s.r=.8;float z=0.;if(uPart==9){float a=atan(p.x,p.z);float w=.07*(abs(fract(a*1.9)-.5)*4.-1.)+.03*(vn(vec2(a*9.,3.))-.5);z=ln(p.y+.255+w,.030)*1.1+ln(p.y-.80+w*.5,.02);s.e=.30+z;}else s.e=.95;}
   float gr=n3(p*26.);s.h+=(gr-.5)*.0016*s.m*2.;s.r+=(n3(p*9.)-.5)*.16;
   return s;}
-uniform mat3 uR;void main(){vec3 nl=normalize(vLN);M s=mtl(vL,nl);vec3 c=pow(s.a,vec3(1./2.2));c=mix(c,mix(vec3(.42,.28,.86),vec3(.88,.82,1.),smoothstep(.6,1.2,s.e)),smoothstep(.1,.4,s.e));o=vec4(c,float(uPart+1)/16.);o1=vec4(normalize(vN)*uR,dot(vW,uR[2]));}`;
+uniform mat3 uR;void main(){vec3 nl=normalize(vLN);M s=mtl(vL,nl);vec3 c=pow(s.a,vec3(1./2.2));c=mix(c,mix(vec3(.42,.28,.86),vec3(.88,.82,1.),smoothstep(.6,1.2,s.e)),smoothstep(.1,.4,s.e));o=vec4(c,float(uPart+1)/16.+inBird*2./255.);o1=vec4(normalize(vN)*uR,dot(vW,uR[2]));}`;
 const BVS=`#version 300 es
 in vec2 aP;out vec2 vP;void main(){vP=aP*.5+.5;gl_Position=vec4(aP,0,1);}`,LFS=`#version 300 es
 precision highp float;in vec2 vP;out vec4 o;uniform sampler2D uA,uB;uniform vec2 uPx;uniform float uW;
 void main(){vec2 t=uPx;vec4 a=texture(uA,vP),b=texture(uB,vP);float big=0.,mid=0.,thin=0.,det=0.;
   for(int i=0;i<16;i++){float g=float(i)*.3926991;vec2 d=vec2(cos(g),sin(g));vec4 A=texture(uA,vP+d*t*uW*2.3);if((A.a>0.)!=(a.a>0.))big=1.;}
   for(int i=0;i<8;i++){float g=float(i)*.3926991;vec2 d=vec2(cos(g),sin(g))*t*uW;vec4 A=texture(uA,vP+d*1.25),C=texture(uA,vP-d*1.25),B=texture(uB,vP+d*1.25),D=texture(uB,vP-d*1.25);
-    if(a.a>0.&&A.a>0.&&C.a>0.){if(abs(B.w+D.w-2.*b.w)>.030)mid=1.;if(abs(A.a-C.a)>.02)thin=1.;if(dot(normalize(B.xyz),normalize(D.xyz))<.72)thin=1.;vec3 q=abs(texture(uA,vP+d*.7).rgb-texture(uA,vP-d*.7).rgb);if(max(q.r,max(q.g,q.b))>.11)det=1.;}}
+    if(a.a>0.&&A.a>0.&&C.a>0.){if(abs(B.w+D.w-2.*b.w)>.030)mid=1.;if(abs(A.a-C.a)>.02)thin=1.;if(dot(normalize(B.xyz),normalize(D.xyz))<.72)thin=1.;vec3 q=abs(texture(uA,vP+d*.7).rgb-texture(uA,vP-d*.7).rgb);if(max(q.r,max(q.g,q.b))>.11&&abs(a.a*16.-floor(a.a*16.+.5))<.07)det=1.;}}
   float l=max(max(big,mid*.95),max(thin*.72,det*.50));vec3 f=a.rgb;float vi=step(.55,f.b)*step(f.r,f.b-.02)*step(f.g,f.b-.1);f*=mix(.74+.26*max(dot(normalize(b.xyz+1e-5),normalize(vec3(-.45,.6,.65))),0.),1.,vi);
   vec3 c=mix(f,vec3(.93,.97,1.),l);float al=max(l,a.a>0.?.90:0.);o=vec4(c*al,al);}`;
 const cv=document.createElement('canvas'),gl=cv.getContext('webgl2',{antialias:false,preserveDrawingBuffer:true,powerPreference:'high-performance'})!;
 const prog=(v:string,f:string)=>{const p=gl.createProgram()!;for(const[t,s]of[[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]as[number,string][]){const h=gl.createShader(t)!;gl.shaderSource(h,s);gl.compileShader(h);if(!gl.getShaderParameter(h,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(h)!);gl.attachShader(p,h)}['aP','aN','aA'].forEach((n,i)=>gl.bindAttribLocation(p,i,n));gl.linkProgram(p);return{p,u:(n:string)=>gl.getUniformLocation(p,n)}};
 const P=prog(VS,FS),LP=prog(BVS,LFS),NAMES=['torso','helm','crest','pad','up','fore','shield','skirt','liner','inner','core','ball'],mesh:Record<string,{v:WebGLVertexArrayObject,n:number}>={};
 for(const k of NAMES){const d=PARTS[k](),v=gl.createVertexArray()!;gl.bindVertexArray(v);([[d.P,3],[d.N,3],[d.A,1]]as[Float32Array,number][]).forEach(([a,n],i)=>{gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,a,gl.STATIC_DRAW);gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,0,0)});gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,d.I,gl.STATIC_DRAW);mesh[k]={v,n:d.I.length}}
+{const c=document.createElement('canvas');c.width=1200;c.height=440;const x=c.getContext('2d')!,d=(id:string)=>new Path2D(LAC.match(new RegExp('id="'+id+'"[^>]* d="([^"]+)"'))![1]);x.fillRect(0,0,1200,440);x.scale(4,4);x.fillStyle='#fff';x.fill(d('ink'));x.fillStyle='#000';x.fill(d('cut')); // the bird as a mask
+  gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,gl.RED,gl.UNSIGNED_BYTE,c);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.activeTexture(gl.TEXTURE0);gl.useProgram(P.p);gl.uniform1i(P.u('uBird'),2)}
 const quad=gl.createVertexArray()!;gl.bindVertexArray(quad);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
 /* Guard pose: the shield on the arm at the left of the screen, as in the approved sketch */
 const X:V=[1,0,0],Y:V=[0,1,0],Z:V=[0,0,1],items:[string,Float32Array][]=[['torso',mat(X,Y,Z,[0,0,0])],['inner',mat(X,Y,Z,[0,0,0])],['helm',mat(X,Y,Z,[0,1.07,.03])],['crest',mat(X,Y,Z,[0,1.07,.03])],['skirt',mat(X,Y,Z,[0,-.36,0])],['liner',mat(X,Y,Z,[0,-.36,0])]];
@@ -122,6 +124,7 @@ s=s.replace(/<path[^>]*\/><circle[^>]*\/><text[^>]*><\/text>/g,'');
 /* lower strip: face of the shield, colors, notes */
 const y0=1232,sc=document.createElement('canvas');place(sc,78,y0-14,292,292);plate(sc,0,226*DPR,0,0,[['shield',mat(X,Y,Z,[0,0,0])]]);
 T(396,y0+28,'BRONZE DRUM SHIELD','26','start','class="b"');['Seen head on, 1.28 across','Star of 12 points, 6 Lac birds, comb ring','The two engraved rings light up when','it is hit with the shield raised'].forEach((t,i)=>T(396,y0+66+i*31,t,21));
+s+=`<svg x="396" y="${y0+178}" width="248" height="91" viewBox="0 0 300 110">${LAC.slice(LAC.indexOf('<path'),LAC.indexOf('</svg>')).replace('#68441a','#e6b05c').replace('#e6b05c" d="M105','#123a75" d="M105')}</svg>`;T(660,y0+232,'Lac bird',21,'start','class="q"');
 T(900,y0+28,'COLORS AND MATERIALS','26','start','class="b"');
 ([['#323856','Blue-black steel: body, helmet'],['#485176','Lighter steel: chest, jaw'],['#ba7e34','Bronze: shoulders, fists, belt'],['#e6b05c','Bright bronze: edges, crest'],['#68441a','Dark bronze: grooves, mid plate'],['#469288','Patina: engraved lines'],['#8c68ff','Thunder: eyes, core, joints']]as[string,string][]).forEach(([c,t],i)=>{const x=900+Math.floor(i/4)*352,y=y0+52+(i%4)*48;s+=`<rect x="${x}" y="${y}" width="36" height="36" rx="4" fill="${c}" stroke="#e8f1ff" stroke-width="1.5"/>`;T(x+50,y+26,t,21)});
 const bx=1690;s+=`<rect x="${bx}" y="${y0-14}" width="${W-60-bx}" height="284" class="box"/><path d="M${bx} ${y0+92}H${W-60}M${bx} ${y0+181}H${W-60}M${bx+325} ${y0+92}V${y0+270}" class="box"/>`;

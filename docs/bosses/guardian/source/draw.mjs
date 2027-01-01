@@ -10,5 +10,6 @@ async function shoot(name,html,width,height,scale,select){
   writeFileSync(here+'../'+name,Buffer.from(webp.split(',')[1],'base64'));await p.close();
 }
 await shoot('blueprint.webp',read('blueprint.html').replace('/*SCRIPT*/',()=>js),2400,1560,1,'#bp');
-await shoot('moves.webp','<body style="margin:0;background:#fff;font-family:sans-serif;--text-primary:#111;--text-secondary:#555"><div id="all" style="padding:12px;background:#fff">'+read('moves.html').replace(/<h2.*?<\/h2>/,'')+'</div>',820,1100,2,'#all');
+const bird=read('lac-bird.svg').match(/id="ink"[^>]* d="([^"]+)"/)[1]; // the eye and the tail slits are too small for this one
+await shoot('moves.webp','<body style="margin:0;background:#fff;font-family:sans-serif;--text-primary:#111;--text-secondary:#555"><div id="all" style="padding:12px;background:#fff">'+read('moves.html').replace(/<h2.*?<\/h2>/,'').replace('/*BIRD*/',bird)+'</div>',820,1100,2,'#all');
 await b.close();process.exit();
