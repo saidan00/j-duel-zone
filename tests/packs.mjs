@@ -12,8 +12,8 @@ const CASES={
     const r=await g.p.evaluate(()=>({stance:TG.STANCES.weaving.pack,opts:TG.stance.id}));say('fails once then reloads: enters the game with the chosen stance',r.stance===null&&r.opts==='weaving'&&await hit(g.p)===1,r);await g.close();s.close()},
   async 'fails for good'(){
     let down=true;const s=await serve(A,{cut:f=>down&&/weaving|orbital|palms/.test(f)}),g=await enter(s.url,{opts});
-    const r=await g.p.evaluate(()=>({weaving:!!TG.STANCES.weaving.pack,orbital:!!TG.FINISHERS.orbital.pack,luu:TG.opts.stance}));
-    say('fails for good: still enters the game with Boxing, settings unchanged',r.weaving&&r.orbital&&r.luu==='weaving'&&await hit(g.p)===1,r);
+    const r=await g.p.evaluate(()=>({weaving:!!TG.STANCES.weaving.pack,orbital:!!TG.FINISHERS.orbital.pack,saved:TG.opts.stance}));
+    say('fails for good: still enters the game with Boxing, settings unchanged',r.weaving&&r.orbital&&r.saved==='weaving'&&await hit(g.p)===1,r);
     down=false;await g.p.evaluate(()=>dispatchEvent(new Event('online')));
     const ok=await until(g.p,()=>TG.ready()).then(()=>true,()=>false);const back=await g.p.evaluate(async()=>{let t=performance.now();for(let i=0;i<60&&TG.stance.id!=='weaving';i++){TG.tick(t+=33);await new Promise(r=>setTimeout(r,50))}return TG.stance.id});say('back online: loads every chunk, takes up the chosen stance again',ok&&back==='weaving',back);await g.close();s.close()},
   async 'offline'(){
