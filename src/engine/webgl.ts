@@ -50,10 +50,7 @@ export const NOISE=`float h1(float n){return fract(sin(n*127.1+.7)*43758.5453);}
 float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+1.),f.x),f.y);}
 float fb(vec2 p){return vn(p)*.55+vn(p*2.1+7.)*.29+vn(p*4.3+3.)*.16;}`; // noise shared by the shaders
-const BAG_VS=`#version 300 es
-precision highp float;
-in vec3 aP,aN; uniform mat4 uVP,uM; uniform vec4 uD[6],uCr[4]; uniform vec3 uDd[6]; uniform vec2 uBend;
-out vec3 vW,vN,vT,vB,vL; out float vK; float K=0.; // K: how deep inside a wrinkle this is
+export const CRUSH=`float K=0.; // K: how deep inside a wrinkle this is
 float fold(float x){ x=abs(fract(x)-.5)*2.; return x*x*x*x; } // fold: sharp bottom, rounded back
 vec3 crush(vec3 p,vec3 n){ // the bag crushed by an extreme force. uCr: [hit point, dent depth], [force direction, dent radius], [body bend angle, distance the compression wave has traveled, wave height, wrinkling], [bottom twist, bottom flung out, -, random seed]. Everything in bag coordinates
   vec3 C=uCr[0].xyz,F=uCr[1].xyz,H=normalize(vec3(F.x,0,F.z)),X=cross(vec3(0,1,0),H); float D=uCr[0].w,R=uCr[1].w,W=uCr[2].w,sd=uCr[3].w;
@@ -63,10 +60,15 @@ vec3 crush(vec3 p,vec3 n){ // the bag crushed by an extreme force. uCr: [hit poi
   float t=abs(s),b=fold((t+.07*cos(x*4.2)+.025*sin(x*13.+sd+s*3.))*5.6+sd),v=smoothstep(.34,.52,t)*exp(-max(t-.52,0.)*2.1)*m; // horizontal creases on the bent side
   r+=n*W*(w*(.020-.075*c)+v*(.012-.052*b)); K=clamp(W*(w*c*1.1+v*b*.85),0.,1.);
   float e=length(vec2(s,${BR}*acos(clamp(-dot(normalize(p.xz+1e-4),H.xz),-1.,1.))))-uCr[2].y; e/=.13; r+=n*uCr[2].z*(exp(-e*e)-.5*exp(-(e+1.8)*(e+1.8))); // compression wave running from the hit point to both ends
-  float k=max(-s-.05,0.),tw=uCr[3].x*k,co=cos(tw),si=sin(tw); r.xz=vec2(co*r.x+si*r.z,-si*r.x+co*r.z);
+  float k=clamp(-s-.05,0.,1.5),tw=uCr[3].x*k,co=cos(tw),si=sin(tw); r.xz=vec2(co*r.x+si*r.z,-si*r.x+co*r.z);
   float th=uCr[2].x,h=sqrt(s*s+.18),an=th*s/h,y=s-(1.-cos(th))*(s-.4243*atan(s/.4243)),u=dot(r,H); // the body curves around the hit point without getting longer: the center moves back with the force, both ends fold toward the player
   return X*dot(r,X)+vec3(0,C.y+y+(r.y-p.y),0)-H*(sin(th)*(h-.4243)-uCr[3].y*k*k)+u*(H*cos(an)+vec3(0,sin(an),0));
-}
+}`; // shared by the bag and the bosses (bosses/shared/crush.ts)
+const BAG_VS=`#version 300 es
+precision highp float;
+in vec3 aP,aN; uniform mat4 uVP,uM; uniform vec4 uD[6],uCr[4]; uniform vec3 uDd[6]; uniform vec2 uBend;
+out vec3 vW,vN,vT,vB,vL; out float vK;
+${CRUSH}
 vec3 q(vec3 p,vec3 n){
   vec3 r=p;
   for(int i=0;i<6;i++){float a=uD[i].w; vec3 d=p-uD[i].xyz; float d2=dot(d,d),g=exp(-d2/.042),g2=exp(-d2/.17);

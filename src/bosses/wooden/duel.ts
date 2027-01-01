@@ -8,6 +8,7 @@ import {hurry,isReady,setGray} from '../../engine/webgl.ts';
 import {measureInset} from '../../engine/view.ts';
 import {bag,pendulum,weigh} from '../../target/bag.ts';
 import {steps} from '../../target/target.ts';
+import {victim} from './hurt/victim.ts';
 import {hands} from '../../stances/hands.ts';
 import {swap} from '../../stances/stance.ts';
 import {addScene} from '../../scenes/scene.ts';
@@ -38,7 +39,7 @@ function act(a:Action,first?:(was:DuelState)=>void){ // first: what must be done
 }
 
 /* ── Entering, leaving, new round ── */
-const show=(on:boolean)=>{demo.show(null);duel.on=on;document.body.classList.toggle('dueling',on);document.body.classList.remove('finishing');duEl.box.hidden=!on;duel.slow=0;duel.s={...createDuel(),parries:duel.parries};duFresh();duSongStop();setGray(0);measureInset()}; // parries: once you have parried, no need to point out the button again
+const show=(on:boolean)=>{demo.show(null);duel.on=on;document.body.classList.toggle('dueling',on);document.body.classList.remove('finishing');duEl.box.hidden=!on;duel.slow=0;duel.s={...createDuel(),parries:duel.parries};duFresh();victim.reset();duSongStop();setGray(0);measureInset()}; // parries: once you have parried, no need to point out the button again
 addScene({id:'duel',target:()=>duTarget,dark:1,ready(){if(isReady(duel))return null;hurry(duel);return'duLoading'},enter(){show(true);duWarm()},exit(){show(false)}});
 function duLand(){ // just touched the ground
   act({type:'land'});duGreet();
@@ -100,7 +101,7 @@ function duStep(dt:number,raw:number){
   for(const i of[0,1])if(!mine(i))D.fist[i]*=Math.exp(-raw*9);
   const{state,events}=reduce(was,{type:'tick',dt,raw,busy:game.busy},Math.random);
   if(game.busy){ // a finisher is playing, the bag is bursting or a new opponent is dropping in
-    commit(state);if(D.state!==S)duStand();if(D.hold<=0)duHandsBack();duSpring(dt);duHud();return}
+    commit(state);if(D.state!==S)duStand();victim.step(dt);if(D.hold<=0)duHandsBack();duSpring(dt);duHud();return}
   if(b){for(const i of[0,1])if(mine(i))D.fist[i]=Math.max(D.fist[i],ease(bt,b.wind*.15,b.wind))}
   else if(S==='idle'){const t=was.clk+dt,b=Math.sin(t*3.1);duRig.w=8;duSet({root:[Math.sin(t*1.3)*.07,b*.022,Math.sin(t*1.9)*.04],turn:[Math.sin(t*1.3)*.10,.06+b*.012,Math.sin(t*1.3)*-.03],head:[.04,-Math.sin(t*1.3)*.08],L:[-.27,.50+b*.02,.60],R:[.27,.56-b*.02,.54]});}
   else if(S==='stag'||S==='finish'){const f=S==='stag'?2.6:1.7,a=S==='stag'?.05:.06;duRig.to[0]=Math.sin(t*f)*a;duRig.to[5]=a===.05?.06+Math.sin(t*f)*.05:.05+Math.sin(t*f)*.06}
@@ -115,6 +116,6 @@ function duStep(dt:number,raw:number){
   duSong();duHud();
 }
 for(const t of['blur','pagehide'])addEventListener(t,()=>duGuard(false));
-const duTarget:Target={...pendulum,id:'wooden',training:false,resolve:duResolveHit,react:duReact,pose:duPoseBag,landed:duLand,draw:duDraw,drawFx:duDrawFx,camera:duCam,heat:duHeat,stuck:duStuck,guard:duGuard,dodge:duDodge,lessons:LESSONS,demo:demo.show.bind(demo),lesson:demo.view,guardPose:duHand,noFinisher:()=>finisherGate(game.rage,duel.s)==='not-finish'?'duNoFin':null};
+const duTarget:Target={...pendulum,id:'wooden',training:false,resolve:duResolveHit,react:duReact,take(e){pendulum.take(e);if(game.busy)victim.take(e)},hold:victim.hold,slump:victim.slump,renew(){victim.reset();pendulum.renew()},pose:duPoseBag,landed:duLand,draw:duDraw,drawFx:duDrawFx,camera:duCam,heat:duHeat,stuck:duStuck,guard:duGuard,dodge:duDodge,lessons:LESSONS,demo:demo.show.bind(demo),lesson:demo.view,guardPose:duHand,noFinisher:()=>finisherGate(game.rage,duel.s)==='not-finish'?'duNoFin':null};
 steps.push(duStep);
 export {duel,duRig};

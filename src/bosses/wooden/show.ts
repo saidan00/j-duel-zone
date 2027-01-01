@@ -14,7 +14,7 @@ import {PRIORITY} from '../../combat/events.ts';
 import {TUNING} from '../../combat/rules.ts';
 import {battle} from '../../scenes/battle.ts';
 import {game,quake,setRage} from '../../scenes/game.ts';
-import {DU_REST,duFist,duHash,duKick,duQuadP,duRig,duSet} from './body.ts';
+import {DU_REST,DU_STAND,duFist,duHash,duKick,duQuadP,duRig,duSet} from './body.ts';
 import {DU_AT,DU_HEFT,DU_HOT,DU_TELL,duel} from './state.ts';
 import {duHandsBack,duKnock,duRaise} from './guard.ts';
 import {FX} from '../../engine/fx.ts';
@@ -132,7 +132,7 @@ export function duGreet(){ // just touched down: announce its name or the round;
 }
 export function duGuardUp(){for(const h of hands as unknown as Hand[])duRaise(h);if(live())duPlay('raise',.5)}
 export function duStand(){ // the finisher is about to play: stand straight so it can aim
-  const D=duel;D.czTo=0;D.fx=[];D.grayTo=0;duEl.tip.classList.remove('hot');duTip('');duSongStop();duRig.w=9;duSet({turn:[0,0,0],head:[.35,0],L:[-.56,-.30,.20],R:[.56,-.30,.20]})}
+  const D=duel;D.czTo=0;D.fx=[];D.grayTo=0;duEl.tip.classList.remove('hot');duTip('');duSongStop();duRig.w=9;duSet(DU_STAND)}
 
 const on=<K extends keyof CombatEvents>(type:K,fn:(e:CombatEvents[K])=>void)=>battle.on(type,e=>{if(duel.on)fn(e)},PRIORITY.target);
 on('beat-start',duBeat);on('tell',duTell);on('swing',duSwing);on('combo-end',duOpen);

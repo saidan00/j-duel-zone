@@ -6052,7 +6052,7 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 			n: I.length
 		};
 	}
-	var AA, glc, gl, BR, BH, HALF, CHAIN, SWIVEL, LIGHT, NOISE, BAG_VS, BAG_FS, SHARD_VS, SAND_VS, SAND_FS, OBJ_VS, OBJ_FS, BG_VS, BG_FS, STAR_VS, STAR_FS, QUAD_VS, PSC, progQ, PROGS, grayNow, sunNow, progT, isReady, hurry, keptMesh, draw$1, grid, bagShape, bagMesh, stumpMesh, shardMesh, SAND, sandMesh, linkMesh, armMesh, ballMesh, gloveMesh, bagP, objP, bgP, starP, shardP, sandP, bgVAO, BURSTS, burstTex, decalTex, aniso;
+	var AA, glc, gl, BR, BH, HALF, CHAIN, SWIVEL, LIGHT, NOISE, CRUSH, BAG_VS, BAG_FS, SHARD_VS, SAND_VS, SAND_FS, OBJ_VS, OBJ_FS, BG_VS, BG_FS, STAR_VS, STAR_FS, QUAD_VS, PSC, progQ, PROGS, grayNow, sunNow, progT, isReady, hurry, keptMesh, draw$1, grid, bagShape, bagMesh, stumpMesh, shardMesh, SAND, sandMesh, linkMesh, armMesh, ballMesh, gloveMesh, bagP, objP, bgP, starP, shardP, sandP, bgVAO, BURSTS, burstTex, decalTex, aniso;
 	var init_webgl = __esmMin((() => {
 		init_base();
 		init_actions();
@@ -6110,10 +6110,7 @@ vec3 tone(vec3 c){c=film(c);return uGray>0.?mix(c,vec3(dot(c,vec3(.30,.55,.15))*
 float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+1.),f.x),f.y);}
 float fb(vec2 p){return vn(p)*.55+vn(p*2.1+7.)*.29+vn(p*4.3+3.)*.16;}`;
-		BAG_VS = `#version 300 es
-precision highp float;
-in vec3 aP,aN; uniform mat4 uVP,uM; uniform vec4 uD[6],uCr[4]; uniform vec3 uDd[6]; uniform vec2 uBend;
-out vec3 vW,vN,vT,vB,vL; out float vK; float K=0.; // K: how deep inside a wrinkle this is
+		CRUSH = `float K=0.; // K: how deep inside a wrinkle this is
 float fold(float x){ x=abs(fract(x)-.5)*2.; return x*x*x*x; } // fold: sharp bottom, rounded back
 vec3 crush(vec3 p,vec3 n){ // the bag crushed by an extreme force. uCr: [hit point, dent depth], [force direction, dent radius], [body bend angle, distance the compression wave has traveled, wave height, wrinkling], [bottom twist, bottom flung out, -, random seed]. Everything in bag coordinates
   vec3 C=uCr[0].xyz,F=uCr[1].xyz,H=normalize(vec3(F.x,0,F.z)),X=cross(vec3(0,1,0),H); float D=uCr[0].w,R=uCr[1].w,W=uCr[2].w,sd=uCr[3].w;
@@ -6123,10 +6120,15 @@ vec3 crush(vec3 p,vec3 n){ // the bag crushed by an extreme force. uCr: [hit poi
   float t=abs(s),b=fold((t+.07*cos(x*4.2)+.025*sin(x*13.+sd+s*3.))*5.6+sd),v=smoothstep(.34,.52,t)*exp(-max(t-.52,0.)*2.1)*m; // horizontal creases on the bent side
   r+=n*W*(w*(.020-.075*c)+v*(.012-.052*b)); K=clamp(W*(w*c*1.1+v*b*.85),0.,1.);
   float e=length(vec2(s,${BR}*acos(clamp(-dot(normalize(p.xz+1e-4),H.xz),-1.,1.))))-uCr[2].y; e/=.13; r+=n*uCr[2].z*(exp(-e*e)-.5*exp(-(e+1.8)*(e+1.8))); // compression wave running from the hit point to both ends
-  float k=max(-s-.05,0.),tw=uCr[3].x*k,co=cos(tw),si=sin(tw); r.xz=vec2(co*r.x+si*r.z,-si*r.x+co*r.z);
+  float k=clamp(-s-.05,0.,1.5),tw=uCr[3].x*k,co=cos(tw),si=sin(tw); r.xz=vec2(co*r.x+si*r.z,-si*r.x+co*r.z);
   float th=uCr[2].x,h=sqrt(s*s+.18),an=th*s/h,y=s-(1.-cos(th))*(s-.4243*atan(s/.4243)),u=dot(r,H); // the body curves around the hit point without getting longer: the center moves back with the force, both ends fold toward the player
   return X*dot(r,X)+vec3(0,C.y+y+(r.y-p.y),0)-H*(sin(th)*(h-.4243)-uCr[3].y*k*k)+u*(H*cos(an)+vec3(0,sin(an),0));
-}
+}`;
+		BAG_VS = `#version 300 es
+precision highp float;
+in vec3 aP,aN; uniform mat4 uVP,uM; uniform vec4 uD[6],uCr[4]; uniform vec3 uDd[6]; uniform vec2 uBend;
+out vec3 vW,vN,vT,vB,vL; out float vK;
+${CRUSH}
 vec3 q(vec3 p,vec3 n){
   vec3 r=p;
   for(int i=0;i<6;i++){float a=uD[i].w; vec3 d=p-uD[i].xyz; float d2=dot(d,d),g=exp(-d2/.042),g2=exp(-d2/.17);
@@ -7966,7 +7968,7 @@ void main(){
 		s.t = 0;
 	}
 	function reset(s) {
-		Object.assign(s, fresh());
+		Object.assign(s, fresh$1());
 	}
 	function restart(s, out) {
 		s.round = 0;
@@ -8454,7 +8456,7 @@ void main(){
 			events: out
 		};
 	}
-	var TUNING, fresh, createDuel, speedOf, evading, offBalance, guarding, tellOf, canPunch, clampRage, trainingRage, beatInfo, isGrab;
+	var TUNING, fresh$1, createDuel, speedOf, evading, offBalance, guarding, tellOf, canPunch, clampRage, trainingRage, beatInfo, isGrab;
 	var init_rules = __esmMin((() => {
 		TUNING = {
 			hp: 420,
@@ -8665,7 +8667,7 @@ void main(){
 				cap: 20
 			}
 		};
-		fresh = () => ({
+		fresh$1 = () => ({
 			status: "drop",
 			t: 0,
 			phase: 1,
@@ -8687,7 +8689,7 @@ void main(){
 			poked: 0
 		});
 		createDuel = () => ({
-			...fresh(),
+			...fresh$1(),
 			wait: 1,
 			clk: 0,
 			round: 0,
@@ -8804,6 +8806,7 @@ void main(){
 	}
 	function knockOut(c = {}) {
 		if (c.pierce) {
+			if (target$1.slump) target$1.slump();
 			game$4.slow = 1;
 			setRage(game$4.keep);
 			game$4.keep = 0;
@@ -25513,7 +25516,7 @@ void main(){float d=abs(vS),w=fwidth(vS)*1.2;vec3 c=mix(uC[1],uC[0],smoothstep(.
 	}));
 	// src/bosses/wooden/state.ts
 	var DU_TELL, DU_HEFT, DU_HOT, DU_AT, duel;
-	var init_state = __esmMin((() => {
+	var init_state$1 = __esmMin((() => {
 		init_rules();
 		DU_TELL = {
 			fast: [
@@ -25586,6 +25589,61 @@ void main(){float d=abs(vS),w=fwidth(vS)*1.2;vec3 c=mix(uC[1],uC[0],smoothstep(.
 			configurable: true
 		});
 	}));
+	// src/bosses/shared/crush.ts
+	var CRUSH_VS;
+	var init_crush$1 = __esmMin((() => {
+		init_webgl();
+		CRUSH_VS = `uniform vec4 uCr[4]; uniform float uSw;
+${CRUSH}
+vec3 deform(vec3 p,vec3 n){
+  if(uSw!=0.){ vec3 F=uCr[1].xyz,d=p-uCr[0].xyz,a=F*dot(d,F),r=d-a; float q=dot(r,r)/(uCr[1].w*uCr[1].w),w=uSw*exp(-q*.9),c=cos(w),s=sin(w); p+=r*(c-1.)+cross(F,r)*s; }
+  return crush(p,n);
+}
+`;
+	}));
+	// src/bosses/shared/hole.ts
+	var HOLE_FS;
+	var init_hole = __esmMin((() => {
+		HOLE_FS = `uniform vec4 uHo[2];
+float holeR(float a){return 1.+.10*sin(a*3.+1.)+.07*sin(a*7.+2.6)+.045*sin(a*13.+.4);} // jagged edge, same formula as holeR() below
+float holeEdge(vec3 q,out float a){ // how far outside the edge, negative inside; a: angle around the axis
+  a=0.; if(uHo[0].w<=0.)return 9.;
+  vec3 D=uHo[1].xyz,X=normalize(cross(vec3(0,1,0),D)); q-=uHo[0].xyz; q-=D*dot(q,D); a=atan(dot(q,cross(D,X)),dot(q,X)); return length(q)-uHo[0].w*holeR(a);
+}
+vec3 holeBurn(vec3 c,float d,float a){return c;} // the armor around the hole, d outside the edge
+vec3 holeWall(vec3 q,vec3 n,float a){return vec3(.3,.2,.1);} // the inside of the hole
+`;
+	}));
+	// src/bosses/wooden/hurt/crush.ts
+	/** Called while drawing. F: the finisher playing */
+	function squeezeOf(F) {
+		const c = F.crush && F.crush();
+		return c ? {
+			v: c.v,
+			swirl: 0
+		} : null;
+	}
+	var crush;
+	var init_crush = __esmMin((() => {
+		crush = {
+			bend() {},
+			reset() {},
+			step: () => null
+		};
+	}));
+	// src/bosses/wooden/hurt/state.ts
+	var fresh, wrecked;
+	var init_state = __esmMin((() => {
+		fresh = () => ({
+			hole: null,
+			life: 1,
+			sink: 0,
+			spin: 0,
+			rise: 0,
+			flare: 0
+		});
+		wrecked = fresh();
+	}));
 	// src/bosses/wooden/body.ts
 	function duSet(o) {
 		const r = duRig.to;
@@ -25628,8 +25686,13 @@ void main(){float d=abs(vS),w=fwidth(vS)*1.2;vec3 c=mix(uC[1],uC[0],smoothstep(.
 			0,
 			1
 		], x[5])));
-		const y = bag.move > 0 ? -bag.lift : bag.lift + bag.y * .5;
-		bag.T = bag.M = M;
+		const y = (bag.move > 0 ? -bag.lift : bag.lift + bag.y * .5) + wrecked.rise - wrecked.sink;
+		bag.T = M;
+		bag.M = wrecked.spin ? m3m(M, rotAxis([
+			0,
+			1,
+			0
+		], wrecked.spin)) : M;
 		bag.pos = add(add([
 			x[0],
 			x[1] + y,
@@ -25729,9 +25792,10 @@ void main(){float d=abs(vS),w=fwidth(vS)*1.2;vec3 c=mix(uC[1],uC[0],smoothstep(.
 				0,
 				1
 			]);
+			const f = 1 + .35 * wrecked.flare;
 			out.push([
 				"skirt",
-				mat(X, Y, Z, [
+				mat(mul(X, f), mul(Y, 1 - .1 * wrecked.flare), mul(Z, f), [
 					0,
 					-.62,
 					0
@@ -25816,6 +25880,15 @@ void main(){float d=abs(vS),w=fwidth(vS)*1.2;vec3 c=mix(uC[1],uC[0],smoothstep(.
 		gl.useProgram(duP.p);
 		gl.uniformMatrix4fv(u.uVP, false, view.VP);
 		gl.uniform3fv(u.uCam, view.cam);
+		const q = ko.on ? null : squeezeOf(F), h = ko.on ? null : wrecked.hole;
+		gl.uniform4fv(u.uCr, q ? q.v : NO_SQUEEZE);
+		gl.uniform1f(u.uSw, q ? q.swirl : 0);
+		gl.uniform4fv(u.uHo, h ? [
+			...h.p,
+			h.r,
+			...h.d,
+			h.glow
+		] : NO_HOLE);
 		gl.uniform3fv(u.uHot, duel.hot);
 		const l = F.lamp && F.lamp();
 		gl.uniform4fv(u.uLamp, l ? l.at : [
@@ -25832,10 +25905,11 @@ void main(){float d=abs(vS),w=fwidth(vS)*1.2;vec3 c=mix(uC[1],uC[0],smoothstep(.
 		const put = (part, m, arm) => {
 			gl.uniform1i(u.uPart, DU_PARTS.indexOf(part));
 			if (arm) gl.uniform3fv(u.uFist, duel.glow[arm - 1]);
-			gl.uniform4f(u.uK, duel.core, duel.white, duel.crack, arm ? duel.fist[arm - 1] : 0);
-			gl.uniformMatrix4fv(u.uM, false, m);
+			gl.uniform4f(u.uK, duel.core * wrecked.life, duel.white, duel.crack * wrecked.life, arm ? duel.fist[arm - 1] : 0);
+			gl.uniformMatrix4fv(u.uL, false, m);
 			draw$1(duMesh[part]);
 		};
+		gl.uniformMatrix4fv(u.uB, false, ko.on ? ONE : B);
 		if (ko.on) {
 			if (!duDebris) duBurst();
 			const t = ko.t;
@@ -25868,10 +25942,15 @@ void main(){float d=abs(vS),w=fwidth(vS)*1.2;vec3 c=mix(uC[1],uC[0],smoothstep(.
 		} else {
 			duDebris = null;
 			if (bag.move > 0 && bag.lift > 3.5) return;
-			for (const [part, m, arm] of duParts()) put(part, m4m(B, m), arm);
+			for (const [part, m, arm] of duParts()) put(part, m, arm);
+			if (h && h.mesh) {
+				gl.uniform1i(u.uPart, 6);
+				gl.uniformMatrix4fv(u.uL, false, ONE);
+				draw$1(h.mesh);
+			}
 		}
 	}
-	var DU_PARTS, duMesh, DU_FS, DU_Q_FS, duP, duQuadP, DU_REST, duRig, DU_HIP, duSh, duKick, DU_L1, DU_L2, duFrame, DU_PAD, duUpper, duRestArm, duFist, duDebris, duHash;
+	var DU_PARTS, duMesh, DU_VS, DU_FS, DU_Q_FS, duP, duQuadP, DU_REST, duRig, DU_HIP, duSh, DU_STAND, duKick, DU_L1, DU_L2, duFrame, DU_PAD, duUpper, duRestArm, duFist, duDebris, duHash, ONE, NO_SQUEEZE, NO_HOLE;
 	var init_body = __esmMin((() => {
 		init_base();
 		init_bake();
@@ -25879,8 +25958,12 @@ void main(){float d=abs(vS),w=fwidth(vS)*1.2;vec3 c=mix(uC[1],uC[0],smoothstep(.
 		init_webgl();
 		init_view();
 		init_bag();
-		init_state();
+		init_state$1();
 		init_finisher();
+		init_crush$1();
+		init_hole();
+		init_crush();
+		init_state();
 		DU_PARTS = [
 			"torso",
 			"head",
@@ -25892,11 +25975,21 @@ void main(){float d=abs(vS),w=fwidth(vS)*1.2;vec3 c=mix(uC[1],uC[0],smoothstep(.
 		for (const k of DU_PARTS) later("duel", () => {
 			duMesh[k] = keptMesh("duel", [k]);
 		});
-		DU_FS = LIGHT + NOISE + `
-in vec3 vW,vN,vL,vLN; in float vA; uniform vec3 uCam,uHot,uFist,uLampC; uniform int uPart; uniform vec4 uK,uLamp; // uK: how big the core and eyes glow, white flash on hit, cracks, heated fists; uLamp: the finisher's lamp
+		DU_VS = `#version 300 es
+precision highp float;
+in vec3 aP,aN; in float aA; uniform mat4 uVP,uB,uL; out vec3 vW,vN,vL,vQ; out float vA,vK; // vQ: position in the torso's frame, before squeezing
+${CRUSH_VS}
+void main(){
+  vec3 p=(uL*vec4(aP,1)).xyz,n=mat3(uL)*aN; vL=aP; vQ=p; vA=aA; vK=0.;
+  if(uCr[1].w>0.){ n=normalize(n); vec3 t=cross(vec3(0,1,0),n); t=dot(t,t)<1e-4?vec3(1,0,0):normalize(t); vec3 b=cross(n,t),o=deform(p,n); vK=K; n=cross(deform(p+t*.012,n)-o,deform(p+b*.012,n)-o); p=o; }
+  vec4 w=uB*vec4(p,1); vW=w.xyz; vN=mat3(uB)*n; gl_Position=uVP*w;
+}`;
+		DU_FS = LIGHT + NOISE + HOLE_FS + `
+in vec3 vW,vN,vL,vQ; in float vA,vK; uniform vec3 uCam,uHot,uFist,uLampC; uniform int uPart; uniform vec4 uK,uLamp; // uK: how big the core and eyes glow, white flash on hit, cracks, heated fists; uLamp: the finisher's lamp
 const vec3 INK=vec3(.030,.030,.082),RED=vec3(.42,.012,.020),GOLD=vec3(.80,.44,.12);
 float ln(float d,float w){return smoothstep(w,w*.35,abs(d));}
 void main(){
+  float ha,hd=9.; if(uPart==6){holeEdge(vQ,ha);o=vec4(tone(holeWall(vQ,normalize(vN),ha)),1.);return;} if(uPart==0){hd=holeEdge(vQ,ha);if(hd<0.)discard;}
   vec3 n=normalize(vN),v=normalize(uCam-vW),a=INK; float rough=.34,sp=.06,ao=mix(.30,1.,vA),hot=0.,g=0.; vec3 p=vL;
   if(uPart==0){ float k=length(p.xy-vec2(0.,.30)); bool f=p.z>.1;
     if(p.y<.10){ float r=fract((p.y+.72)/.15); g=ln(r-.93,.07); float c=ln(fract(p.x*9.)-.5,.16)*step(r,.84)*step(.16,r); a=mix(a,RED,c); ao*=.62+.38*smoothstep(0.,.22,r); }
@@ -25912,13 +26005,14 @@ void main(){
   else if(uPart==4){ if(p.z>.735){ a=vec3(.060,.058,.085); rough=.30; sp=.22; // dark steel: red is reserved for the heavy attack tell
       ao*=mix(.6,1.,smoothstep(.0,.35,vA)); hot=uK.w*smoothstep(.72,1.05,p.z); } else { g=max(ln(p.z-.66,.030),ln(p.z-.16,.022)); a=mix(a,RED,ln(fract(p.z*8.)-.5,.14)*step(p.y,-.02)*step(.2,p.z)*step(p.z,.58)); } }
   else { float s=cos(atan(p.x,p.z)*9.); a=mix(RED*.55,INK*1.3,smoothstep(-.35,.05,s)); rough=mix(.9,.45,smoothstep(-.35,.05,s)); float r=fract(-p.y/.30); g=ln(r-.94,.03)*smoothstep(-.1,.2,s); ao*=.55+.45*smoothstep(-.5,.4,s); }
-  a=mix(a,GOLD,g); rough=mix(rough,.30,g); sp=mix(sp,.45,g);
+  ao*=1.-.72*vK; a=mix(a,GOLD,g); rough=mix(rough,.30,g); sp=mix(sp,.45,g);
   float lit=hot; if(uPart==0)lit*=uK.x*(.75+.25*vn(p.xy*18.+uK.x)); else if(uPart==1)lit*=uK.x*1.1;
   vec3 c=shade(a,n,v,rough,sp,ao);
   if(uK.z>0.){ float q=abs(vn(p.xy*6.5+p.z*4.)-.5),w=ln(q,.030+.02*uK.z)*smoothstep(1.02-uK.z,1.25-uK.z,vn(p.yz*3.1+p.x*2.)+.25); c+=uHot*w*2.2*uK.z; } // armor cracks gradually as posture is about to break
   if(uLamp.w>0.){vec3 l=uLamp.xyz-vW; float d=length(l); c+=uLampC*uLamp.w*(.25+.75*max(dot(n,l/d),0.))*.5/(.35+2.*d*d);}
   float rim=1.-max(dot(n,v),0.); c+=mix(vec3(.30,.38,.95),uHot,.35)*pow(rim,3.)*.55*ao*(1.-.9*uSun.w); // rim light to separate from the dark background
   if(uPart==4){c*=1.-.88*lit;c+=uFist*lit*(.85+1.3*rim);}else c+=uHot*lit*2.1+vec3(1.,.9,.75)*max(0.,lit-.9)*.7; c=mix(c,vec3(2.4),uK.y*(.08+.92*rim*rim));
+  if(hd<.5)c=holeBurn(c,hd,ha);
   o=vec4(tone(c),1.); if(uGray>0.&&uPart==4)o.rgb=mix(o.rgb,film(c),clamp(lit*1.4,0.,1.)); // the glowing fists of a grab keep their color
 }`;
 		DU_Q_FS = `#version 300 es
@@ -25928,7 +26022,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
   else if(uS.x<1.5){ float R=.96*(1.-pow(k,3.)),t=.008+.050*k; a=smoothstep(t,0.,abs(l-R)-.004)*k; w=smoothstep(t*.5,0.,abs(l-R)); }
   else { a=exp(-l*l*5.)*k*k; w=exp(-l*l*12.); }
   a*=uS.w*smoothstep(1.,.86,l); o=vec4(mix(uC,vec3(1.),w)*a,a*.55); }`;
-		duP = program(OBJ_VS, DU_FS), duQuadP = program(STAR_VS, DU_Q_FS);
+		duP = program(DU_VS, DU_FS), duQuadP = program(STAR_VS, DU_Q_FS);
 		DU_REST = [
 			0,
 			0,
@@ -25992,6 +26086,24 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			.63,
 			-.02
 		];
+		DU_STAND = {
+			turn: [
+				0,
+				0,
+				0
+			],
+			head: [.35, 0],
+			L: [
+				-.56,
+				-.3,
+				.2
+			],
+			R: [
+				.56,
+				-.3,
+				.2
+			]
+		};
 		duKick = (i, ...v) => v.forEach((k, j) => duRig.v[i + j] += k);
 		DU_L1 = .66, DU_L2 = .92;
 		duFrame = (z, up) => {
@@ -26018,6 +26130,126 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		duHash = (i) => {
 			const v = Math.sin(i * 127.1 + 11.7) * 43758.5453;
 			return v - Math.floor(v);
+		};
+		ONE = mat([
+			1,
+			0,
+			0
+		], [
+			0,
+			1,
+			0
+		], [
+			0,
+			0,
+			1
+		], [
+			0,
+			0,
+			0
+		]), NO_SQUEEZE = /* @__PURE__ */ new Float32Array(16), NO_HOLE = /* @__PURE__ */ new Float32Array(8);
+	}));
+	// src/bosses/wooden/hurt/fling.ts
+	var fling;
+	var init_fling = __esmMin((() => {
+		fling = {
+			raise() {},
+			reset() {},
+			step: () => null
+		};
+	}));
+	// src/bosses/wooden/hurt/pierce.ts
+	var pierce;
+	var init_pierce = __esmMin((() => {
+		init_state();
+		pierce = {
+			wound() {},
+			slump() {},
+			reset() {
+				wrecked.hole = null;
+			},
+			step: () => null
+		};
+	}));
+	// src/bosses/wooden/hurt/recoil.ts
+	var recoil;
+	var init_recoil = __esmMin((() => {
+		recoil = {
+			calm() {},
+			sway() {},
+			reset() {},
+			step: () => null
+		};
+	}));
+	// src/bosses/wooden/hurt/victim.ts
+	var posed, layers, victim;
+	var init_victim = __esmMin((() => {
+		init_bag();
+		init_body();
+		init_crush();
+		init_fling();
+		init_pierce();
+		init_recoil();
+		init_state();
+		posed = false;
+		layers = [
+			pierce,
+			fling,
+			crush,
+			recoil
+		];
+		victim = {
+			take(e) {
+				for (const l of layers) l.take?.(e);
+			},
+			step(dt) {
+				let pose = null;
+				for (const l of layers) {
+					const p = l.step(dt);
+					pose ??= p;
+				}
+				if (pose || posed) {
+					duRig.w = pose?.stiff ?? 9;
+					duSet(pose ?? DU_STAND);
+				}
+				posed = !!pose;
+			},
+			reset() {
+				posed = false;
+				Object.assign(wrecked, fresh());
+				for (const l of layers) l.reset();
+			},
+			slump() {
+				pierce.slump();
+			},
+			/** The pendulum's own control, and what each call means for this body */
+			hold(by) {
+				const h = holdBag(by, (w) => pierce.wound(w));
+				let on = true;
+				return {
+					...h,
+					still(k) {
+						h.still(k);
+						if (on) recoil.calm(k.swing ?? 1);
+					},
+					sway(t, f) {
+						h.sway(t, f);
+						if (on) recoil.sway(t, f);
+					},
+					raise(y, spin) {
+						h.raise(y, spin);
+						if (on) fling.raise(y, spin);
+					},
+					bend(z, v) {
+						h.bend(z, v);
+						if (on) crush.bend(z, v);
+					},
+					release() {
+						on = false;
+						h.release();
+					}
+				};
+			}
 		};
 	}));
 	// src/bosses/wooden/guard.ts
@@ -26080,7 +26312,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		init_view();
 		init_hands$1();
 		init_stance();
-		init_state();
+		init_state$1();
 		duKnock = (s, v) => {
 			for (const h of hands) if (h.phase === "guard") {
 				const k = s === 0 || h.s === s ? 1 : .35;
@@ -26182,7 +26414,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 	var DU_VOL, DU_SONG, DU_STEP, DU_PAT, DU_NOTE;
 	var init_sound = __esmMin((() => {
 		init_base();
-		init_state();
+		init_state$1();
 		init_audio();
 		init_sound_bake$4();
 		laterSounds("duel", Object.keys(DU_LEN).map((k) => "duelsnd:" + k));
@@ -27237,24 +27469,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		duTip("");
 		duSongStop();
 		duRig.w = 9;
-		duSet({
-			turn: [
-				0,
-				0,
-				0
-			],
-			head: [.35, 0],
-			L: [
-				-.56,
-				-.3,
-				.2
-			],
-			R: [
-				.56,
-				-.3,
-				.2
-			]
-		});
+		duSet(DU_STAND);
 	}
 	function duSway() {
 		const D = duel, x = D.lean * SLIDE, far = Math.abs(x);
@@ -27416,7 +27631,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		init_battle();
 		init_game();
 		init_body();
-		init_state();
+		init_state$1();
 		init_guard();
 		init_fx();
 		init_audio();
@@ -29290,7 +29505,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 	var init_lesson = __esmMin((() => {
 		init_base();
 		init_rules();
-		init_state();
+		init_state$1();
 		CLIPS = {
 			tells: [
 				{
@@ -29517,6 +29732,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		if (game$4.busy) {
 			commit(state);
 			if (D.state !== S) duStand();
+			victim.step(dt);
 			if (D.hold <= 0) duHandsBack();
 			duSpring(dt);
 			duHud();
@@ -29579,6 +29795,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		init_view();
 		init_bag();
 		init_target();
+		init_victim();
 		init_hands$1();
 		init_stance();
 		init_scene();
@@ -29587,7 +29804,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		init_battle();
 		init_game();
 		init_body();
-		init_state();
+		init_state$1();
 		init_guard();
 		init_show();
 		init_lines();
@@ -29612,6 +29829,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 				parries: duel.parries
 			};
 			duFresh();
+			victim.reset();
 			duSongStop();
 			setGray(0);
 			measureInset();
@@ -29699,6 +29917,16 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			training: false,
 			resolve: duResolveHit,
 			react: duReact,
+			take(e) {
+				pendulum.take(e);
+				if (game$4.busy) victim.take(e);
+			},
+			hold: victim.hold,
+			slump: victim.slump,
+			renew() {
+				victim.reset();
+				pendulum.renew();
+			},
 			pose: duPoseBag,
 			landed: duLand,
 			draw: duDraw,

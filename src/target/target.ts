@@ -56,7 +56,10 @@ export interface Target {
   /** Lends the body to a finisher. Do not call directly, use hold() below */
   hold(by: string): Hold;
   /** Taken down: breaks apart in place; remove the old remains; bring the new one in, and on arrival set game.busy=false itself */
-  shatter(): void; leave(): void; renew(): void;
+  shatter(): void;
+  /** Taken down by a piercing blow: stays whole with the hole in it. Called instead of shatter() */
+  slump?(): void;
+  leave(): void; renew(): void;
   /** Set the position when no finisher is holding it */
   pose(): void;
   /** Just finished dropping in, ready */
