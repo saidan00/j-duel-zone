@@ -35,7 +35,7 @@ const LANG={
     stances:'Chọn thế đánh',stanceNow:'Thế đánh: {0}',stanceBusy:'Đợi finisher xong đã nhé',stanceLoading:'Thế này đang tải, đợi chút nhé',stanceAbout:{boxing:'Đeo găng, bốn kiểu đấm',knuckle:'Nắm đấm trần, đòn như Boxing',weaving:'Tay trần kết ấn: gió, nước, lửa, tơ'},
     skStance:'Thế đánh',stSlots:'Hai thế mang vào trận',skEmpty:'Để trống',skLook:'Kiểu tay',looks:{boxing:'Găng',knuckle:'Tay trần'},element:'Hệ',locked:'Chưa mở',prepGo:'Vào trận',skTrainOnly:'Mới dùng được khi luyện tập. Hạ boss để mang vào Duel',
     // photo on the bag
-    photoWhere:'Vào Luyện tập để dán ảnh lên bao nhé',photoTitle:'Ảnh trên bao cát',pick:'Chọn ảnh',paste:'Dán ảnh',modes:'Kiểu dán',modeFull:'Nguyên ảnh',modeCircle:'Tròn',modeWrap:'Bọc bao',size:'Cỡ',dragHint:'Kéo ngay trên bao để chỉnh vị trí.',clear:'Gỡ ảnh',drop:'Thả ảnh vào bao',
+    photoWhere:'Vào Luyện tập để dán ảnh lên bao nhé',more:'Menu',photoShort:'Ảnh',photoTitle:'Ảnh trên bao cát',pick:'Chọn ảnh',paste:'Dán ảnh',modes:'Kiểu dán',modeFull:'Nguyên ảnh',modeCircle:'Tròn',modeWrap:'Bọc bao',size:'Cỡ',dragHint:'Kéo ngay trên bao để chỉnh vị trí.',clear:'Gỡ ảnh',drop:'Thả ảnh vào bao',
     noteTouch:'Ảnh chỉ nằm trong máy bạn, không gửi đi đâu.',noteKeys:'Hoặc kéo thả ảnh vào đây, hoặc bấm {0}V. Ảnh chỉ nằm trong máy bạn.',
     notImage:'File này không phải ảnh',badImage:'Không đọc được ảnh này, thử JPG hoặc PNG nhé',photoOk:'Lên bao rồi, đấm thôi!',photoBig:'Lên bao rồi. Ảnh nặng quá nên lần sau mở lại phải chọn lại.',
     pasteTouch:'Trình duyệt không cho dán ở đây, bấm Chọn ảnh nhé',pasteKeys:'Bấm {0}V để dán ảnh nhé',pasteNone:'Clipboard chưa có ảnh nào',dropBad:'Kéo một file ảnh vào đây nhé',
@@ -81,7 +81,7 @@ const LANG={
     stances:'Choose a stance',stanceNow:'Stance: {0}',stanceBusy:'Wait for the finisher to end',stanceLoading:'This stance is still loading, try again in a moment',stanceAbout:{boxing:'Gloves on, four kinds of punches',knuckle:'Bare fists, same punches as Boxing',weaving:'Bare-hand seals: wind, water, fire, wire'},
     skStance:'Stance',stSlots:'The two stances to bring',skEmpty:'Leave empty',skLook:'Hands',looks:{boxing:'Gloves',knuckle:'Bare'},element:'Element',locked:'Locked',prepGo:'Fight',skTrainOnly:'Training only for now. Beat a boss to bring it to a duel',
     // photo on the bag
-    photoWhere:'Go to Training to put a photo on the bag',photoTitle:'Photo on the bag',pick:'Choose photo',paste:'Paste photo',modes:'Photo style',modeFull:'Full photo',modeCircle:'Circle',modeWrap:'Wrap',size:'Size',dragHint:'Drag on the bag to move the photo.',clear:'Remove',drop:'Drop the photo on the bag',
+    photoWhere:'Go to Training to put a photo on the bag',more:'Menu',photoShort:'Photo',photoTitle:'Photo on the bag',pick:'Choose photo',paste:'Paste photo',modes:'Photo style',modeFull:'Full photo',modeCircle:'Circle',modeWrap:'Wrap',size:'Size',dragHint:'Drag on the bag to move the photo.',clear:'Remove',drop:'Drop the photo on the bag',
     noteTouch:'Your photo stays on this device and is never uploaded.',noteKeys:'You can also drop a photo here or press {0}V. It stays on this device.',
     notImage:'That file is not an image',badImage:'Can’t read this image, try a JPG or PNG',photoOk:'It’s on the bag. Start punching!',photoBig:'It’s on the bag, but it’s too large to save. You’ll need to choose it again next time.',
     pasteTouch:'This browser blocks pasting here, use Choose photo instead',pasteKeys:'Press {0}V to paste a photo',pasteNone:'There is no image on the clipboard',dropBad:'Drop an image file here',

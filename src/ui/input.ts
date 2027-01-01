@@ -36,6 +36,13 @@ export function renderPads(){ // pictures and names on the four move buttons, fr
   syncStance();
 }
 
+/* Training in portrait: the corner buttons wait behind a single one and fan out around it (.fan, style.css). Everywhere else they are all in view and #btnMore is hidden */
+const tools=$('.tools'),more=$('#btnMore');
+export function toggleFan(on){tools.classList.toggle('fan',on);more.setAttribute('aria-expanded',on);more.querySelector('path').setAttribute('d',on?'M6 6l12 12M18 6L6 18':'M4.5 7h15M4.5 12h15M4.5 17h15')}
+toggleFan(false);tools.addEventListener('click',e=>{const b=e.target.closest('.tool');if(b)toggleFan(b===more&&!tools.classList.contains('fan'))});
+document.addEventListener('pointerdown',e=>{if(tools.classList.contains('fan')&&!e.target.closest('.tool'))toggleFan(false)},true); // the shade around the fan belongs to .tools, so this tap is not a punch
+matchMedia('(orientation:portrait)').addEventListener('change',()=>toggleFan(false));
+
 /* Button and menu to pick a stance */
 const stanceMenu=$('#stances'),stanceBtn=$('#btnStance');
 function toggleStances(on){stanceMenu.hidden=!on;stanceBtn.setAttribute('aria-expanded',on)}
@@ -82,6 +89,7 @@ addEventListener('keydown',e=>{
   }
   if(e.code==='Escape'&&e.repeat){e.preventDefault();return} // held down: do not open and close Settings over and over
   if(e.ctrlKey||e.metaKey||e.altKey||$('dialog[open]')||document.body.classList.contains('at-menu'))return; // with Settings, the Guide or a menu (ui/menu.ts) open, keys do not punch
+  if(e.code==='Escape'&&tools.classList.contains('fan')){toggleFan(false);more.focus();return}
   if(e.code==='Escape'&&!stanceMenu.hidden){toggleStances(false);stanceBtn.focus();return}
   if(e.code==='Escape'&&!$('#sheet').hidden){toggleSheet(false);return}
   if(e.code==='Escape'){e.preventDefault();$('#btnSet').click();return} // without preventDefault the same press would close it again

@@ -18,7 +18,7 @@ addEventListener('gamepaddisconnected',e=>{was.delete(e.gamepad.index);any=was.s
 
 /* ── Menus ── */
 let browsing=false; // the D-pad is on the buttons in the corner
-const scope=():HTMLElement|null=>document.querySelector<HTMLElement>('dialog[open]')??(!$('#stances').hidden?$('#stances'):!$('#sheet').hidden?$('#sheet'):$('#menu').hidden?browsing?$('.tools'):null:$('#menu'));
+const scope=():HTMLElement|null=>document.querySelector<HTMLElement>('dialog[open]')??(!$('#stances').hidden?$('#stances'):!$('#sheet').hidden?$('#sheet'):$('#menu').hidden?browsing||$('.tools').classList.contains('fan')?$('.tools'):null:$('#menu'));
 const items=(s:HTMLElement)=>[...s.querySelectorAll<HTMLElement>('button,a[href],input,select,#guideBody')].filter(e=>e.getClientRects().length&&!(e as HTMLButtonElement).disabled);
 const focus=(e?:HTMLElement)=>{e?.focus({preventScroll:true});e?.scrollIntoView({block:'nearest'})};
 const enter=(s:HTMLElement)=>{const l=items(s);focus(l.find(e=>e.getAttribute('aria-checked')==='true')??l[0])};
@@ -43,7 +43,7 @@ function choose(s:HTMLElement){
   const e=document.activeElement as HTMLElement;if(!items(s).includes(e))return enter(s);
   if(nudge(e instanceof HTMLSelectElement?e:null,1))return;browsing=false;e.click();const n=scope();if(n&&!items(n).includes(document.activeElement as HTMLElement))enter(n);else if(!n)e.blur();
 }
-function back(s:HTMLElement){if(s instanceof HTMLDialogElement)s.close();else if(s.id==='sheet')$('#sheetX').click();else if(s.id==='stances')$('#btnStance').click();else if(s.id==='menu'){s.querySelector<HTMLElement>('section:not([hidden]) [data-back]')?.click();return}browse(false)}
+function back(s:HTMLElement){if(s instanceof HTMLDialogElement)s.close();else if(s.id==='sheet')$('#sheetX').click();else if(s.id==='stances')$('#btnStance').click();else if(s.classList.contains('fan'))$('#btnMore').click();else if(s.id==='menu'){s.querySelector<HTMLElement>('section:not([hidden]) [data-back]')?.click();return}browse(false)}
 /** The arrow keys in ui/menu.ts move like the D-pad */
 export const steerMenu=(d:Dir)=>{const s=scope();if(s)move(s,d)};
 for(const d of document.querySelectorAll('dialog'))d.addEventListener('close',()=>{waitFor(null);if(device.now==='pad'&&!browsing&&$('#menu').hidden)browse(false)}); // browsing: this event comes late, the D-pad may already have moved on. The browser puts the focus back on the button that opened it: the next press is a punch again

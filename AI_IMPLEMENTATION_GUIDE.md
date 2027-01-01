@@ -239,6 +239,7 @@ So inside `step()`, `surface()`, `bag.pos`, `project()` and `view.VP` still hold
 | `src/ui/loadout.ts` | `#loadout`: two stance slots and the stance cards, the three finisher slots, `FIN_IMG` thumbnails and finisher cards. One component that edits the saved `opts.bring` and `opts.fins`; `open()` in `menu.ts` moves it between the Skill and the preparation screen. Do not build a second picker |
 | `src/stances/bring.ts` | Pure, unit tested: the one or two stances taken into a duel. Cleans what the save says, fills the slots. A card with `look` in `catalog.ts` (Bare Knuckle) is another look of a stance, not a stance of its own |
 | `src/ui/settings.ts` | The three tabs of Settings. Put a new setting in the tab it belongs to; what you fight with goes to the Skill screen, what belongs to the bag goes to training |
+| `.tools` in `src/index.html`, `toggleFan()` in `src/ui/input.ts` | The corner buttons. Training in portrait shows only `#btnMore`; the rest fan out around it. A new corner button needs a `.cap` label and its place on the arc (`--x`, `--y`) in `style.css` |
 | `src/ui/guide.ts` | In-game Guide dialog; reads `STANCE_LIST` and `stance.moves` |
 | `src/scenes/loop.ts` | `tick`, `warmCore`/`warmOne`/`warmNext`, adaptive resolution, startup (`loadStep`, `enterGame`) |
 | `src/data/` | `fin-*.jpg` thumbnails, `forest-*` scenery, `*.adpcm` audio, `*.mesh` baked hands |

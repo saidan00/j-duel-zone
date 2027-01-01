@@ -39,7 +39,17 @@ body.loading>:not(#load,canvas){visibility:hidden}
 #combo{font-size:20px;font-weight:900;color:var(--red-deep);margin-top:8px;opacity:0;transform-origin:0 50%;transition:opacity .25s}
 #combo.on{opacity:1}
 .tools{position:fixed;right:calc(14px + var(--sr));top:calc(14px + var(--st));display:flex;gap:8px}
-@media (max-width:480px){.tools{flex-wrap:wrap;width:148px;justify-content:flex-end}} /* three in a row, clear of the score */
+.cap,#btnMore{display:none}
+@media (orientation:portrait){ /* training: one button, the others fan out around it from left to down. Changing stance is not among them: it has its own button beside the finishers */
+  body:not(.dueling) #btnMore{display:inline-flex;z-index:1}body:not(.dueling) .tools{width:44px;height:44px}
+  body:not(.dueling) .tools:not(.fan)>.tool:not(#btnMore),body:not(.dueling) #btnStance{display:none}body[data-input=touch].no-pads:not(.dueling) .pad.swap{display:flex} /* stays even with the attack buttons turned off, or there would be no way to change */
+  body:not(.dueling) .tools.fan{z-index:2}.tools.fan::before{content:"";position:fixed;inset:0;background:rgba(16,10,34,.62)}
+  .tools.fan .tool{position:absolute;right:0;top:0}.tools.fan #btnMore{background:var(--red)}
+  .tools.fan>.tool:not(#btnMore){--r:180px;right:calc(var(--r)*var(--x));top:calc(var(--r)*var(--y));background:#fff;color:var(--ink);border-radius:50%;animation:fan .24s cubic-bezier(.2,1.3,.5,1) backwards}
+  .tools.fan #btnGuide{--x:1;--y:0}.tools.fan #btnHome{--x:.924;--y:.383;animation-delay:.02s}.tools.fan #btnSkill{--x:.707;--y:.707;animation-delay:.04s}.tools.fan #btnPhoto{--x:.383;--y:.924;animation-delay:.06s}.tools.fan #btnSet{--x:0;--y:1;animation-delay:.08s}
+  .tools.fan .cap{display:block;position:absolute;top:100%;left:50%;transform:translateX(-50%);padding-top:2px;color:#fff;font-size:11.5px;line-height:14px;white-space:nowrap}
+}
+@keyframes fan{from{transform:translate(calc(var(--r)*var(--x)),calc(var(--r)*var(--y)*-1)) scale(.4);opacity:0}}
 .tool{height:44px;min-width:44px;padding:0 11px;border-radius:14px;background:var(--ink);color:#fff;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:15px}
 .tool svg{width:21px;height:21px;flex:none}
 .tool:hover,.tool[aria-expanded=true]{background:#322b56}

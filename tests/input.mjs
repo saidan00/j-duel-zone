@@ -66,4 +66,24 @@ async function layout(){
     say(!r.out.length,`${mode} ${w}x${h} ${where}, ${r.n} items`,r.out);if(LOOK)await p.screenshot({path:join(LOOK,`${mode}-${w}x${h}-${where}.png`)})}
   await p.evaluate(()=>document.body.classList.remove('finishing'));say(!errors.length,'no page errors',errors.slice(0,3));await g.close();
 }
-await Promise.all([play(),layout()]);s.close();console.log(bad?'FAILED':'all passed');process.exit(bad);
+/* Training in portrait: one corner button, the others fan out around it */
+async function fan(){
+  const errors=[],g=await open(s.url,{w:375,h:812,errors,init:PAD,opts:{pads:'touch'}}),p=g.p;await freeze(p);const E=(f,a)=>p.evaluate(f,a);await p.addStyleTag({content:'*{animation:none!important;transition:none!important}'});
+  await E(()=>{window.tap=(b,n=3)=>{PAD.set(b,true);TT.step();PAD.set(b,false);TT.step(n)};window.seen=()=>[...document.querySelectorAll('.tools>.tool')].filter(e=>e.getClientRects().length).map(e=>e.id.slice(3)).join();TT.step(5)});
+  const ALL='More,Guide,Home,Skill,Photo,Set';
+  for(const[w,h]of[[320,568],[375,812],[768,1024]])for(const lang of['vi','en']){await p.setViewportSize({width:w,height:h});const shut=await E(l=>{document.querySelector(`#langs [data-l=${l}]`).click();TG.resize();return seen()},lang);await p.click('#btnMore');
+    const r=await E(()=>{const l=[...document.querySelectorAll('.tools>.tool')].filter(e=>e.getClientRects().length).map(e=>{const r=e.getBoundingClientRect(),c=e.querySelector('.cap')?.getBoundingClientRect();return{n:e.id,x:r.x,y:r.y,r:r.right,b:r.bottom,c}}),out=[];
+      for(const a of l){if(a.x<0||a.y<0||a.r>innerWidth||a.b>innerHeight||a.c&&(a.c.x<0||a.c.right>innerWidth))out.push(a.n+' off screen');if(a.r-a.x<43||a.b-a.y<43)out.push(a.n+' small');for(const b of l)if(a!==b&&a.x<b.r-1&&b.x<a.r-1&&a.y<b.b-1&&b.y<a.b-1)out.push(a.n+' over '+b.n)}return{out,seen:seen()}});
+    await p.click('#btnMore');say(shut==='More'&&r.seen===ALL&&!r.out.length&&await E(()=>seen())==='More',`${w}x${h} ${lang}: one button, opens into five and closes again`,{shut,...r})}
+  await p.setViewportSize({width:375,height:812});await E(()=>{TG.resize();TT.step(60)});await p.click('#btnMore');await p.mouse.click(150,600);let a=await E(()=>{TT.step(2);return{s:seen(),busy:TG.hands.some(h=>h.cmd&&h.phase!=='idle'||h.queue)}});say(a.s==='More'&&!a.busy,'a tap beside it closes it and is not a punch',a);
+  await p.click('#btnMore');await p.keyboard.press('Escape');a=await E(()=>({s:seen(),set:document.querySelector('#settings').open}));say(a.s==='More'&&!a.set,'Esc closes it without opening Settings',a);
+  await p.click('#btnMore');await p.click('#btnSet');a=await E(()=>{const on=document.querySelector('#settings').open;document.querySelector('#settings').close();return{on,s:seen()}});say(a.on&&a.s==='More','choosing one opens it and closes the fan',a);
+  await p.click('.pad.swap');a=await E(()=>{TT.step(60);return{st:TG.stance.id,s:seen()}});say(a.st==='knuckle'&&a.s==='More','the stance changes with the button beside the finishers',a);
+  a=await E(()=>{const o=document.querySelector('#optShowPads');o.click();const r=[...document.querySelectorAll('#pads .pad')].filter(e=>e.getClientRects().length).map(e=>e.classList[1]).join();o.click();return r});say(a==='swap','that button stays when the attack buttons are turned off',a);
+  a=await E(()=>{PAD.plug();TT.step();tap(12);const f=document.activeElement.id;tap(0);const on=seen(),got=new Set([document.activeElement]);for(const e of got)for(const b of[12,13,14,15]){e.focus();tap(b);got.add(document.activeElement)}tap(1);const off=seen();TT.step(5);tap(12);tap(0);document.querySelector('#btnGuide').focus();tap(0);const g=document.querySelector('#guide').open;tap(1);return{f,on,n:got.size,off,g,s:seen()}});
+  say(a.f==='btnMore'&&a.on===ALL&&a.n===6&&a.off==='More'&&a.g&&a.s==='More','controller: D-pad reaches all of them, A chooses, B closes',a);
+  a=await E(()=>{document.querySelector('#btnMore').click();TG.du.duToggle();TT.idle();TT.step(5);return seen()});say(a==='Guide,Stance,Set','a duel keeps its three buttons',a);await E(()=>{TG.du.duToggle();TT.idle();TT.step(30);if(document.querySelector('.tools.fan'))document.querySelector('#btnMore').click()});
+  await p.click('#btnMore');await p.setViewportSize({width:812,height:375});await p.waitForTimeout(100);a=await E(()=>({s:seen(),fan:!!document.querySelector('.tools.fan')}));say(a.s==='Guide,Home,Skill,Stance,Photo,Set'&&!a.fan,'turned to landscape: all in view, as before',a);
+  say(!errors.length,'no page errors',errors.slice(0,3));await g.close();
+}
+await Promise.all([play().then(fan),layout()]);s.close();console.log(bad?'FAILED':'all passed');process.exit(bad);
