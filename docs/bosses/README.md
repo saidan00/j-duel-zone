@@ -12,19 +12,12 @@ The folder name is the boss's key in `ROSTER` (`src/bosses/catalog.ts`).
 
 ## Rules every boss follows
 
-- **Three attack colors, the same on every boss:** blue is quick, red is heavy, yellow is a grab. Only these flash. An element shows in the body, the arena and the sparks, and glows steadily.
-- **Heavy** attacks need a perfect parry. A **grab** can only be dodged, and grays the screen.
-- **The face stays free:** no bar, hint, word, fist or glow may cover it. The player reads its eyes and hands.
-- **Left and right are the boss's own.** Its left hand is on the right of the screen.
-- **A boss must be told apart at a glance** and by ear: its own outline, material and hit sound.
-- **Two phases.** The second starts at half health and changes the body, the arena and the music, not only the speed.
-- A finisher comes only when its health is gone.
+They are in the [design guideline](../DESIGN_GUIDELINE.md): the three attack colors, the free face, left and right, body, head, colors, and what has been turned down. Read it before drawing anything.
 
 ## Adding a design
 
 1. Choose the feeling it stands for and write its lines, see [STORY.md](../STORY.md).
 2. Make `docs/bosses/<key>/README.md` with these sections: idea, look, attacks, guard, phase 2, rewards and numbers, decided, still open.
-3. Add a picture of the body from the front, back, left and right, and one of every wind-up. Keep the source beside them so they can be drawn again.
-   Add a square avatar too, drawn flat in the same style, clear at 40 pixels inside a circle.
+3. Add the pictures listed in [section 4 of the guideline](../DESIGN_GUIDELINE.md#4-pictures-of-a-boss), with their source beside them.
 4. Add a line to the table above.
 5. Once the boss is in the game, the code is right: correct the document when they disagree.

@@ -4,6 +4,7 @@
 
 - If the guide and the code disagree, the code is right. Fix the guide in the same change.
 - Update the guide when you add a pattern, a shared system, a hook or a convention.
+- Read [docs/DESIGN_GUIDELINE.md](docs/DESIGN_GUIDELINE.md) before you design or change how something looks, reads or sounds: a boss, a move, a screen, a picture. A ★ there is the project owner's decision.
 - Edit `src/`, never `index.html`. Run `node build.mjs` and commit both together (Node, plus `npm install` once).
 - `src/` is ES modules. Core files load in the order of `src/late.ts`. Each finisher, stance and boss is its own package, listed in its folder's `catalog.ts` and never imported by the core. Run `npm run check` before you finish.
 - **English only, except the game's own language text.** Docs, code comments, commit messages, workflow names, and tool and test output are in English. Vietnamese belongs only in what the player reads in the game (`LANG` in `src/core/lang.ts` and the loading screen in `src/index.html`). Older Vietnamese comments and docs are still being converted: when you touch one, translate it.

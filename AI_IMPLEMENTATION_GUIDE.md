@@ -22,6 +22,7 @@ Task shortcuts:
 |---|---|
 | New finisher | [Designing for Performance](#designing-for-performance), sections 3, 5 to 8, 12, 14, 15 |
 | New stance or new punch type | Sections 4, 5, 9, 13, 14, 15 |
+| Anything seen or heard | [docs/DESIGN_GUIDELINE.md](docs/DESIGN_GUIDELINE.md): what has been decided about looks, signals, words and sound |
 | New boss | Its design in [docs/bosses/](docs/bosses/README.md), sections 1, 6 (hits, targets, duel rules), 13b, 14, 15, and [SKILL_EFFECTS.md](SKILL_EFFECTS.md) |
 | Only sound | Sections 7, 14 |
 | Only visuals or shaders | [Designing for Performance](#designing-for-performance), sections 6, 8, 14 |
