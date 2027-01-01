@@ -16,10 +16,12 @@
 
 ![Blueprint of Woodclad: front, back, left, right, and the new helmet](blueprint.webp)
 
-- One closed samurai helmet in place of a hat over a painted mask: no skin and no mouth showing.
-- The upper face plate is one piece with the helmet. The eye slits are the only opening, and they glow.
-- The red lower plate laps over it from ear to ear, with a gold rim, and narrows to a pointed chin in a V. It is smooth, with five breathing slots and nothing else: no fangs, no ridges on the cheeks.
-- Flat gold horns from the sun on the brow, a laced neck guard in three plates, a laced throat guard in two.
+- One closed samurai helmet in place of a hat over a painted mask.
+- A dark upper plate carries on from the helmet and holds the glowing eye slits.
+- Below it a red war mask (menpo) shaped after real ones: the gold top edge sags under each eye, climbs the bridge of the nose and sweeps up to the ears; a strong nose; soft creases from the nostrils to the jaw; a small grim mouth with a gold lip; a jaw that narrows to a small chin standing forward.
+- No whiskers, no fangs, no teeth, no breathing slots.
+- Flat gold horns from the sun on the brow, a laced neck guard in three plates, and a throat guard of three curved plates hanging under the chin.
+- Shapes studied, all in the Metropolitan Museum: half masks [32025](https://www.metmuseum.org/art/collection/search/32025), [32027](https://www.metmuseum.org/art/collection/search/32027), [32039](https://www.metmuseum.org/art/collection/search/32039); full masks [22080](https://www.metmuseum.org/art/collection/search/22080), [22520](https://www.metmuseum.org/art/collection/search/22520), [24176](https://www.metmuseum.org/art/collection/search/24176).
 - The body is the one in the game, except that the red cords of the belly and shoulders run evenly all the way around.
 - `source/head.bake.ts` holds the shapes of the helmet, `source/blueprint.ts` the sheet. Redraw: `node docs/bosses/wooden/source/draw.mjs`.
 - Once approved: build it in `src/bosses/wooden/body.bake.ts` and `body.ts`, then redraw the avatar and the picture of the boss in the menu.

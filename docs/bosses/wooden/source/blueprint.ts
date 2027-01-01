@@ -17,6 +17,9 @@ precision highp float;in vec3 vW,vN,vL,vLN,vH;in float vA;layout(location=0) out
 #define STEEL C(92.,97.,124.)
 float ln(float d,float w){return smoothstep(w,w*.45,abs(d));}
 float blade(vec2 p,vec2 a,vec2 b,float r1,float r2){vec2 d=b-a;float t=clamp(dot(p-a,d)/dot(d,d),0.,1.);return length(p-a-d*t)-mix(r1,r2,t);}
+float edge(float X){float k=max(0.,X-.10);return -.070+5.2*k*k+.068*exp(-X*X/.0013);}
+float crease(vec2 q,vec2 a,vec2 b,vec2 c,vec2 d){return min(blade(q,a,b,0.,0.),min(blade(q,b,c,0.,0.),blade(q,c,d,0.,0.)));}
+float lipY(float X){return -.180-3.2*X*X;}float mouth(float X,float y){float c=abs(y-lipY(X));return X>.070?length(vec2(X-.070,c)):c-.015*sqrt(1.-pow(X/.070,4.));}
 vec3 paint(vec3 p,out float e){e=0.;vec3 a=INK;float X=abs(p.x),q=length(p.xz+vec2(0.,.02)),an=atan(p.x,p.z+.02);
   if(uPart==0){float k=length(p.xy-vec2(0.,.30));bool f=p.z>.1;
     if(p.y<.10){float r=fract((p.y+.72)/.15);a=mix(a,RED,ln(fract(atan(p.x,p.z)*3.342)-.5,.13)*step(r,.84)*step(.16,r));a=mix(a,GOLD,ln(r-.93,.07));}
@@ -30,11 +33,11 @@ vec3 paint(vec3 p,out float e){e=0.;vec3 a=INK;float X=abs(p.x),q=length(p.xz+ve
     vec2 k=vec2((X-.335)*.82-(p.z-.115)*.57,p.y+.012);if(abs((X-.335)*.57+(p.z-.115)*.82)<.022&&max(abs(k.x),abs(k.y))<.072){float d=max(abs(k.x),abs(k.y));a=mix(INK2,GOLD,step(.053,d));a=mix(a,GOLD,ln(length(k)-.028,.007));a=mix(a,RED,step(length(k),.022));}
     else{float r=fract((.035-p.y)/.100);a=mix(a,RED,ln(fract(an*7.)-.5,.17)*step(.14,r)*step(r,.80));a=mix(a,GOLD,smoothstep(.84,.88,r)*step(p.y,.02));}
   }else if(uPart==3){a=GOLD;float s=length(p.xy-vec2(0.,.125));if(s<.064&&p.z>.235)a=s>.052?GOLD:s>.040?RED:GOLD;
-  }else if(uPart==4){float l=p.y+.100-.42*X; // face guard
-    a=INK2;if(l<0.)a=RED;if(abs(l+.015)<.014)a=GOLD;
-    if(l>0.){if(blade(vec2(X,p.y),vec2(.046,-.032),vec2(.142,.002),.0165,.0235)<0.&&p.z>.10)e=1.;}
-    else{float c=p.y+.168-2.6*p.x*p.x,s=p.x-clamp(floor(p.x/.031+.5),-2.,2.)*.031;if(abs(s)<.0095&&abs(c)<.037-.25*X&&p.z>.1)a=C(20.,12.,30.);}
-  }else if(uPart==5){float r=fract((-.262-p.y)/.064);a=mix(a,RED,ln(fract(atan(p.x,p.z-.03)*5.)-.5,.17)*step(.16,r)*step(r,.74));a=mix(a,GOLD,smoothstep(.78,.83,r));
+  }else if(uPart==4){float l=p.y-edge(X),m=mouth(X,p.y); // face guard
+    a=INK2;if(l<0.&&p.z>-.10){float k=min(min(blade(vec2(X,p.y),vec2(.046,-.088),vec2(.082,-.100),0.,0.),crease(vec2(X,p.y),vec2(.082,-.100),vec2(.104,-.130),vec2(.110,-.172),vec2(.094,-.222))),crease(vec2(X,p.y),vec2(.118,-.080),vec2(.148,-.106),vec2(.156,-.144),vec2(.142,-.190))+.003);a=mix(RED,RED2,.75*exp(-k*k/.00011)*step(.08,p.z));if(l>-.017)a=GOLD;
+      if(p.z>.10){if(m<.0125)a=GOLD;if(m<.001)a=C(20.,12.,30.);}}
+    else if(blade(vec2(X,p.y),vec2(.046,-.030),vec2(.142,.004),.0155,.0225)<0.&&p.z>.10)e=1.;
+  }else if(uPart==5){float r=fract((-.272-p.y+1.1*p.x*p.x)/.056);a=mix(a,RED,ln(fract(atan(p.x,p.z-.03)*5.)-.5,.17)*step(.16,r)*step(r,.74));a=mix(a,GOLD,smoothstep(.78,.83,r));
   }else if(uPart==6){float r=fract((p.y+.63)/.13);a=mix(a,RED,ln(fract(atan(p.z,p.x+.12)*3.5)-.5,.15)*step(.2,r)*step(r,.78)*step(0.,p.x));a=mix(a,GOLD,ln(r-.90,.10)*step(0.,p.x+.08));
   }else if(uPart==7)a=abs(p.z-.50)<.040?STEEL:WOOD;
   else if(uPart==8){if(p.z>.735)a=STEEL;else{a=mix(a,RED,ln(fract(p.z*8.)-.5,.14)*step(p.y,-.02)*step(.2,p.z)*step(p.z,.58));a=mix(a,GOLD,max(ln(p.z-.66,.030),ln(p.z-.16,.022)));}}
@@ -90,7 +93,7 @@ for(const v of HV){const c=document.createElement('canvas');place(c,v.x-HW/2,y0+
 const num=(n:number,i:number,p:V,tx:number,ty:number)=>{const v=HV[i]!,x=v.x+(p[0]!*Math.cos(v.yaw)-(p[2]!+.03)*Math.sin(v.yaw))*HK,y=y0+12+HH/2-(p[1]!-HY)*HK;
   s+=`<path d="M${x} ${y}L${tx} ${ty}" class="lead"/><circle cx="${x}" cy="${y}" r="4.5"/><circle cx="${tx}" cy="${ty}" r="15" class="tag"/>`;T(tx,ty+7,String(n),19,'middle','class="tagt"')};
 num(1,0,[.0,.012,0],500,1660);num(3,0,[.15,-.16,0],500,1790);num(2,0,[-.115,-.012,0],84,1660);num(4,0,[-.036,-.172,0],84,1790);num(5,0,[-.13,-.335,0],84,1850);num(6,2,[0,-.13,-.27],1262,1700);
-const nx=1310;['No skin and no mouth showing','Upper plate, one piece with the helmet','Eye slits, the only opening','Lower plate, cut to a V, gold rim','Breathing slots, five','Throat guard, two laced plates','Neck guard, three laced plates'].forEach((t,i)=>{const y=y0+44+i*50;if(!i){T(nx-14,y,t,21,'start','class="b2"');return}s+=`<circle cx="${nx}" cy="${y-7}" r="15" class="tag"/>`;T(nx,y,String(i),19,'middle','class="tagt"');T(nx+26,y,t,20)});
+const nx=1310;['After the iron masks of real armor','Upper plate runs on from the helmet','Glowing eye slits','War mask: edge sags under the eyes','Creased cheeks and a grim mouth','Throat guard, three curved plates','Neck guard, three laced plates'].forEach((t,i)=>{const y=y0+44+i*50;if(!i){T(nx-14,y,t,21,'start','class="b2"');return}s+=`<circle cx="${nx}" cy="${y-7}" r="15" class="tag"/>`;T(nx,y,String(i),19,'middle','class="tagt"');T(nx+26,y,t,20)});
 /* colors */
 const bx=1710;T(bx,y0+4,'COLORS AND MATERIALS',26,'start','class="b"');
 ([['#2c3268','Blue-black lacquer: armor'],['#464f94','Lighter lacquer: bowl, brow'],['#be1e2e','Red lacquer and cords'],['#eab660','Gold: horns, rims, edges'],['#9e6236','Bare wood: upper arms'],['#5c617c','Dark steel: fists, elbows'],['#ffd660','Glow: eyes, core']]as[string,string][]).forEach(([c,t],i)=>{const x=bx+(i%2)*335,y=y0+28+(i>>1)*50;s+=`<rect x="${x}" y="${y}" width="36" height="36" rx="4" fill="${c}" stroke="#e8f1ff" stroke-width="1.5"/>`;T(x+48,y+25,t,18.5)});
