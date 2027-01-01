@@ -133,12 +133,13 @@ Broken down from [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md). The reasons and des
 - [ ] N7.4 Update docs, merge into `main`
 - [ ] **Milestone check, you play-test:** approve the release
 
-### C. Cloud save with Supabase *(on hold: needs C.1 from you, no database before that)*
-- [ ] C.1 Standardize the data: player, achievements, settings (table in the plan, "Cloud save")
-- [ ] C.2 Bring the local save to the standardized shape, with an upgrade step and tests
-- [ ] C.3 Create the Supabase project, tables and access rules
-- [ ] C.4 Recognize the player
-- [ ] C.5 Sync: send changes when online, queue them offline, merge two devices
+### L. Cloud save with Supabase *(plan agreed 02/01/2027, see "Cloud save" in the plan; not tied to N3 to N7)*
+- [x] L0 Settle the data: profile, progress, settings of the player, settings of the device; sign-in with Google only
+- [ ] L1 Split the local save into those groups with an upgrade step, write the merge rules, unit tests. No network
+- [ ] L2 SQL file for the two tables and their access rules, setup guide for the Supabase project and the Google sign-in
+- [ ] L3 Sign-in and sync: send changes when online, queue them offline, merge two devices; loaded after the game has started
+- [ ] L4 Profile screen: name, picture, achievements, sync state, sign out, delete the account; note in the README
+- [ ] L5 Try two devices, no network, a paused project, another account, a real phone
 - [ ] **Milestone check:** play offline, go online, open on a second device: nothing is lost; with Supabase unreachable the game plays as today
 
 ## After the first release
@@ -154,6 +155,6 @@ Broken down from [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md). The reasons and des
 | Allow installing Node.js | Before R0.1 |
 | Review section 7 of the plan: boss names, rewards, key layout | Before N0 |
 | Ask the repository owner to change the Pages setting | Before R6.4 |
-| Standardize the data items for the cloud save | Before C.2 |
+| Create the Supabase project and the Google OAuth client; hand over the project address and the publishable key, never a secret key | During L2, before L3 |
 | Play-test at four milestones | After R6, N2, N5, N7 |
 | A real phone and controller to test with | N0, N7 |

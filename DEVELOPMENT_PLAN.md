@@ -18,7 +18,7 @@ Drawn up on 01/01/2027, based on the `thu/parry` branch (`8de4c87`). This docume
 | Attaching elements | Stances have no built-in element; the player attaches one before the fight. Spirit Weaving alone has an element per spell, in exchange for weaker attacks |
 | Finishers | All 11 finishers work with every stance. In a boss fight they are only used to finish |
 | Technology | Web, a hand-written WebGL2 renderer, TypeScript + Vite. No React Native, no Three.js |
-| Saving | Local storage stays the main store, so the game always works offline. Players, achievements and settings also sync to **Supabase** when there is internet. **Plan only for now**: no database until the data has been standardized, see "Cloud save" |
+| Saving | Local storage stays the main store, so the game always works offline. Profile, progress and the player's settings also sync to **Supabase** for players who sign in with Google. Plan agreed, not built yet, see "Cloud save" |
 | Order | Refactor first, add content later. `main` is frozen during the refactor |
 | First release | 3 bosses, 3 stances (Boxing, Spirit Weaving, Sword), released on the web. Packaging as an app comes later |
 
@@ -342,33 +342,60 @@ Today the public site serves `index.html` from `main` directly. With many chunks
 3. After N5: are the two bosses really different.
 4. After N7: before release.
 
-### Cloud save (Supabase), on hold
+### Cloud save (Supabase)
 
-**Nothing is built yet.** The data items are standardized first (by the project owner); the database, its tables and the account are created only after that. Not tied to N3 to N7, and not required for the first release unless decided otherwise.
+*Plan agreed with the project owner on 02/01/2027. Nothing is built yet.* Front end and Supabase only, no server of our own. Not tied to N3 to N7.
 
-Decided:
+**Principles**
 
-- **Stored in the cloud:** the player, achievements, settings.
-- **Local storage stays.** The game reads and writes the local save exactly as today and never waits for the network. Without internet, or with Supabase down, nothing changes for the player.
-- **Sync when online:** changes made offline are sent once the connection is back.
+- **Local storage stays the main save.** The game reads and writes it exactly as today and never waits for the network. Without internet, or with Supabase down, nothing changes for the player.
+- **Signing in is optional,** only for players who want their progress on another device.
+- **Sync happens in the menus, never during a fight.** Changes made offline are sent once the connection is back.
+- **Loaded after the game has started,** so the loading screen does not get longer. The single-file `index.html` opened from disk has no sign-in.
 
-What exists today, as the starting point for standardizing (`src/core/save.ts`, one versioned block):
+**What is saved**
 
-| Group | Fields now | To settle |
+| Group | Contents | When two devices differ |
 |---|---|---|
-| Player | none | Which fields a player has; how they are recognized (no sign-in, email, Google) |
-| Achievements | `progress` (per boss: wins, rank), `best` (longest combo) | What counts as an achievement; whether single fights are kept or only the best result |
-| Loadout | `opts.stance`, `opts.fins` | One shared choice for Training and Duel, or one each |
-| Settings | the rest of `opts`, `binds` (keys), `padBinds` (controller), `taught` (tutorials seen) | Which follow the player and which belong to one device, such as the button style |
-| Photo on the bag | `punchbag.photo`, `photoCfg` | Suggested: stays on the device, because the README promises it is not sent anywhere |
+| Profile | Name, picture chosen from the ones in the game. No uploads | The newest change |
+| Progress | `progress` (per boss: wins, rank, best time), `best` (longest combo), `taught` (tutorials seen) | Merged: the better result wins, wins add up |
+| Settings of the player | Language, sound, screen shake, hit words, text of Punch Seriously, stance, the two stances of a duel, three finishers, `binds`, `padBinds` | The newest change, each group on its own |
+| This device only | Smooth edges, button style, show attack and finisher buttons, vibration, photo on the bag with `photoCfg` | Never sent |
 
-Suggested, to confirm when the data is settled:
+The photo stays on the device because the README promises it is not sent anywhere.
 
-- **Two devices with different saves:** achievements are merged and the better result wins, so progress is never lost; settings take the newest change.
-- **Same version number** for the local save and the cloud copy, so the steps in `save.ts` upgrade both.
-- **Access rules on every table** (row level security): a player reads and writes only their own rows. The key inside the web page is public, so these rules are the real protection. The secret service key never goes into the repository or the page.
-- **Results come from the player's own browser and can be faked.** Fine for a personal save; a public leaderboard would need checks on the server.
-- **Loaded after the game has started,** so the loading screen does not get longer.
+**How merging works.** The device remembers the copy it last synced. Comparing the local save and the cloud copy with it shows who changed what, so no clocks are needed and wins are never counted twice. A group changed on both sides since then takes the one synced last. The cloud copy has the same version number as the local save, so the steps in `save.ts` upgrade both; a copy from a newer game is never overwritten by an older one.
+
+**Sign-in: Google only.** No mail server is needed.
+
+- Email sign-up is left out: it needs confirmation and password letters, and the sender built into Supabase only sends 2 an hour, to members of the project.
+- Anonymous accounts are left out: the session lives in the same browser storage as the save, so losing one loses both.
+- The first sign-in on a device merges the progress made there as a guest into the account. Signing out brings back an empty guest save, so people sharing a device do not mix.
+
+**In Supabase**
+
+- Two tables with one row per player, `profiles` and `saves`, both with a size limit. Created by a SQL file kept in the repository.
+- **Row level security on both:** a player reads and writes only their own row. The publishable key inside the page is public, so these rules are the real protection. The secret key and the Google client secret never go into the repository, the page or a chat.
+- Deleting the account also deletes the player's rows.
+- **Results come from the player's own browser and can be faked.** Fine for a personal save; a public leaderboard would need checks on a server.
+- Supabase keeps the player's Google email. Say so at the sign-in button and in the README.
+
+**Profile screen,** opened from the opening screen: name, picture, achievements, sync state, sign in or out, delete the account with its data.
+
+| Step | Work | Needs the project owner | Done when |
+|---|---|---|---|
+| **L1** | Split the save into groups, write the merge rules. No network | | Unit tests cover two devices, offline changes, repeated syncs and old saves; existing players keep everything |
+| **L2** | SQL file with tables and access rules, step-by-step setup guide | Create the Supabase project (Singapore) and the Google OAuth client; hand over the project address and the publishable key only | One test account cannot read or write the row of another |
+| **L3** | Sign-in and sync, as a package loaded late | | Works with the network cut at any moment; loading is not slower |
+| **L4** | Profile screen in both languages, with keyboard, controller and touch | Look at it | Layout fits at the tested screen sizes |
+| **L5** | Two devices on one account, no network, Supabase paused, a real phone | Try it on a phone | All of the above hold on the public page |
+
+**Good to know** (checked 02/01/2027, look again before L2)
+
+- The free plan has 500 MB and 50,000 users a month. At an estimated 2 to 5 KB a player, the number of users runs out long before the space.
+- The free plan pauses a project that is hardly used for a week, after a warning by email. The game goes on with the local save until the owner turns it back on. Paid plans start at 25 USD a month and do not pause.
+- A new Google OAuth client is in testing: only listed people can sign in, 100 at most. Publish it before release, free of charge.
+- Google's sign-in page shows `xxxx.supabase.co` instead of the game's name, unless a paid custom domain is added.
 
 ### After the first release
 
