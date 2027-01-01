@@ -1,7 +1,7 @@
 // Wooden fighter meshes. Pure code, also runs in the worker: imports only from *.bake.ts files (or core/math.ts)
 import {clamp} from '../../core/num.bake.ts';
 import {cap,ell,netData,smin} from '../../engine/mesh.bake.ts';
-const duTorsoSDF=(x:number,y:number,z:number)=>{const X=Math.abs(x);
+export const duTorsoSDF=(x:number,y:number,z:number)=>{const X=Math.abs(x);
   let b=smin(ell(x,y,z,0,.44,-.02,.56,.40,.37),ell(x,y,z,0,-.20,0,.39,.52,.34),.16);b=smin(b,cap(X,y,z,[0,.80,-.04],[.50,.64,-.03],.15,.16),.12); // chest, belly, shoulders
   b=smin(b,ell(X,y,z,.20,.46,.20,.24,.24,.20),.05);b=smin(b,cap(x,y,z,[0,.78,-.02],[0,1.0,0],.15,.13),.05); // two chest armor plates, neck
   const r=((y+.72)%.15+.15)%.15/.15;if(y<.10)b-=.020*(1-r)*clamp((.10-y)*12,0,1); // layered belly armor
