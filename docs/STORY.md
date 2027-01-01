@@ -37,7 +37,7 @@
 
 Three bosses are only the beginning. The chapter closes on its own and leaves a door open.
 
-### 1. Woodclad (Mộc Giáp Võ Sĩ): the rut (sự ì)
+### 1. Woodclad (Mộc Giáp Võ Sĩ): the rut (sự ì ạch)
 
 Every day the same, until you go stiff as wood. It is rigid, its blows are honest, and it cracks a little each time you answer one in time.
 
