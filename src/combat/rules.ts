@@ -1,16 +1,16 @@
-/* ───── Luật đấu, tách từ bản đấu thử (src/bosses/wooden/duel.ts) ─────
-   Thuần: không vẽ, không phát tiếng, không đọc đồng hồ. reduce(state, action, rng) trả state mới và các sự kiện.
-   Chưa làm: khắc chế loại đòn, né, đòn vồ, hệ. Trường type, element chỉ mang theo, chưa đổi kết quả. */
+/* ───── Fight rules, split from the trial version (src/bosses/wooden/duel.ts) ─────
+   Pure: no drawing, no sound, no clock reads. reduce(state, action, rng) returns the new state and the events.
+   Not done yet: attack type counters, dodge, grab attacks, elements. The type and element fields are only carried along, they do not change results yet. */
 import type { AttackType, Beat, CombatEvent, Hit, HitResolved, Side } from './events.ts';
 
 export interface AttackDef { type: AttackType; wind: number; strike: number; dmg: number; st: number; post: number }
 export type AttackId = 'jab' | 'hook' | 'slam';
-type BeatDef = AttackId | readonly [AttackId, number]; // [đòn, lấy đà riêng]
+type BeatDef = AttackId | readonly [AttackId, number]; // [attack, its own wind-up]
 
 export const TUNING = {
   hp: 420, my: 100, stMax: 100,
-  tell: 0.27, // chớp báo trước lúc chạm bao lâu
-  early: 0.17, perfect: 0.075, late: 0.055, perfectAt: 0.01, // cửa sổ parry; perfectAt: tâm của parry chuẩn
+  tell: 0.27, // how long the tell comes before impact
+  early: 0.17, perfect: 0.075, late: 0.055, perfectAt: 0.01, // parry window; perfectAt: center of the perfect parry
   spam: 0.26, guardHold: 0.15,
   attacks: {
     jab: { type: 'fast', wind: 0.52, strike: 0.11, dmg: 9, st: 12, post: 15 },
@@ -22,9 +22,9 @@ export const TUNING = {
     flurry: ['jab', ['jab', 0.25], ['jab', 0.25], ['slam', 0.70]], feint: [['slam', 1.42]],
   } as Record<string, readonly BeatDef[]>,
   teach: ['jab', 'jab', 'slam', 'combo'], pool1: ['jab', 'slam', 'combo', 'combo'], pool2: ['combo', 'flurry', 'flurry', 'slam', 'feint'],
-  repeat: 0.7, // trùng chuỗi vừa đánh thì bốc lại với xác suất này
+  repeat: 0.7, // if it repeats the combo just used, redraw with this probability
   speed: { phase2: 1.14, round: 0.06, rounds: 5 },
-  rest: { parry: 0.95, perfect: 1.25, block: 0.62, hurt: 0.5 }, // hở sườn sau chuỗi
+  rest: { parry: 0.95, perfect: 1.25, block: 0.62, hurt: 0.5 }, // flank open after a combo
   wait: { land: 1.1, again: 1, stag: 0.8, rage: 0.5, idle: [0.45, 1] as const, idlePhase2: 0.65 },
   parry: { hype: 13, perfectHype: 24, st: 18, perfectSt: 40, perfectPost: 1.7, maxHype: 99 },
   block: { chip: 0.15, stun: 1, tiredHype: 0.6 },
@@ -32,7 +32,7 @@ export const TUNING = {
   stagger: { at: 100, time: 3, hype: 15 },
   punch: {
     dmg: 3, mult: { stag: 2.3, open: 1.35, other: 0.42 },
-    heavyAbove: 4.5, post: 2.6, lightPost: 1.1, openPost: 1.5, // heavyAbove so với K.V của cú đấm
+    heavyAbove: 4.5, post: 2.6, lightPost: 1.1, openPost: 1.5, // heavyAbove is compared with the punch's K.V
     hype: 0.5, stagHype: 1.6, cap: 70, stagCap: 99,
   },
   phase2At: 0.5,
@@ -41,7 +41,7 @@ export const TUNING = {
   regen: { idle: 30, guard: 7 },
   finishHype: 100, rageFull: 100,
   loseRestartAfter: 0.5,
-  combo: { window: 1.4, rage: 3.2, perHit: 0.09, cap: 20 }, // chế độ luyện tập
+  combo: { window: 1.4, rage: 3.2, perHit: 0.09, cap: 20 }, // training mode
 };
 
 export type Status = 'drop' | 'idle' | 'atk' | 'open' | 'stag' | 'rage' | 'finish' | 'fin' | 'lose';
@@ -52,15 +52,15 @@ export interface DuelState {
   phase: number; round: number; hp: number; post: number; my: number; st: number; hype: number;
   seq: readonly SeqBeat[]; bi: number; bt: number; side: Side; n: number; last: string;
   told: boolean; swung: boolean; roared: boolean;
-  hit: { move: AttackId; side: Side; at: number } | null; // cú đã chạm, còn chờ bấm trễ
+  hit: { move: AttackId; side: Side; at: number } | null; // the blow that has landed, still waiting for a late press
   press: number; used: number; spam: boolean; guard: boolean; hold: number; stun: number; quiet: number;
   parries: number;
 }
 
 export type Action =
-  | { type: 'tick'; dt: number; raw: number; busy?: boolean } // dt: giờ của cảnh, raw: giờ thật, busy: đang diễn finisher hay đang thả đối thủ
-  | { type: 'guard'; down: boolean; offset?: number; busy?: boolean } // offset: giờ cảnh đã trôi từ tick trước
-  | { type: 'player-hit'; hit: Hit; speed: number; busy?: boolean } // hit.power: lực, speed: K.V của cú đấm
+  | { type: 'tick'; dt: number; raw: number; busy?: boolean } // dt: scene time, raw: real time, busy: a finisher is playing or the opponent is being dropped in
+  | { type: 'guard'; down: boolean; offset?: number; busy?: boolean } // offset: scene time elapsed since the previous tick
+  | { type: 'player-hit'; hit: Hit; speed: number; busy?: boolean } // hit.power: force, speed: the punch's K.V
   | { type: 'punch-pressed' }
   | { type: 'land' };
 
@@ -80,23 +80,23 @@ export const createDuel = (): DuelState => ({
 export const speedOf = (s: DuelState): number =>
   (s.phase > 1 ? TUNING.speed.phase2 : 1) * (1 + Math.min(s.round, TUNING.speed.rounds) * TUNING.speed.round);
 
-/** Đang gục, hết sức, hoặc chờ kết liễu thì không đấm được */
+/** While down, exhausted, or awaiting the finishing blow you cannot punch */
 export const canPunch = (s: DuelState): boolean => !(s.status === 'lose' || s.stun > 0 || s.status === 'finish');
 
-/** Bấm nút finisher. duel = null là chế độ luyện tập */
+/** Press the finisher button. duel = null is training mode */
 export function finisherGate(rage: number, duel: DuelState | null): 'ok' | 'not-finish' | 'rage-low' {
   if (duel && duel.status !== 'finish') return 'not-finish';
   return rage < TUNING.rageFull ? 'rage-low' : 'ok';
 }
 
 export interface Combo { hits: number; combo: number; best: number; last: number }
-/** now tính bằng giây */
+/** now is in seconds */
 export function countHit(c: Combo, now: number): Combo {
   const combo = now - c.last < TUNING.combo.window ? c.combo + 1 : 1;
   return { hits: c.hits + 1, combo, best: Math.max(c.best, combo), last: now };
 }
 export const clampRage = (v: number): number => Math.max(0, Math.min(TUNING.rageFull, v));
-/** Thanh nộ tăng khi đấm bao; mult là K.rage của cú đấm */
+/** The rage bar rises when punching the bag; mult is the punch's K.rage */
 export const trainingRage = (rage: number, combo: number, mult = 1): number =>
   clampRage(rage + (TUNING.combo.rage + Math.min(combo, TUNING.combo.cap) * TUNING.combo.perHit) * mult);
 
@@ -104,7 +104,7 @@ type Out = CombatEvent[];
 
 function go(s: DuelState, status: Status) { s.status = status; s.t = 0 }
 
-function reset(s: DuelState) { Object.assign(s, fresh()) } // n, last, clk, quiet giữ nguyên như bản thử
+function reset(s: DuelState) { Object.assign(s, fresh()) } // n, last, clk, quiet are kept as in the trial version
 
 function restart(s: DuelState, out: Out) {
   s.round = 0; reset(s); go(s, 'idle'); s.wait = TUNING.wait.again;
@@ -123,7 +123,7 @@ function beat(s: DuelState, out: Out) {
   out.push({ type: 'beat-start', data: beatInfo(s) });
 }
 
-/** Vào nhịp s.bi ngay, không qua lượt chọn đòn. Cho thẻ hướng dẫn và bài kiểm tra */
+/** Enter beat s.bi right away, without picking an attack. For the tutorial card and tests */
 export function startBeat(state: DuelState): Step { const s = { ...state }, events: Out = []; beat(s, events); return { state: s, events } }
 
 function attack(s: DuelState, rng: Rng, out: Out) {
@@ -148,7 +148,7 @@ function next(s: DuelState, rest: number, out: Out) {
 
 function breakPosture(s: DuelState, out: Out) {
   go(s, 'stag'); s.post = 0; s.wait = TUNING.stagger.time; s.hype = Math.min(TUNING.parry.maxHype, s.hype + TUNING.stagger.hype);
-  // như bản thử: không xoá s.hit đang chờ
+  // as in the trial version: do not clear the pending s.hit
   out.push({ type: 'posture-break', data: {} }, { type: 'hype', data: { level: 3 } });
 }
 
@@ -157,7 +157,7 @@ function lose(s: DuelState, out: Out) {
   out.push({ type: 'lose', data: {} });
 }
 
-/** Đòn của boss đã chạm, thành HitResolved. at: chỗ nắm đấm chạm tay mình */
+/** The boss's attack has landed, becomes HitResolved. at: where the fist touches the player's hand */
 function bossHit(move: AttackId, side: Side, r: Pick<HitResolved, 'result' | 'damage' | 'posture' | 'kill' | 'perfect'>): CombatEvent {
   return {
     type: 'hit-resolved',
@@ -197,9 +197,9 @@ function hurt(s: DuelState, move: AttackId, side: Side, out: Out) {
   if (s.my <= 0) lose(s, out); else next(s, TUNING.rest.hurt, out);
 }
 
-/** Chạm rồi: parry, đỡ hay dính. over: đã hết phần châm chước bấm trễ */
+/** Contact: parry, guard or get hit. over: the grace period for a late press has passed */
 function resolve(s: DuelState, over: boolean, out: Out) {
-  const { move, side, at } = s.hit!, d = at - s.press; // d dương: bấm sớm
+  const { move, side, at } = s.hit!, d = at - s.press; // positive d: pressed early
   if (!s.spam && s.press !== s.used && d <= TUNING.early && d >= -TUNING.late) {
     s.used = s.press; s.hit = null;
     parry(s, move, side, Math.abs(d - TUNING.perfectAt) <= TUNING.perfect, out); return;
@@ -219,13 +219,13 @@ function stepAttack(s: DuelState, dt: number, out: Out) {
   else if (s.hit && s.clk - s.hit.at >= TUNING.late) resolve(s, true, out);
 }
 
-/** Cú đấm của mình trúng boss */
+/** The player's punch hits the boss */
 function playerHit(s: DuelState, hit: Hit, speed: number, out: Out) {
   if (s.status === 'rage' || s.status === 'finish' || s.status === 'drop' || s.status === 'lose') return;
   const P = TUNING.punch, open = s.status === 'open', stag = s.status === 'stag', hp0 = s.hp, post0 = s.post;
   s.hp -= P.dmg * hit.power * (stag ? P.mult.stag : open ? P.mult.open : P.mult.other);
   s.post += (speed > P.heavyAbove ? P.post : P.lightPost) * (open ? P.openPost : 1) * (stag ? 0 : 1);
-  s.hype = Math.min(stag ? P.stagCap : P.cap, s.hype + (stag ? P.stagHype : P.hype)); // như bản thử: đang trên 70 mà đấm thường thì tụt về 70
+  s.hype = Math.min(stag ? P.stagCap : P.cap, s.hype + (stag ? P.stagHype : P.hype)); // as in the trial version: above 70, a normal punch drops it back to 70
   const half = TUNING.hp * TUNING.phase2At, phase = s.phase === 1 && s.hp <= half, dead = !phase && s.hp <= 0;
   if (phase) s.hp = half;
   const damage = hp0 - Math.max(0, s.hp), posture = s.post - post0;
@@ -241,7 +241,7 @@ function playerHit(s: DuelState, hit: Hit, speed: number, out: Out) {
 
 function tick(s: DuelState, dt: number, raw: number, busy: boolean, rng: Rng, out: Out) {
   s.clk += dt; s.t += dt; s.hold = Math.max(0, s.hold - raw); s.stun = Math.max(0, s.stun - dt);
-  if (busy) { // đang diễn finisher, hoặc đối thủ đang rơi
+  if (busy) { // a finisher is playing, or the opponent is falling
     if (s.status !== 'fin' && s.status !== 'drop') { go(s, 'fin'); s.guard = false; s.hold = 0 }
     return;
   }
@@ -281,7 +281,7 @@ export function reduce(state: DuelState, a: Action, rng: Rng): Step {
       break;
     case 'player-hit': if (!a.busy) playerHit(s, a.hit, a.speed, out); break;
     case 'punch-pressed': if (s.status === 'lose' && s.t > TUNING.loseRestartAfter) restart(s, out); break;
-    case 'land': // đối thủ vừa chạm đất: sau finisher thì sang hiệp mới
+    case 'land': // the opponent just touched down: after a finisher, move to the next round
       if (s.status === 'fin') s.round++;
       reset(s); go(s, 'idle'); s.wait = TUNING.wait.land;
       out.push({ type: 'round-start', data: { round: s.round } });

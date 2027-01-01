@@ -1,10 +1,10 @@
-// Hàng đợi sự kiện chung của trận. Đòn chỉ gọi strike() và defeat(); ai cần biết thì battle.on('hit-resolved', hàm, PRIORITY.…)
+// The fight's shared event queue. Moves only call strike() and defeat(); whoever needs to know does battle.on('hit-resolved', fn, PRIORITY.…)
 import { EventQueue, type Finish, type Hit } from '../combat/events.ts';
 import { target } from '../target/target.ts';
-export const battle = new EventQueue((e, type) => console.error('sự kiện ' + String(type), e));
+export const battle = new EventQueue((e, type) => console.error('event ' + String(type), e));
 
-/** Mọi cú trúng của người chơi đi qua đây. Mục tiêu trả lời cú đó ra sao (resolve), rồi từng phần nghe và làm việc của mình, ngay trong khung hình này, thứ tự theo PRIORITY */
+/** Every hit by the player goes through here. The target answers how it takes the blow (resolve), then each part listens and does its job, within this same frame, in PRIORITY order */
 export function strike(hit: Hit) { battle.emit('hit-resolved', target.resolve(hit)); battle.flush() }
 
-/** Finisher đánh xong: hạ mục tiêu, chữ K.O, rồi cái mới vào */
+/** Finisher done hitting: take down the target, K.O text, then the new one comes in */
 export function defeat(f: Finish = {}) { battle.emit('finish', f); battle.flush() }

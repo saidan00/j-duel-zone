@@ -1,4 +1,4 @@
-/* ───────── Hiệu ứng 2D ───────── */
+/* ───────── 2D effects ───────── */
 // @ts-nocheck
 import {clamp,rnd} from '../core/base.ts';
 import {opts} from '../ui/actions.ts';
@@ -8,7 +8,7 @@ import {fx,fxc,project,pxPerUnit,view} from './view.ts';
 import {game} from '../scenes/game.ts';
 import {fin} from '../late.ts';
 export const FX=[],stars=[];let lastWord='';
-let lastBurst=0;export const burstNo=()=>lastBurst=(lastBurst+1+(Math.random()*(BURSTS.length-1)|0))%BURSTS.length; // không lặp mẫu vừa ra
+let lastBurst=0;export const burstNo=()=>lastBurst=(lastBurst+1+(Math.random()*(BURSTS.length-1)|0))%BURSTS.length; // do not repeat the pattern just used
 export function spawnFx(w,p,c,gp){
   const at=project(w),u=pxPerUnit(BR),ga=project(gp);
   stars.push({x:ga[0],y:ga[1],r:u*(.64+.14*p),rot:rnd(0,6.28),n:burstNo(),t:0,life:c.final?.4:.2,tint:c.K.tint});
@@ -16,7 +16,7 @@ export function spawnFx(w,p,c,gp){
   if(!c.final&&opts.words&&!game.busy&&(!c.K.often||Math.random()<.5)){
     let s='';while(!s||s===lastWord)s=tr('pow')[c.kind][Math.random()*3|0];lastWord=s;
     const dir=(at[0]<view.W/2?-1:1)*(Math.random()<.8?1:-1);
-    const size=Math.min(u*(.20+.05*p),view.W*.13),m=Math.max(80,size*.52*s.length); // m: chừa mép để chữ dài không bị cắt
+    const size=Math.min(u*(.20+.05*p),view.W*.13),m=Math.max(80,size*.52*s.length); // m: margin so long text is not cut off
     FX.push({k:'word',s,x:clamp(at[0]+dir*u*rnd(.5,.8),m,view.W-m),y:Math.max(120,at[1]-u*rnd(.45,.75)),size,rot:rnd(-.22,.22),t:0,life:.5,fill:(c.K.fill||['#fff','#ffe15a','#ff5a4d'])[Math.random()*3|0]});
   }
   if(FX.length>140)FX.splice(0,FX.length-140);

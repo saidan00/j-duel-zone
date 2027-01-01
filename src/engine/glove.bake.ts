@@ -1,7 +1,7 @@
-// Lưới găng. Mã thuần, chạy được cả ở luồng phụ: chỉ nhập từ tệp *.bake.ts (hoặc core/math.ts)
+// Glove mesh. Pure code, also runs in the worker: imports only from *.bake.ts files (or core/math.ts)
 // @ts-nocheck
 import {cap,ell,netData,smin} from './mesh.bake.ts';
-/* Găng: khối SDF rồi dựng lưới bằng surface nets. x = phía ngón cái, y = mu bàn tay, z = hướng đấm */
+/* Glove: an SDF solid then meshed with surface nets. x = thumb side, y = back of the hand, z = punch direction */
 const gloveSDF=(()=>{
   return(x,y,z)=>{
     let d=smin(ell(x,y,z,-.005,.018,.0,.158,.130,.225),ell(x,y,z,-.012,.022,.130,.176,.150,.160),.09);

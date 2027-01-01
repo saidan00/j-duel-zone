@@ -1,5 +1,5 @@
-/* ───── Sự kiện của trận đấu và hàng đợi có kiểu ─────
-   Xử lý ngay trong khung hình: luật emit(), vòng lặp gọi flush(). Thứ tự người nghe cố định theo PRIORITY. */
+/* ───── Fight events and a typed queue ─────
+   Handled within the frame: the rules emit(), the loop calls flush(). Listener order is fixed by PRIORITY. */
 import type { ElementId } from './elements.ts';
 
 export type AttackType = 'fast' | 'heavy' | 'grab';
@@ -9,50 +9,50 @@ export type Side = -1 | 1;
 
 export interface Mark { kind: 'slash' | 'blade' | 'burn' | 'coil' | 'hole'; r: number; ang?: number; seed?: number; power?: number; side?: number; dir?: Vec3 }
 
-/** Đòn phát ra: chỉ mô tả cú đánh */
+/** An attack thrown: only describes the blow */
 export interface Hit {
   move: string; by: 'player' | 'boss';
   type: AttackType; element?: ElementId;
   at: Vec3; dir: Vec3; power: number;
   effect: Effect;
-  final?: boolean; // cú chốt của finisher
-  side?: Side;     // tay nào ra đòn; không có thì là phép hoặc finisher
-  speed?: number;  // tốc độ tay, quyết định mất bao nhiêu thế
-  from?: Vec3;     // tia lửa nở ra từ đâu
-  spot?: { ang: number; y: number }; // trúng chỗ nào trên thân: góc quanh thân, độ cao
-  dent?: number;   // lõm sâu bao nhiêu
-  push?: number;   // lực đẩy cố định; không có thì mục tiêu tự tính theo tốc độ tay và đà của mình
-  mark?: Mark;     // dấu để lại trên thân, mục tiêu nào có thì mới in
-  solo?: boolean;  // đòn tự lo tiếng, hình, máy quay; chỉ còn đẩy mục tiêu và đếm điểm
-  tap?: boolean;   // một trong chuỗi cú giật liên tiếp: chỉ đẩy, không đếm điểm
-  cmd?: any;       // đòn đang ra của hands.ts, cho phần hình và tiếng; luật không đọc
+  final?: boolean; // the finisher's closing blow
+  side?: Side;     // which hand attacks; absent means magic or a finisher
+  speed?: number;  // hand speed, decides how much posture is lost
+  from?: Vec3;     // where the sparks burst from
+  spot?: { ang: number; y: number }; // where on the body it hits: angle around the body, height
+  dent?: number;   // how deep the dent is
+  push?: number;   // fixed push force; if absent the target computes it from hand speed and its own momentum
+  mark?: Mark;     // mark left on the body, printed only if the target supports it
+  solo?: boolean;  // the attack handles its own sound, visuals, camera; only pushing the target and scoring remain
+  tap?: boolean;   // one of a rapid series of jolts: push only, no score
+  cmd?: any;       // the attack being thrown from hands.ts, for visuals and sound; the rules do not read it
 }
-/** Luật đấu trả lời */
+/** The rules' answer */
 export interface HitResolved extends Hit {
   result: 'hit' | 'blocked' | 'parried' | 'dodged' | 'countered';
-  damage: number;   // máu bên bị đánh mất
-  posture: number;  // thanh thế của boss đổi bao nhiêu (âm: giảm)
+  damage: number;   // health the defender loses
+  posture: number;  // how much the boss's posture changes (negative: decrease)
   kill: boolean;
-  perfect?: boolean; // parry chuẩn
+  perfect?: boolean; // perfect parry
 }
 
-/** late: chữ K.O muộn thêm bao nhiêu giây; mute: đòn tự lo tiếng nổ; pierce: mục tiêu còn nguyên, chỉ bị xuyên thủng */
+/** late: how many extra seconds the K.O text is delayed; mute: the attack plays its own explosion sound; pierce: the target stays whole, only run through */
 export interface Finish { late?: number; mute?: boolean; pierce?: boolean }
 
-/** Bậc hype: 1 đấm trúng · 2 parry · 3 parry chuẩn, phá thế · 4 đổi giai đoạn · 5 kết liễu */
+/** Hype levels: 1 punch lands · 2 parry · 3 perfect parry, posture break · 4 phase change · 5 finishing blow */
 export type HypeLevel = 1 | 2 | 3 | 4 | 5;
 
 export interface Beat { index: number; move: string; type: AttackType; side: Side }
 
 export interface CombatEvents {
   'hit-resolved': HitResolved;
-  'finish': Finish;        // đòn kết đã xong phần đánh: mục tiêu vỡ, chữ K.O
+  'finish': Finish;        // the finishing move is done hitting: target breaks, K.O text
   'hype': { level: HypeLevel };
-  'beat-start': Beat;      // boss vào thế lấy đà
-  'tell': Beat;            // chớp báo
-  'swing': Beat;           // boss tung đòn
-  'combo-end': { rest: number }; // hết chuỗi, boss hở sườn
-  'tired': {};             // hết thể lực khi đỡ
+  'beat-start': Beat;      // the boss takes the wind-up pose
+  'tell': Beat;            // the tell
+  'swing': Beat;           // the boss swings
+  'combo-end': { rest: number }; // combo over, the boss's flank is open
+  'tired': {};             // stamina ran out while guarding
   'posture-break': {};
   'phase-change': { phase: number };
   'roar': {};
@@ -63,7 +63,7 @@ export interface CombatEvents {
 
 export type CombatEvent = { [K in keyof CombatEvents]: { type: K; data: CombatEvents[K] } }[keyof CombatEvents];
 
-/** Số nhỏ chạy trước. body: mục tiêu nhận lực và dấu. Điểm đếm đầu tiên vì máy quay cần số combo; finish: cú chốt, sau khi mọi phần đã xong */
+/** Smaller numbers run first. body: the target takes the force and marks. Score counts first because the camera needs the combo count; finish: the closing blow, after every part is done */
 export const PRIORITY = { body: 5, score: 10, camera: 20, audio: 30, vfx: 40, target: 50, finish: 60 } as const;
 
 export type Handler<T> = (data: T) => void;
@@ -78,10 +78,10 @@ export class EventQueue<M extends object = CombatEvents> {
   private onError: OnError<M>;
   private limit: number;
 
-  /** limit: số sự kiện tối đa trong một lần flush, quá thì coi là vòng lặp vô tận */
+  /** limit: maximum number of events in one flush; beyond that it is treated as an infinite loop */
   constructor(onError: OnError<M>, limit = 1000) { this.onError = onError; this.limit = limit }
 
-  /** Cùng priority thì theo thứ tự đăng ký. Trả về hàm huỷ đăng ký. */
+  /** Equal priority runs in subscription order. Returns the unsubscribe function. */
   on<K extends keyof M>(type: K, fn: Handler<M[K]>, priority = 0): () => void {
     const sub: Sub = { fn, priority }, list = [...(this.subs.get(type) ?? []), sub].sort((a, b) => a.priority - b.priority);
     this.subs.set(type, list);
@@ -90,28 +90,28 @@ export class EventQueue<M extends object = CombatEvents> {
 
   emit<K extends keyof M>(type: K, data: M[K]): void { this.queue.push({ type, data }) }
 
-  /** Sự kiện phát ra trong lúc flush được xử lý luôn, xếp sau các sự kiện đang chờ */
+  /** Events emitted during a flush are handled right away, queued after the pending ones */
   flush(): void {
-    if (this.flushing) return; // gọi lồng: vòng ngoài sẽ xử lý tiếp
+    if (this.flushing) return; // nested call: the outer loop will handle it
     this.flushing = true;
     try {
       for (let i = 0; i < this.queue.length; i++) {
         const { type, data } = this.queue[i];
         if (i >= this.limit) {
           const recent = this.queue.slice(i - 6, i + 1).map(e => String(e.type)).join(' → ');
-          throw new Error(`EventQueue: quá ${this.limit} sự kiện trong một lần flush, có vòng lặp? (${recent})`);
+          throw new Error(`EventQueue: more than ${this.limit} events in one flush, is there a loop? (${recent})`);
         }
-        // mảng người nghe không bị sửa tại chỗ, nên đăng ký hay huỷ giữa chừng chỉ có tác dụng từ sự kiện sau
+        // the listener array is never modified in place, so subscribing or unsubscribing midway only takes effect from the next event
         for (const s of this.subs.get(type) ?? []) {
           try { s.fn(data) }
-          catch (error) { try { this.onError(error, type, data) } catch { /* báo lỗi hỏng cũng không dừng */ } }
+          catch (error) { try { this.onError(error, type, data) } catch { /* a failing error report must not stop it either */ } }
         }
       }
     } finally { this.queue.length = 0; this.flushing = false }
   }
 }
 
-/** Đưa các sự kiện luật trả về vào hàng đợi */
+/** Puts the events returned by the rules into the queue */
 export function emitAll(q: EventQueue<CombatEvents>, events: readonly CombatEvent[]): void {
   for (const e of events) q.emit(e.type, e.data as never);
 }

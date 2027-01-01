@@ -1,14 +1,14 @@
-// Kiểu của trận đấu thử, phần hình. Chỉ có kiểu, nhập bằng import type
+// Types of the trial fight, visual part. Types only, import with import type
 import type { DuelState, Status } from '../../combat/rules.ts';
 
-/** Một hiệu ứng đang chạy trong duel.fx. k: 0 loé, 1 vành sóng, 2 loé chạm, 9 chùm tia lửa */
+/** An effect running in duel.fx. k: 0 flash, 1 shockwave ring, 2 contact flash, 9 spark burst */
 export interface DuFx {
   k: number; at: () => readonly number[]; t: number; life: number; c: number[];
   r?: number; a?: number;                              // k < 9
   n?: number; v?: number; s?: number; sd?: number;     // k = 9
 }
 
-/** duel.s là của luật; các trường của nó đọc thẳng qua duel được (state thay cho status), phần còn lại là của hình */
+/** duel.s belongs to the rules; its fields can be read straight through duel (state in place of status), the rest belongs to the visuals */
 export type Duel = Readonly<Omit<DuelState, 'status'>> & {
   readonly state: Status; readonly progs: object[];
   id: string; on: boolean; s: DuelState; rate: number; raw: number; from: number[] | null;

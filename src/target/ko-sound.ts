@@ -1,4 +1,4 @@
-/* ───── Tiếng chữ K.O dập xuống, kiểu game đối kháng: gió rít dồn tới, rồi cùng một lúc bass đấm thẳng, thép va chan chát và khí nổ tung ra. Ngắn, gọn, không giọng nói, không nhạc ───── */
+/* ───── Sound of the K.O text slamming down, fighting game style: wind screeching in, then all at once a straight bass punch, clanging steel and bursting gas. Short, tight, no voice, no music ───── */
 import {ac,firstMix,hall,hits,isFirst,laterSounds,live,takes} from '../engine/audio.ts';
 export {KO_HIT} from './ko-sound.bake.ts';
 laterSounds('',['ko:slam'],2);
