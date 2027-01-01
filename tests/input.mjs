@@ -58,11 +58,15 @@ async function play(){
 async function layout(){
   const errors=[],g=await open(s.url,{w:375,h:812,errors,opts:{pads:'touch'}}),p=g.p;await freeze(p);
   const SIZES=[[320,568],[375,812],[430,932],[768,1024],[568,320],[812,375],[932,430],[1024,768]];
-  for(const mode of['touch','keys'])for(const[w,h]of mode==='touch'?SIZES:[[1280,720],[1000,700],[700,800]])for(const where of['train','fight','finish']){
+  for(const mode of['touch','keys'])for(const[w,h]of mode==='touch'?SIZES:[[1280,720],[1000,700],[700,800]])for(const where of['train','fight','two','finish']){ // two: a fight with two stances to switch between
     await p.setViewportSize({width:w,height:h});
-    const r=await p.evaluate(({mode,where})=>{document.querySelectorAll('#padMode button')[mode==='touch'?1:2].click();TG.resize();if((TG.scene.now.id==='duel')!==(where!=='train')){TG.du.duToggle();TT.idle()}document.body.classList.toggle('finishing',where==='finish');TT.step(20);TG.render();
+    const r=await p.evaluate(({mode,where})=>{document.querySelectorAll('#padMode button')[mode==='touch'?1:2].click();TG.resize();if((TG.scene.now.id==='duel')!==(where!=='train')){TG.du.duToggle();TT.idle()}document.body.classList.toggle('finishing',where==='finish');document.querySelector('#btnStance').hidden=document.querySelector('.pad.swap').hidden=where==='fight';TT.step(20);TG.render();
       const l=[...document.querySelectorAll('#pads button,.tools>button'),...document.querySelectorAll('#duel .mine,#duel .foe,.score b')].filter(e=>e.getClientRects().length).map(e=>{const r=e.getBoundingClientRect();return{n:(e.className+e.id).slice(0,14),x:r.x,y:r.y,r:r.right,b:r.bottom}}),out=[];
-      for(const a of l){if(a.x<-.5||a.y<-.5||a.r>innerWidth+.5||a.b>innerHeight+.5)out.push(a.n+' off screen');if(mode==='touch'&&Math.min(a.r-a.x,a.b-a.y)<31&&!/mine|foe/.test(a.n))out.push(a.n+' small '+Math.min(a.r-a.x,a.b-a.y));for(const b of l)if(a!==b&&a.n<=b.n&&a.x<b.r-1&&b.x<a.r-1&&a.y<b.b-1&&b.y<a.b-1)out.push(a.n+' over '+b.n)}return{out,n:l.length}},{mode,where});
+      for(const a of l){if(a.x<-.5||a.y<-.5||a.r>innerWidth+.5||a.b>innerHeight+.5)out.push(a.n+' off screen');if(mode==='touch'&&Math.min(a.r-a.x,a.b-a.y)<31&&!/mine|foe/.test(a.n))out.push(a.n+' small '+Math.min(a.r-a.x,a.b-a.y));for(const b of l)if(a!==b&&a.n<=b.n&&a.x<b.r-1&&b.x<a.r-1&&a.y<b.b-1&&b.y<a.b-1)out.push(a.n+' over '+b.n)}
+      if(where==='fight'&&innerHeight>innerWidth){ // a tall screen: bars and the longest hint leave the boss's face free
+        const t=document.querySelector('#duTip'),old=[t.textContent,t.hidden];t.textContent='When it glints press Guard right at contact to parry, hold it to block';t.hidden=false;const m=TG.view.VP,b=TG.bag,y=k=>{const o=[0,1,2].map(i=>b.pos[i]+b.M[3+i]*k);return(.5-(m[1]*o[0]+m[5]*o[1]+m[9]*o[2]+m[13])/(m[3]*o[0]+m[7]*o[1]+m[11]*o[2]+m[15])*.5)*innerHeight};
+        const top=y(1.22),chin=y(.85),q=s=>document.querySelector(s).getBoundingClientRect(),tip=q('#duTip');for(const[n,r]of[['foe',q('#duel .foe')],['hint',tip]])if(r.bottom>top&&r.top<chin)out.push(n+' over the face');if(tip.bottom>q('#duel .mine').top)out.push('hint over mine');[t.textContent,t.hidden]=old}
+      return{out,n:l.length}},{mode,where});
     say(!r.out.length,`${mode} ${w}x${h} ${where}, ${r.n} items`,r.out);if(LOOK)await p.screenshot({path:join(LOOK,`${mode}-${w}x${h}-${where}.png`)})}
   await p.evaluate(()=>document.body.classList.remove('finishing'));say(!errors.length,'no page errors',errors.slice(0,3));await g.close();
 }
@@ -82,7 +86,7 @@ async function fan(){
   a=await E(()=>{const o=document.querySelector('#optShowPads');o.click();const r=[...document.querySelectorAll('#pads .pad')].filter(e=>e.getClientRects().length).map(e=>e.classList[1]).join();o.click();return r});say(a==='swap','that button stays when the attack buttons are turned off',a);
   a=await E(()=>{PAD.plug();TT.step();tap(12);const f=document.activeElement.id;tap(0);const on=seen(),got=new Set([document.activeElement]);for(const e of got)for(const b of[12,13,14,15]){e.focus();tap(b);got.add(document.activeElement)}tap(1);const off=seen();TT.step(5);tap(12);tap(0);document.querySelector('#btnGuide').focus();tap(0);const g=document.querySelector('#guide').open;tap(1);return{f,on,n:got.size,off,g,s:seen()}});
   say(a.f==='btnMore'&&a.on===ALL&&a.n===6&&a.off==='More'&&a.g&&a.s==='More','controller: D-pad reaches all of them, A chooses, B closes',a);
-  a=await E(()=>{document.querySelector('#btnMore').click();TG.du.duToggle();TT.idle();TT.step(5);return seen()});say(a==='Guide,Stance,Set','a duel keeps its three buttons',a);await E(()=>{TG.du.duToggle();TT.idle();TT.step(30);if(document.querySelector('.tools.fan'))document.querySelector('#btnMore').click()});
+  a=await E(()=>{document.querySelector('#btnMore').click();TG.du.duToggle();TT.idle();TT.step(5);return[seen(),!!document.querySelector('.pad.swap').getClientRects().length]});say(a[0]==='Guide,Set'&&a[1],'a duel shows two buttons in the corner, changing stance is at the thumb',a);await E(()=>{TG.du.duToggle();TT.idle();TT.step(30);if(document.querySelector('.tools.fan'))document.querySelector('#btnMore').click()});
   await p.click('#btnMore');await p.setViewportSize({width:812,height:375});await p.waitForTimeout(100);a=await E(()=>({s:seen(),fan:!!document.querySelector('.tools.fan')}));say(a.s==='Guide,Home,Skill,Stance,Photo,Set'&&!a.fan,'turned to landscape: all in view, as before',a);
   say(!errors.length,'no page errors',errors.slice(0,3));await g.close();
 }
