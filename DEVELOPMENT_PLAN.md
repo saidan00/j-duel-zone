@@ -18,7 +18,7 @@ Drawn up on 01/01/2027, based on the `thu/parry` branch (`8de4c87`). This docume
 | Attaching elements | Stances have no built-in element; the player attaches one before the fight. Spirit Weaving alone has an element per spell, in exchange for weaker attacks |
 | Finishers | All 11 finishers work with every stance. In a boss fight they are only used to finish |
 | Technology | Web, a hand-written WebGL2 renderer, TypeScript + Vite. No React Native, no Three.js |
-| Saving | Local storage stays the main store, so the game always works offline. Profile, progress and the player's settings also sync to **Supabase** for players who sign in with Google. Working, still to be tried on real devices, see "Cloud save" |
+| Saving | Local storage stays the main store, so the game always works offline. Profile, progress and the player's settings also sync to **Supabase** for players who sign in with Google. Done and tried on real devices, see "Cloud save" |
 | Order | Refactor first, add content later. `main` is frozen during the refactor |
 | First release | 3 bosses, 3 stances (Boxing, Spirit Weaving, Sword), released on the web. Packaging as an app comes later |
 
@@ -344,7 +344,7 @@ Today the public site serves `index.html` from `main` directly. With many chunks
 
 ### Cloud save (Supabase)
 
-*Plan agreed with the project owner on 02/01/2027. L1 to L4 are done: profile screen, signing in, syncing, deleting the account (`src/cloud/`, `src/ui/profile.ts`, `src/ui/account.ts`, `supabase/`, `privacy.html`).* Front end and Supabase only, no server of our own. Not tied to N3 to N7.
+*Plan agreed with the project owner on 02/01/2027. L1 to L5 are done: profile screen, signing in, syncing, deleting the account (`src/cloud/`, `src/ui/profile.ts`, `src/ui/account.ts`, `supabase/`, `privacy.html`).* Front end and Supabase only, no server of our own. Not tied to N3 to N7.
 
 **Principles**
 
