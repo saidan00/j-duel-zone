@@ -167,7 +167,7 @@ h1.logo{width:min(100%,540px,78vh)}
 
 /* The boss map and the results sit in the dark arena */
 #mMap,#mEnd{color:#fff}#mMap h2{font-size:clamp(24px,5vmin,34px);font-weight:900}
-#mMap{max-width:980px}#mMap header{display:flex;align-items:center;gap:8px;margin-bottom:16px}#mMap .x{margin:0 0 0 -10px}
+#mMap{max-width:980px}#mMap header{display:flex;align-items:center;gap:8px;margin-bottom:16px}#mMap .x{margin:0 0 0 -10px}#mMap #mapHelp{flex:none;margin-left:auto;width:46px;min-width:0;height:46px;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center;background:#fff;color:var(--ink)}#mapHelp svg{width:26px;height:26px;stroke:currentColor}
 #menu #mMap :focus-visible,#menu :is(#mEnd,#mLost,#mLearn) :focus-visible,body[data-pad] :is(#mMap,#mEnd,#mLost,#mLearn) :focus{outline:4px solid #ffe15a;outline-offset:3px}
 #bosses{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
 .boss{display:grid;grid-template-rows:auto auto 1fr auto;gap:3px;padding:0 0 14px;border-radius:20px;overflow:hidden;background:#2a2347;color:#fff;text-align:left;transition:transform .12s}

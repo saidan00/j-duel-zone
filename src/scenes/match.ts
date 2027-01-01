@@ -29,8 +29,9 @@ export const match={
   ended(_e:Ending){},         // ui/menu.ts
   lose(_on:boolean){},        // ui/menu.ts: show or hide the two buttons
   teaching:false,             // the tutorial cards are open, the fight waits
+  get watching(){return only}, // the cards were opened from the menu: no fight comes after them
   learn(_on:boolean){},       // ui/menu.ts: show or hide them
-  watch(_b:BossCard){},       // ui/menu.ts: from the opening screen, play a boss's cards without fighting
+  watch(_b:BossCard){},       // ui/menu.ts: from the menu, play a boss's cards without fighting
 };
 const wear=(id:string)=>{const s=(STANCES as Record<string,{id:string}|undefined>)[id];if(s&&s!==stance&&isReady(s)){setStance(s);renderPads();renderKeys()}};
 /* Anything that has to wait for a finisher or a falling target to end. A finisher that can be skipped is skipped */

@@ -17,7 +17,7 @@ const LANG={
     // menus
     back:'Quay lại',mBoss:'Duel',mTrain:'Luyện tập',mMap:'Chọn boss',mLoading:'Đang tải…',mLocked:'Hạ {0} để mở khoá',mLockedNext:'Hạ boss trước để mở khoá',mSoon:'Sắp ra mắt',mBest:'Nhanh nhất {0}, đã hạ {1} lần',mGift:'Thưởng: thế {0}',
     bosses:{wooden:['Võ sĩ giáp gỗ','Nhìn chớp sáng, đỡ đúng lúc chạm'],guardian:['Vệ binh giáp sấm',''],swordsman:['Kiếm khách lửa','']},
-    endWin:'Đã hạ {0}!',endRank:'Hạng {0}',endParry:'Parry',endPerfect:'{0} lần chuẩn',endHealth:'Máu còn lại',endTime:'Thời gian',endRecord:'Kỷ lục mới',endGift:'Mở khoá {0}',endGiftNote:'Từ giờ dùng được thế này trong Duel',endNext:'Boss tiếp theo',endAgain:'Đánh lại',endMap:'Chọn boss khác',lostAgain:'Thử lại',lostBack:'Trở về',learnSkip:'Bỏ qua',learnNext:'Tiếp',learnGo:'Bắt đầu',learnAgain:'Xem hướng dẫn đấu boss',
+    endWin:'Đã hạ {0}!',endRank:'Hạng {0}',endParry:'Parry',endPerfect:'{0} lần chuẩn',endHealth:'Máu còn lại',endTime:'Thời gian',endRecord:'Kỷ lục mới',endGift:'Mở khoá {0}',endGiftNote:'Từ giờ dùng được thế này trong Duel',endNext:'Boss tiếp theo',endAgain:'Đánh lại',endMap:'Chọn boss khác',lostAgain:'Thử lại',lostBack:'Trở về',learnSkip:'Bỏ qua',learnNext:'Tiếp',learnGo:'Bắt đầu',learnDone:'Xong',learnAgain:'Xem hướng dẫn đấu boss',
     lessons:{wooden:{ // title, main sentence, second sentence. {0}: the guard button, {1}: the dodge button
       tells:['Nhìn màu để biết đòn','Xanh là đòn nhanh, đỏ là đòn nặng: hãy đỡ nó. Vàng là đòn vồ: hãy né nó.','Nắm tay boss sáng lên từ lúc lấy đà, rồi loé một cái ngay trước khi đánh.'],
       parry:['Đỡ đúng lúc chạm','Bấm {0} ngay khi nắm tay chạm tới để parry: không mất máu, boss lung lay.','Giữ {0} cũng đỡ được, nhưng tốn sức, nhất là với đòn đỏ.'],
@@ -62,7 +62,7 @@ const LANG={
     // menus
     back:'Back',mBoss:'Duel',mTrain:'Training',mMap:'Choose a boss',mLoading:'Loading…',mLocked:'Beat {0} to unlock',mLockedNext:'Beat the previous boss to unlock',mSoon:'Coming soon',mBest:'Best time {0}, beaten {1}×',mGift:'Reward: {0} stance',
     bosses:{wooden:['Woodclad','Watch the glint, guard as it lands'],guardian:['Thunder-armored Guardian',''],swordsman:['Fire Swordsman','']},
-    endWin:'{0} is down!',endRank:'Rank {0}',endParry:'Parries',endPerfect:'{0} perfect',endHealth:'Health left',endTime:'Time',endRecord:'New record',endGift:'{0} unlocked',endGiftNote:'You can now use this stance against bosses',endNext:'Next boss',endAgain:'Fight again',endMap:'Other bosses',lostAgain:'Try again',lostBack:'Go back',learnSkip:'Skip',learnNext:'Next',learnGo:'Start',learnAgain:'Watch the boss tutorial',
+    endWin:'{0} is down!',endRank:'Rank {0}',endParry:'Parries',endPerfect:'{0} perfect',endHealth:'Health left',endTime:'Time',endRecord:'New record',endGift:'{0} unlocked',endGiftNote:'You can now use this stance against bosses',endNext:'Next boss',endAgain:'Fight again',endMap:'Other bosses',lostAgain:'Try again',lostBack:'Go back',learnSkip:'Skip',learnNext:'Next',learnGo:'Start',learnDone:'Done',learnAgain:'Watch the boss tutorial',
     lessons:{wooden:{
       tells:['The color tells the attack','Blue is quick, red is heavy: block it. Yellow is a grab: dodge it.','Its fist glows from the wind-up, then flashes right before it strikes.'],
       parry:['Guard as it lands','Press {0} right as the fist arrives to parry: you lose nothing and it staggers.','Holding {0} works too, but it drains stamina, most of all against red.'],

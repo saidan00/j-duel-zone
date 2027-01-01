@@ -178,7 +178,7 @@ h1.logo{width:min(100%,540px,78vh)}
 
 /* The boss map and the results sit in the dark arena */
 #mMap,#mEnd{color:#fff}#mMap h2{font-size:clamp(24px,5vmin,34px);font-weight:900}
-#mMap{max-width:980px}#mMap header{display:flex;align-items:center;gap:8px;margin-bottom:16px}#mMap .x{margin:0 0 0 -10px}
+#mMap{max-width:980px}#mMap header{display:flex;align-items:center;gap:8px;margin-bottom:16px}#mMap .x{margin:0 0 0 -10px}#mMap #mapHelp{flex:none;margin-left:auto;width:46px;min-width:0;height:46px;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center;background:#fff;color:var(--ink)}#mapHelp svg{width:26px;height:26px;stroke:currentColor}
 #menu #mMap :focus-visible,#menu :is(#mEnd,#mLost,#mLearn) :focus-visible,body[data-pad] :is(#mMap,#mEnd,#mLost,#mLearn) :focus{outline:4px solid #ffe15a;outline-offset:3px}
 #bosses{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
 .boss{display:grid;grid-template-rows:auto auto 1fr auto;gap:3px;padding:0 0 14px;border-radius:20px;overflow:hidden;background:#2a2347;color:#fff;text-align:left;transition:transform .12s}
@@ -390,7 +390,7 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
     </div>
   </section>
   <section id="mMap" hidden>
-    <header><button class="x" data-back data-ta="back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2 data-t="mMap"></h2></header>
+    <header><button class="x" data-back data-ta="back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2 data-t="mMap"></h2><button class="btn" id="mapHelp" data-ta="learnAgain"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8.7a4 4 0 1 1 6.2 3.3c-1.5 1-2.2 1.7-2.2 3.2M12 19.4v.1"/></svg></button></header>
     <div id="bosses"></div>
   </section>
   <section id="mEnd" hidden>
@@ -1053,6 +1053,7 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 				learnSkip: "Bỏ qua",
 				learnNext: "Tiếp",
 				learnGo: "Bắt đầu",
+				learnDone: "Xong",
 				learnAgain: "Xem hướng dẫn đấu boss",
 				lessons: { wooden: {
 					tells: [
@@ -1343,6 +1344,7 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 				learnSkip: "Skip",
 				learnNext: "Next",
 				learnGo: "Start",
+				learnDone: "Done",
 				learnAgain: "Watch the boss tutorial",
 				lessons: { wooden: {
 					tells: [
@@ -29658,6 +29660,9 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			ended(_e) {},
 			lose(_on) {},
 			teaching: false,
+			get watching() {
+				return only;
+			},
 			learn(_on) {},
 			watch(_b) {}
 		};
@@ -29966,7 +29971,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			c.replaceChildren(...key ? [el("kbd", "", key)] : [], tr(k));
 		}
 		$("#learnPrev").disabled = !page;
-		$("#learnNext").textContent = tr(page < l.length - 1 ? "learnNext" : "learnGo");
+		$("#learnNext").textContent = tr(page < l.length - 1 ? "learnNext" : match.watching ? "learnDone" : "learnGo");
 		measureInset();
 	}
 	function turn(d) {
@@ -30079,6 +30084,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			measureInset();
 		};
 		match.watch = (b) => fight(b, true);
+		$("#mapHelp").onclick = () => fight(ROSTER[0], true);
 		$("#learnNext").onclick = () => turn(1);
 		$("#learnPrev").onclick = () => turn(-1);
 		$("#learnSkip").onclick = () => closeLesson();
