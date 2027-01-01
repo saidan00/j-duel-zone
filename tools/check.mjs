@@ -3,7 +3,8 @@
    2. Tổng số tên lấy ngược qua late.ts chỉ được giảm. Gỡ bớt được thì hạ LATE_MAX xuống theo
    3. combat/ là luật thuần: không nhập gì ở ngoài thư mục của nó
    5. finishers/ và stances/ chỉ biết target/target.ts, không biết trước mặt là bao cát hay boss nào
-   4. Tệp *.bake.ts chạy cả ở luồng phụ: chỉ nhập *.bake.ts hoặc core/math.ts (cũng chỉ được nhập *.bake.ts) */
+   4. Tệp *.bake.ts chạy cả ở luồng phụ: chỉ nhập *.bake.ts hoặc core/math.ts (cũng chỉ được nhập *.bake.ts)
+   6. core/, combat/, target/ và bosses/ đã kiểm kiểu chặt: không được có // @ts-nocheck */
 import {readFileSync,writeFileSync,mkdirSync,rmSync,readdirSync} from 'node:fs';import {spawnSync} from 'node:child_process';
 import {join,dirname,resolve,posix} from 'node:path';import {fileURLToPath} from 'node:url';
 const LATE_MAX=84;
@@ -11,6 +12,7 @@ const ROOT=resolve(fileURLToPath(new URL('..',import.meta.url))),TMP=join(ROOT,'
 let late=0;
 for(const f of files){
   const t=readFileSync(join(ROOT,'src',f),'utf8'),o=join(TMP,'src',f);mkdirSync(dirname(o),{recursive:true});writeFileSync(o,t.replace('// @ts-nocheck','//'));
+  if(/^(core|combat|target|bosses)\//.test(f)&&t.includes('@ts-nocheck'))bad.push(f+': thư mục này kiểm kiểu chặt, không được dùng @ts-nocheck');
   for(const m of t.matchAll(/^import \{(.+?)\} from '[./]+\/late\.ts'/gm))late+=m[1].split(',').length;
   if(f.endsWith('.bake.ts')||f==='core/math.ts')for(const m of t.matchAll(/^(?:import|export)\s*(?:[\w$*{},\s]+?\bfrom\s*)?'([^']+)'|\bimport\(\s*'([^']+)'/gm)){const s=m[1]??m[2],p=s.startsWith('.')?posix.join(posix.dirname(f),s):s;if(!p.endsWith('.bake.ts')&&p!=='core/math.ts')bad.push(f+': tệp dựng không được nhập '+s)}
   if(/^(finishers|stances)\//.test(f)){for(const m of t.matchAll(/from '(.+?)'/g))if(/target\/(bag|damage|bag-view)\.ts|\/bosses\//.test(m[1]))bad.push(f+': đòn không được nhập '+m[1]);

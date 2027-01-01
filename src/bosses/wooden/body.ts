@@ -2,7 +2,6 @@
    Một võ sĩ giáp gỗ ghép từ khối cứng, không có bộ xương bẻ da: mỗi khớp là một ma trận, mỗi khối một lưới dựng từ hàm khoảng cách.
    Thân mình nằm đúng khung toạ độ của bao cát (bag.pos, bag.M), nên nắm đấm và finisher nhắm vào bao thế nào thì nhắm vào nó thế ấy, không phải sửa từng đòn.
    Trục: x phải màn hình, y lên, z về phía người chơi. s: -1 tay bên trái màn hình, 1 bên phải */
-// @ts-nocheck
 import {clamp} from '../../core/base.ts';
 import {later} from '../../engine/bake.ts';
 import {add,cross,dot,len,m3m,m3tv,m3v,m4m,mat,mul,norm,rotAxis,sub} from '../../core/math.ts';
@@ -12,8 +11,11 @@ import {bag,ko} from '../../target/bag.ts';
 import {duel} from './state.ts';
 import {fin} from '../../late.ts';
 import {ease} from '../../core/num.bake.ts';
+import type {DrawHooks,Mesh,Program} from '../../target/types.ts';
+interface Pose14 { root?:number[]; turn?:number[]; head?:number[]; L?:number[]; R?:number[] }
+interface Shard { part:string; m:Float32Array; arm:number; c:number[]; v:number[]; ax:number[]; w:number; k:number }
 
-const DU_PARTS=['torso','head','pad','up','fore','skirt'],duMesh={};for(const k of DU_PARTS)later('duel',()=>{duMesh[k]=keptMesh('duel',[k])});
+const DU_PARTS=['torso','head','pad','up','fore','skirt'],duMesh={} as Record<string,Mesh>;for(const k of DU_PARTS)later('duel',()=>{duMesh[k]=keptMesh('duel',[k])});
 
 const DU_FS=LIGHT+NOISE+`
 in vec3 vW,vN,vL,vLN; in float vA; uniform vec3 uCam,uHot,uFist,uLampC; uniform int uPart; uniform vec4 uK,uLamp; // uK: lõi và mắt sáng cỡ nào, loé trắng khi trúng, nứt, nắm đấm nung; uLamp: đèn của finisher
@@ -59,13 +61,13 @@ export const duP=program(OBJ_VS,DU_FS),duQuadP=program(STAR_VS,DU_Q_FS);
    riêng lúc tung đòn thì nắm đấm chạy theo đường định sẵn để chạm đúng giờ */
 export const DU_REST=[0,0,0, 0,.06,0, .05,0, -.27,.50,.60, .27,.56,.54];
 export const duRig={x:[...DU_REST],v:new Array(14).fill(0),to:[...DU_REST],w:11,M:[1,0,0,0,1,0,0,0,1],pos:[0,0,0]};
-const DU_HIP=[0,-.90,0],duSh=s=>[s*.56,.63,-.02];
-export function duSet(o){ // o: {root, turn, head, L, R}: phần nào không nói tới thì về thế thủ
+const DU_HIP=[0,-.90,0],duSh=(s:number)=>[s*.56,.63,-.02];
+export function duSet(o:Pose14){ // o: {root, turn, head, L, R}: phần nào không nói tới thì về thế thủ
   const r=duRig.to;[o.root||[0,0,0],o.turn||[0,.06,0],o.head||[.05,0],o.L||DU_REST.slice(8,11),o.R||DU_REST.slice(11,14)].flat().forEach((v,i)=>r[i]=v)}
-export function duSpring(dt,skip=-1){ // skip: nắm đấm đang chạy theo đường riêng (0 trái, 1 phải)
+export function duSpring(dt:number,skip=-1){ // skip: nắm đấm đang chạy theo đường riêng (0 trái, 1 phải)
   for(let n=Math.max(1,Math.ceil(dt*240)),h=dt/n;n--;)for(let i=0;i<14;i++){if(skip>=0&&i>=8+skip*3&&i<11+skip*3)continue;
     const w=duRig.w;duRig.v[i]+=((duRig.to[i]-duRig.x[i])*w*w-duRig.v[i]*w*1.5)*h;duRig.x[i]+=duRig.v[i]*h}}
-export const duKick=(i,...v)=>v.forEach((k,j)=>duRig.v[i+j]+=k);
+export const duKick=(i:number,...v:number[])=>v.forEach((k,j)=>duRig.v[i+j]+=k);
 export function duPoseBag(){ // gọi trong poseBag() khi không có finisher nào đang tự đặt bao
   const x=duRig.x,M=m3m(rotAxis([0,1,0],x[3]),m3m(rotAxis([1,0,0],x[4]),rotAxis([0,0,1],x[5])));
   const y=bag.move>0?-bag.lift:bag.lift+bag.y*.5; // bị đâm xuyên thì sụm xuống; đối thủ mới thì từ trên rơi xuống
@@ -73,28 +75,28 @@ export function duPoseBag(){ // gọi trong poseBag() khi không có finisher n�
 }
 /* Ma trận từng khối theo khung thân. Tay gập theo hai đoạn, khuỷu chĩa ra ngoài và xuống */
 const DU_L1=.66,DU_L2=.92;
-const duFrame=(z,up)=>{z=norm(z);const x=norm(cross(up,z));return[x,cross(z,x),z]};
+const duFrame=(z:number[],up:number[])=>{z=norm(z);const x=norm(cross(up,z));return[x,cross(z,x),z]};
 function duParts(){
-  const x=duRig.x,T=duRig.M,out=[['torso',mat([1,0,0],[0,1,0],[0,0,1],[0,0,0]),0]];
+  const x=duRig.x,T=duRig.M,out:[string,Float32Array,number][]=[['torso',mat([1,0,0],[0,1,0],[0,0,1],[0,0,0]),0]];
   const H=m3m(rotAxis([0,1,0],x[7]),rotAxis([1,0,0],x[6]));out.push(['head',mat(H.slice(0,3),H.slice(3,6),H.slice(6,9),[0,1.10,.03]),0]);
-  const un=v=>fin.cur||bag.fly?v:m3tv(bag.M,v);{const X=un([1,0,0]),Y=un([0,1,0]),Z=un([0,0,1]);out.push(['skirt',mat(X,Y,Z,[0,-.62,0]),0])} // vạt giáp buông thẳng dù thân nghiêng
+  const un=(v:number[])=>fin.cur||bag.fly?v:m3tv(bag.M,v);{const X=un([1,0,0]),Y=un([0,1,0]),Z=un([0,0,1]);out.push(['skirt',mat(X,Y,Z,[0,-.62,0]),0])} // vạt giáp buông thẳng dù thân nghiêng
   for(const i of[0,1]){const s=i?1:-1,S=duSh(s),F=[x[8+i*3],x[9+i*3],x[10+i*3]];let d=sub(F,S),l=Math.max(len(d),.34);const full=(DU_L1+DU_L2)*.995,k=Math.max(1,l/full),a=DU_L1*k,b=DU_L2*k; // với quá tầm thì tay dài ra chút, mắt không kịp thấy
     const z=norm(d),cs=clamp((a*a+l*l-b*b)/(2*a*l),-1,1);let po=[s*.80,-.75,-.25];po=norm(sub(po,mul(z,dot(po,z))));
-    const E=add(S,add(mul(z,a*cs),mul(po,a*Math.sqrt(1-cs*cs)))),U=duFrame(sub(E,S),[0,1,.01]),W=duFrame(sub(F,E),norm(sub([0,1,0],mul(po,.55)))),m=(f,p,kz)=>mat(mul(f[0],s),f[1],mul(f[2],kz),p);
+    const E=add(S,add(mul(z,a*cs),mul(po,a*Math.sqrt(1-cs*cs)))),U=duFrame(sub(E,S),[0,1,.01]),W=duFrame(sub(F,E),norm(sub([0,1,0],mul(po,.55)))),m=(f:number[][],p:number[],kz:number)=>mat(mul(f[0],s),f[1],mul(f[2],kz),p);
     out.push(['up',m(U,S,k),i+1],['fore',m(W,E,k),i+1]);
     const q=ease(U[2][1],-.5,1)*.9,R=rotAxis([0,0,1],s*q);out.push(['pad',mat(mul(R.slice(0,3),s),R.slice(3,6),R.slice(6,9),add(S,[s*.03,.06,0])),i+1])}
   return out;
 }
-export const duFist=i=>add(bag.pos,m3v(bag.M,duRig.x.slice(8+i*3,11+i*3))); // nắm đấm đang ở đâu trong cảnh
+export const duFist=(i:number)=>add(bag.pos,m3v(bag.M,duRig.x.slice(8+i*3,11+i*3))); // nắm đấm đang ở đâu trong cảnh
 /* Mảnh giáp văng ra lúc bị kết liễu: chụp lại từng khối rồi cho bay theo đường ném, không lưu gì theo khung hình */
-let duDebris=null;export const duHash=i=>{const v=Math.sin(i*127.1+11.7)*43758.5453;return v-Math.floor(v)};
-function duBurst(){const k=len(ko.M.slice(0,3)),hit=[ko.hit[0],clamp(ko.hit[1],-.6,.9),ko.hit[2]];duDebris=duParts().map(([part,m,arm],i)=>{const c=[m[12],m[13],m[14]],d=norm(add(sub(c,mul(hit,.7)),[(duHash(i)-.5)*.8,.35+duHash(i+9)*.5,-.25]));
+let duDebris:Shard[]|null=null;export const duHash=(i:number)=>{const v=Math.sin(i*127.1+11.7)*43758.5453;return v-Math.floor(v)};
+function duBurst(){const k=len(ko.M!.slice(0,3)),hit=[ko.hit[0],clamp(ko.hit[1],-.6,.9),ko.hit[2]];duDebris=duParts().map(([part,m,arm],i)=>{const c=[m[12],m[13],m[14]],d=norm(add(sub(c,mul(hit,.7)),[(duHash(i)-.5)*.8,.35+duHash(i+9)*.5,-.25]));
   return{part,m,arm,c,v:mul(d,k*(2.6+2.6*duHash(i+20))),ax:norm([duHash(i+3)-.5,duHash(i+5)-.5,duHash(i+7)-.5]),w:5+9*duHash(i+13),k}})}
-export function duDraw(F){
-  const u=duP.u,B=mat(bag.M.slice(0,3),bag.M.slice(3,6),bag.M.slice(6,9),bag.pos);gl.useProgram(duP.p);gl.uniformMatrix4fv(u.uVP,false,view.VP);gl.uniform3fv(u.uCam,view.cam);gl.uniform3fv(u.uHot,duel.hot);
+export function duDraw(F:DrawHooks){
+  const u=(duP as unknown as Program).u,B=mat(bag.M.slice(0,3),bag.M.slice(3,6),bag.M.slice(6,9),bag.pos);gl.useProgram(duP.p);gl.uniformMatrix4fv(u.uVP,false,view.VP);gl.uniform3fv(u.uCam,view.cam);gl.uniform3fv(u.uHot,duel.hot);
   const l=F.lamp&&F.lamp();gl.uniform4fv(u.uLamp,l?l.at:[0,0,0,0]);gl.uniform3fv(u.uLampC,l?l.c:[0,0,0]);
-  const put=(part,m,arm)=>{gl.uniform1i(u.uPart,DU_PARTS.indexOf(part));if(arm)gl.uniform3fv(u.uFist,duel.glow[arm-1]);gl.uniform4f(u.uK,duel.core,duel.white,duel.crack,arm?duel.fist[arm-1]:0);gl.uniformMatrix4fv(u.uM,false,m);draw(duMesh[part])};
-  if(ko.on){if(!duDebris)duBurst();const t=ko.t;for(const q of duDebris){const R=rotAxis(q.ax,q.w*t),K=ko.M,r=i=>[q.m[i],q.m[i+1],q.m[i+2]],g=v=>m3v([K[0],K[1],K[2],K[4],K[5],K[6],K[8],K[9],K[10]],v),p=add(add([K[12],K[13],K[14]],g(q.c)),add(mul(q.v,t),[0,-4.9*t*t*q.k,0]));
+  const put=(part:string,m:Float32Array,arm:number)=>{gl.uniform1i(u.uPart,DU_PARTS.indexOf(part));if(arm)gl.uniform3fv(u.uFist,duel.glow[arm-1]);gl.uniform4f(u.uK,duel.core,duel.white,duel.crack,arm?duel.fist[arm-1]:0);gl.uniformMatrix4fv(u.uM,false,m);draw(duMesh[part])};
+  if(ko.on){if(!duDebris)duBurst();const t=ko.t;for(const q of duDebris!){const R=rotAxis(q.ax,q.w*t),K=ko.M!,r=(i:number)=>[q.m[i],q.m[i+1],q.m[i+2]],g=(v:number[])=>m3v([K[0],K[1],K[2],K[4],K[5],K[6],K[8],K[9],K[10]],v),p=add(add([K[12],K[13],K[14]],g(q.c)),add(mul(q.v,t),[0,-4.9*t*t*q.k,0]));
       put(q.part,mat(g(m3v(R,r(0))),g(m3v(R,r(4))),g(m3v(R,r(8))),p),q.arm)}}
   else{duDebris=null;if(bag.move>0&&bag.lift>3.5)return;for(const[part,m,arm]of duParts())put(part,m4m(B,m),arm)}
 }
