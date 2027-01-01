@@ -67,7 +67,7 @@ Fast, hot, hard to read. In phase 2 it changes from Fire to Lightning: under the
 |---|---|---|
 | Enters | Nó đến trước khi bạn kịp nghĩ. | It is here before you can think. |
 | Phase 2, Fire turns to Lightning | Dưới cơn giận còn có thứ khác. | There is something under the anger. |
-| Beaten | Lửa vẫn cháy. Giờ bạn là người cầm nó. | The fire still burns. Now you hold it. |
+| Beaten | Ngọn lửa vẫn cháy. Giờ là lúc bạn làm chủ nó. | The flame still burns. Now you are its master. |
 | You lose | Chậm lại một nhịp. Nó chỉ nhanh thôi. | Slow down a beat. Fast is all it is. |
 
 ### End of chapter 1
