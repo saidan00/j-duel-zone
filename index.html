@@ -27317,6 +27317,20 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		});
 		if (live()) duPlay(k === "slam" ? "heave" : "creak", k === "slam" ? .7 : .35, s * .4);
 	}
+	function duBang() {
+		const [fx, fy] = project(duFist(0)), u = pxPerUnit(BR), size = Math.min(u * .69, view.W * .17), x = Math.max(size * .3 + 6, fx - u * .4 - size * .2), tip = duEl.tip.getBoundingClientRect(), hid = x - size * .3 < tip.right && fy - size * .5 < tip.bottom && fy + size * .5 > tip.top;
+		FX.push({
+			k: "word",
+			s: "!",
+			x,
+			y: hid ? tip.bottom + size * .8 : fy,
+			size,
+			rot: -.08,
+			t: 0,
+			life: .42,
+			fill: "#ffd21a"
+		});
+	}
 	function duTell({ type, side: s }) {
 		const D = duel, i = s < 0 ? 0 : 1;
 		if (type === "grab") {
@@ -27329,7 +27343,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 				a: j ? -.3 : .3,
 				c: DU_TELL.grab
 			});
-			duWord("!", 0, .86, 1.5, "#ffd21a", .42);
+			duBang();
 			if (live()) duPlay("alert", .9);
 			return;
 		}
