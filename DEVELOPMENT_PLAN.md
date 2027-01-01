@@ -205,13 +205,13 @@ Bare Knuckle is a look of Boxing because the moves are identical, and nothing ab
 | Teaches the player | Watch the tell, parry | Read the guard, break it with heavy attacks | Switch stance mid-fight, quick strings, feints |
 | Look | Already done | Big, slow, large shield | Slim, fast, long sword |
 | Phase 2 | Faster, adds guarding | Shield breaks, strikes with both hands | Changes element, changes arena color and music |
-| Reward for winning | Spirit Weaving stance, no element | Sword stance, **Lightning** element, the first one the player gets | To be settled with the boss, see below |
+| Reward for winning | To be settled | **Spirit Weaving** stance and **Lightning** element, the first of each that the player wins | To be settled with the boss, see below |
 
 **Elements are earned the hard way** (decided by the project owner, 01/01/2027). The player starts with none and boss 1 gives none, so boss 2 has to be beaten without a counter. Only then comes the first element, Lightning. Element slots stay locked until the player owns one.
 
 Still open, to settle before boss 2 and boss 3 are built:
 
-- **Spirit Weaving against boss 2.** Its Wind spell would counter Lightning, which breaks the rule above. Suggested: a spell only counts as its element once the player owns that element.
+- **What boss 1 gives,** and which boss gives the Sword. Spirit Weaving comes from boss 2 (decided by the project owner), so its Wind spell cannot be used to counter boss 2 the first time. The game still gives it for boss 1 (`reward` in `src/bosses/catalog.ts`): change that together with boss 2.
 - **What Lightning is for.** It beats only Earth, which is not in the first release, and it is neutral against the planned boss 3 (Fire, then Lightning). Suggested: open Earth and give it to boss 3, so the element won from boss 2 pays off at once.
 - **What boss 3 gives,** and where Fire, Wind and Water come from.
 
