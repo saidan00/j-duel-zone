@@ -17,22 +17,12 @@ import {spPx} from '../punch/sky.ts';
 import {OSK,OS_N3,osBoomP,osDustP,osTarget} from './dust.ts';
 import {OW,OW_TR,osEye,osForest,osForestReady,osLandP,owMergeP} from './forest.ts';
 import {osPlay} from './sound.ts';
-//@dung cau
-export const OS={IGN:.34,FULL:1.62,GO:2.84,HIT:2.95,OFF:4.10,GLINT:5.19,BOOM:5.49,OUT:3.05,LATE:.60,Y:.12,V:105,ACC:.30,D:norm([.040,.108,-1]), // quả cầu nhen lên, đầy, đẩy tay, chạm bao, xích đứt bao văng đi, loé cuối trời, nổ, tan hết, chữ K.O dập xuống muộn hơn thường lệ; Y: chỗ trúng; V: tốc độ bao lúc xa, ACC: mất bao lâu mới đạt tốc độ đó; D: hướng đánh
-  PULSE:[.95,1.35,1.69,1.98,2.21,2.39,2.53,2.64,2.73],GRIND:[.30,.56,.78,.95,1.07],RINGS:[1.6,5.5,14,30,58],ev:0,seed:1,k:1,th:0,from:null,C:null,F:null,hands:[],mesh:null,snd:[],rope:null,bits:[],tex:null,w:0,h:0}; // PULSE: các nhịp dội của quả cầu, tiếng siêu trầm cũng đập đúng các nhịp này; GRIND: lúc ghì, quả cầu dồn sức nghiến vào bao từng nhịp, càng lúc càng dồn dập (giây từ lúc trúng); RINGS: chỗ để lại vòng khí trên đường bay
-const OS_TURN=(()=>{const a=[0];for(let i=0;i<1700;i++){const t=i/240,w=1.1+2.3*ease(t,OS.IGN,OS.FULL)+2.8*ease(t,OS.FULL,OS.GO)+1.6*ease(t,OS.HIT,OS.HIT+.1);a.push(a[i]+w/240)}return a})(); // quả cầu đã quay bao nhiêu vòng, càng lúc càng nhanh. Tiếng gió xoáy cũng đọc bảng này nên hình và tiếng quay cùng nhịp
-export const osTurn=t=>{const x=clamp(t*240,0,OS_TURN.length-1.01),i=x|0;return lerp(OS_TURN[i],OS_TURN[i+1],x-i)};
-//@het
+import {osHash} from './hash.bake.ts';
+import {OS,osBeat,osPower,osRun,osTurn} from './timing.bake.ts';
+export {osHash} from './hash.bake.ts';
+export {OS,osBeat,osPower,osRun,osTurn} from './timing.bake.ts';
+Object.assign(OS,{ev:0,seed:1,k:1,th:0,from:null,C:null,F:null,hands:[],mesh:null,snd:[],rope:null,bits:[],tex:null,w:0,h:0}); // phần đổi theo lúc diễn
 const osPulse=t=>{let v=0;for(const p of OS.PULSE)if(t>=p)v+=Math.exp(-(t-p)*10);return Math.min(1.3,v)};
-//@dung cau
-export const osBeat=g=>{let v=0,s=g;for(const p of OS.GRIND)if(g>=p){v+=Math.exp(-(g-p)*11);s=g-p}return[Math.min(1.2,v),s]}; // lúc ghì: nhịp nghiến đang mạnh cỡ nào, đã bao lâu từ nhịp gần nhất
-//@het
-//@dung bam
-export const osHash=n=>{const v=Math.sin(n*127.1+311.7)*43758.5453;return v-Math.floor(v)};
-//@het
-//@dung cau
-export const osPower=t=>.08*ease(t,OS.IGN,OS.IGN+.2)+.52*ease(t,OS.IGN+.1,OS.FULL)+.40*ease(t,OS.FULL,OS.GO-.1); // 0 tới 1
-//@het
 const osWood=t=>.5*osPower(t)**1.2+.5*clamp((t-OS.IGN-.10)/(OS.GO-.30-OS.IGN),0,1); // khu rừng đã hiện mấy phần: lên theo năng lượng, trải đều suốt lúc tụ lực
 const osWild=t=>ease(t,OS.FULL-.1,OS.GO-.15);
 const osR=t=>(.022*ease(t,OS.IGN,OS.IGN+.10)+.150*ease(t,OS.IGN+.05,OS.FULL)+.040*ease(t,OS.FULL,OS.GO-.1))*(1+.045*osPulse(t)*(t<OS.GO?1:0)+.075*osBeat(t-OS.HIT)[0])*(1+.52*ease(t,OS.GO,OS.HIT))*(t<OS.OFF?1:1+4.5*ease(t,OS.OFF,OS.OFF+.10)); // tay vươn ra xa thì phóng quả cầu to thêm, để vẫn thấy rõ quanh bàn tay
@@ -138,9 +128,6 @@ export const osFxP=program(BG_VS,OS_FX),osPostP=program(BG_VS,OS_POST);
 /* ── Đường bay và dáng bao ── */
 const osG=t=>t-OS.HIT,osF=t=>t-OS.OFF,osHeld=OS.OFF-OS.HIT;
 const osPush=g=>.13*(1-Math.exp(-g/.035))+.50*Math.pow(clamp(g/osHeld,0,1),2.3); // lúc còn bị quả cầu ghì, cả bao bị đẩy lùi bao xa
-//@dung cau
-export const osRun=f=>f<=0?0:OS.V*(f-OS.ACC*(1-Math.exp(-f/OS.ACC))); // sau khi đứt xích: gia tốc dần chứ không vọt đi ngay
-//@het
 const OS_FAR=osRun(OS.BOOM-OS.OFF)+osPush(osHeld),osWhen=q=>{let a=0,b=2;for(let i=0;i<18;i++){const m=(a+b)/2;osRun(m)<q?a=m:b=m}return a}; // osWhen: bao mất bao lâu để đi được quãng q
 const osAt=s=>add(OS.from?OS.from.p:[0,0,0],mul(OS.D,s));
 const osSpot=()=>OS.from?OS.from.hit:surface(0,OS.Y); // chỗ trúng

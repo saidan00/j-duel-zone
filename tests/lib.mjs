@@ -16,11 +16,12 @@ export async function serve(what){
 // Vòng lặp của game không được tự chạy trước lúc đóng băng, nếu không trạng thái ban đầu mỗi lần một khác
 const seed=()=>{window.requestAnimationFrame=()=>0;let a=1;window.__seed=s=>{a=s|0};Math.random=()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}};
 /** Mở game tới lúc mọi thứ dựng xong. opts ghi vào cài đặt của người chơi trước khi chạy. */
-export async function open(url,{w=960,h=540,opts={},args=[],errors=[]}={}){
+export async function open(url,{w=960,h=540,opts={},args=[],errors=[],init}={}){
   const b=await chromium.launch({channel:'chrome',headless:true,args:['--mute-audio','--disable-gpu-watchdog','--autoplay-policy=no-user-gesture-required',...args]});
   const p=await(await b.newContext({viewport:{width:w,height:h},deviceScaleFactor:1,serviceWorkers:'block'})).newPage();
   p.on('pageerror',e=>errors.push(String(e.stack||e).slice(0,400)));p.on('console',m=>{if(m.type()==='error'&&!/404/.test(m.text()))errors.push(m.text().slice(0,400))});
   await p.addInitScript(seed);await p.addInitScript(o=>localStorage.setItem('punchbag.opts',JSON.stringify(o)),{sound:false,aa:false,...opts});
+  if(init)await p.addInitScript(init);
   const t=Date.now();await p.goto(url);
   await p.waitForFunction(()=>document.querySelector('#load')===null,null,{timeout:120000,polling:50});const loaded=Date.now()-t;
   await p.addScriptTag({content:await readFile(new URL('hook.js',import.meta.url),'utf8')});

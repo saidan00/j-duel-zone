@@ -2,9 +2,8 @@
    Cả con rồng chạy theo một đường cong duy nhất (AD_WAY): đầu ở đâu trên đường thì thân nằm nối phía sau đúng quãng đó, nên trồi lên, cuộn vòng, vồ tới đều liền một mạch */
 // @ts-nocheck
 import {clamp,lerp} from '../../core/base.ts';
-import {baker} from '../../engine/bake.ts';
 import {add,cross,dot,len,m3m,mat,mix3,mul,norm,sub} from '../../core/math.ts';
-import {STAR_VS,bgVAO,cap,draw,ell,gl,glc,grid,keptMesh,netData,packMesh,program,smin} from '../../engine/webgl.ts';
+import {STAR_VS,bgVAO,draw,gl,glc,grid,keptMesh,program} from '../../engine/webgl.ts';
 import {view} from '../../engine/view.ts';
 import {handAt} from '../../stances/barehand.ts';
 import {ease,fin} from '../finisher.ts';
@@ -12,6 +11,7 @@ import {spPx} from '../punch/sky.ts';
 import {OS_N3} from '../orbital/dust.ts';
 import {osHash} from '../orbital/orbital.ts';
 import {AQ_Y} from '../../late.ts';
+import {AD_EYE} from './dragon.bake.ts';
 /* Dùng chung cho cả đòn, đặt ở tệp nạp đầu tiên: độ sâu mặt hồ, hướng trăng, bảng màu nước */
 export const AQ_G=1.62,AQ_MOON=norm([.16,.235,-1]);
 export const AQ_COL=`const vec3 DEEP=vec3(.004,.030,.085),NAVY=vec3(.010,.120,.205),BLU=vec3(.022,.355,.530),CYA=vec3(.200,.760,.930),ICE=vec3(.780,.950,.985);`; // không để kênh nào đúng bằng 1, xem ghi chú ở OS_FX
@@ -30,35 +30,6 @@ export const adTall=()=>(1-adX())/.6; // 0: màn hình ngang, 1: điện thoại
 export const adWay=()=>{const X=adX();if(!AD.way||Math.abs(AD.way.X-X)>.01){const v=adTall(),up=[[.85,3.0,-1.8],[.5,2.5,.6],[.18,1.9,3.0]];AD.way=adCurve(AD_WAY.map((p,i)=>{const q=i>13?p:[p[0]*X,p[1]+(i>2?1.2*v:0),p[2]];return i>12&&i<16?mix3(q,up[i-13],v):q}));AD.way.X=X}return AD.way},adOn=s=>adWay().on(s),adRun=()=>AD.run||(AD.run=adCurve(AD_RUN));
 const adRad=s=>s<0?.30:(.44+.38*ease(s,.2,7)-.20*ease(s,13,24)-.54*ease(s,23,AD.LEN))*(1+.05*Math.sin(s*1.9)); // to nhỏ dọc thân, tính từ cổ xuống đuôi
 
-/* ── Đầu rồng ── x đối xứng, y lên trên, z hướng mõm, đầu dài chừng 1 đơn vị */
-//@dung rong
-const AD_EYE=[.188,.150,.115];
-const adCone=(x,y,z,...p)=>{let d=9;for(let i=0;i<p.length-1;i++)d=Math.min(d,cap(x,y,z,p[i],p[i+1],p[i][3],p[i+1][3]));return d};
-const AD_TOP=(X,y,z)=>{const x=Math.abs(X);
-  let d=smin(ell(x,y,z,0,.10,-.14,.245,.205,.33),ell(x,y,z,0,.055,.30,.150,.105,.42),.14);d=smin(d,ell(x,y,z,.045,.075,.60,.105,.085,.115),.06); // sọ, mõm, chóp mũi
-  d=smin(d,ell(x,y,z,.185,-.005,-.12,.115,.125,.20),.08); // gò má
-  d=smin(d,cap(x,y,z,[.135,-.030,.02],[.090,-.030,.60],.052,.040),.05); // môi trên
-  d=smin(d,adCone(x,y,z,[.085,.175,.30,.030],[.165,.245,.12,.052],[.265,.300,-.12,.040],[.330,.355,-.30,.008]),.035); // gờ mày vuốt ngược ra sau
-  d=smin(d,adCone(x,y,z,[.0,.150,.42,.022],[.0,.215,.12,.034],[.0,.300,-.22,.034]),.05); // sống mũi lên trán
-  d=smin(d,ell(x,y,z,.088,.128,.625,.040,.034,.052),.03);d=Math.max(d,-ell(x,y,z,.104,.124,.672,.024,.020,.030)); // lỗ mũi
-  d=smin(d,-smin(-d,ell(x,y,z,...AD_EYE,.085,.066,.085),.03),.001); // hốc mắt
-  d=Math.max(d,-ell(x,y,z,0,-.105,.30,.088,.082,.36)); // vòm miệng
-  d=smin(d,adCone(x,y,z,[.120,.270,-.18,.062],[.205,.455,-.44,.046],[.245,.560,-.78,.030],[.225,.690,-1.06,.005]),.04);d=smin(d,adCone(x,y,z,[.205,.455,-.44,.036],[.330,.585,-.60,.022],[.375,.735,-.72,.004]),.02); // sừng, có nhánh
-  for(const[a,b,r]of[[[.255,.080,-.20],[.560,.200,-.60],.050],[[.265,-.030,-.20],[.620,-.040,-.52],.050],[[.235,-.120,-.16],[.520,-.270,-.42],.044]])d=smin(d,adCone(x,y,z,[...a,r],[(a[0]+b[0])*.52,(a[1]+b[1])*.5+.01,(a[2]+b[2])*.46,r*.8],[...b,.004]),.045); // vây má
-  let t=adCone(x,y,z,[.098,-.055,.545,.027],[.104,-.150,.565,.017],[.100,-.215,.535,.002]);for(const[zz,l]of[[.42,.085],[.32,.075],[.22,.068],[.13,.060]])t=Math.min(t,adCone(x,y,z,[.116+.09*(.42-zz)*.3,-.055,zz,.019],[.118+.09*(.42-zz)*.3,-.055-l,zz-.008,.002]));return Math.min(d,smin(d,t,.012));
-};
-const AD_LOW=(X,y,z)=>{const x=Math.abs(X);
-  let d=smin(ell(x,y,z,0,-.035,.24,.105,.040,.36),cap(x,y,z,[.150,-.010,-.10],[.078,-.022,.52],.058,.038),.05);d=smin(d,ell(x,y,z,0,-.040,.52,.095,.050,.075),.05);d=Math.max(d,-ell(x,y,z,0,.055,.26,.072,.062,.33)); // hàm dưới: hai thanh xương, cằm, lòng máng
-  d=smin(d,ell(x,y,z,.165,-.01,-.13,.075,.085,.12),.05);d=smin(d,adCone(x,y,z,[0,-.065,.50,.040],[0,-.190,.44,.022],[0,-.330,.30,.003]),.03);d=smin(d,adCone(x,y,z,[.075,-.055,.36,.030],[.115,-.165,.24,.016],[.140,-.270,.06,.003]),.03);d=smin(d,adCone(x,y,z,[.130,-.045,.12,.030],[.200,-.135,-.03,.016],[.260,-.215,-.22,.003]),.03); // chòm râu gai dưới cằm
-  d=smin(d,smin(ell(x,y,z,0,.012,.18,.050,.022,.26),ell(x,y,z,0,.030,.42,.040,.016,.08),.05),.02); // lưỡi
-  let t=adCone(x,y,z,[.078,.010,.515,.022],[.080,.100,.530,.013],[.074,.150,.510,.002]);for(const[zz,l]of[[.40,.066],[.30,.060],[.20,.054]])t=Math.min(t,adCone(x,y,z,[.088+.12*(.4-zz)*.5,.012,zz,.016],[.088+.12*(.4-zz)*.5,.012+l,zz,.002]));return Math.min(d,smin(d,t,.012));
-};
-function adHalf(sdf,mn,mx,c,e){ // đầu rồng đối xứng nên chỉ dựng nửa bên phải rồi soi gương, đỡ một nửa thời gian
-  const d=netData(sdf,[-2*c,mn[1],mn[2]],mx,c,e),n=d.P.length/3,P=[...d.P],N=[...d.N],I=[...d.I];for(let i=0;i<n;i++){P.push(-d.P[i*3],d.P[i*3+1],d.P[i*3+2]);N.push(-d.N[i*3],d.N[i*3+1],d.N[i*3+2])}for(const v of d.I)I.push(v+n);return packMesh(P,N,I,[...d.A,...d.A]);
-}
-const adPart=i=>{if(i===4)return adHalf(AD_LOW,[-.32,-.37,-.28],[.32,.19,.64],.0145,.006);const c=.0165,[q,k]=[[0,38],[36,20],[54,20],[72,41]][i];return adHalf(AD_TOP,[-.66,-.32,-1.10+q*c],[.66,.78,-1.10+(q+k)*c],c,.007)};
-//@het
-baker('dragon','toan luoi rong',adPart);
 export function adMeshes(i){ // dựng dần: bốn khúc của đầu trên (gối lên nhau hai ô lưới), hàm dưới, ống thân
   for(const j of[0,1,2,3])if((i==null||i===j)&&!AD.head[j])AD.head[j]=keptMesh('dragon',[j]);if((i==null||i===4)&&!AD.jaw)AD.jaw=keptMesh('dragon',[4]);
   if((i==null||i===5)&&!AD.tube){AD.tube=grid(AD.N-1,30,(u,v)=>[[u,v,0],[0,0,1]]);AD.thin=grid(47,8,(u,v)=>[[u,v,0],[0,0,1]]);AD.fin=grid(AD.N*2-1,5,(u,v)=>[[u,v,1],[0,0,1]]);AD.veil=grid(AD.N-1,7,(u,v)=>[[u,v,2],[0,0,1]])}

@@ -2,9 +2,9 @@
 // @ts-nocheck
 import {clamp,lerp} from '../../core/base.ts';
 import {opts} from '../../ui/actions.ts';
-import {baker,later} from '../../engine/bake.ts';
+import {later} from '../../engine/bake.ts';
 import {m3m,m3tv,m3v,m4m,mat,mul,rotAxis} from '../../core/math.ts';
-import {BG_VS,NOISE,cap,draw,ell,gl,glc,keptMesh,netData,program,root,smin} from '../../engine/webgl.ts';
+import {BG_VS,NOISE,draw,gl,glc,keptMesh,program} from '../../engine/webgl.ts';
 import {fx,view} from '../../engine/view.ts';
 import {game} from '../../scenes/game.ts';
 import {burst,live,playVoice,tone,voice} from '../../engine/audio.ts';
@@ -104,34 +104,7 @@ void main(){
   c+=sparks(p,t)*.8; o=vec4(mix(c,vec3(1),white()),1);
 }`;
 const cutP=program(BG_VS,CUT_FS),fistP=program(FIST_VS,FIST_FS);
-/* Nắm tay phải nhìn từ phía mục tiêu: x = phía ngón trỏ, y = mu bàn tay, z = về phía người xem */
-//@dung nam
-const fistSDF=(()=>{
-  // [x, khớp bàn y z, khớp giữa y z, bán kính]
-  const F=[[.325,.185,.130,-.185,.215,.112],[.107,.235,.165,-.210,.250,.118],[-.112,.200,.135,-.195,.220,.112],[-.318,.115,.055,-.150,.140,.098]];
-  const slab=(x,y,z,A,B,r1,r2)=>{ // như cap() nhưng tiết diện vuông góc bo, cho ra mặt đốt ngón phẳng
-    const by=B[1]-A[1],bz=B[2]-A[2],bx=B[0]-A[0],px=x-A[0],py=y-A[1],pz=z-A[2],t=clamp((px*bx+py*by+pz*bz)/(bx*bx+by*by+bz*bz),0,1);
-    const gx=px-bx*t,g=root(py-by*t,pz-bz*t);return Math.sqrt(root(gx*gx,g*g))-lerp(r1,r2,t)};
-  return(x,y,z)=>{
-    let f=9,k=9;
-    for(const[a,ky,kz,py,pz,r]of F){
-      let d=slab(x,y,z,[a,ky,kz],[a*.985,py,pz],r*1.03,r*.95);                       // đốt gần: mặt trước nắm đấm
-      d=smin(d,slab(x,y,z,[a*.985,py,pz],[a*.93,py-.045,pz-.30],r*.95,r*.88),.03);     // đốt giữa gập ra sau
-      f=smin(f,d,.010);k=smin(k,root(x-a,y-ky-.012,z-kz+.030)-r*1.13,.05);       // khớp bàn nhô lên
-    }
-    let h=smin(ell(x,y,z,-.005,.030,-.24,.435,.225,.36),cap(x,y,z,[0,.0,-.40],[0,-.03,-1.15],.225,.255),.14);
-    h=smin(h,ell(x,y,z,.25,-.14,-.20,.20,.17,.24),.08);                                // mô ngón cái
-    h=smin(h,k,.07);
-    let d=smin(h,f,.022);
-    let t=cap(x,y,z,[.40,-.08,-.22],[.435,-.215,.05],.122,.112);                      // ngón cái ôm ngang dưới ngón trỏ và ngón giữa
-    t=smin(t,cap(x,y,z,[.435,-.215,.05],[.245,-.350,.215],.110,.104),.030);
-    t=smin(t,cap(x,y,z,[.245,-.350,.215],[.015,-.372,.225],.106,.086),.012);
-    return smin(d,t,.014)+.010*Math.exp(-(((z+.74)/.03)**2));
-  };
-})();
-const fistData=()=>netData(fistSDF,[-.50,-.52,-1.10],[.60,.42,.42],.024);
-//@het
-baker('fist','toan luoi nam',fistData);let fistMesh=null;later('punch',()=>{fistMesh=keptMesh('fist')},3);
+let fistMesh=null;later('punch',()=>{fistMesh=keptMesh('fist')},3);
 const LINE=[['お',.13],['前',.30],['は',.62],['も',1.12],['う',1.30],['死',1.76],['ん',1.98],['で',2.22],['い',2.40],['る',2.58]],LINE_LEN=3.0; // chữ và lúc hiện, khớp với giọng có sẵn
 const cut={done:false,line:true,a:LINE_LEN,k:0,scale:1,shi:0,said:0,flare:false,fist:false,src:null};
 export const JP='900 $px "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Serif CJK JP","MS PMincho",serif';

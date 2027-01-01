@@ -10,7 +10,7 @@ import {spPx} from '../punch/sky.ts';
 import {OS_N3} from '../orbital/dust.ts';
 import {osFrameSize,osGrab} from '../orbital/orbital.ts';
 import {AQ_COL,AQ_G,AQ_MOON} from './dragon.ts';
-import {AQ} from '../../late.ts';
+import {AQ} from './timing.bake.ts';
 const AQ_LAKE=`#version 300 es
 precision highp float; out vec4 o; uniform vec2 uRes; uniform vec4 uV,uK,uE,uB,uRp[4],uDg[10],uSh; uniform vec3 uO; uniform mat3 uAx; uniform sampler2D uN;
 // uV: góc nhìn ngang, dọc, lệch khung; uK: giờ, năng lượng 0..1, mưa rơi lại xuống hồ, còn lại; uE: chỗ rồng trồi lên (x, z), sáng dưới nước, bọt; uB: bao (tâm, còn hay mất)
