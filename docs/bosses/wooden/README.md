@@ -8,29 +8,29 @@
 
 ## Look
 
-- A wooden samurai. Blue-black lacquer, red cords, gold edges, pale wooden horns, a red mask.
+- A wooden samurai. Blue-black lacquer, red cords, gold edges, flat gold horns, a helmet closed over the whole face.
 - Core in the chest and eyes glow gold; the armor cracks as its posture wears down.
 - Hit sound: dry, hollow wood.
 
-## New helmet (waiting for approval, not in the game)
+## Helmet
 
-![Blueprint of Woodclad: front, back, left, right, and the new helmet](blueprint.webp)
+![Blueprint of Woodclad: front, back, left, right, and the helmet](blueprint.webp)
 
 - One closed samurai helmet in place of a hat over a painted mask.
 - A dark upper plate carries on from the helmet and holds the glowing eye slits.
 - Nose and mouth are covered by one smooth red plate shaped like a shield, with a keel down the middle. A rolled gold band along its top edge rises at the nose and dips under each eye.
 - An upright bar covers each cheek, and a dark band runs around the chin below the plate, with a gold seam between them.
 - No sculpted nose or mouth, no whiskers, fangs, teeth or breathing slots: all tried and turned down.
-- Flat gold horns from the sun on the brow, a laced neck guard in three plates, and a throat guard of three curved plates hanging under the chin.
-- The body is the one in the game, except that the red cords of the belly and shoulders run evenly all the way around.
-- `source/head.bake.ts` holds the shapes of the helmet, `source/blueprint.ts` the sheet. Redraw: `node docs/bosses/wooden/source/draw.mjs`.
-- Once approved: build it in `src/bosses/wooden/body.bake.ts` and `body.ts`, then redraw the avatar and the picture of the boss in the menu.
+- Flat gold horns from the sun on the brow, and a laced neck guard in three plates.
+- The throat guard, three curved plates, lies on the chest and belongs to the body: fixed to the head it sank into the chest when the head turned.
+- The blueprint paints the red cords of the belly and shoulders evenly all the way around. In the game they still run into red patches from some angles.
+- Shapes: `src/bosses/wooden/head.bake.ts` (helmet) and `body.bake.ts` (the rest). The blueprint draws the same ones, so it cannot drift; `source/blueprint.ts` is the sheet and has its own paint. Redraw: `node docs/bosses/wooden/source/draw.mjs`.
 
 ## Avatar
 
 <img src="avatar.webp" width="256" alt="Avatar of Woodclad">
 
-Shown beside its health bar, in the list of wins, and as a picture the player can choose in the profile. `avatar.svg` is the original, drawn by `source/avatar.mjs`; the game uses a 256x256 copy, `src/data/face-wooden.webp`. It has to read at 40 pixels inside a circle: big face, bright eyes, horns inside the circle.
+Shown beside its health bar, in the list of wins, and as a picture the player can choose in the profile. `avatar.svg` is the original, drawn by `source/avatar.mjs`; the game uses a 256x256 copy, `src/data/face-wooden.webp`. It still shows the helmet of before, and so does the picture of the boss in the menu. It has to read at 40 pixels inside a circle: big face, bright eyes, horns inside the circle.
 
 ## Attacks
 
