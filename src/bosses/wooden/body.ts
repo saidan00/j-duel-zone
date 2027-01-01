@@ -31,7 +31,7 @@ void main(){
   vec4 w=uB*vec4(p,1); vW=w.xyz; vN=mat3(uB)*n; gl_Position=uVP*w;
 }`;
 const DU_FS=LIGHT+NOISE+HOLE_FS+`
-in vec3 vW,vN,vL,vQ; in float vA,vK; uniform vec3 uCam,uHot,uFist,uLampC; uniform int uPart; uniform vec4 uK,uLamp; // uK: how big the core and eyes glow, white flash on hit, cracks, heated fists; uLamp: the finisher's lamp
+in vec3 vW,vN,vL,vQ; in float vA,vK; uniform vec3 uCam,uHot,uFist,uLampC; uniform int uPart; uniform vec4 uK,uLamp,uLit; // uK: how big the core and eyes glow, white flash on hit, cracks, heated fists; uLamp: the finisher's lamp
 const vec3 INK=vec3(.030,.030,.082),RED=vec3(.42,.012,.020),GOLD=vec3(.80,.44,.12);
 float ln(float d,float w){return smoothstep(w,w*.35,abs(d));}
 void main(){
@@ -56,7 +56,8 @@ void main(){
   vec3 c=shade(a,n,v,rough,sp,ao);
   if(uK.z>0.){ float q=abs(vn(p.xy*6.5+p.z*4.)-.5),w=ln(q,.030+.02*uK.z)*smoothstep(1.02-uK.z,1.25-uK.z,vn(p.yz*3.1+p.x*2.)+.25); c+=uHot*w*2.2*uK.z; } // armor cracks gradually as posture is about to break
   if(uLamp.w>0.){vec3 l=uLamp.xyz-vW; float d=length(l); c+=uLampC*uLamp.w*(.25+.75*max(dot(n,l/d),0.))*.5/(.35+2.*d*d);}
-  float rim=1.-max(dot(n,v),0.); c+=mix(vec3(.30,.38,.95),uHot,.35)*pow(rim,3.)*.55*ao*(1.-.9*uSun.w); // rim light to separate from the dark background
+  float rim=1.-max(dot(n,v),0.); if(uLit.w>0.)c+=uLit.rgb*uLit.w*exp(-max(vW.y+1.25,-.4)*.95)*(.05+.60*rim*rim)*ao; // light bounced up from the floor, as on the bag
+  c+=mix(vec3(.30,.38,.95),uHot,.35)*pow(rim,3.)*.55*ao*(1.-.9*uSun.w); // rim light to separate from the dark background
   if(uPart==4){c*=1.-.88*lit;c+=uFist*lit*(.85+1.3*rim);}else c+=uHot*lit*2.1+vec3(1.,.9,.75)*max(0.,lit-.9)*.7; c=mix(c,vec3(2.4),uK.y*(.08+.92*rim*rim));
   if(hd<.5)c=holeBurn(c,hd,ha);
   o=vec4(tone(c),1.); if(uGray>0.&&uPart==4)o.rgb=mix(o.rgb,film(c),clamp(lit*1.4,0.,1.)); // the glowing fists of a grab keep their color
@@ -119,11 +120,11 @@ export const duFist=(i:number)=>add(bag.pos,m3v(bag.M,duRig.x.slice(8+i*3,11+i*3
 let duDebris:Shard[]|null=null;export const duHash=(i:number)=>{const v=Math.sin(i*127.1+11.7)*43758.5453;return v-Math.floor(v)};
 function duBurst(){const k=len(ko.M!.slice(0,3)),hit=[ko.hit[0],clamp(ko.hit[1],-.6,.9),ko.hit[2]];duDebris=duParts().map(([part,m,arm],i)=>{const c=[m[12],m[13],m[14]],d=norm(add(sub(c,mul(hit,.7)),[(duHash(i)-.5)*.8,.35+duHash(i+9)*.5,-.25]));
   return{part,m,arm,c,v:mul(d,k*(2.6+2.6*duHash(i+20))),ax:norm([duHash(i+3)-.5,duHash(i+5)-.5,duHash(i+7)-.5]),w:5+9*duHash(i+13),k}})}
-const ONE=mat([1,0,0],[0,1,0],[0,0,1],[0,0,0]),NO_SQUEEZE=new Float32Array(16),NO_HOLE=new Float32Array(8);
+const ONE=mat([1,0,0],[0,1,0],[0,0,1],[0,0,0]),NO_SQUEEZE=new Float32Array(16),NO_HOLE=new Float32Array(8),NO_LIGHT=[0,0,0,0];
 export function duDraw(F:DrawHooks){
   const u=(duP as unknown as Program).u,B=mat(bag.M.slice(0,3),bag.M.slice(3,6),bag.M.slice(6,9),bag.pos);gl.useProgram(duP.p);gl.uniformMatrix4fv(u.uVP,false,view.VP);gl.uniform3fv(u.uCam,view.cam);
   const q=ko.on?null:squeezeOf(F),h=ko.on?null:wrecked.hole;gl.uniform4fv(u.uCr,q?q.v:NO_SQUEEZE);gl.uniform1f(u.uSw,q?q.swirl:0);gl.uniform4fv(u.uHo,h?[...h.p,h.r,...h.d,h.glow]:NO_HOLE);gl.uniform3fv(u.uHot,duel.hot);
-  const l=F.lamp&&F.lamp();gl.uniform4fv(u.uLamp,l?l.at:[0,0,0,0]);gl.uniform3fv(u.uLampC,l?l.c:[0,0,0]);
+  gl.uniform4fv(u.uLit,F.lit?F.lit():NO_LIGHT);const l=F.lamp&&F.lamp();gl.uniform4fv(u.uLamp,l?l.at:[0,0,0,0]);gl.uniform3fv(u.uLampC,l?l.c:[0,0,0]);
   const put=(part:string,m:Float32Array,arm:number)=>{gl.uniform1i(u.uPart,DU_PARTS.indexOf(part));if(arm)gl.uniform3fv(u.uFist,duel.glow[arm-1]);gl.uniform4f(u.uK,duel.core*wrecked.life,duel.white,duel.crack*wrecked.life,arm?duel.fist[arm-1]:0);gl.uniformMatrix4fv(u.uL,false,m);draw(duMesh[part])};
   gl.uniformMatrix4fv(u.uB,false,ko.on?ONE:B);
   if(ko.on){if(!duDebris)duBurst();const t=ko.t;for(const q of duDebris!){const R=rotAxis(q.ax,q.w*t),K=ko.M!,r=(i:number)=>[q.m[i],q.m[i+1],q.m[i+2]],g=(v:number[])=>m3v([K[0],K[1],K[2],K[4],K[5],K[6],K[8],K[9],K[10]],v),p=add(add([K[12],K[13],K[14]],g(q.c)),add(mul(q.v,t),[0,-4.9*t*t*q.k,0]));
