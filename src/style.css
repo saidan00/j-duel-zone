@@ -170,7 +170,7 @@ h1.logo{width:min(100%,540px,66vh)}
 /* The boss map and the results sit in the dark arena */
 #mMap,#mEnd{color:#fff}#mMap h2{font-size:clamp(24px,5vmin,34px);font-weight:900}
 #mMap{max-width:980px}#mMap header{display:flex;align-items:center;gap:8px;margin-bottom:16px}#mMap .x{margin:0 0 0 -10px}#mMap #mapHelp{flex:none;margin-left:auto;width:46px;min-width:0;height:46px;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center;background:#fff;color:var(--ink)}#mapHelp svg{width:26px;height:26px;stroke:currentColor}
-#menu #mMap :focus-visible,#menu :is(#mSkill,#mEnd,#mLost,#mLearn) :focus-visible,body[data-pad] :is(#mSkill,#mMap,#mEnd,#mLost,#mLearn) :focus{outline:4px solid #ffe15a;outline-offset:3px}
+#menu #mMap :focus-visible,#menu :is(#mSkill,#mPrep,#mEnd,#mLost,#mLearn) :focus-visible,body[data-pad] :is(#mSkill,#mPrep,#mMap,#mEnd,#mLost,#mLearn) :focus{outline:4px solid #ffe15a;outline-offset:3px}
 #bosses{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
 .boss{display:grid;grid-template-rows:auto auto 1fr auto;gap:3px;padding:0 0 14px;border-radius:20px;overflow:hidden;background:#2a2347;color:#fff;text-align:left;transition:transform .12s}
 .boss>:not(.bpic){padding:0 16px}.boss.open:hover{transform:translateY(-4px)}.boss:disabled{cursor:default}
@@ -182,20 +182,28 @@ h1.logo{width:min(100%,540px,66vh)}
 @media (max-width:720px) and (max-aspect-ratio:1/1){#bosses{grid-template-columns:1fr;gap:12px}.boss{grid-template:auto auto 1fr/38% 1fr;column-gap:14px;padding:0;min-height:104px}.boss>.bpic{grid-row:1/4;margin:0;aspect-ratio:auto;height:100%}.boss>:not(.bpic){padding:0 12px 0 0}.boss b{padding-top:12px!important}.boss .gift{margin:0;padding-bottom:10px!important}.rank{width:38px;height:38px;font-size:23px;right:6px;top:6px}}
 @media (max-height:420px){#mMap header{margin-bottom:6px}.bpic{aspect-ratio:16/7;margin-bottom:6px}.boss{padding-bottom:8px}#bosses{gap:10px}.boss b{font-size:16px}.boss small{font-size:13px}}
 
-/* The Skill screen: stances on the left, finishers on the right, one below the other on a narrow screen. Only #loadout scrolls */
-#menu #mSkill{max-width:1040px;max-height:100%;display:flex;flex-direction:column;color:#fff}
-#mSkill header{flex:none;display:flex;align-items:center;gap:8px;margin-bottom:12px}#mSkill .x{margin:0 0 0 -10px}#mSkill h2{font-size:clamp(24px,5vmin,34px);font-weight:900}#mSkill h3{font-size:16px;color:#cfcdf3;margin-bottom:10px}
+/* The Skill screen and the preparation screen: stances on the left, finishers on the right, one below the other on a narrow screen. Only #loadout scrolls */
+#menu :is(#mSkill,#mPrep){max-width:1040px;max-height:100%;display:flex;flex-direction:column;color:#fff}
+:is(#mSkill,#mPrep) header{flex:none;display:flex;align-items:center;gap:8px;margin-bottom:12px}:is(#mSkill,#mPrep) .x{margin:0 0 0 -10px}:is(#mSkill,#mPrep) h2{font-size:clamp(24px,5vmin,34px);font-weight:900}:is(#mSkill,#mPrep) h3{font-size:16px;color:#cfcdf3;margin-bottom:10px}
 #loadout{flex:0 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;display:grid;grid-template-columns:minmax(270px,340px) 1fr;gap:26px;align-items:start;margin:0 -8px;padding:4px 8px 8px}
 #menu #loadout section{margin:0}
-#stanceCards{display:grid;gap:12px}
-.stc{display:grid;grid-template-columns:52px 1fr;column-gap:14px;width:100%;padding:14px;border-radius:18px;background:#2a2347;text-align:left}
+#stSlots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px;border-radius:18px;background:#1b1730}
+.sts{position:relative;display:grid;grid-template-columns:38px 1fr;column-gap:10px;align-items:center;min-height:70px;padding:9px 10px;border-radius:14px;background:#2a2347;text-align:left}
+.sts>.gicon{grid-row:1/3;width:38px;height:38px;padding:7px;border-radius:11px;background:#4a4076}.sts b{align-self:end;font-size:15px;line-height:1.15;font-weight:900}.sts b:nth-last-child(2),.sts.none b,.sts:has(.elem[hidden]) b{grid-row:1/3;align-self:center}
+.sts .elem{align-self:start;display:flex;align-items:center;gap:4px;margin-top:3px;font-size:12.5px;font-weight:700;color:#a9a3d6}.elem .gicon{width:15px;height:15px;padding:0;background:none}
+.sts i,.stc i{position:absolute;top:5px;left:5px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--red);font-size:12px;line-height:20px;font-weight:800;font-style:normal;text-align:center}.stc i{top:10px;left:auto;right:10px}.stc i:empty{display:none}
+.sts[aria-pressed=true]{box-shadow:inset 0 0 0 3px #fff;background:#3a3160}.sts.none{color:#cfcdf3}.sts:disabled{opacity:.6;cursor:default}.sts:disabled i{display:none}
+#stLook{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;padding-left:4px;font-weight:700;font-size:15px}#stLook .seg{background:#1b1730}#stLook .seg button{min-width:84px;min-height:40px}#stLook .seg button[aria-pressed=true]{background:#fff;color:var(--ink)}
+#stanceCards{display:grid;gap:10px;margin-top:12px}#stNone{background:#2a2347}#stNone[aria-pressed=true]{box-shadow:inset 0 0 0 3px #fff;background:#3a3160}
+.stc{position:relative;display:grid;grid-template-columns:52px 1fr;column-gap:14px;width:100%;padding:14px;border-radius:18px;background:#2a2347;text-align:left}
 .stc .gicon{grid-row:1/6;align-self:start;width:52px;height:52px;padding:10px;border-radius:15px;background:#4a4076}
 .stc>:not(.gicon){grid-column:2}.stc b{font-size:18px;font-weight:900;line-height:1.25}.stc small{font-size:13.5px;line-height:1.45;color:#cfcdf3}.stc small:empty{display:none}
 .stc .mv::before{content:"";display:inline-block;width:9px;height:9px;margin-right:7px;border-radius:50%;background:#3d8bff}.stc .mv.heavy::before{background:#ff3b2e}.stc .gift{margin-top:4px;font-weight:700;color:#ffe15a}
-.stc:hover,.fin:hover{filter:brightness(1.12)}
+.stc.off{cursor:default}.stc.off>:not(.gift){opacity:.5}.stc.off .gicon path{opacity:.8}
+:is(.stc,.sts,.fin):enabled:hover{filter:brightness(1.12)}
 .stc[aria-pressed=true]{box-shadow:inset 0 0 0 3px #fff;background:#3a3160}.stc[aria-pressed=true] .gicon{background:var(--red)}
 .slotBar{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;padding:10px;border-radius:18px;background:#1b1730}
-#slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}#mSkill .btn.main{background:var(--red);min-width:104px;min-height:48px}
+#slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}:is(#mSkill,#mPrep) .btn.main{background:var(--red);min-width:104px;min-height:48px}
 .fins{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px}
 .fin{position:relative;display:block;width:100%;padding:0;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:var(--ink);color:#fff;text-align:left;scroll-margin:150px 0 12px}
 .fin img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
@@ -204,12 +212,19 @@ h1.logo{width:min(100%,540px,66vh)}
 .fin::after{content:"";position:absolute;inset:0;border-radius:14px;pointer-events:none}.fin[aria-pressed=true]::after{box-shadow:inset 0 0 0 3px #fff}
 .fin.any{display:flex}.any img{flex:1 1 0;width:0;margin:0 -3.2%;clip-path:polygon(17% 0,100% 0,83% 100%,0 100%)}
 .any img:first-of-type{margin-left:0;clip-path:polygon(0 0,100% 0,83% 100%,0 100%)}.any img:last-of-type{margin-right:0;clip-path:polygon(17% 0,100% 0,100% 100%,0 100%)}
-#lineOpts{margin-top:8px}#mSkill .opt input:checked{background:var(--red)}
+#lineOpts{margin-top:8px}:is(#mSkill,#mPrep) .opt input:checked{background:var(--red)}
 @media (max-width:960px){.fins{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:900px) and (min-height:421px){#loadout{grid-template-columns:1fr;gap:22px}.slotBar{position:sticky;top:-4px;z-index:1;box-shadow:0 8px 18px rgba(12,8,26,.6)}}
 @media (max-width:520px) and (min-height:421px){.fins{grid-template-columns:repeat(2,minmax(0,1fr))}.slotBar{grid-template-columns:1fr;gap:8px}#slots{gap:8px}#slots .fin span{font-size:12px;padding:18px 7px 6px}#slots .fin b{top:5px;right:5px}}
-@media (max-height:420px){#mSkill header{margin-bottom:4px}#loadout{grid-template-columns:minmax(210px,38%) 1fr;gap:16px}#stanceCards{gap:8px}.stc{grid-template-columns:38px 1fr;column-gap:10px;padding:10px}.stc .gicon{grid-row:1;width:38px;height:38px;padding:7px;border-radius:11px}.stc b{font-size:16px;align-self:center}.stc .about{display:none}.stc>.mv,.stc>.gift{grid-column:1/-1}.stc .mv:nth-of-type(2){margin-top:6px}.slotBar{grid-template-columns:1fr;gap:8px}#slots{gap:8px}#slots .fin span{font-size:12px;padding:16px 7px 5px}#slots .fin b{top:5px;right:5px}.fin{scroll-margin:12px 0}}
+@media (max-height:420px){:is(#mSkill,#mPrep) header{margin-bottom:4px}#loadout{grid-template-columns:minmax(210px,38%) 1fr;gap:16px}.sts{min-height:58px;padding:6px 8px;grid-template-columns:30px 1fr;column-gap:8px}.sts>.gicon{width:30px;height:30px;padding:5px;border-radius:9px}.sts b{font-size:14px}#stSlots{padding:8px}#stanceCards{gap:8px;margin-top:8px}.stc{grid-template-columns:38px 1fr;column-gap:10px;padding:10px}.stc .gicon{grid-row:1;width:38px;height:38px;padding:7px;border-radius:11px}.stc b{font-size:16px;align-self:center}.stc .about{display:none}.stc>.mv,.stc>.gift{grid-column:1/-1}.stc .mv:nth-of-type(2){margin-top:6px}.slotBar{grid-template-columns:1fr;gap:8px}#slots{gap:8px}#slots .fin span{font-size:12px;padding:16px 7px 5px}#slots .fin b{top:5px;right:5px}.fin{scroll-margin:12px 0}}
 @media (max-width:700px) and (max-height:420px){.fins{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:360px){.sts{grid-template-columns:30px minmax(0,1fr);column-gap:8px;padding:9px 7px}.sts>.gicon{width:30px;height:30px;padding:5px;border-radius:9px}.sts b{font-size:14px}#menu #mPrep h2{font-size:21px}}
+@media (max-height:420px){#stLook{font-size:14px;gap:8px}#stLook .seg button{min-width:0;padding:0 9px}}
+@media (max-width:700px) and (max-height:420px){.sts{grid-template-columns:minmax(0,1fr)}.sts>.gicon{display:none}.sts b{padding-right:20px}.sts i{left:auto;right:5px}}
+/* The preparation screen alone: the boss on top, the way in always in view at the bottom, or at the top when there is little height */
+#menu #mPrep #finTry{background:#4a4076}#prepPic{flex:none;width:76px;margin:0;border-radius:12px}#menu #mPrep .btn#prepGo{flex:none;align-self:center;width:min(100%,420px);min-height:54px;margin-top:12px;font-size:18px}
+@media (max-height:420px){#menu #mPrep:not([hidden]){display:grid;grid-template:auto minmax(0,1fr)/1fr auto;column-gap:12px}#mPrep #loadout{grid-area:2/1/3/3}#prepPic{width:56px}#menu #mPrep .btn#prepGo{grid-area:1/2;width:auto;min-width:150px;min-height:44px;margin:0 0 4px;font-size:16px}}
+
 /* While a finisher is previewed: nothing but the way back */
 #menu #mTry{margin:0;width:auto}#mTry .btn{display:flex;align-items:center;gap:6px;padding:0 18px 0 10px;background:rgba(27,23,48,.86);color:#fff}#mTry svg{width:20px;height:20px}#menu #mTry .btn:focus{outline:none}
 body.quiet #mTry::before{content:"";position:fixed;inset:0;background:#15112a;animation:menu-in .12s}
@@ -240,7 +255,7 @@ body.learning #duTip{display:none}body.learning #duel :is(.foe,.mine){left:calc(
 @media (max-width:400px){.endBody{gap:16px}.rank.big{width:104px;height:104px;font-size:74px;border-radius:26px}#mEnd .row{flex-wrap:wrap}}
 @media (max-height:420px){#menu{padding-top:calc(10px + var(--st));padding-bottom:calc(10px + var(--sb))}#menu #mEnd{gap:8px;max-width:560px}.rank.big{width:96px;height:96px;font-size:68px}#endList li{padding:5px 0}#endGift{padding:7px 14px}}
 body.dueling :is(#btnHome,#btnSkill,#btnPhoto){display:none}
-.menu button.locked{opacity:.5}
+
 #playRow{margin-top:0}#playRow .btn{min-width:0}
 
 /* Photo panel */

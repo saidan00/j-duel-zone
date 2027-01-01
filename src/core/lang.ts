@@ -25,7 +25,7 @@ const LANG={
       dodge:['Đừng né mọi thứ','Né tốn sức, và chưa kịp thủ lại ngay: né cú đầu dễ dính cú sau.','Gặp chuỗi đòn thì parry từng cú. Mỗi cú parry còn làm boss mất thế.'],
       finish:['Phá thế rồi kết liễu','Parry làm đầy thanh vàng: đầy thì boss vỡ thế, cứ đấm thoải mái.','Đòn đấm nhanh chặn được đòn đỏ boss đang lấy đà. Boss hết máu thì tung finisher.'],
     }},
-    paused:'Tạm dừng',playOn:'Đánh tiếp',playQuit:'Bỏ trận',playLeave:'Về menu',stanceLocked:'Hạ boss để mở thế này',
+    paused:'Tạm dừng',playOn:'Đánh tiếp',playQuit:'Bỏ trận',playLeave:'Về menu',
     // fight
     duName:'Mộc Giáp Võ Sĩ',duRound:'HIỆP {0}',duParry:'PARRY!',duPerfect:'CHUẨN!',duBreak:'PHÁ THẾ!',duTired:'HẾT SỨC',duPhase:'NỔI GIẬN!',duLose:'GỤC NGÃ',duAgain:'Bấm Đỡ hoặc đấm để đánh lại',duBusy:'Đợi xong đòn này đã nhé',duLoading:'Boss đang tải, đợi chút nhé',duNoFin:'Đánh cạn máu đối thủ rồi mới kết liễu được',duDodge:'NÉ!',duDodgePerfect:'NÉ ĐẸP!',duStopped:'CHẶN ĐÒN!',duOpened:'PHÁ ĐỠ!',duNoGuard:'Đòn này không đỡ được, hãy né nó!',duEarly:'SỚM QUÁ!',duLate:'TRỄ QUÁ!',duRed:'Đòn đỏ phải canh thật chuẩn mới parry được',duGrabKeys:'Hai tay dang rộng: bấm {0} để né!',duGrabPad:'Hai tay dang rộng: bấm {0} để né!',duGrabTouch:'Hai tay dang rộng: hãy né nó!',
     duTipKeys:'Thấy chớp sáng thì bấm {0} (hoặc chuột phải) đúng lúc chạm để parry, giữ để đỡ',duTipPad:'Thấy chớp sáng thì bấm {0} đúng lúc chạm để parry, giữ để đỡ',duTipTouch:'Thấy chớp sáng thì bấm Đỡ đúng lúc chạm để parry, giữ để đỡ',duFinKeys:'KẾT LIỄU: {0}',duFinTouch:'KẾT LIỄU!',
@@ -33,7 +33,7 @@ const LANG={
     padTitle:'Nút tay cầm',resetPad:'Về nút mặc định',padWait:'Bấm nút…',padBad:'Nút này dành cho menu, chọn nút khác nhé',burst:'Giữ để kết liễu',padOn:'Đã nhận tay cầm',padOff:'Tay cầm đã ngắt kết nối',padSound:'Bấm một phím hoặc chạm màn hình một lần để bật tiếng',
     // stances
     stances:'Chọn thế đánh',stanceNow:'Thế đánh: {0}',stanceBusy:'Đợi finisher xong đã nhé',stanceLoading:'Thế này đang tải, đợi chút nhé',stanceAbout:{boxing:'Đeo găng, bốn kiểu đấm',knuckle:'Nắm đấm trần, đòn như Boxing',weaving:'Tay trần kết ấn: gió, nước, lửa, tơ'},
-    skStance:'Thế đánh',skTrainOnly:'Mới dùng được khi luyện tập. Hạ boss để mang vào Duel',
+    skStance:'Thế đánh',stSlots:'Hai thế mang vào trận',skEmpty:'Để trống',skLook:'Kiểu tay',looks:{boxing:'Găng',knuckle:'Tay trần'},element:'Hệ',locked:'Chưa mở',prepGo:'Vào trận',skTrainOnly:'Mới dùng được khi luyện tập. Hạ boss để mang vào Duel',
     // photo on the bag
     photoWhere:'Vào Luyện tập để dán ảnh lên bao nhé',photoTitle:'Ảnh trên bao cát',pick:'Chọn ảnh',paste:'Dán ảnh',modes:'Kiểu dán',modeFull:'Nguyên ảnh',modeCircle:'Tròn',modeWrap:'Bọc bao',size:'Cỡ',dragHint:'Kéo ngay trên bao để chỉnh vị trí.',clear:'Gỡ ảnh',drop:'Thả ảnh vào bao',
     noteTouch:'Ảnh chỉ nằm trong máy bạn, không gửi đi đâu.',noteKeys:'Hoặc kéo thả ảnh vào đây, hoặc bấm {0}V. Ảnh chỉ nằm trong máy bạn.',
@@ -71,7 +71,7 @@ const LANG={
       dodge:['Do not dodge everything','A dodge costs stamina and leaves you unguarded for a moment: slip the first hit and the next one lands.','Parry every hit of a combo. Each parry also wears down its posture.'],
       finish:['Break it, then finish it','Parries fill the yellow bar. When it is full the boss breaks: hit it as much as you like.','A quick punch stops a red attack during its wind-up. Out of health? Unleash a finisher.'],
     }},
-    paused:'Paused',playOn:'Keep fighting',playQuit:'Give up',playLeave:'Main menu',stanceLocked:'Beat a boss to unlock this stance',
+    paused:'Paused',playOn:'Keep fighting',playQuit:'Give up',playLeave:'Main menu',
     // fight
     duName:'Woodclad',duRound:'ROUND {0}',duParry:'PARRY!',duPerfect:'PERFECT!',duBreak:'BROKEN!',duTired:'WINDED',duPhase:'ENRAGED!',duLose:'DEFEATED',duAgain:'Guard or punch to try again',duBusy:'Wait for this move to end',duLoading:'The boss is still loading, try again in a moment',duNoFin:'Drain its health first, then finish it',duDodge:'DODGED!',duDodgePerfect:'SLIPPED IT!',duStopped:'STOPPED!',duOpened:'OPENED UP!',duNoGuard:'You can’t block that one, dodge it!',duEarly:'TOO EARLY!',duLate:'TOO LATE!',duRed:'Red attacks need perfect timing to parry',duGrabKeys:'Arms spread wide: press {0} to dodge!',duGrabPad:'Arms spread wide: press {0} to dodge!',duGrabTouch:'Arms spread wide: dodge it!',
     duTipKeys:'When you see the glint, press {0} (or right click) as it lands to parry, hold to block',duTipPad:'When you see the glint, press {0} as it lands to parry, hold to block',duTipTouch:'When you see the glint, tap Guard as it lands to parry, hold to block',duFinKeys:'FINISH IT: {0}',duFinTouch:'FINISH IT!',
@@ -79,7 +79,7 @@ const LANG={
     padTitle:'Controller buttons',resetPad:'Reset to default buttons',padWait:'Press a button…',padBad:'That button is for the menus, pick another one',burst:'Hold to unleash',padOn:'Controller connected',padOff:'Controller disconnected',padSound:'Press any key or tap the screen once to turn on sound',
     // stances
     stances:'Choose a stance',stanceNow:'Stance: {0}',stanceBusy:'Wait for the finisher to end',stanceLoading:'This stance is still loading, try again in a moment',stanceAbout:{boxing:'Gloves on, four kinds of punches',knuckle:'Bare fists, same punches as Boxing',weaving:'Bare-hand seals: wind, water, fire, wire'},
-    skStance:'Stance',skTrainOnly:'Training only for now. Beat a boss to bring it to a duel',
+    skStance:'Stance',stSlots:'The two stances to bring',skEmpty:'Leave empty',skLook:'Hands',looks:{boxing:'Gloves',knuckle:'Bare'},element:'Element',locked:'Locked',prepGo:'Fight',skTrainOnly:'Training only for now. Beat a boss to bring it to a duel',
     // photo on the bag
     photoWhere:'Go to Training to put a photo on the bag',photoTitle:'Photo on the bag',pick:'Choose photo',paste:'Paste photo',modes:'Photo style',modeFull:'Full photo',modeCircle:'Circle',modeWrap:'Wrap',size:'Size',dragHint:'Drag on the bag to move the photo.',clear:'Remove',drop:'Drop the photo on the bag',
     noteTouch:'Your photo stays on this device and is never uploaded.',noteKeys:'You can also drop a photo here or press {0}V. It stays on this device.',

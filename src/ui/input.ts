@@ -7,7 +7,7 @@ import {device,finLabels,how,keyName,label,using} from './device.ts';
 import {boot} from '../engine/bake.ts';
 import {AA,BR,glc} from '../engine/webgl.ts';
 import {measureInset,pxPerUnit} from '../engine/view.ts';
-import {KINDS,STANCES,STANCE_LIST,locked,pickStance,stance,swap} from '../stances/stance.ts';
+import {KINDS,STANCES,STANCE_LIST,brought,pickStance,stance,swap} from '../stances/stance.ts';
 import {game,press,punchAt,release,unleash} from '../scenes/game.ts';
 import {target} from '../target/target.ts';
 import {audioOn,hitSound} from '../engine/audio.ts';
@@ -43,11 +43,12 @@ stanceMenu.append(...STANCE_LIST.map(s=>{const b=document.createElement('button'
   b.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${s.icon}"/></svg><span>${s.name}</span><small></small>`;b.onclick=()=>{pickStance(s.id);toggleStances(false)};return b}));
 export function syncStance(){ // halfway through a change it already shows the next stance
   const s=STANCES[swap.to]||stance;for(const b of[stanceBtn,padEl.swap])b.querySelector('path').setAttribute('d',s.icon);padEl.swap.setAttribute('aria-label',tr('stance'));stanceBtn.title=s.name;stanceBtn.setAttribute('aria-label',tr('stanceNow',s.name));
-  for(const b of stanceMenu.children){b.setAttribute('aria-checked',b.dataset.s===s.id);b.classList.toggle('locked',locked.has(b.dataset.s));b.querySelector('small').textContent=locked.has(b.dataset.s)?tr('stanceLocked'):tr('stanceAbout')[b.dataset.s]||''}
+  stanceBtn.hidden=padEl.swap.hidden=brought.ids?.length===1; // nothing to switch to
+  for(const b of stanceMenu.children){b.setAttribute('aria-checked',b.dataset.s===s.id);b.hidden=!!brought.ids&&!brought.ids.includes(b.dataset.s);b.querySelector('small').textContent=tr('stanceAbout')[b.dataset.s]||''}
 }
 stanceBtn.onclick=()=>toggleStances(stanceMenu.hidden);
 document.addEventListener('pointerdown',e=>{if(!stanceMenu.hidden&&!e.target.closest('#stances,#btnStance'))toggleStances(false)},true);
-stanceMenu.addEventListener('keydown',e=>{const d={ArrowDown:1,ArrowUp:-1}[e.key],l=[...stanceMenu.children];if(d){e.preventDefault();l[(l.indexOf(document.activeElement)+d+l.length)%l.length].focus()}});
+stanceMenu.addEventListener('keydown',e=>{const d={ArrowDown:1,ArrowUp:-1}[e.key],l=[...stanceMenu.children].filter(b=>!b.hidden);if(d){e.preventDefault();l[(l.indexOf(document.activeElement)+d+l.length)%l.length].focus()}});
 const padT={};
 export function flashPad(id){const l=id==='stance'?[padEl.stance,padEl.swap]:[padEl[id]];for(const b of l)b.classList.add('hit');clearTimeout(padT[id]);padT[id]=setTimeout(()=>{for(const b of l)b.classList.remove('hit')},90)}
 function ultNote(){ // how to use a finisher while its buttons are hidden, for the device in use

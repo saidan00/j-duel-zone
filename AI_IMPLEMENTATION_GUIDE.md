@@ -227,8 +227,8 @@ So inside `step()`, `surface()`, `bag.pos`, `project()` and `view.VP` still hold
 | `src/engine/render.ts` | `render()`, `linkAt`, `gloveMat`, `armTube` |
 | `src/scenes/scene.ts` | `addScene`, `goTo(id)`, `scene.now`: switching between the menus, training and the bosses |
 | `src/scenes/home.ts` | The live scene behind the menus: background only, no hands, the bag pulled up out of sight |
-| `src/scenes/match.ts` | One boss fight from the map to the results: `startFight`, `retryFight`, `goHome`, `openLesson` (tutorial cards), counting, saving, `locked` stances |
-| `src/ui/menu.ts` | Opening screen, Skill screen, boss map, results, the tutorial card panel, and the pause buttons at the top of Settings |
+| `src/scenes/match.ts` | One boss fight from the map to the results: `startFight`, `retryFight`, `goHome`, `openLesson` (tutorial cards), counting, saving, and which stances go in (`bringing()`, `brought` in `stance.ts`) |
+| `src/ui/menu.ts` | Opening screen, Skill screen, boss map, preparation before a fight, results, the tutorial card panel, and the pause buttons at the top of Settings |
 | `src/scenes/preview.ts` | Preview of a finisher: to training, play it with the HUD away, back to the menu. Leaving early runs the rest fast behind a curtain (`body.quiet`) with the sound cut (`mute`) |
 | `src/combat/score.ts`, `src/bosses/progress.ts` | Pure, unit tested: rank of a fight; what is beaten, unlocked and rewarded |
 | `src/target/bag-view.ts` | The bag as a `Target`: body, shatter, chain, dust |
@@ -236,7 +236,8 @@ So inside `step()`, `surface()`, `bag.pos`, `project()` and `view.VP` still hold
 | `src/finishers/finisher.ts` | `addFinisher`, `fin`, shared finisher helpers. **Header comment documents every finisher hook** |
 | `src/finishers/` | Finishers (section 3), one package each; large ones have their own folder |
 | `src/finishers/shared/` | What several finishers use: `targets.ts` (`spTarget`, `osTarget`, `osGrab`, `OS_N3`, `SKY`), `post.ts` (`osPostP`), `bag-mesh.ts` (`osBagMesh`), `play.ts` (`playTake`), `hud.ts` (`JP`, `rushSpot`) |
-| `src/ui/loadout.ts` | `#loadout`: stance cards, the three finisher slots, `FIN_IMG` thumbnails and finisher cards. One component that edits the saved `opts.stance` and `opts.fins`; reuse it, do not build a second picker |
+| `src/ui/loadout.ts` | `#loadout`: two stance slots and the stance cards, the three finisher slots, `FIN_IMG` thumbnails and finisher cards. One component that edits the saved `opts.bring` and `opts.fins`; `open()` in `menu.ts` moves it between the Skill and the preparation screen. Do not build a second picker |
+| `src/stances/bring.ts` | Pure, unit tested: the one or two stances taken into a duel. Cleans what the save says, fills the slots. A card with `look` in `catalog.ts` (Bare Knuckle) is another look of a stance, not a stance of its own |
 | `src/ui/settings.ts` | The three tabs of Settings. Put a new setting in the tab it belongs to; what you fight with goes to the Skill screen, what belongs to the bag goes to training |
 | `src/ui/guide.ts` | In-game Guide dialog; reads `STANCE_LIST` and `stance.moves` |
 | `src/scenes/loop.ts` | `tick`, `warmCore`/`warmOne`/`warmNext`, adaptive resolution, startup (`loadStep`, `enterGame`) |
@@ -427,6 +428,7 @@ A stance maps the 4 fixed move slots to moves (`KINDS`) and draws the player's h
 ### Activation, switching, deactivation
 
 - Startup: `src/ui/input.ts` sets `stance=STANCES[opts.stance]||stance`.
+- Two saved choices: `opts.stance` is the one held in training, `opts.bring` the one or two taken into a duel (first one in hand at the start and after every retry). In a duel `brought.ids` limits `nextStance()` and the corner menu to those, hides the button when there is only one, and nothing is saved to `opts.stance`. It is `null` everywhere else. `startFight()` waits until the stances brought are loaded.
 - `pickStance(id)` or `nextStance()` saves `opts.stance`, sets `swap.to`, and both hands go to phase `swap`. Refused with a toast while `game.busy`.
 - `stepSwap()`: after `SWAP_DOWN` (.14 s) with the hands off screen, `stance` changes and buttons redraw; hands rise over `SWAP_UP` (.24 s). Punches and finishers are ignored during the swap down.
 - **There is no enter/exit hook.** Effects of the old stance keep running through its `step()`/`drawFx()` while `busy()` is true. Make effects finish on their own.

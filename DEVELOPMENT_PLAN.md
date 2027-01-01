@@ -37,7 +37,7 @@ Opening screen ─┬─ Duel ──────── Boss map ── Preparati
 
 - **Opening screen:** a live 3D scene behind it, openable while the rest is still loading.
 - **Boss map:** each boss shows its name, element, best rank and reward. Bosses not yet unlocked show only a black silhouette.
-- **Preparation** (details settled by the project owner on 01/01/2027, not built yet): pick up to 2 stances, attach an element to each, pick 3 finishers. It shows the boss's element and what element it fears.
+- **Preparation** (details settled by the project owner and built on 01/01/2027, except the elements: their slots only show a lock until boss 2): pick up to 2 stances, attach an element to each, pick 3 finishers. It shows the boss's element and what element it fears.
   - Choosing a boss on the map opens it with Start already selected, so going in with the same things takes one more press. Try again after losing and Fight again after winning skip it.
   - Slot 1 is the stance in hand at the start. With one stance there is nothing to switch to, so the switch button is hidden in that fight.
   - The player is never told that a choice is wrong or weak: they work it out themselves.
@@ -64,13 +64,13 @@ Settings has grown into a mix of three things: what you fight with, what belongs
 
 **Skill menu.** A full page like the boss map, opened from the opening screen and from a corner button in Training. Two parts:
 
-1. **Stance:** one card per stance with its icon, role, and its quick and heavy moves behind a blue and a red dot. A stance not won yet can be picked for Training and says so; in a duel Boxing stands in for it, as today.
+1. **Stance:** one card per stance with its icon, role, and its quick and heavy moves behind a blue and a red dot. Two slots above the cards hold the stances for a duel. A stance not won yet cannot go into a slot and says so; in Training it is still there through the quick stance menu.
 2. **Finishers:** three numbered slots, the 11 finishers and Random below, and Preview on the selected one, which plays on the bag in Training and then returns to this menu.
 
 - **One component, two places.** The Preparation screen of N3 shows the same cards with the boss and its element on top. What is picked in one shows in the other, since both edit the same saved choice; nothing is chosen twice. N3 then adds the second stance and the elements to this one component.
 - **Not during a duel.** What you brought is what you fight with; the pause screen has no way to change it. This also keeps the rank honest.
 - **The quick stance menu in Training stays** (`Q` and the corner button), since switching there is meant to be instant.
-- **Saves do not change:** the same `opts.fins` and `opts.stance`, so no choice is lost. For the cloud save this is a group of its own, "loadout", apart from device settings.
+- **Saves keep their choices:** `opts.fins` and `opts.stance` as before, plus `opts.bring` for the two stances of a duel. For the cloud save this is a group of its own, "loadout", apart from device settings.
 - **Every screen** works with keyboard, controller and touch, portrait and landscape, like the other menus.
 
 ### Attack type counters

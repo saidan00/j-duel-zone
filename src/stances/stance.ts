@@ -43,20 +43,21 @@ for(const{load,...s}of CATALOG){STANCES[s.id]=load?packed(s,load):s;STANCE_LIST.
 export const addStance=s=>{const o=fill(STANCES[s.id],s);Object.assign(KINDS,o.kinds);stance??=o}; // fills in the card declared in catalog.ts
 
 /* Switching stance: both hands go down, switch only once fully out of sight, then bring them up */
-export const locked=new Set(); // stances that cannot be used right now: bosses give them as rewards (scenes/match.ts)
+export const brought={ids:null}; // in a duel: the one or two stances brought (bring.ts), the button goes between them. null: all of them, as in training. Set by scenes/match.ts
+const keep=id=>{if(!brought.ids&&opts.stance!==id){opts.stance=id;saveOpts()}}; // opts.stance is the one used in training
 export const swap={to:null,t:0},SWAP_DOWN=.14,SWAP_UP=.24;
 export function pickStance(id){
   if(!STANCES[id])return;
-  if(id===(swap.to||stance.id)){if(opts.stance!==id){opts.stance=id;saveOpts()}return} // this stance is held for the time being because the chosen one has not loaded: now it is a real choice
-  if(locked.has(id)){toast(tr('stanceLocked'));return}
+  if(id===(swap.to||stance.id)){keep(id);return} // this stance is held for the time being because the chosen one has not loaded: now it is a real choice
+  if(brought.ids&&!brought.ids.includes(id))return;
   if(game.busy){toast(tr('stanceBusy'));return}
   if(!isReady(STANCES[id])){hurry(STANCES[id]);toast(tr('stanceLoading'));return}
-  opts.stance=id;saveOpts();audioOn();
+  keep(id);audioOn();
   if(!stage.hands){stance=STANCES[id];renderPads();renderKeys();return} // in a menu: nobody sees the hands change
   if(!swap.to){swap.t=0;for(const h of hands){h.from=clonePose(h.pose);h.phase='swap';h.t=0;h.queue=h.smear=null}if(live())burst('bandpass',1500,420,1.1,.30,.03,.12)}
   swap.to=id;syncStance();
 }
-export const nextStance=()=>{const now=STANCES[swap.to]||stance,l=STANCE_LIST.filter(s=>s===now||!locked.has(s.id));pickStance(l[(l.indexOf(now)+1)%l.length].id)};
+export const nextStance=()=>{const now=STANCES[swap.to]||stance,l=brought.ids?.map(id=>STANCES[id])??STANCE_LIST;pickStance(l[(l.indexOf(now)+1)%l.length].id)};
 export function stepSwap(raw){
   if(!swap.to||(swap.t+=raw)<SWAP_DOWN)return;
   stance=STANCES[swap.to];swap.to=null;for(const h of hands)h.t=0;renderPads();renderKeys();

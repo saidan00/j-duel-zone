@@ -105,7 +105,7 @@ Open https://saidan00.github.io/j-punching-bag/ and play. The first visit takes 
 
 ## Stances
 
-Choose one on the **Skills** screen, or switch on the spot in Training with the stance button at the top or `Q`; the game remembers the choice for next time. Blue dots mark quick moves, red dots heavy ones. You cannot switch while a finisher is playing.
+Pick up to two to bring into a duel on the **Skills** screen or on the screen before the fight, and switch between them with the stance button or `Q`; the first one is in your hands at the start. Boxing can be fought with gloves or bare hands (Bare Knuckle). In Training every stance is open and the same button goes through all of them. The game remembers your choices. Blue dots mark quick moves, red dots heavy ones. You cannot switch while a finisher is playing.
 
 - **Boxing** (default): gloves on, four kinds of punches.
 - **Bare Knuckle**: separately sculpted bare fists, no gloves, a tight guard on both sides of the bag. Moves, power, sounds and keys are the same as Boxing.

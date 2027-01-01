@@ -74,13 +74,20 @@
   <section id="mSkill" hidden>
     <header><button class="x" data-back data-ta="back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2 data-t="mSkill"></h2></header>
     <div id="loadout">
-      <section aria-labelledby="stanceT"><h3 id="stanceT" data-t="skStance"></h3><div id="stanceCards" role="group" aria-labelledby="stanceT"></div></section>
+      <section aria-labelledby="stanceT"><h3 id="stanceT" data-t="skStance"></h3>
+        <div id="stSlots" role="group" data-ta="stSlots"></div>
+        <div id="stLook" hidden><span id="lookT" data-t="skLook"></span><div class="seg" id="looks" role="group" aria-labelledby="lookT"></div></div>
+        <div id="stanceCards" role="group" aria-labelledby="stanceT"></div></section>
       <section aria-labelledby="finT"><h3 id="finT">Finisher</h3>
         <div class="slotBar"><div id="slots" role="group" data-ta="finSlots"></div><button class="btn main" id="finTry" data-t="finTry"></button></div>
         <div class="fins" id="fins" role="group" aria-labelledby="finT"></div>
         <div id="lineOpts"><label class="opt"><span data-t="punchOpt"></span><input type="checkbox" id="optLine"></label></div>
       </section>
     </div>
+  </section>
+  <section id="mPrep" hidden>
+    <header><button class="x" data-back data-ta="back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><span class="bpic" id="prepPic"></span><h2 id="prepT"></h2></header>
+    <button class="btn main" id="prepGo"></button>
   </section>
   <section id="mTry" hidden><button class="btn" data-back><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><span data-t="back"></span></button></section>
   <section id="mMap" hidden>

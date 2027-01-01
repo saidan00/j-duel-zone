@@ -181,7 +181,7 @@ h1.logo{width:min(100%,540px,66vh)}
 /* The boss map and the results sit in the dark arena */
 #mMap,#mEnd{color:#fff}#mMap h2{font-size:clamp(24px,5vmin,34px);font-weight:900}
 #mMap{max-width:980px}#mMap header{display:flex;align-items:center;gap:8px;margin-bottom:16px}#mMap .x{margin:0 0 0 -10px}#mMap #mapHelp{flex:none;margin-left:auto;width:46px;min-width:0;height:46px;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center;background:#fff;color:var(--ink)}#mapHelp svg{width:26px;height:26px;stroke:currentColor}
-#menu #mMap :focus-visible,#menu :is(#mSkill,#mEnd,#mLost,#mLearn) :focus-visible,body[data-pad] :is(#mSkill,#mMap,#mEnd,#mLost,#mLearn) :focus{outline:4px solid #ffe15a;outline-offset:3px}
+#menu #mMap :focus-visible,#menu :is(#mSkill,#mPrep,#mEnd,#mLost,#mLearn) :focus-visible,body[data-pad] :is(#mSkill,#mPrep,#mMap,#mEnd,#mLost,#mLearn) :focus{outline:4px solid #ffe15a;outline-offset:3px}
 #bosses{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
 .boss{display:grid;grid-template-rows:auto auto 1fr auto;gap:3px;padding:0 0 14px;border-radius:20px;overflow:hidden;background:#2a2347;color:#fff;text-align:left;transition:transform .12s}
 .boss>:not(.bpic){padding:0 16px}.boss.open:hover{transform:translateY(-4px)}.boss:disabled{cursor:default}
@@ -193,20 +193,28 @@ h1.logo{width:min(100%,540px,66vh)}
 @media (max-width:720px) and (max-aspect-ratio:1/1){#bosses{grid-template-columns:1fr;gap:12px}.boss{grid-template:auto auto 1fr/38% 1fr;column-gap:14px;padding:0;min-height:104px}.boss>.bpic{grid-row:1/4;margin:0;aspect-ratio:auto;height:100%}.boss>:not(.bpic){padding:0 12px 0 0}.boss b{padding-top:12px!important}.boss .gift{margin:0;padding-bottom:10px!important}.rank{width:38px;height:38px;font-size:23px;right:6px;top:6px}}
 @media (max-height:420px){#mMap header{margin-bottom:6px}.bpic{aspect-ratio:16/7;margin-bottom:6px}.boss{padding-bottom:8px}#bosses{gap:10px}.boss b{font-size:16px}.boss small{font-size:13px}}
 
-/* The Skill screen: stances on the left, finishers on the right, one below the other on a narrow screen. Only #loadout scrolls */
-#menu #mSkill{max-width:1040px;max-height:100%;display:flex;flex-direction:column;color:#fff}
-#mSkill header{flex:none;display:flex;align-items:center;gap:8px;margin-bottom:12px}#mSkill .x{margin:0 0 0 -10px}#mSkill h2{font-size:clamp(24px,5vmin,34px);font-weight:900}#mSkill h3{font-size:16px;color:#cfcdf3;margin-bottom:10px}
+/* The Skill screen and the preparation screen: stances on the left, finishers on the right, one below the other on a narrow screen. Only #loadout scrolls */
+#menu :is(#mSkill,#mPrep){max-width:1040px;max-height:100%;display:flex;flex-direction:column;color:#fff}
+:is(#mSkill,#mPrep) header{flex:none;display:flex;align-items:center;gap:8px;margin-bottom:12px}:is(#mSkill,#mPrep) .x{margin:0 0 0 -10px}:is(#mSkill,#mPrep) h2{font-size:clamp(24px,5vmin,34px);font-weight:900}:is(#mSkill,#mPrep) h3{font-size:16px;color:#cfcdf3;margin-bottom:10px}
 #loadout{flex:0 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;display:grid;grid-template-columns:minmax(270px,340px) 1fr;gap:26px;align-items:start;margin:0 -8px;padding:4px 8px 8px}
 #menu #loadout section{margin:0}
-#stanceCards{display:grid;gap:12px}
-.stc{display:grid;grid-template-columns:52px 1fr;column-gap:14px;width:100%;padding:14px;border-radius:18px;background:#2a2347;text-align:left}
+#stSlots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px;border-radius:18px;background:#1b1730}
+.sts{position:relative;display:grid;grid-template-columns:38px 1fr;column-gap:10px;align-items:center;min-height:70px;padding:9px 10px;border-radius:14px;background:#2a2347;text-align:left}
+.sts>.gicon{grid-row:1/3;width:38px;height:38px;padding:7px;border-radius:11px;background:#4a4076}.sts b{align-self:end;font-size:15px;line-height:1.15;font-weight:900}.sts b:nth-last-child(2),.sts.none b,.sts:has(.elem[hidden]) b{grid-row:1/3;align-self:center}
+.sts .elem{align-self:start;display:flex;align-items:center;gap:4px;margin-top:3px;font-size:12.5px;font-weight:700;color:#a9a3d6}.elem .gicon{width:15px;height:15px;padding:0;background:none}
+.sts i,.stc i{position:absolute;top:5px;left:5px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--red);font-size:12px;line-height:20px;font-weight:800;font-style:normal;text-align:center}.stc i{top:10px;left:auto;right:10px}.stc i:empty{display:none}
+.sts[aria-pressed=true]{box-shadow:inset 0 0 0 3px #fff;background:#3a3160}.sts.none{color:#cfcdf3}.sts:disabled{opacity:.6;cursor:default}.sts:disabled i{display:none}
+#stLook{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;padding-left:4px;font-weight:700;font-size:15px}#stLook .seg{background:#1b1730}#stLook .seg button{min-width:84px;min-height:40px}#stLook .seg button[aria-pressed=true]{background:#fff;color:var(--ink)}
+#stanceCards{display:grid;gap:10px;margin-top:12px}#stNone{background:#2a2347}#stNone[aria-pressed=true]{box-shadow:inset 0 0 0 3px #fff;background:#3a3160}
+.stc{position:relative;display:grid;grid-template-columns:52px 1fr;column-gap:14px;width:100%;padding:14px;border-radius:18px;background:#2a2347;text-align:left}
 .stc .gicon{grid-row:1/6;align-self:start;width:52px;height:52px;padding:10px;border-radius:15px;background:#4a4076}
 .stc>:not(.gicon){grid-column:2}.stc b{font-size:18px;font-weight:900;line-height:1.25}.stc small{font-size:13.5px;line-height:1.45;color:#cfcdf3}.stc small:empty{display:none}
 .stc .mv::before{content:"";display:inline-block;width:9px;height:9px;margin-right:7px;border-radius:50%;background:#3d8bff}.stc .mv.heavy::before{background:#ff3b2e}.stc .gift{margin-top:4px;font-weight:700;color:#ffe15a}
-.stc:hover,.fin:hover{filter:brightness(1.12)}
+.stc.off{cursor:default}.stc.off>:not(.gift){opacity:.5}.stc.off .gicon path{opacity:.8}
+:is(.stc,.sts,.fin):enabled:hover{filter:brightness(1.12)}
 .stc[aria-pressed=true]{box-shadow:inset 0 0 0 3px #fff;background:#3a3160}.stc[aria-pressed=true] .gicon{background:var(--red)}
 .slotBar{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;padding:10px;border-radius:18px;background:#1b1730}
-#slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}#mSkill .btn.main{background:var(--red);min-width:104px;min-height:48px}
+#slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}:is(#mSkill,#mPrep) .btn.main{background:var(--red);min-width:104px;min-height:48px}
 .fins{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px}
 .fin{position:relative;display:block;width:100%;padding:0;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:var(--ink);color:#fff;text-align:left;scroll-margin:150px 0 12px}
 .fin img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
@@ -215,12 +223,19 @@ h1.logo{width:min(100%,540px,66vh)}
 .fin::after{content:"";position:absolute;inset:0;border-radius:14px;pointer-events:none}.fin[aria-pressed=true]::after{box-shadow:inset 0 0 0 3px #fff}
 .fin.any{display:flex}.any img{flex:1 1 0;width:0;margin:0 -3.2%;clip-path:polygon(17% 0,100% 0,83% 100%,0 100%)}
 .any img:first-of-type{margin-left:0;clip-path:polygon(0 0,100% 0,83% 100%,0 100%)}.any img:last-of-type{margin-right:0;clip-path:polygon(17% 0,100% 0,100% 100%,0 100%)}
-#lineOpts{margin-top:8px}#mSkill .opt input:checked{background:var(--red)}
+#lineOpts{margin-top:8px}:is(#mSkill,#mPrep) .opt input:checked{background:var(--red)}
 @media (max-width:960px){.fins{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:900px) and (min-height:421px){#loadout{grid-template-columns:1fr;gap:22px}.slotBar{position:sticky;top:-4px;z-index:1;box-shadow:0 8px 18px rgba(12,8,26,.6)}}
 @media (max-width:520px) and (min-height:421px){.fins{grid-template-columns:repeat(2,minmax(0,1fr))}.slotBar{grid-template-columns:1fr;gap:8px}#slots{gap:8px}#slots .fin span{font-size:12px;padding:18px 7px 6px}#slots .fin b{top:5px;right:5px}}
-@media (max-height:420px){#mSkill header{margin-bottom:4px}#loadout{grid-template-columns:minmax(210px,38%) 1fr;gap:16px}#stanceCards{gap:8px}.stc{grid-template-columns:38px 1fr;column-gap:10px;padding:10px}.stc .gicon{grid-row:1;width:38px;height:38px;padding:7px;border-radius:11px}.stc b{font-size:16px;align-self:center}.stc .about{display:none}.stc>.mv,.stc>.gift{grid-column:1/-1}.stc .mv:nth-of-type(2){margin-top:6px}.slotBar{grid-template-columns:1fr;gap:8px}#slots{gap:8px}#slots .fin span{font-size:12px;padding:16px 7px 5px}#slots .fin b{top:5px;right:5px}.fin{scroll-margin:12px 0}}
+@media (max-height:420px){:is(#mSkill,#mPrep) header{margin-bottom:4px}#loadout{grid-template-columns:minmax(210px,38%) 1fr;gap:16px}.sts{min-height:58px;padding:6px 8px;grid-template-columns:30px 1fr;column-gap:8px}.sts>.gicon{width:30px;height:30px;padding:5px;border-radius:9px}.sts b{font-size:14px}#stSlots{padding:8px}#stanceCards{gap:8px;margin-top:8px}.stc{grid-template-columns:38px 1fr;column-gap:10px;padding:10px}.stc .gicon{grid-row:1;width:38px;height:38px;padding:7px;border-radius:11px}.stc b{font-size:16px;align-self:center}.stc .about{display:none}.stc>.mv,.stc>.gift{grid-column:1/-1}.stc .mv:nth-of-type(2){margin-top:6px}.slotBar{grid-template-columns:1fr;gap:8px}#slots{gap:8px}#slots .fin span{font-size:12px;padding:16px 7px 5px}#slots .fin b{top:5px;right:5px}.fin{scroll-margin:12px 0}}
 @media (max-width:700px) and (max-height:420px){.fins{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:360px){.sts{grid-template-columns:30px minmax(0,1fr);column-gap:8px;padding:9px 7px}.sts>.gicon{width:30px;height:30px;padding:5px;border-radius:9px}.sts b{font-size:14px}#menu #mPrep h2{font-size:21px}}
+@media (max-height:420px){#stLook{font-size:14px;gap:8px}#stLook .seg button{min-width:0;padding:0 9px}}
+@media (max-width:700px) and (max-height:420px){.sts{grid-template-columns:minmax(0,1fr)}.sts>.gicon{display:none}.sts b{padding-right:20px}.sts i{left:auto;right:5px}}
+/* The preparation screen alone: the boss on top, the way in always in view at the bottom, or at the top when there is little height */
+#menu #mPrep #finTry{background:#4a4076}#prepPic{flex:none;width:76px;margin:0;border-radius:12px}#menu #mPrep .btn#prepGo{flex:none;align-self:center;width:min(100%,420px);min-height:54px;margin-top:12px;font-size:18px}
+@media (max-height:420px){#menu #mPrep:not([hidden]){display:grid;grid-template:auto minmax(0,1fr)/1fr auto;column-gap:12px}#mPrep #loadout{grid-area:2/1/3/3}#prepPic{width:56px}#menu #mPrep .btn#prepGo{grid-area:1/2;width:auto;min-width:150px;min-height:44px;margin:0 0 4px;font-size:16px}}
+
 /* While a finisher is previewed: nothing but the way back */
 #menu #mTry{margin:0;width:auto}#mTry .btn{display:flex;align-items:center;gap:6px;padding:0 18px 0 10px;background:rgba(27,23,48,.86);color:#fff}#mTry svg{width:20px;height:20px}#menu #mTry .btn:focus{outline:none}
 body.quiet #mTry::before{content:"";position:fixed;inset:0;background:#15112a;animation:menu-in .12s}
@@ -251,7 +266,7 @@ body.learning #duTip{display:none}body.learning #duel :is(.foe,.mine){left:calc(
 @media (max-width:400px){.endBody{gap:16px}.rank.big{width:104px;height:104px;font-size:74px;border-radius:26px}#mEnd .row{flex-wrap:wrap}}
 @media (max-height:420px){#menu{padding-top:calc(10px + var(--st));padding-bottom:calc(10px + var(--sb))}#menu #mEnd{gap:8px;max-width:560px}.rank.big{width:96px;height:96px;font-size:68px}#endList li{padding:5px 0}#endGift{padding:7px 14px}}
 body.dueling :is(#btnHome,#btnSkill,#btnPhoto){display:none}
-.menu button.locked{opacity:.5}
+
 #playRow{margin-top:0}#playRow .btn{min-width:0}
 
 /* Photo panel */
@@ -410,13 +425,20 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
   <section id="mSkill" hidden>
     <header><button class="x" data-back data-ta="back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2 data-t="mSkill"></h2></header>
     <div id="loadout">
-      <section aria-labelledby="stanceT"><h3 id="stanceT" data-t="skStance"></h3><div id="stanceCards" role="group" aria-labelledby="stanceT"></div></section>
+      <section aria-labelledby="stanceT"><h3 id="stanceT" data-t="skStance"></h3>
+        <div id="stSlots" role="group" data-ta="stSlots"></div>
+        <div id="stLook" hidden><span id="lookT" data-t="skLook"></span><div class="seg" id="looks" role="group" aria-labelledby="lookT"></div></div>
+        <div id="stanceCards" role="group" aria-labelledby="stanceT"></div></section>
       <section aria-labelledby="finT"><h3 id="finT">Finisher</h3>
         <div class="slotBar"><div id="slots" role="group" data-ta="finSlots"></div><button class="btn main" id="finTry" data-t="finTry"></button></div>
         <div class="fins" id="fins" role="group" aria-labelledby="finT"></div>
         <div id="lineOpts"><label class="opt"><span data-t="punchOpt"></span><input type="checkbox" id="optLine"></label></div>
       </section>
     </div>
+  </section>
+  <section id="mPrep" hidden>
+    <header><button class="x" data-back data-ta="back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><span class="bpic" id="prepPic"></span><h2 id="prepT"></h2></header>
+    <button class="btn main" id="prepGo"></button>
   </section>
   <section id="mTry" hidden><button class="btn" data-back><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg><span data-t="back"></span></button></section>
   <section id="mMap" hidden>
@@ -660,7 +682,7 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 		};
 	})), 
 	// src/ui/actions.ts
-	ACTIONS, ACT, opts$1, merged, defaults, padDefaults, binds$1, padBinds;
+	ACTIONS, ACT, opts$2, merged, defaults, padDefaults, binds$1, padBinds;
 	var init_actions = __esmMin((() => {
 		init_base();
 		ACTIONS = [
@@ -725,7 +747,7 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 			}
 		];
 		ACT = Object.fromEntries(ACTIONS.map((a) => [a.id, a]));
-		opts$1 = Object.assign({
+		opts$2 = Object.assign({
 			sound: true,
 			shake: !REDUCED,
 			words: true,
@@ -738,7 +760,7 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 			aa: true,
 			rumble: true
 		}, store.get("opts", {}));
-		if (!Array.isArray(opts$1.fins)) opts$1.fins = REDUCED ? [
+		if (!Array.isArray(opts$2.fins)) opts$2.fins = REDUCED ? [
 			"none",
 			"punch",
 			"kame"
@@ -896,7 +918,7 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 	}
 	/** Controller only. lv follows the hype tiers: 1 a hit, 2 a parry, 3 a perfect parry or taking a hit, 4 posture break, 5 finisher. A weaker one never cuts a stronger one short */
 	function rumble(lv, ms) {
-		if (!opts$1.rumble || device.now !== "pad" || quiet()) return;
+		if (!opts$2.rumble || device.now !== "pad" || quiet()) return;
 		const now = performance.now();
 		if (now < until && lv < level) return;
 		const m = (navigator.getGamepads?.()[device.pad])?.vibrationActuator;
@@ -953,7 +975,7 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 		/** Phone only: a pattern for navigator.vibrate */
 		quiet = () => /\b(learning|quiet)\b/.test(document.body.className);
 		vibrate = (p) => {
-			if (opts$1.rumble && !quiet() && device.now !== "pad" && document.body.dataset.input === "touch") navigator.vibrate?.(p);
+			if (opts$2.rumble && !quiet() && device.now !== "pad" && document.body.dataset.input === "touch") navigator.vibrate?.(p);
 		};
 		LEVELS = [
 			[0, 0],
@@ -972,11 +994,11 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 	}));
 	// src/core/lang.ts
 	function applyLang() {
-		document.documentElement.lang = opts$1.lang;
+		document.documentElement.lang = opts$2.lang;
 		document.title = tr("title");
 		for (const e of document.querySelectorAll("[data-t]")) e.textContent = tr(e.dataset.t);
 		for (const e of document.querySelectorAll("[data-ta]")) e.setAttribute("aria-label", tr(e.dataset.ta));
-		for (const e of $("#langs").children) e.setAttribute("aria-pressed", e.dataset.l === opts$1.lang);
+		for (const e of $("#langs").children) e.setAttribute("aria-pressed", e.dataset.l === opts$2.lang);
 		renderPads();
 		renderFins();
 		showBest();
@@ -1118,7 +1140,6 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 				playOn: "Đánh tiếp",
 				playQuit: "Bỏ trận",
 				playLeave: "Về menu",
-				stanceLocked: "Hạ boss để mở thế này",
 				duName: "Mộc Giáp Võ Sĩ",
 				duRound: "HIỆP {0}",
 				duParry: "PARRY!",
@@ -1174,6 +1195,16 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 					weaving: "Tay trần kết ấn: gió, nước, lửa, tơ"
 				},
 				skStance: "Thế đánh",
+				stSlots: "Hai thế mang vào trận",
+				skEmpty: "Để trống",
+				skLook: "Kiểu tay",
+				looks: {
+					boxing: "Găng",
+					knuckle: "Tay trần"
+				},
+				element: "Hệ",
+				locked: "Chưa mở",
+				prepGo: "Vào trận",
 				skTrainOnly: "Mới dùng được khi luyện tập. Hạ boss để mang vào Duel",
 				photoWhere: "Vào Luyện tập để dán ảnh lên bao nhé",
 				photoTitle: "Ảnh trên bao cát",
@@ -1412,7 +1443,6 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 				playOn: "Keep fighting",
 				playQuit: "Give up",
 				playLeave: "Main menu",
-				stanceLocked: "Beat a boss to unlock this stance",
 				duName: "Woodclad",
 				duRound: "ROUND {0}",
 				duParry: "PARRY!",
@@ -1468,6 +1498,16 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 					weaving: "Bare-hand seals: wind, water, fire, wire"
 				},
 				skStance: "Stance",
+				stSlots: "The two stances to bring",
+				skEmpty: "Leave empty",
+				skLook: "Hands",
+				looks: {
+					boxing: "Gloves",
+					knuckle: "Bare"
+				},
+				element: "Element",
+				locked: "Locked",
+				prepGo: "Fight",
 				skTrainOnly: "Training only for now. Beat a boss to bring it to a duel",
 				photoWhere: "Go to Training to put a photo on the bag",
 				photoTitle: "Photo on the bag",
@@ -1579,9 +1619,9 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 				aboutNote: "This is an independent personal project. It is not affiliated with, sponsored by or endorsed by any company, brand or work, including Anthropic."
 			}
 		};
-		if (!LANG[opts$1.lang]) opts$1.lang = "vi";
+		if (!LANG[opts$2.lang]) opts$2.lang = "vi";
 		tr = (k, ...a) => {
-			const v = LANG[opts$1.lang][k] ?? LANG.vi[k];
+			const v = LANG[opts$2.lang][k] ?? LANG.vi[k];
 			return typeof v === "string" ? v.replace(/\{(\d)\}/g, (_, i) => a[i]) : v;
 		};
 		$("#langs").append(...Object.keys(LANG).map((l) => {
@@ -1589,7 +1629,7 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 			b.dataset.l = b.lang = l;
 			b.textContent = LANG[l].name;
 			b.onclick = () => {
-				opts$1.lang = l;
+				opts$2.lang = l;
 				saveOpts();
 				$("#toast").classList.remove("on");
 				applyLang();
@@ -1637,9 +1677,9 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 			return false;
 		});
 	}
-	var all, listeners, packed, fill, onPack, packsLeft, retryPacks;
+	var all$1, listeners, packed, fill, onPack, packsLeft, retryPacks;
 	var init_packs = __esmMin((() => {
-		all = [], listeners = [];
+		all$1 = [], listeners = [];
 		/** Declare a card that has its own package */
 		packed = (card, load) => {
 			const o = Object.assign(card, { pack: {
@@ -1647,7 +1687,7 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 				wait: null,
 				bad: 0
 			} });
-			all.push(o);
+			all$1.push(o);
 			return o;
 		};
 		/** Pour everything of x into the card, keeping the card itself */
@@ -1656,10 +1696,10 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 		onPack = (fn) => {
 			listeners.push(fn);
 		};
-		packsLeft = () => all.some((o) => o.pack);
+		packsLeft = () => all$1.some((o) => o.pack);
 		/** Back online: treat as never having failed */
 		retryPacks = () => {
-			for (const o of all) if (o.pack) o.pack.bad = 0;
+			for (const o of all$1) if (o.pack) o.pack.bad = 0;
 		};
 	}));
 	// src/core/math.ts
@@ -6007,7 +6047,7 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 		init_math();
 		init_late();
 		init_mesh_bake();
-		AA = !!opts$1.aa, glc = $("#gl"), gl = glc.getContext("webgl2", {
+		AA = !!opts$2.aa, glc = $("#gl"), gl = glc.getContext("webgl2", {
 			antialias: AA,
 			alpha: false,
 			powerPreference: "high-performance"
@@ -8701,7 +8741,7 @@ void main(){
 		if (b.classList.contains("full") !== full) b.classList.toggle("full", full);
 	}
 	function unleash(slot) {
-		if (game$4.busy || swap.to) return;
+		if (game$4.busy || swap$1.to) return;
 		const no = target$1.noFinisher && target$1.noFinisher();
 		if (no) {
 			toast(tr(no));
@@ -8711,7 +8751,7 @@ void main(){
 			toast(tr("rageLow", Math.floor(game$4.rage)));
 			return;
 		}
-		const f = pickFinisher(opts$1.fins[slot]);
+		const f = pickFinisher(opts$2.fins[slot]);
 		if (!f || !isReady(f)) {
 			if (f) hurry(f);
 			toast(tr("finLoading"));
@@ -8740,7 +8780,7 @@ void main(){
 	}
 	function quake(v, px) {
 		rumble(v >= .8 ? 5 : v >= .5 ? 4 : 3, v * 520);
-		if (!opts$1.shake) return;
+		if (!opts$2.shake) return;
 		game$4.quake = Math.max(game$4.quake, v);
 		for (const e of document.querySelectorAll(".score,.tools,#pads")) e.animate(Array.from({ length: 14 }, (_, i) => {
 			const k = px * Math.pow(1 - i / 13, 1.6);
@@ -8833,14 +8873,14 @@ void main(){
 			return;
 		}
 		if (target$1.stuck && target$1.stuck()) return;
-		if (!game$4.busy && !swap.to && stance.moves[id]) requestPunch(nextHand(o.hand), stance.moves[id][0]);
+		if (!game$4.busy && !swap$1.to && stance.moves[id]) requestPunch(nextHand(o.hand), stance.moves[id][0]);
 	}
 	function release(id) {
 		if (ACT[id].guard && target$1.guard) target$1.guard(false);
 	}
 	function punchAt(x, y) {
 		audioOn();
-		if (game$4.busy || swap.to || target$1.stuck && target$1.stuck()) return;
+		if (game$4.busy || swap$1.to || target$1.stuck && target$1.stuck()) return;
 		const c = project(target$1.body.pos), k = pxPerUnit(BR), lx = (x - c[0]) / k, ly = clamp((c[1] - y) / k, -1.05, 1.05), ang = Math.asin(clamp(lx / BR, -.95, .95));
 		const m = stance.aim(ang, ly);
 		requestPunch(nextHand(Math.abs(lx) > .12 ? lx < 0 ? 0 : 1 : void 0), m.kind, { aim: {
@@ -8957,7 +8997,7 @@ void main(){
 				fill: c.K.dot
 			});
 		}
-		if (!c.final && opts$1.words && !game$4.busy && (!c.K.often || Math.random() < .5)) {
+		if (!c.final && opts$2.words && !game$4.busy && (!c.K.often || Math.random() < .5)) {
 			let s = "";
 			while (!s || s === lastWord) s = tr("pow")[c.kind][Math.random() * 3 | 0];
 			lastWord = s;
@@ -9376,7 +9416,7 @@ void main(){
 	}));
 	// src/engine/audio.ts
 	function audioOn() {
-		if (!opts$1.sound) return;
+		if (!opts$2.sound) return;
 		if (ac) {
 			if (ac.state !== "running") ac.resume().catch(() => {});
 			return;
@@ -9602,7 +9642,7 @@ void main(){
 			out.gain.cancelScheduledValues(n);
 			out.gain.setTargetAtTime(on ? 0 : .5, on ? n : n + .8, on ? .03 : .2);
 		};
-		live = () => opts$1.sound && ac && ac.state === "running";
+		live = () => opts$2.sound && ac && ac.state === "running";
 		UP_FIR = Array.from({ length: 12 }, (_, j) => {
 			const t = j + .5;
 			return Math.sin(Math.PI * t) / (Math.PI * t) * (.5 + .5 * Math.cos(Math.PI * t / 12));
@@ -10017,7 +10057,7 @@ float bil(vec3 q){return abs(n3(q)*2.-1.);}`;
 		}
 		if (t >= SP.OFF && t < SP.BOOM) {
 			spPlace(t);
-			if (opts$1.shake) game$4.quake = Math.max(game$4.quake, .55 * Math.exp(-(t - SP.OFF) * 3.2));
+			if (opts$2.shake) game$4.quake = Math.max(game$4.quake, .55 * Math.exp(-(t - SP.OFF) * 3.2));
 		}
 		if (t >= SP.BOOM + SP.OUT) {
 			for (const h of hands) h.pose = clonePose({
@@ -10565,7 +10605,7 @@ void main(){
 			id: "punch",
 			hud: false,
 			start() {
-				const line = cut.line = opts$1.line, v = line && opts$1.sound && voice.buf;
+				const line = cut.line = opts$2.line, v = line && opts$2.sound && voice.buf;
 				cut.a = !line ? CUT_A : v ? LINE_LEN : 2.3;
 				cut.scale = cut.a / LINE_LEN;
 				cut.shi = line ? LINE[5][1] * cut.scale : 1e400;
@@ -10652,7 +10692,7 @@ void main(){
 				spP
 			],
 			warm() {
-				const a = keep(cut, "a", "done"), b = keep(SP, "t0");
+				const a = keep$1(cut, "a", "done"), b = keep$1(SP, "t0");
 				cut.a = 2;
 				cut.done = false;
 				fin.t = 2.1;
@@ -10951,10 +10991,10 @@ void main(){
 				const t = fin.t - KI_CH;
 				while (beam.word < KI_WORDS.length && fin.t >= KI_WORDS[beam.word][1]) {
 					beam.word++;
-					if (opts$1.shake) game$4.quake = Math.max(game$4.quake, .16);
+					if (opts$2.shake) game$4.quake = Math.max(game$4.quake, .16);
 				}
 				if (t < 0) {
-					if (opts$1.shake) game$4.quake = Math.max(game$4.quake, .13 * ease(fin.t, .3, KI_CH));
+					if (opts$2.shake) game$4.quake = Math.max(game$4.quake, .13 * ease(fin.t, .3, KI_CH));
 					return;
 				}
 				if (!beam.shot) {
@@ -10976,7 +11016,7 @@ void main(){
 							.05,
 							-.9
 						], .16, { effect: "burn" });
-						if (opts$1.shake) game$4.quake = Math.max(game$4.quake, .36);
+						if (opts$2.shake) game$4.quake = Math.max(game$4.quake, .36);
 					}
 					if (t >= KI_FIRE) {
 						beam.ko = true;
@@ -11099,7 +11139,7 @@ void main(){
 		});
 		game$4.shake = Math.min(.9, game$4.shake + .2);
 		game$4.flash = Math.min(.45, game$4.flash + .12);
-		if (opts$1.shake) game$4.quake = Math.max(game$4.quake, .1);
+		if (opts$2.shake) game$4.quake = Math.max(game$4.quake, .1);
 		const p = project(w), u = pxPerUnit(BR);
 		stars.push({
 			x: p[0],
@@ -11256,7 +11296,7 @@ void main(){
 			},
 			progs: [kiP],
 			warm() {
-				const a = keep(rush, "g");
+				const a = keep$1(rush, "g");
 				fin.t = .2;
 				rush.g = [];
 				return a;
@@ -11687,7 +11727,7 @@ void main(){
 			[HP.PU, () => {
 				game$4.flash = 1;
 				game$4.kzTo = .1;
-				if (opts$1.shake) game$4.quake = Math.max(game$4.quake, .42);
+				if (opts$2.shake) game$4.quake = Math.max(game$4.quake, .42);
 				hpCue(() => {
 					tone("sine", 170, 38, .004, .7, .6);
 					burst("lowpass", 2600, 180, .8, .7, .004, .5);
@@ -11739,7 +11779,7 @@ void main(){
 				while (HP.ev < HP_EV.length && fin.t >= HP_EV[HP.ev][0]) HP_EV[HP.ev++][1]();
 				const g = fin.t - HP.GO;
 				if (g < 0) {
-					if (opts$1.shake) game$4.quake = Math.max(game$4.quake, .1 * ease(fin.t, HP.JOIN, HP.PU) * (fin.t < HP.PU ? 1 : 0));
+					if (opts$2.shake) game$4.quake = Math.max(game$4.quake, .1 * ease(fin.t, HP.JOIN, HP.PU) * (fin.t < HP.PU ? 1 : 0));
 					return;
 				}
 				if (!HP.shot) {
@@ -11763,7 +11803,7 @@ void main(){
 							.05,
 							-.9
 						], .15, { effect: "crush" });
-						if (opts$1.shake) game$4.quake = Math.max(game$4.quake, .42);
+						if (opts$2.shake) game$4.quake = Math.max(game$4.quake, .42);
 					}
 					if (g >= HP.HOLD) {
 						HP.ko = true;
@@ -11913,7 +11953,7 @@ void main(){
 		game$4.flash = Math.max(game$4.flash, .5 * v);
 		game$4.kzTo = -.2 - .14 * v;
 		game$4.kv -= 1.6 * v;
-		if (opts$1.shake) game$4.quake = Math.max(game$4.quake, .6 * v);
+		if (opts$2.shake) game$4.quake = Math.max(game$4.quake, .6 * v);
 		bcCue(() => {
 			tone("sine", 118, 34, .004, .8 * v, .34 + .2 * v);
 			burst("lowpass", 1500, 120, .8, .75 * v, .004, .26);
@@ -12161,10 +12201,10 @@ void main(){
 				const t = fin.t;
 				while (BC.ev < BC_EV.length && t >= BC_EV[BC.ev][0]) BC_EV[BC.ev++][1]();
 				if (t < BC.HIT) {
-					if (opts$1.shake) game$4.quake = Math.max(game$4.quake, .12 * ease(t, .13, BC.UP));
+					if (opts$2.shake) game$4.quake = Math.max(game$4.quake, .12 * ease(t, .13, BC.UP));
 					return;
 				}
-				if (t > BC.D3 && t < BC.FL && opts$1.shake) game$4.quake = Math.max(game$4.quake, .2 + .42 * ease(t, BC.D3, BC.FL));
+				if (t > BC.D3 && t < BC.FL && opts$2.shake) game$4.quake = Math.max(game$4.quake, .2 + .42 * ease(t, BC.D3, BC.FL));
 				const star = (r, life) => {
 					const h = hands[1].pose, p = project(add(h.pos, mul(h.f, .12)));
 					stars.push({
@@ -12211,7 +12251,7 @@ void main(){
 							effect: "burn"
 						});
 						star(rnd(.4, .56), .13);
-						if (opts$1.shake) game$4.quake = Math.max(game$4.quake, .26);
+						if (opts$2.shake) game$4.quake = Math.max(game$4.quake, .26);
 						tapSound(BC.n++ % 2 ? "hook" : "upper", rnd(-.5, .5));
 					}
 					if (t >= BC.GO) {
@@ -12595,7 +12635,7 @@ void main(){
 				game$4.flash = Math.max(game$4.flash, .6);
 				game$4.kzTo = -.12;
 				game$4.kv -= 1.2;
-				if (opts$1.shake) game$4.quake = Math.max(game$4.quake, .38);
+				if (opts$2.shake) game$4.quake = Math.max(game$4.quake, .38);
 				tsCue(() => {
 					tone("sine", 120, 40, .004, .6, .32);
 					tsZap(10, .4, .5);
@@ -12644,7 +12684,7 @@ void main(){
 			[TS.SURGE, () => {
 				game$4.flash = Math.max(game$4.flash, .75);
 				game$4.stop = Math.max(game$4.stop, .04);
-				if (opts$1.shake) game$4.quake = Math.max(game$4.quake, .7);
+				if (opts$2.shake) game$4.quake = Math.max(game$4.quake, .7);
 				tsCue(() => {
 					burst("highpass", 7200, 2200, .8, 1.1, .001, .1);
 					burst("lowpass", 4200, 130, .8, 1.6, .003, .55);
@@ -12715,7 +12755,7 @@ void main(){
 					});
 				}
 				if (t < TS.HIT) {
-					if (opts$1.shake) game$4.quake = Math.max(game$4.quake, .16 * ease(t, .25, TS.COCK));
+					if (opts$2.shake) game$4.quake = Math.max(game$4.quake, .16 * ease(t, .25, TS.COCK));
 					return;
 				}
 				const E = surface(0, TS.Y), spark = (n) => {
@@ -12815,7 +12855,7 @@ void main(){
 							at: E,
 							effect: "shock"
 						});
-						if (opts$1.shake) game$4.quake = Math.max(game$4.quake, .3);
+						if (opts$2.shake) game$4.quake = Math.max(game$4.quake, .3);
 					}
 				} else if (!TS.pull) {
 					TS.pull = true;
@@ -13509,7 +13549,7 @@ void main(){
 		});
 		game$4.shake = Math.min(.95, game$4.shake + .16 + .06 * k);
 		game$4.flash = Math.min(.4, game$4.flash + .07 + .06 * k);
-		if (opts$1.shake) game$4.quake = Math.max(game$4.quake, .06 + .16 * k);
+		if (opts$2.shake) game$4.quake = Math.max(game$4.quake, .06 + .16 * k);
 		const pan = clamp(w[0] * 1.6, -.8, .8), gap = (PM.at[i + 1] || 9) - t;
 		if (gap > .045 || i % 2 === 0) pmSlap(lerp(.25, .33, k) * (call ? 1.35 : 1) * (h.tip ? 1.05 : 1), lerp(.94, h.tip ? 1.12 : 1.18, k), pan, h.tip ? "poke" : "slap");
 		if (gap > .075 && live()) burst("bandpass", h.tip ? 2600 : 900, h.tip ? 7200 : 4600, h.tip ? 2 : 1.5, .22, h.tip ? .018 : .03, h.tip ? .022 : .04, h.s * .4);
@@ -14186,7 +14226,7 @@ void main(){ float d=abs(vS.x),k=vS.y; vec3 c=mix(vec3(.04,.90,.27),vec3(.68,1.,
 			[PM.FORM - PM_SEAL.T0, () => pmAwake(.88)],
 			[PM.FORM, () => {
 				game$4.flash = Math.max(game$4.flash, .45);
-				if (opts$1.shake) game$4.quake = Math.max(game$4.quake, .34);
+				if (opts$2.shake) game$4.quake = Math.max(game$4.quake, .34);
 			}],
 			[PM.FIRST - .12, () => {
 				game$4.slow = .9;
@@ -15809,7 +15849,7 @@ void main(){ float d=abs(vS.x),k=vS.y; vec3 c=mix(vec3(.04,.90,.27),vec3(.68,1.,
 						spin: k,
 						angle: t > PM.LAST ? Math.exp(-raw * 4) : 1
 					});
-					if (opts$1.shake && t > PM.LAST) game$4.quake = Math.max(game$4.quake, .2 * pmGather(t));
+					if (opts$2.shake && t > PM.LAST) game$4.quake = Math.max(game$4.quake, .2 * pmGather(t));
 					return;
 				}
 				const w = surface(0, PM.Y);
@@ -15864,7 +15904,7 @@ void main(){ float d=abs(vS.x),k=vS.y; vec3 c=mix(vec3(.04,.90,.27),vec3(.68,1.,
 					}
 					const u = Math.min(1, (t - PM.OFF) / (PM.BOOM - PM.OFF));
 					PM.grip.fly(pmFly(u));
-					if (opts$1.shake) game$4.quake = Math.max(game$4.quake, .42 * (1 - u));
+					if (opts$2.shake) game$4.quake = Math.max(game$4.quake, .42 * (1 - u));
 					while (PM.ring < PM_RINGS.length && u >= PM_RINGS[PM.ring]) {
 						const k = PM.ring++;
 						PM.flash.push({
@@ -16058,7 +16098,7 @@ void main(){ float d=abs(vS.x),k=vS.y; vec3 c=mix(vec3(.04,.90,.27),vec3(.68,1.,
 				pmRibP
 			],
 			warm() {
-				const a = keep(PM, "hits", "marks", "flash", "streak");
+				const a = keep$1(PM, "hits", "marks", "flash", "streak");
 				pmInk();
 				pmHan();
 				PM.hits = pmPlan();
@@ -17526,7 +17566,7 @@ void main(){
 			}],
 			[OS.FULL, () => {
 				game$4.flash = Math.max(game$4.flash, .4);
-				if (opts$1.shake) game$4.quake = Math.max(game$4.quake, .3);
+				if (opts$2.shake) game$4.quake = Math.max(game$4.quake, .3);
 			}],
 			[OS.GO, () => {
 				game$4.slow = 1;
@@ -17645,12 +17685,12 @@ void main(){
 					});
 					const w = osWild(t);
 					if (w > 0 && !REDUCED) OS.grip.sway([0, .5 * w * raw], [Math.sin(t * 23) * .35 * w * raw * 8, 0]);
-					if (opts$1.shake) game$4.quake = Math.max(game$4.quake, (.05 + .17 * w) * osPower(t) + .14 * osPulse(t) * osPower(t));
+					if (opts$2.shake) game$4.quake = Math.max(game$4.quake, (.05 + .17 * w) * osPower(t) + .14 * osPulse(t) * osPower(t));
 					return;
 				}
 				if (t < OS.BOOM) {
 					osPlace(t);
-					if (opts$1.shake) game$4.quake = Math.max(game$4.quake, t < OS.OFF ? .2 + .35 * Math.exp(-osG(t) / .16) + .2 * (osG(t) / osHeld) ** 2 + .22 * osBeat(osG(t))[0] : .5 * Math.exp(-osF(t) * 3));
+					if (opts$2.shake) game$4.quake = Math.max(game$4.quake, t < OS.OFF ? .2 + .35 * Math.exp(-osG(t) / .16) + .2 * (osG(t) / osHeld) ** 2 + .22 * osBeat(osG(t))[0] : .5 * Math.exp(-osF(t) * 3));
 				}
 				if (t >= OS.OFF) osRope(raw);
 				if (t >= OS.BOOM + OS.OUT) {
@@ -17774,7 +17814,7 @@ void main(){
 				osLandP
 			],
 			warm() {
-				const a = keep(OS, "from", "C", "F", "seed", "k", "wood", "fresh");
+				const a = keep$1(OS, "from", "C", "F", "seed", "k", "wood", "fresh");
 				OS.from = {
 					p: [
 						0,
@@ -21742,10 +21782,10 @@ void main(){
 			[AQ.PART, () => {
 				aqCue("gather");
 				game$4.flash = Math.max(game$4.flash, .35);
-				if (opts$1.shake) game$4.quake = Math.max(game$4.quake, .3);
+				if (opts$2.shake) game$4.quake = Math.max(game$4.quake, .3);
 			}],
 			[AQ.EYES, () => {
-				if (opts$1.shake) game$4.quake = Math.max(game$4.quake, .25);
+				if (opts$2.shake) game$4.quake = Math.max(game$4.quake, .25);
 			}],
 			[AQ.SINK, () => quake(.3, 4)],
 			[AQ.RISE, () => {
@@ -21867,11 +21907,11 @@ void main(){
 					});
 					const w = aqPow(t);
 					if (!REDUCED) AQ.grip.sway([0, t > AQ.RISE ? .9 * raw * Math.sin(t * 3.1) : 0], [Math.sin(t * 2.6) * .5 * w * raw * (t > AQ.PART ? 4 : 1), 0]);
-					if (opts$1.shake) game$4.quake = Math.max(game$4.quake, .035 * aqTick(t) * (.4 + w) + (t > AQ.PART ? .05 * w : 0) + .2 * ease(t, AQ.SINK, AQ.RISE) * (1 - ease(t, AQ.RISE, AQ.RISE + .1)) + (t > AQ.RISE && t < AQ.UP ? .12 : 0) + .22 * ease(t, AQ.GO, AQ.PASS) * (1 - ease(t, AQ.PASS + .3, AQ.GONEBY)) + .1 * ease(t, AQ.GONEBY, AQ.RUSH) + .34 * ease(t, AQ.RUSH, AQ.HIT));
+					if (opts$2.shake) game$4.quake = Math.max(game$4.quake, .035 * aqTick(t) * (.4 + w) + (t > AQ.PART ? .05 * w : 0) + .2 * ease(t, AQ.SINK, AQ.RISE) * (1 - ease(t, AQ.RISE, AQ.RISE + .1)) + (t > AQ.RISE && t < AQ.UP ? .12 : 0) + .22 * ease(t, AQ.GO, AQ.PASS) * (1 - ease(t, AQ.PASS + .3, AQ.GONEBY)) + .1 * ease(t, AQ.GONEBY, AQ.RUSH) + .34 * ease(t, AQ.RUSH, AQ.HIT));
 					return;
 				}
 				if (!AQ.ko) aqBag(t);
-				if (opts$1.shake && t < AQ.HIT + 1.2) game$4.quake = Math.max(game$4.quake, .55 * Math.exp(-(t - AQ.HIT) * 2.6));
+				if (opts$2.shake && t < AQ.HIT + 1.2) game$4.quake = Math.max(game$4.quake, .55 * Math.exp(-(t - AQ.HIT) * 2.6));
 				if (t >= AQ.OUT) {
 					for (const h of hands) h.pose = clonePose({
 						...h.pose,
@@ -22131,7 +22171,7 @@ void main(){
 				osLineP
 			],
 			warm() {
-				const a = keep(AQ, "seed", "from", "C", "F", "D"), b = keep(AQ_HAND, "m"), c = keep(AD, "jaw", "head");
+				const a = keep$1(AQ, "seed", "from", "C", "F", "D"), b = keep$1(AQ_HAND, "m"), c = keep$1(AD, "jaw", "head");
 				AQ.seed = 1;
 				AQ_HAND.m ||= ballMesh;
 				AD.jaw ||= ballMesh;
@@ -23506,7 +23546,7 @@ void main(){
 			}],
 			[IA.CORE, () => {
 				game$4.flash = Math.max(game$4.flash, .35);
-				if (opts$1.shake) game$4.quake = Math.max(game$4.quake, .24);
+				if (opts$2.shake) game$4.quake = Math.max(game$4.quake, .24);
 			}],
 			[IA.GO, () => {
 				iaHush(.04);
@@ -23545,7 +23585,7 @@ void main(){
 			}],
 			[IA.HIT + .17, () => quake(1.2, 14)],
 			[IA.HIT + .5, () => {
-				if (opts$1.shake) game$4.quake = Math.max(game$4.quake, .5);
+				if (opts$2.shake) game$4.quake = Math.max(game$4.quake, .5);
 			}],
 			[IA.HIT + 1.56, () => {
 				game$4.slow = 1;
@@ -23608,10 +23648,10 @@ void main(){
 						spin: k,
 						twist: k
 					});
-					if (opts$1.shake) game$4.quake = Math.max(game$4.quake, t < IA.HUSH ? .03 * iaPow(t) + .11 * ease(t, IA.CORE, IA.HUSH) : t < IA.GO ? .01 : .2);
+					if (opts$2.shake) game$4.quake = Math.max(game$4.quake, t < IA.HUSH ? .03 * iaPow(t) + .11 * ease(t, IA.CORE, IA.HUSH) : t < IA.GO ? .01 : .2);
 					return;
 				}
-				if (opts$1.shake && t < IA.HIT + 1.6) game$4.quake = Math.max(game$4.quake, .34 * Math.exp(-(t - IA.HIT) * 1.9));
+				if (opts$2.shake && t < IA.HIT + 1.6) game$4.quake = Math.max(game$4.quake, .34 * Math.exp(-(t - IA.HIT) * 1.9));
 				if (t >= IA.HIT + IA.OUT) {
 					for (const h of hands) h.pose = clonePose({
 						...h.pose,
@@ -23731,7 +23771,7 @@ void main(){
 				osPostP
 			],
 			warm() {
-				const a = keep(IA, "seed", "dry");
+				const a = keep$1(IA, "seed", "dry");
 				fin.t = IA.HIT + .9;
 				IA.seed = 3;
 				IA.dry = true;
@@ -23860,7 +23900,7 @@ void main(){
 			effect
 		});
 	}
-	var FINISHERS, fin, addFinisher, keep, soloHit, tapHit, takeHands, freeHands, overlay;
+	var FINISHERS, fin, addFinisher, keep$1, soloHit, tapHit, takeHands, freeHands, overlay;
 	var init_finisher = __esmMin((() => {
 		init_actions();
 		init_webgl();
@@ -23881,7 +23921,7 @@ void main(){
 		addFinisher = (f) => {
 			fill(FINISHERS[f.id], f);
 		};
-		keep = (o, ...k) => {
+		keep$1 = (o, ...k) => {
 			const v = k.map((i) => o[i]);
 			return () => k.forEach((i, n) => o[i] = v[n]);
 		};
@@ -25077,7 +25117,7 @@ void main(){float d=abs(vS),w=fwidth(vS)*1.2;vec3 c=mix(uC[1],uC[0],smoothstep(.
 			},
 			progs: [wvP, wvRope],
 			warm() {
-				const a = keep(WV, "puffs");
+				const a = keep$1(WV, "puffs");
 				WV.puffs = [
 					"wind",
 					"water",
@@ -25125,6 +25165,7 @@ void main(){float d=abs(vS),w=fwidth(vS)*1.2;vec3 c=mix(uC[1],uC[0],smoothstep(.
 			{
 				id: "knuckle",
 				name: "Bare Knuckle",
+				look: "boxing",
 				load: () => __vitePreload(() => Promise.resolve().then(() => (init_knuckle(), knuckle_exports)), void 0, {}.url),
 				icon: "M5 12V7.5a1.75 1.75 0 0 1 3.5 0V11M8.5 7.5V6a1.75 1.75 0 0 1 3.5 0v5M12 6a1.75 1.75 0 0 1 3.5 0v5M15.5 7.5a1.75 1.75 0 0 1 3.5 0V13c0 2.4-.9 4-2.5 5.2v2.3M9.5 14.5H12a1.75 1.75 0 0 0 0-3.5H7a2 2 0 0 0-2 2v1c0 2 .9 3.4 2.5 4.4v2.1"
 			},
@@ -25139,17 +25180,11 @@ void main(){float d=abs(vS),w=fwidth(vS)*1.2;vec3 c=mix(uC[1],uC[0],smoothstep(.
 	// src/stances/stance.ts
 	function pickStance(id) {
 		if (!STANCES[id]) return;
-		if (id === (swap.to || stance.id)) {
-			if (opts$1.stance !== id) {
-				opts$1.stance = id;
-				saveOpts();
-			}
+		if (id === (swap$1.to || stance.id)) {
+			keep(id);
 			return;
 		}
-		if (locked.has(id)) {
-			toast(tr("stanceLocked"));
-			return;
-		}
+		if (brought$1.ids && !brought$1.ids.includes(id)) return;
 		if (game$4.busy) {
 			toast(tr("stanceBusy"));
 			return;
@@ -25159,8 +25194,7 @@ void main(){float d=abs(vS),w=fwidth(vS)*1.2;vec3 c=mix(uC[1],uC[0],smoothstep(.
 			toast(tr("stanceLoading"));
 			return;
 		}
-		opts$1.stance = id;
-		saveOpts();
+		keep(id);
 		audioOn();
 		if (!stage.hands) {
 			stance = STANCES[id];
@@ -25168,8 +25202,8 @@ void main(){float d=abs(vS),w=fwidth(vS)*1.2;vec3 c=mix(uC[1],uC[0],smoothstep(.
 			renderKeys();
 			return;
 		}
-		if (!swap.to) {
-			swap.t = 0;
+		if (!swap$1.to) {
+			swap$1.t = 0;
 			for (const h of hands) {
 				h.from = clonePose(h.pose);
 				h.phase = "swap";
@@ -25178,28 +25212,28 @@ void main(){float d=abs(vS),w=fwidth(vS)*1.2;vec3 c=mix(uC[1],uC[0],smoothstep(.
 			}
 			if (live()) burst("bandpass", 1500, 420, 1.1, .3, .03, .12);
 		}
-		swap.to = id;
+		swap$1.to = id;
 		syncStance();
 	}
 	function stepSwap(raw) {
-		if (!swap.to || (swap.t += raw) < .14) return;
-		stance = STANCES[swap.to];
-		swap.to = null;
+		if (!swap$1.to || (swap$1.t += raw) < .14) return;
+		stance = STANCES[swap$1.to];
+		swap$1.to = null;
 		for (const h of hands) h.t = 0;
 		renderPads();
 		renderKeys();
 	}
 	function swapPose(h, idle) {
-		const e = swap.to ? ease(swap.t, 0, SWAP_DOWN) : 1 - ease(h.t, 0, SWAP_UP), from = swap.to ? h.from : idle;
+		const e = swap$1.to ? ease(swap$1.t, 0, SWAP_DOWN) : 1 - ease(h.t, 0, SWAP_UP), from = swap$1.to ? h.from : idle;
 		h.pose = clonePose(from);
 		h.pose.pos = add(from.pos, [
 			0,
 			-1.3 * e,
 			.1 * e
 		]);
-		if (!swap.to && e <= 0) h.phase = "idle";
+		if (!swap$1.to && e <= 0) h.phase = "idle";
 	}
-	var KINDS, STANCES, STANCE_LIST, stance, setStance, addStance, locked, swap, SWAP_DOWN, SWAP_UP, nextStance;
+	var KINDS, STANCES, STANCE_LIST, stance, setStance, addStance, brought$1, keep, swap$1, SWAP_DOWN, SWAP_UP, nextStance;
 	var init_stance = __esmMin((() => {
 		init_actions();
 		init_lang();
@@ -25225,13 +25259,19 @@ void main(){float d=abs(vS),w=fwidth(vS)*1.2;vec3 c=mix(uC[1],uC[0],smoothstep(.
 			Object.assign(KINDS, o.kinds);
 			stance ??= o;
 		};
-		locked = /* @__PURE__ */ new Set();
-		swap = {
+		brought$1 = { ids: null };
+		keep = (id) => {
+			if (!brought$1.ids && opts$2.stance !== id) {
+				opts$2.stance = id;
+				saveOpts();
+			}
+		};
+		swap$1 = {
 			to: null,
 			t: 0
 		}, SWAP_DOWN = .14, SWAP_UP = .24;
 		nextStance = () => {
-			const now = STANCES[swap.to] || stance, l = STANCE_LIST.filter((s) => s === now || !locked.has(s.id));
+			const now = STANCES[swap$1.to] || stance, l = brought$1.ids?.map((id) => STANCES[id]) ?? STANCE_LIST;
 			pickStance(l[(l.indexOf(now) + 1) % l.length].id);
 		};
 	}));
@@ -26660,7 +26700,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			]
 		});
 		game$4.stop = Math.max(game$4.stop, .07);
-		if (opts$1.shake) game$4.quake = Math.max(game$4.quake, .25);
+		if (opts$2.shake) game$4.quake = Math.max(game$4.quake, .25);
 		duWord(tr("duOpened"), 0, .58, .8, "#fff");
 		buzz(2, 30);
 		if (live()) duPlay("break", .45, 0, 1.5);
@@ -26791,7 +26831,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		});
 		game$4.stop = Math.max(game$4.stop, perfect ? .13 : .075);
 		game$4.flash = Math.max(game$4.flash, perfect ? .25 : .18);
-		if (opts$1.shake) game$4.quake = Math.max(game$4.quake, perfect ? .34 : .18);
+		if (opts$2.shake) game$4.quake = Math.max(game$4.quake, perfect ? .34 : .18);
 		const broke = D.state === "stag";
 		if (perfect) {
 			D.fx.push({
@@ -26886,7 +26926,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		game$4.flash = Math.max(game$4.flash, .35);
 		D.lines = 1;
 		if (!REDUCED) D.czTo = .95;
-		if (opts$1.shake) game$4.quake = Math.max(game$4.quake, .6);
+		if (opts$2.shake) game$4.quake = Math.max(game$4.quake, .6);
 		game$4.stop = Math.max(game$4.stop, .16);
 		duSlow(.22, .62);
 		for (let i = FX.length; i--;) if (FX[i].k === "word") FX.splice(i, 1);
@@ -26928,7 +26968,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			.4
 		], s);
 		game$4.stop = Math.max(game$4.stop, .03);
-		if (opts$1.shake) game$4.quake = Math.max(game$4.quake, move === "slam" ? .4 : .2);
+		if (opts$2.shake) game$4.quake = Math.max(game$4.quake, move === "slam" ? .4 : .2);
 		game$4.kv += move === "slam" ? 1.6 : .8;
 		duKick(2, -1);
 		buzz(1, 20);
@@ -26958,7 +26998,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		}
 		if (through) duTip(tr("duNoGuard"), 2.4);
 		game$4.stop = Math.max(game$4.stop, .06);
-		if (opts$1.shake) {
+		if (opts$2.shake) {
 			quake(move === "slam" ? .95 : .6, move === "slam" ? 14 : 8);
 			game$4.lean = clamp(game$4.lean - s * .9, -1, 1);
 		}
@@ -27083,7 +27123,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		stage.blink = 1;
 		game$4.flash = .5;
 		D.lines = 1.3;
-		if (opts$1.shake) quake(1, 14);
+		if (opts$2.shake) quake(1, 14);
 		game$4.kv += 5;
 		duSlow(.35, .5);
 		duSparks([
@@ -27154,7 +27194,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		D.lines = 1;
 		if (!REDUCED) D.czTo = .45;
 		game$4.flash = Math.max(game$4.flash, .6);
-		if (opts$1.shake) game$4.quake = Math.max(game$4.quake, .5);
+		if (opts$2.shake) game$4.quake = Math.max(game$4.quake, .5);
 		duTip(tr(how() === "Touch" ? "duFinTouch" : "duFinKeys", finLabels().join(" / ")));
 		duEl.tip.classList.add("hot");
 		buzz(5, 60, 40, 60, 40, 200);
@@ -27204,7 +27244,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 	function duSway() {
 		const D = duel, x = D.lean * SLIDE, far = Math.abs(x);
 		if (!D.lean && !D.trail) return;
-		const off = Math.min(far * .35, view.tan * view.aR * 5 * .14), y = -.13 * D.lean * D.lean, roll = opts$1.shake ? -.11 * D.lean : 0;
+		const off = Math.min(far * .35, view.tan * view.aR * 5 * .14), y = -.13 * D.lean * D.lean, roll = opts$2.shake ? -.11 * D.lean : 0;
 		view.cam[0] += x;
 		view.cam[1] += y;
 		view.roll += roll;
@@ -27220,12 +27260,12 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		duSway();
 		view.cam[2] -= duel.cz;
 		view.cam[1] += duel.cz * .05;
-		if (opts$1.shake) view.roll += duel.cr;
+		if (opts$2.shake) view.roll += duel.cr;
 		if (duel.state === "lose") {
 			const e = ease(duel.t, 0, .35);
 			view.cam[1] -= .55 * e;
 			view.pitch -= .1 * e;
-			if (opts$1.shake) view.roll += .12 * e;
+			if (opts$2.shake) view.roll += .12 * e;
 		}
 	}
 	function duDrawFx() {
@@ -27422,12 +27462,12 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 	}));
 	// src/target/photo.ts
 	function buildDecal() {
-		photo.dirty = false;
-		if (!photo.src) {
-			photo.uMode = 0;
+		photo$1.dirty = false;
+		if (!photo$1.src) {
+			photo$1.uMode = 0;
 			return;
 		}
-		const m = photo.cfg.mode, c = photo.cfg[m], iw = photo.src.width, ih = photo.src.height, cv = buildDecal.cv || (buildDecal.cv = document.createElement("canvas")), g = cv.getContext("2d");
+		const m = photo$1.cfg.mode, c = photo$1.cfg[m], iw = photo$1.src.width, ih = photo$1.src.height, cv = buildDecal.cv || (buildDecal.cv = document.createElement("canvas")), g = cv.getContext("2d");
 		const cover = (w, h) => {
 			const s = Math.max(w / iw, h / ih) * c.z;
 			c.x = clamp(c.x, -(iw * s - w) / 2, (iw * s - w) / 2);
@@ -27438,12 +27478,12 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			const w = 2.5707963 * BR, h = BH, k = 1536 / h, s = cover(w, h);
 			cv.width = Math.round(w * k);
 			cv.height = 1536;
-			g.drawImage(photo.src, (w / 2 - iw * s / 2 + c.x) * k, (h / 2 - ih * s / 2 - c.y) * k, iw * s * k, ih * s * k);
-			photo.uMode = 2;
+			g.drawImage(photo$1.src, (w / 2 - iw * s / 2 + c.x) * k, (h / 2 - ih * s / 2 - c.y) * k, iw * s * k, ih * s * k);
+			photo$1.uMode = 2;
 		} else if (m === "circle") {
 			const S = 1024, k = S / (CIRC * 2), bd = S * .035, s = cover(CIRC * 2, CIRC * 2);
 			cv.width = cv.height = S;
-			if (!photo.alpha) {
+			if (!photo$1.alpha) {
 				g.fillStyle = "#fff";
 				g.beginPath();
 				g.arc(S / 2, S / 2, S / 2 - 3, 0, 7);
@@ -27452,19 +27492,19 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			g.beginPath();
 			g.arc(S / 2, S / 2, S / 2 - bd, 0, 7);
 			g.clip();
-			g.drawImage(photo.src, S / 2 + (c.x - iw * s / 2) * k, S / 2 + (-c.y - ih * s / 2) * k, iw * s * k, ih * s * k);
-			photo.uMode = 1;
-			photo.box = [
+			g.drawImage(photo$1.src, S / 2 + (c.x - iw * s / 2) * k, S / 2 + (-c.y - ih * s / 2) * k, iw * s * k, ih * s * k);
+			photo$1.uMode = 1;
+			photo$1.box = [
 				0,
 				.36,
 				CIRC,
 				CIRC
 			];
 		} else {
-			const s = Math.min(.76 / iw, 1.55 / ih) * c.z, w = iw * s / 2, h = ih * s / 2, k = 1024 / Math.max(iw, ih), bd = photo.alpha ? 2 : Math.max(iw, ih) * k * .022, pad = 2;
+			const s = Math.min(.76 / iw, 1.55 / ih) * c.z, w = iw * s / 2, h = ih * s / 2, k = 1024 / Math.max(iw, ih), bd = photo$1.alpha ? 2 : Math.max(iw, ih) * k * .022, pad = 2;
 			cv.width = Math.round(iw * k + (bd + pad) * 2);
 			cv.height = Math.round(ih * k + (bd + pad) * 2);
-			if (!photo.alpha) {
+			if (!photo$1.alpha) {
 				g.fillStyle = "#fff";
 				g.beginPath();
 				const a = [
@@ -27476,12 +27516,12 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 				g.roundRect ? g.roundRect(...a, bd * 1.6) : g.rect(...a);
 				g.fill();
 			}
-			g.drawImage(photo.src, bd + pad, bd + pad, iw * k, ih * k);
+			g.drawImage(photo$1.src, bd + pad, bd + pad, iw * k, ih * k);
 			const base = Math.min(.36, .93 - h);
 			c.x = clamp(c.x, -.5, .5);
 			c.y = clamp(c.y, -1.1 - base, 1.1 - base);
-			photo.uMode = 1;
-			photo.box = [
+			photo$1.uMode = 1;
+			photo$1.box = [
 				c.x,
 				base + c.y,
 				w * cv.width / (iw * k),
@@ -27524,14 +27564,14 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		const px = tg.getImageData(0, 0, 48, 48).data;
 		let clear = 0;
 		for (let i = 3; i < px.length; i += 4) if (px[i] < 128) clear++;
-		photo.src = cv;
-		photo.alpha = clear > 40;
-		photo.cfg = newCfg(photo.alpha ? "full" : photo.cfg.mode);
-		photo.dirty = true;
+		photo$1.src = cv;
+		photo$1.alpha = clear > 40;
+		photo$1.cfg = newCfg(photo$1.alpha ? "full" : photo$1.cfg.mode);
+		photo$1.dirty = true;
 		syncPhoto();
 		const saved = store.set("photo", {
-			url: photo.alpha ? cv.toDataURL("image/png") : cv.toDataURL("image/jpeg", .88),
-			alpha: photo.alpha
+			url: photo$1.alpha ? cv.toDataURL("image/png") : cv.toDataURL("image/jpeg", .88),
+			alpha: photo$1.alpha
 		});
 		savePhotoCfg();
 		toast(tr(saved ? "photoOk" : "photoBig"));
@@ -27545,23 +27585,23 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			cv.width = i.naturalWidth;
 			cv.height = i.naturalHeight;
 			cv.getContext("2d").drawImage(i, 0, 0);
-			if (photo.src) return;
-			photo.src = cv;
-			photo.alpha = s.alpha;
-			photo.cfg = Object.assign(newCfg("circle"), store.get("photoCfg", {}));
-			photo.dirty = true;
+			if (photo$1.src) return;
+			photo$1.src = cv;
+			photo$1.alpha = s.alpha;
+			photo$1.cfg = Object.assign(newCfg("circle"), store.get("photoCfg", {}));
+			photo$1.dirty = true;
 			syncPhoto();
 		} catch {
 			store.del("photo");
 		}
 	}
 	function syncPhoto() {
-		const has = !!photo.src, m = photo.cfg.mode;
+		const has = !!photo$1.src, m = photo$1.cfg.mode;
 		$("#photoCtl").hidden = !has;
 		$("#dropNote").hidden = has && innerWidth <= 640;
 		if (has) {
 			document.querySelectorAll("#modes button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.m === m));
-			$("#zoom").value = zoomTo(m, photo.cfg[m].z);
+			$("#zoom").value = zoomTo(m, photo$1.cfg[m].z);
 		}
 		measureInset();
 	}
@@ -27571,7 +27611,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		document.body.classList.toggle("sheet-open", on);
 		syncPhoto();
 	}
-	var photo, CIRC, newCfg, ZR, zoomTo, zoomFrom, readImage, savePhotoCfg, CTRL, training, dragN, hasFiles;
+	var photo$1, CIRC, newCfg, ZR, zoomTo, zoomFrom, readImage, savePhotoCfg, CTRL, training, dragN, hasFiles;
 	var init_photo = __esmMin((() => {
 		init_base();
 		init_lang();
@@ -27579,7 +27619,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		init_view();
 		init_scene();
 		init_late();
-		photo = {
+		photo$1 = {
 			src: null,
 			alpha: false,
 			cfg: {
@@ -27628,7 +27668,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			i.onerror = no;
 			i.src = url;
 		});
-		savePhotoCfg = () => store.set("photoCfg", photo.cfg);
+		savePhotoCfg = () => store.set("photoCfg", photo$1.cfg);
 		CTRL = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? "⌘" : "Ctrl+";
 		$("#btnPhoto").onclick = () => toggleSheet(!!$("#sheet").hidden);
 		training = () => scene.now.id === "training" && !document.body.classList.contains("at-menu");
@@ -27656,8 +27696,8 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			}
 		};
 		$("#clear").onclick = () => {
-			photo.src = null;
-			photo.dirty = true;
+			photo$1.src = null;
+			photo$1.dirty = true;
 			store.del("photo");
 			store.del("photoCfg");
 			syncPhoto();
@@ -27665,16 +27705,16 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		$("#modes").onclick = (e) => {
 			const m = e.target.dataset.m;
 			if (m) {
-				photo.cfg.mode = m;
-				photo.dirty = true;
+				photo$1.cfg.mode = m;
+				photo$1.dirty = true;
 				syncPhoto();
 				savePhotoCfg();
 			}
 		};
 		$("#zoom").oninput = (e) => {
-			const m = photo.cfg.mode;
-			photo.cfg[m].z = zoomFrom(m, +e.target.value);
-			photo.dirty = true;
+			const m = photo$1.cfg.mode;
+			photo$1.cfg[m].z = zoomFrom(m, +e.target.value);
+			photo$1.dirty = true;
 		};
 		$("#zoom").onchange = savePhotoCfg;
 		addEventListener("paste", (e) => {
@@ -27732,15 +27772,16 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		stanceBtn.setAttribute("aria-expanded", on);
 	}
 	function syncStance() {
-		const s = STANCES[swap.to] || stance;
+		const s = STANCES[swap$1.to] || stance;
 		for (const b of [stanceBtn, padEl.swap]) b.querySelector("path").setAttribute("d", s.icon);
 		padEl.swap.setAttribute("aria-label", tr("stance"));
 		stanceBtn.title = s.name;
 		stanceBtn.setAttribute("aria-label", tr("stanceNow", s.name));
+		stanceBtn.hidden = padEl.swap.hidden = brought$1.ids?.length === 1;
 		for (const b of stanceMenu.children) {
 			b.setAttribute("aria-checked", b.dataset.s === s.id);
-			b.classList.toggle("locked", locked.has(b.dataset.s));
-			b.querySelector("small").textContent = locked.has(b.dataset.s) ? tr("stanceLocked") : tr("stanceAbout")[b.dataset.s] || "";
+			b.hidden = !!brought$1.ids && !brought$1.ids.includes(b.dataset.s);
+			b.querySelector("small").textContent = tr("stanceAbout")[b.dataset.s] || "";
 		}
 	}
 	function flashPad(id) {
@@ -27782,13 +27823,13 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		ultNote();
 	}
 	function applyInput() {
-		document.body.dataset.input = opts$1.pads !== "auto" ? opts$1.pads : device.touch && device.now === "hand" ? "touch" : "keys";
+		document.body.dataset.input = opts$2.pads !== "auto" ? opts$2.pads : device.touch && device.now === "hand" ? "touch" : "keys";
 		if (device.now === "pad") document.body.dataset.pad = device.kind;
 		else delete document.body.dataset.pad;
-		document.body.classList.toggle("no-pads", !opts$1.showPads);
-		document.body.classList.toggle("no-ult", !opts$1.showUlt);
+		document.body.classList.toggle("no-pads", !opts$2.showPads);
+		document.body.classList.toggle("no-ult", !opts$2.showUlt);
 		$("#dropNote").textContent = document.body.dataset.input === "touch" ? tr("noteTouch") : tr("noteKeys", CTRL);
-		document.querySelectorAll("#padMode button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === opts$1.pads));
+		document.querySelectorAll("#padMode button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === opts$2.pads));
 		ultNote();
 		measureInset();
 	}
@@ -27846,7 +27887,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			for (const a of ACTIONS) if (a.move) padEl[a.id] = add(right, a.id, "pad", pic() + "<kbd></kbd><span></span>");
 			box.append(left, right);
 		})();
-		if (!STANCES[opts$1.stance]) opts$1.stance = stance.id;
+		if (!STANCES[opts$2.stance]) opts$2.stance = stance.id;
 		actName = (a) => !a.move ? tr(a.id) : stance.label ? stance.label(a) : stance.moves[a.id][1];
 		stanceMenu = $("#stances"), stanceBtn = $("#btnStance");
 		stanceMenu.append(...STANCE_LIST.map((s) => {
@@ -27868,7 +27909,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			const d = {
 				ArrowDown: 1,
 				ArrowUp: -1
-			}[e.key], l = [...stanceMenu.children];
+			}[e.key], l = [...stanceMenu.children].filter((b) => !b.hidden);
 			if (d) {
 				e.preventDefault();
 				l[(l.indexOf(document.activeElement) + d + l.length) % l.length].focus();
@@ -27952,7 +27993,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 				return;
 			}
 			if (e.button) return;
-			if (!$("#sheet").hidden && photo.src) {
+			if (!$("#sheet").hidden && photo$1.src) {
 				drag = {
 					id: e.pointerId,
 					x: e.clientX,
@@ -27962,7 +28003,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 				return;
 			}
 			punchAt(e.clientX, e.clientY);
-			if (e.pointerType === "touch" && !opts$1.showUlt) {
+			if (e.pointerType === "touch" && !opts$2.showUlt) {
 				clearTimeout(holdT);
 				holdT = setTimeout(() => {
 					if (game$4.rage >= 100) unleash(Math.random() * 3 | 0);
@@ -27971,12 +28012,12 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		});
 		glc.addEventListener("pointermove", (e) => {
 			if (!drag || drag.id !== e.pointerId) return;
-			const c = photo.cfg[photo.cfg.mode], k = pxPerUnit(BR);
+			const c = photo$1.cfg[photo$1.cfg.mode], k = pxPerUnit(BR);
 			c.x += (e.clientX - drag.x) / k;
 			c.y -= (e.clientY - drag.y) / k;
 			drag.x = e.clientX;
 			drag.y = e.clientY;
-			photo.dirty = true;
+			photo$1.dirty = true;
 		});
 		for (const t of ["pointerup", "pointercancel"]) glc.addEventListener(t, (e) => {
 			clearTimeout(holdT);
@@ -27994,15 +28035,15 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			renderKeys();
 		};
 		document.addEventListener("pointerdown", noteHand, true);
-		saveOpts = () => store.set("opts", opts$1), dlg = $("#settings");
+		saveOpts = () => store.set("opts", opts$2), dlg = $("#settings");
 		syncSound = () => {
-			$("#optSound").checked = opts$1.sound;
+			$("#optSound").checked = opts$2.sound;
 		};
 		$("#optSound").onchange = (e) => {
-			opts$1.sound = e.target.checked;
+			opts$2.sound = e.target.checked;
 			saveOpts();
 			syncSound();
-			if (opts$1.sound) {
+			if (opts$2.sound) {
 				audioOn();
 				setTimeout(() => hitSound("straight", .8, 0), 60);
 			}
@@ -28018,7 +28059,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		});
 		dlg.addEventListener("close", () => {
 			waiting$2 = null;
-			if (opts$1.aa !== AA && saveOpts()) {
+			if (opts$2.aa !== AA && saveOpts()) {
 				store.set("best", game$4.best);
 				location.reload();
 			}
@@ -28035,7 +28076,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		$("#padMode").onclick = (e) => {
 			const v = e.target.dataset.v;
 			if (v) {
-				opts$1.pads = v;
+				opts$2.pads = v;
 				saveOpts();
 				applyInput();
 			}
@@ -28049,9 +28090,9 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			["#optShowUlt", "showUlt"],
 			["#optAa", "aa"]
 		]) {
-			$(id).checked = opts$1[k];
+			$(id).checked = opts$2[k];
 			$(id).onchange = (e) => {
-				opts$1[k] = e.target.checked;
+				opts$2[k] = e.target.checked;
 				saveOpts();
 				applyInput();
 			};
@@ -28151,10 +28192,10 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 	}
 	function down(b, held, at) {
 		audioOn();
-		if (!heard && opts$1.sound) {
+		if (!heard && opts$2.sound) {
 			heard = true;
 			setTimeout(() => {
-				if (opts$1.sound && !live()) toast(tr("padSound"));
+				if (opts$2.sound && !live()) toast(tr("padSound"));
 			}, 700);
 		}
 		if (boot.on) {
@@ -28326,8 +28367,8 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			gl.uniform3fv(u.uGl, hands.flatMap((h) => add(h.pose.pos, mul(h.pose.f, .12))));
 			gl.uniform1i(u.uGrain, 0);
 			gl.uniform1i(u.uDecal, 1);
-			gl.uniform1i(u.uMode, photo.uMode);
-			gl.uniform4fv(u.uBox, photo.box);
+			gl.uniform1i(u.uMode, photo$1.uMode);
+			gl.uniform4fv(u.uBox, photo$1.box);
 			gl.uniform1i(u.uHurt, hurt$1.on ? 1 : 0);
 			gl.uniform1i(u.uDmg, 3);
 			gl.uniform4fv(u.uEmb, hurt$1.ember.flat());
@@ -28704,16 +28745,16 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		game$4.spin = lerp(game$4.spin, game$4.busy && !bag.move ? 1.6 : .035, 1 - Math.exp(-raw * 3));
 		if (!REDUCED) game$4.rot += game$4.spin * raw;
 		game$4.heat = lerp(game$4.heat, game$4.busy && !bag.move ? 1 : target$1.heat(), 1 - Math.exp(-raw * 7));
-		const s = opts$1.shake ? game$4.shake * .05 : 0, t = now * .001;
+		const s = opts$2.shake ? game$4.shake * .05 : 0, t = now * .001;
 		view.cam = [
 			game$4.lean * .05 + Math.sin(t * 71) * s,
 			Math.sin(t * 89 + 1) * s,
-			5 - Math.min(game$4.flash, 1) * (opts$1.shake ? .1 : 0)
+			5 - Math.min(game$4.flash, 1) * (opts$2.shake ? .1 : 0)
 		];
-		view.roll = opts$1.shake ? game$4.lean * -.018 : 0;
+		view.roll = opts$2.shake ? game$4.lean * -.018 : 0;
 		view.pitch = 0;
 		view.sway = null;
-		if (opts$1.shake) {
+		if (opts$2.shake) {
 			const q = game$4.quake, n = (a, b) => Math.sin(t * a) * .62 + Math.sin(t * b + 1.7) * .38;
 			view.cam[0] += n(67, 113) * q * .2;
 			view.cam[1] += n(79, 127) * q * .24;
@@ -28732,7 +28773,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			elCombo.classList.remove("on");
 			store.set("best", game$4.best);
 		}
-		if (photo.dirty) buildDecal();
+		if (photo$1.dirty) buildDecal();
 		for (let i = stars.length - 1; i >= 0; i--) if ((stars[i].t += raw) > stars[i].life) stars.splice(i, 1);
 		warmNext(now);
 		render();
@@ -28789,7 +28830,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		return x.warmed = true;
 	}
 	function warmNext(now) {
-		if (!warmList.length || now < warmAt || game$4.busy || fin.cur || swap.to) return;
+		if (!warmList.length || now < warmAt || game$4.busy || fin.cur || swap$1.to) return;
 		const calm = home.on || $("dialog[open]") ? 0 : warmList.some((x) => need.includes(x) && isReady(x)) ? 600 : 2500;
 		if (performance.now() - Math.max(game$4.last, boot.in) < calm) return;
 		if (warmOne()) {
@@ -28826,13 +28867,13 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		queueProgs(needProgs);
 	}
 	function backTo(x) {
-		if (opts$1.stance !== x.id || stance === x) return;
-		if (!isReady(x) || game$4.busy || swap.to || !/^(training|home)$/.test(scene.now.id) || performance.now() - game$4.last < 600) setTimeout(backTo, 300, x);
+		if (opts$2.stance !== x.id || stance === x) return;
+		if (!isReady(x) || game$4.busy || swap$1.to || !/^(training|home)$/.test(scene.now.id) || performance.now() - game$4.last < 600) setTimeout(backTo, 300, x);
 		else pickStance(x.id);
 	}
 	function restPacks() {
 		clearTimeout(restT);
-		if (navigator.connection?.saveData && !opts$1.fins.includes("random")) return;
+		if (navigator.connection?.saveData && !opts$2.fins.includes("random")) return;
 		const left = [...Object.values(BOSSES), ...order].filter((x) => x.pack), x = left.find((x) => !x.pack.bad);
 		if (!x) {
 			if (left.some((x) => x.pack.bad < 4)) restT = setTimeout(() => {
@@ -28997,14 +29038,15 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		updateView(0);
 		for (const h of hands) h.pose = idlePose(h, 0);
 		queueKit();
-		want = STANCES[opts$1.stance];
+		want = STANCES[opts$2.stance];
 		order = [.../* @__PURE__ */ new Set([
 			want,
-			...opts$1.fins.map((id) => FINISHERS[id]).filter(Boolean),
+			...opts$2.fins.map((id) => FINISHERS[id]).filter(Boolean),
+			...[].concat(opts$2.bring || []).map((id) => STANCES[id]).filter(Boolean),
 			...STANCE_LIST,
 			...Object.values(FINISHERS)
 		])];
-		need = order.filter((x) => x === want || opts$1.fins.includes(x.id)), core = [], needProgs = [], needAll = 0;
+		need = order.filter((x) => x === want || opts$2.fins.includes(x.id)), core = [], needProgs = [], needAll = 0;
 		counted = /* @__PURE__ */ new WeakSet(), needJob = (j) => j.id === "" || j.id === "glove" || need.some((x) => x.id === j.id);
 		needW = () => JOBS.reduce((s, j) => s + (needJob(j) ? j.w : 0), 0), needPacks = () => (PSC ? need : order).filter((x) => x.pack && x.pack.bad < 2);
 		onPack((x) => {
@@ -29022,7 +29064,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			bgJobs();
 			pollReady([x]);
 			if (x.warm) warmList.push(x);
-			if (x.id === opts$1.stance) backTo(x);
+			if (x.id === opts$2.stance) backTo(x);
 		});
 		getPack = (x) => fetchPack(x).then((ok) => {
 			if (!ok && x.pack.bad < 2) setTimeout(getPack, 800, x);
@@ -29318,7 +29360,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			type: "guard",
 			down: true,
 			offset,
-			busy: !!(game$4.busy || swap.to)
+			busy: !!(game$4.busy || swap$1.to)
 		}, (was) => {
 			if (D.press === was.press || was.status === "lose") return;
 			duGuardUp();
@@ -29328,7 +29370,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		if (duel.on) act({
 			type: "dodge",
 			offset: clamp((at - prev) / 1e3, 0, .05) * duel.rate,
-			busy: !!(game$4.busy || swap.to)
+			busy: !!(game$4.busy || swap$1.to)
 		});
 	}
 	function duResolveHit(hit) {
@@ -29700,7 +29742,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 	/** Switch to another scene. Returns null if done, or the name of a hint in LANG saying why it cannot switch yet */
 	function goTo(id) {
 		const s = SCENES[id];
-		if (game$4.busy || swap.to) return "duBusy";
+		if (game$4.busy || swap$1.to) return "duBusy";
 		const no = s.ready && s.ready();
 		if (no) return no;
 		const { broken, moving, flying } = target$1.body, same = scene.now.soft && s.soft && !broken && !moving && !flying;
@@ -29787,6 +29829,33 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			t.onclick = () => show$1(i);
 		});
 		show$1(0);
+	}));
+	// src/stances/bring.ts
+	/** A save can hold anything, and a reward can move to another boss: keep what may be brought. Nothing chosen yet: the stance in hand, then the first other one the player owns */
+	function readBring(raw, list, locked, hand) {
+		const out = [];
+		for (const id of Array.isArray(raw) ? raw : [hand, ...owned(list, locked)]) {
+			if (typeof id !== "string" || !list.some((s) => s.id === id)) continue;
+			const s = stanceOf(list, id);
+			if (!locked.includes(s) && !out.some((o) => stanceOf(list, o) === s)) out.push(id);
+		}
+		return out.length ? out.slice(0, 2) : [list[0].id];
+	}
+	/** Put a stance into a slot, counted from 0. Already in the other slot: the two trade places. '' empties the second slot, the first is never empty */
+	function putStance(bring, slot, id, list) {
+		const s = stanceOf(list, id), same = (o) => !!o && stanceOf(list, o) === s, other = bring[1 - slot];
+		if (!id) return slot ? bring.slice(0, 1) : [...bring];
+		if (same(other)) return bring[slot] ? [bring[1], bring[0]] : [...bring];
+		return slot ? [bring[0], id] : [id, ...bring.slice(1)];
+	}
+	var stanceOf, looksOf, owned;
+	var init_bring = __esmMin((() => {
+		/** The stance behind a look */
+		stanceOf = (list, id) => list.find((s) => s.id === id)?.look ?? id;
+		/** All looks of a stance, its own id first. Just one when it has no other look */
+		looksOf = (list, id) => list.filter((s) => (s.look ?? s.id) === stanceOf(list, id)).map((s) => s.id);
+		/** Stances the player may bring, looks left out */
+		owned = (list, locked) => list.filter((s) => !s.look && !locked.includes(s.id)).map((s) => s.id);
 	}));
 	// src/combat/score.ts
 	/** One of the boss's attacks was answered. Punches by the player are ignored */
@@ -29905,6 +29974,13 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 	// src/scenes/match.ts
 	/** Returns null once the fight has begun, or the name of a hint in LANG saying why not yet: ask again */
 	function startFight(b, watch = false) {
+		let ids = bringing();
+		for (const id of ids) if (!isReady(all[id])) hurry(all[id]);
+		if (!watch) {
+			const late = ids.filter((id) => !isReady(all[id]));
+			if (late.some((id) => !all[id].pack?.bad)) return "duLoading";
+			if (late.length) ids = ids.filter((id) => !late.includes(id));
+		}
 		const no = goTo(b.scene);
 		if (no) return no;
 		again = false;
@@ -29914,10 +29990,8 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		match.boss = b;
 		match.live = false;
 		match.tally = createTally();
-		locked.clear();
-		for (const id of lockedStances(ROSTER, match.progress)) locked.add(id);
-		if (locked.has(stance.id)) wear("boxing");
-		else renderPads();
+		brought.ids = ids.length ? ids : ["boxing"];
+		first();
 		return null;
 	}
 	/** Returns false when this is no moment for it */
@@ -29942,6 +30016,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 	function rematch() {
 		if (!match.lost) return;
 		lose(false);
+		first();
 		if (target$1.stuck) again = true;
 		else retryFight();
 	}
@@ -29953,17 +30028,18 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		}
 		match.boss = null;
 		match.live = false;
-		locked.clear();
+		brought.ids = null;
 		wear(opts$1.stance);
 		renderPads();
 	}
-	var game$2, afterKO$1, match, wear, waiting, whenFree, lose, wanted$1, only, taught, retryFight, again, goHome, pause;
+	var opts$1, game$2, afterKO$1, brought, swap, all, match, bringing, wear, waiting, whenFree, lose, first, wanted$1, only, taught, retryFight, again, goHome, pause;
 	var init_match = __esmMin((() => {
 		init_base();
 		init_actions();
 		init_webgl();
 		init_target();
 		init_stance();
+		init_bring();
 		init_battle();
 		init_game();
 		init_scene();
@@ -29975,7 +30051,9 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		init_score();
 		init_events();
 		init_rules();
-		game$2 = game$4, afterKO$1 = afterKO$2;
+		opts$1 = opts$2;
+		game$2 = game$4, afterKO$1 = afterKO$2, brought = brought$1, swap = swap$1;
+		all = STANCES;
 		match = {
 			boss: null,
 			progress: readProgress(store.get("progress", null)),
@@ -29991,6 +30069,8 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			learn(_on) {},
 			watch(_b) {}
 		};
+		/** The stances that go into the next fight, whatever the save says */
+		bringing = () => readBring(opts$1.bring, STANCE_LIST, lockedStances(ROSTER, match.progress), opts$1.stance);
 		wear = (id) => {
 			const s = STANCES[id];
 			if (s && s !== stance && isReady(s)) {
@@ -30010,6 +30090,12 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 				match.lost = on;
 				match.lose(on);
 			}
+		};
+		/** Every try starts with the stance in the first slot */
+		first = () => {
+			swap.to = null;
+			wear(brought.ids[0]);
+			renderPads();
 		};
 		wanted$1 = false, only = false;
 		taught = () => {
@@ -30042,7 +30128,11 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 				});
 				return true;
 			}
-			const r = grade(match.tally, b.par, TUNING.my), { progress, ...won } = win(match.progress, b.key, r.rank, r.time);
+			const r = grade(match.tally, b.par, TUNING.my), { progress, ...won } = win(match.progress, b.key, r.rank, r.time), gift = b.reward?.stance;
+			if (won.first && gift && Array.isArray(opts$1.bring) && owned(STANCE_LIST, lockedStances(ROSTER, match.progress)).length < 2) {
+				opts$1.bring = [...bringing(), gift];
+				saveOpts();
+			}
 			match.progress = progress;
 			store.set("progress", progress);
 			home.dark = true;
@@ -30095,7 +30185,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 	// src/scenes/preview.ts
 	/** Returns null once it is on its way, or the name of a hint in LANG saying why not */
 	function startPreview(i) {
-		const id = opts$1.fins[i], f = FINISHERS[id];
+		const id = opts$2.fins[i], f = FINISHERS[id];
 		if (f && !isReady(f)) {
 			hurry(f);
 			return "finLoading";
@@ -30103,7 +30193,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		const no = goTo("training");
 		if (no) return no;
 		on = true;
-		slot = i;
+		slot$1 = i;
 		played = quit = false;
 		return null;
 	}
@@ -30114,7 +30204,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		home.dark = true;
 		goTo("home");
 	}
-	var game$1, afterKO, on, slot, played, quit, stopPreview, hide, usual;
+	var game$1, afterKO, on, slot$1, played, quit, stopPreview, hide, usual;
 	var init_preview = __esmMin((() => {
 		init_actions();
 		init_webgl();
@@ -30126,7 +30216,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		init_scene();
 		init_home();
 		game$1 = game$4, afterKO = afterKO$2;
-		on = false, slot = 0, played = false, quit = false;
+		on = false, slot$1 = 0, played = false, quit = false;
 		/** Leave now. A finisher on stage has to end by itself to clean up: it does so fast, out of sight and out of hearing (body.quiet) */
 		stopPreview = () => {
 			if (!on || quit) return;
@@ -30148,10 +30238,10 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 				if (!fin.cur) leave();
 				return;
 			}
-			if (played || home.up || home.k || game$1.busy || swap.to) return;
+			if (played || home.up || home.k || game$1.busy || swap$1.to) return;
 			setRage(100);
 			played = true;
-			if (!unleash(slot)) quit = true;
+			if (!unleash(slot$1)) quit = true;
 		});
 		usual = afterKO.run;
 		afterKO.run = () => {
@@ -30167,17 +30257,68 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		};
 	}));
 	// src/ui/loadout.ts
+	function bring(list, id) {
+		opts.bring = list;
+		saveOpts();
+		if (id) {
+			hand = id;
+			hurry(STANCES[id]);
+			take();
+		}
+		renderStances();
+	}
 	function renderStances() {
 		drawn = arrived();
-		const notYet = lockedStances(ROSTER, match.progress);
+		const shut = locks(), now = bringing(), one = owned(stances, shut).length < 2;
+		if (one) slot = 0;
+		stanceSlots.forEach((b, i) => {
+			const id = now[i], none = i === 1 && one, name = b.querySelector("b"), elem = b.querySelector(".elem");
+			b.disabled = none;
+			b.classList.toggle("none", !id);
+			pressed(b, i === slot);
+			redraw(b, id ? shape(id).icon : none ? LOCK : "M12 6v12M6 12h12");
+			name.textContent = id ? shape(id).name : tr(none ? "locked" : "skEmpty");
+			elem.hidden = !id || id === "weaving";
+			elem.lastElementChild.textContent = tr("element");
+			elem.title = tr("locked");
+		});
+		const mine = now[slot], own = mine && stanceOf(stances, mine);
 		for (const c of stanceCards) {
-			const id = c.dataset.s, [, , about, quick, heavy, gift] = c.children, moves = Object.values(shape(id) ?? {});
+			const id = c.dataset.s, [, , about, quick, heavy, gift, at] = c.children, moves = Object.values(shape(id).moves ?? {}), off = shut.includes(id);
 			const names = (type) => moves.filter((m) => (KINDS[m[0]].type ?? "fast") === type).map((m) => m[1]).join(", ");
-			pressed(c, id === opts.stance);
+			pressed(c, id === own);
+			c.disabled = off || !mine && id === stanceOf(stances, now[0]);
+			c.classList.toggle("off", off);
 			about.textContent = tr("stanceAbout")[id] ?? "";
 			quick.textContent = names("fast");
 			heavy.textContent = names("heavy");
-			gift.textContent = notYet.includes(id) ? tr("skTrainOnly") : "";
+			gift.textContent = off ? tr("skTrainOnly") : "";
+			at.textContent = now.map((s, k) => stanceOf(stances, s) === id ? k + 1 : "").join("");
+		}
+		const looks = own ? looksOf(stances, own) : [], row = $("#stLook");
+		row.hidden = looks.length < 2;
+		empty.hidden = slot !== 1;
+		empty.textContent = tr("skEmpty");
+		pressed(empty, !mine);
+		if (!row.hidden) {
+			const names = tr("looks"), box = $("#looks");
+			if (box.dataset.of !== own) {
+				box.dataset.of = own;
+				box.replaceChildren(...looks.map((id) => {
+					const b = el("button", "");
+					b.dataset.look = id;
+					b.onclick = () => {
+						const l = bringing();
+						l[slot] = id;
+						bring(l, id);
+					};
+					return b;
+				}));
+			}
+			for (const b of box.children) {
+				b.textContent = names[b.dataset.look] ?? "";
+				pressed(b, b.dataset.look === mine);
+			}
 		}
 	}
 	/** Pictures on the three buttons, both in play and here, and button numbers on the cards. A move's own options show only when that move can come out */
@@ -30203,11 +30344,11 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 	}
 	/** Call when the screen opens or the language changes */
 	function renderLoadout() {
-		for (const s of stances) if (!shape(s.id)) hurry(s);
+		for (const s of stances) if (!shape(s.id).moves) hurry(STANCES[s.id]);
 		renderStances();
 		renderFins();
 	}
-	var opts, stances, finishers, FIN_IMG, pic, pressed, stanceCards, shape, drawn, arrived, list, finPics, finName, finSlot, finCards, slots, show;
+	var opts, stances, finishers, FIN_IMG, pic, pressed, drawing, LOCK, redraw, shape, locks, slot, hand, take, stanceSlots, stanceCards, empty, drawn, arrived, list, finPics, finName, finSlot, finCards, slots, show;
 	var init_loadout = __esmMin((() => {
 		init_base();
 		init_actions();
@@ -30215,12 +30356,13 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		init_webgl();
 		init_target();
 		init_stance();
+		init_bring();
 		init_finisher();
 		init_catalog();
 		init_progress();
 		init_match();
 		init_input();
-		opts = opts$1, stances = STANCE_LIST, finishers = FINISHERS;
+		opts = opts$2, stances = STANCE_LIST, finishers = FINISHERS;
 		FIN_IMG = {
 			punch: "data:image/jpeg;base64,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",
 			kame: "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAASABIAAD/4QBARXhpZgAATU0AKgAAAAgAAYdpAAQAAAABAAAAGgAAAAAAAqACAAQAAAABAAABQKADAAQAAAABAAAAtAAAAAD/7QA4UGhvdG9zaG9wIDMuMAA4QklNBAQAAAAAAAA4QklNBCUAAAAAABDUHYzZjwCyBOmACZjs+EJ+/+IB2ElDQ19QUk9GSUxFAAEBAAAByAAAAAAEMAAAbW50clJHQiBYWVogB+AAAQABAAAAAAAAYWNzcAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPbWAAEAAAAA0y0AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAJZGVzYwAAAPAAAAAkclhZWgAAARQAAAAUZ1hZWgAAASgAAAAUYlhZWgAAATwAAAAUd3RwdAAAAVAAAAAUclRSQwAAAWQAAAAoZ1RSQwAAAWQAAAAoYlRSQwAAAWQAAAAoY3BydAAAAYwAAAA8bWx1YwAAAAAAAAABAAAADGVuVVMAAAAIAAAAHABzAFIARwBCWFlaIAAAAAAAAG+iAAA49QAAA5BYWVogAAAAAAAAYpkAALeFAAAY2lhZWiAAAAAAAAAkoAAAD4QAALbPWFlaIAAAAAAAAPbWAAEAAAAA0y1wYXJhAAAAAAAEAAAAAmZmAADypwAADVkAABPQAAAKWwAAAAAAAAAAbWx1YwAAAAAAAAABAAAADGVuVVMAAAAgAAAAHABHAG8AbwBnAGwAZQAgAEkAbgBjAC4AIAAyADAAMQA2/8AAEQgAtAFAAwEiAAIRAQMRAf/EAB8AAAEFAQEBAQEBAAAAAAAAAAABAgMEBQYHCAkKC//EALUQAAIBAwMCBAMFBQQEAAABfQECAwAEEQUSITFBBhNRYQcicRQygZGhCCNCscEVUtHwJDNicoIJChYXGBkaJSYnKCkqNDU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6g4SFhoeIiYqSk5SVlpeYmZqio6Slpqeoqaqys7S1tre4ubrCw8TFxsfIycrS09TV1tfY2drh4uPk5ebn6Onq8fLz9PX29/j5+v/EAB8BAAMBAQEBAQEBAQEAAAAAAAABAgMEBQYHCAkKC//EALURAAIBAgQEAwQHBQQEAAECdwABAgMRBAUhMQYSQVEHYXETIjKBCBRCkaGxwQkjM1LwFWJy0QoWJDThJfEXGBkaJicoKSo1Njc4OTpDREVGR0hJSlNUVVZXWFlaY2RlZmdoaWpzdHV2d3h5eoKDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uLj5OXm5+jp6vLz9PX29/j5+v/bAEMAAwMDAwMDBQMDBQcFBQUHCgcHBwcKDAoKCgoKDA8MDAwMDAwPDw8PDw8PDxISEhISEhUVFRUVFxcXFxcXFxcXF//bAEMBBAQEBgYGCgYGChgRDhEYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGP/dAAQAFP/aAAwDAQACEQMRAD8A8203UdR0yYXGm3MttIP4onZD+hr2LQfjh450sLHeSR6jEOMXC/N/32m0/nmvQtS/ZwsyC+i6q6eiXCBh/wB9IAf0rgNS+BnjvTgWtoob5B3gkAb/AL5faa/XPreX4hJTa+eh+b/WMLW3a+ZF4s+I3/CWwndbm3kbqu7cv4Hr+lecQCWCVZ7WRoZFOQ6EqR9CMGtS+8M+IdIJGqafc22O8kbAfnjH61SjFe1h6dNU1Cn8JtTjCKtT2Nq68T+I763FrqV09ygGA0nzN/311/OsiJe9W41z1FWltVbleDXZSpKK5YqyLU0tLWI4lrRjXpUCRMhwwq9GtdaikjOT7F23crweRW1Cobkc1jxrWnCWTlRnHb1rkqrsctRX2NeJK0Y489a+X7v9o22sNYm0ceH7qSWCRoiu9Q+VOD8uDXJfEz4s694v0BNI0PR9S0xjIHlkJ+8oB+UGPnk14s8XBqThd27JmiyzEOUYz0T6tr/M+1hb7TxyK5bx94yt/h54cPiS7tJLyFJo4nSIgECQ43fNxxXxr4Nh8b6bp8V7B4i1GxmfnyS5dB/vJLuFb3jXW/il4s8Ot4avr6yu7WRlZ2EIhlbYcjJHy9eeMVrPA4+VFVVRequtn+F7mccNRVdQnVTSeu6/T9TufHvxY8CeM/DhvdOu2tb21iWeGC6Qxy+bHyAOoYMMrlSeDX2v+zF8SrbxZpEcUkmZpol3bupZRlT/AMCXOf8AaBr86rbQ7efRrbTtYhiuGiiVGyARkDHB6j8K9N+Gutv8PddsbqxVoLVCqFRnGwtncM9dp5/Md66cw4Yr4jBTozkn7t49Hzb26/0kV9fpUqtOpRTvB97px2P0Z+Jnga2vLWfUoIRJDKpF1Djgg9XA/n+dfAurfDzVdH8S21vaxPcWU1whjlAzhd4JD46EDv0PWv1L0PVbbX9Ih1CLBWZcOvUA9GH+e1eL+NfCLaJOb6yXNnK3T/nmx7fT0/Kvh+GOIq2DlLCVN9tf63XQ6c/yzlX9oYTWEtWvXqvXqfO/xV0eXUPCTXiIS1pIJgQOw+Vx+AbJr3v9mHSG0/4eLdSLhruUyc+h5H6GtGbRorv4cJdMgZop2dsgHKMdjZ9q9G+Hdmln4TtkVQokZ3AAxgbto/QVGcZx7TKpYNLap+X9XJ4cwU6eMp82q5OdfPQ+Ztd0iw12Caw1KPzIncnHQghiQQe1fIfxQ8OaZbare+HrAGK3kt1Q4OSC68nmvvXxF4Zv9GuJpZUJtw+Fk7HdyK8r0n4Qnxb46m126cPbIEfYR8ibFAy56EccL3PXivqMlzjD0ITqVp3p8r06N6aHzlGjiaWJ9k4vmvovM8Y+DHwh0/wvYJruqIZJ2AeISjLYHIdh29VXt169Gx+D/EHjzxBc6zeo1lZyynEkg+bYpwqop5PAHPSvqyy0S81e/ez0eNplViA54UKDgFj0Fet6d4L0Lw1ZPqeuMLiSJdzFvuL7Kvf2zXFPiaOCcvZxXM1aKX2V2S/z/E7cJgsbjpzrN2XWT2Xp3+R826F4X0nwzai202DYWHzSNy7+5Y/yHFedfE3xyumQP4f0mT/S5RiZ1/5ZqR0H+0R+Q969J+JPinUkhmvNFtHlublvLt4403CNf7xA44H61842nwz8Zau7XV5GtuZCWZ7l/mJPJJA3H869vJqNOo1jMfNJdm9W/wDJfieUoQU3Jyuu/c+cLHW/FUXjePXLfRzd2+nllto7gmOMORjzST1brj0Feiap4u+KGtRNuvbPRkIJ22sZkcD/AH5M/mKvX9o2n3s1k7q5hcoWXoSOuKwtXS5k0u5jtP8AWtGwX6kV9J/YlFqdepOU27ve33Ws/wAT3/7Qc3CMYRSWnf8APQ8v8AzeJfFPxDtrW71O6u47eRpZXeVyCkftnGCfavtSRM18E/D3xTceBPFQubm3aQSfuJUx82GI6e+a/QSDbNbpchSvmKGwwwwyM4I7Gvkshqx9lNP4r6p9Ox7Wb3jOL6W0Ms2/d/yqGRe1aki1RkX2r6KMrnlczZkyris+Ra2JVrNlAGc8VNRG0WZUi+1UpB61buJlXhOTWPM7v94/gK4Z2OqEGyCaVF6cmsqaR368D0FXHFU3Fcs2dMYpFCQelVXFXnFVHFYNI0R//9CTS/jN8Q7AAHUftKjtcRq/64B/WvQ9L/aH1qMhdU023nXuYmaM/qWFfLcUjrjBrTiuCOWGfpX7LLL8LU+Kmvy/I+AqYCk/so+0tP8Aj34TvAF1C0urbPX5VkX/AMdOf0rUbVfgx4pP+kmw8xu8qGB/++sJ/Ovi2GaNu+D71qw4I4rL+wKF70Zyi/JnJLAxj8LaPrSb4O+B9VTzdFvJIc9DFKkyfkc/zrkdT+Ces2KtLYXsFyijOHBjbH6j9a8OtZp4HDwSPGw7oxU/mCK7Kz8ZeK7aPyY9TuCmMbXfeP8Ax7NdFPL8xpfwsTddpL/hzKVOolpIz7mwuLGZra6Xa4ODyCP0qNbcHleKmnuri9lM9y25z1OMVNEK91Skorm3HzNDEQqeRWhCtPjUHgimahY6hNp80ejzpbXZQiKSRN6q3bK9xXNUqkuaejPOfHXwpsvFcy+INFdbHXbcZjmx8kuP4JgOuRxu6j3FeOWmpyfb5tD1eI2Wq2pxNbOf/HkPRlPUEdquatqHxz0S+kh8UapLY2YztvLO3ikgI93VCY+P74FcsfCZ1TV08Salq11f3WVYTFl+bHTlR09hRk1TFe058LD3W/eTaXzte9/lZnXXp01Dlr1E7L3Wk38r2tby6Hqvh7w1qXia4e10zy/MjXcRI23ivRNC+EmqtqSjxAqLaYO4xSAsT2rzXRjrdtdx32iJP50R4eFGb8DgEEHuDX1b4R1vU9b0zztXspLO5jO1tylVfj7yg8/UV6me47F4e7oyXK9P7yPmK85xWhwuofBnSZfm0y8mt29JAJF/of1rvNN8KWEOgWuh6tHFfC2XbudB6547j869T8NeHbfxCz24vFt515EbLncPbmvUbb4aaN9iEN4WacdZIyV/Q5FfnuYcUSjalXqNtO+2q876fmd2CyXHY2CnTty97r7tNThvh1rf9lagukS/LbXWFQdlcDC4+oGPyr3q6tYLyB7a5QSRyDDKeQQawdL8K6Zptklkyi4Eb70aQDcpzngj0rqK+CzLFU61f2tJW/rc/Q8kwFfDYX2GIkn+l90YyaHYR6U2jRpttmRk2+zZz/Oren2MOm2UNhB9yFAi59u9XqK4XUk0035/M9aNCnFqUY2aVvl2OL8aaPfa7psNjZBcmdWYseAoB5rR0zw3YaZpJ0iEHZIpEr9GckYJJ/zgV0WDS1p9ZqezVJPRO/zMPqFH28sS1eTVvl5evUzbHTrHSbbyLONYYlGSB/MnqfrXjnie51/xbeG00y1mNlC3ynaVDkdWJOPwr3QgHjtVW4KrbyBnEY2nLHgDjrW2Exbo1PauN5ef5nNmOWrEUVQU+WC3S6+Xkj5KubaS2meCXAdDhgOeapXCSPBJHGdrspAPoSOK09clsrO6uZ/tCtAhLNMxwvucntXz34u+LIIfT/C/0a6Yf+i1P8z+A71+n5dgq+LaVKN9rvZL1Px90X7Rxj0Z47r2mXWkatcWN4QZVckkHPU5rlzdXd7ff2L4ftm1HUWGfKj+7GP70z/dRR7nJ7CuYXxTa+JfGK+HtS1P+x7J3b7XfzEiRsdVQsDtLHgMfrX1b4e1L4WeGdNXTfDup6XDCOWYXMReRu7SOzbmY9yfwwK+sxfEDS9hh3qtHLz62X6vT1Po1gpUVGVaLbfT/N/otfNHB+C/g9Y6Hff8JL4ndNR1lzvGB+5gPYRqRyR/eP4etesSiqk3i/wgc7dZ08/S5h/+Lqi/ifww/wBzVbJvpcRf/FV5GHlTjez339fM0nKtUfNNP7vyLEi1QlwASeKd/adjc8Wk8Uvujo//AKCTVKUs33jXq0fe1TNIU31KdxOo4QZ9zWJOWc/Ma1Jh7VmyjmnVOunFIypBVGQcmtOUVnyD1rimdUTPkFUnHpWg4J4HNV2gkbtj61zSNLozHFVHFa7W4H3jmq7RIvQVjJBzo//R8hjq6lU4+oq7HX7jE+PLsQrShJXocVnx8DFaEVdFMykasE8g681rw3CnggisOLqKvowjQuckKCcAZP4Cu6mzlnBM6KJlP3TWjEK+ddb+N2jaJdPZJpt7JKhx+9UQKT/wM5x74rU0z4oeINViE9haafFGwyA1w87D6iMKPwrmhiadebpUHzSXRf1Yyr4OcI889EfREI6Vpw9q+e/+E68XEDElnGR12wMc/wDfcjVpaZ4o8X6perAuq2tmp7yxxon5lWNa1MtxXK5ShZeq/wCCeXUlD+Zfj/kfQ8SBhyM1y2o/CzwjqzNNFbGwnfky2R8lifVlA8tj9UNVdP8AC/jC/PnHxdHjH3bWKGRf/QRW4vgbXGkElx4q1MjGNsQijH/jqV4VRqErxqJP/t7/ACOR4mEdp/g/yPLdX0fx38JtPufEOi3aalpVuPMuI2AjlVB1JjP7t8dyhRvauh8J/HfQtes47m8gaNW4MsOWUEdcofmX9a7qP4E6B4rV4fEniO8uIXOWhvbuTZ/3wBsrtdJ/Zb+GlpCsUOrgRj/lnE6Bf0I/lWEs3wKk1mM+bTdRd/vsk/mmdsMAsXS5qcLyvveK09L/AKHR+CdV8D64qXg1KVHRgRJCRtU9t3G9T9QK+nrK5trm3V7adbhcAb1IbP1xXhnhv4CeDvDxeXSLuXMgw75DEgc4ySR+leiaR4DsNIulvLe7udynOAwCn2IA5FfCZ1WwNeo5YerKy2uj6bI8LjcH+79hHle7Ulf52bT/AAO+ooor5s+wCiiigAooooAaxIUkDJxwK8d8S6b4812RovIEdoD8sSSKAR2LHPJ/SvZKhlkaONnRS5AyFHU11YTFOhPnjFN+Z5+Y4COLp+znOSXW2l/XRnyh4l+D+u+JLIWWoW8yxq27EMyLkj1GSD+NeRX/AMCNK0yXyr972FvRmj/ohr6m8R+NvE9u7W8do2nr0DupZj9GPy/lXkup6jePHLfTebdzKpbaDlmPoM+tfoeUZrmajZzUYvon/wAFo/MMzjg6D9lhHO/novyTPHZfgp4ZmGGuLhv97ym/mlcZ4l+E3hXQbJ7x9QjiKjKxzQxEsfQBQD+lL4k+Jvi1ppLKKE6UBkbSp83H+84/kK8a8Qa1fRW02qTrPqEyjOMl2P55OPpX32EweOt7fFVrRWtrKT/J/hc5qEMRJqKkMbT9POR9nhP1jT/Cue1n/hD9NiL6tFaKey+Whc/RQM1Q8Df2n8TNUmsLzVo9Ggi628OBcSeoQvzx3P6V9GaH8MfB3hxhPZWCz3Pe5uv30pPrl8gfgBU1M6pV4/7LSTXeSX5b/fY976o6LtXqO/Zf57fmfINv4A17xjqguvC+lvp1j2nnLRJ/vDPJ+ig19VeEvDlx4Y0aPTbu9lv5Ry0khJAPoueQBXoTwtjHAFU3gTvzXn4PBU6VSVa95P5L5JaHbWxznFQ6L5v7zDmHWqDwu3QV0LogJAAqjJXozV9TFVOxgvak/eOPpVR7eMdefrWxKKz5RXHNI1U5MzpFUA4GKpSVfkqlJXNItFB6pP3q/J1qk9YM0R//0vLUtumGq3HbP7UR9qvR1+5RSPiPaSEjhlHarsaOOqmnx1fjPArqhEzdVkUYIPNaMVPi5OKvIqnqBXZTVtTGVXyIHtba7TyrqKOZf7siKw/Jgaz28D+Drh/Ml0ezLf3hEqn81ArpI40JHFX44UrOrGEtWjJ12tmcmnw98IsMJZtH7pNMv8nq0nw28MMuE+1xk91uZSf/AB4muxihHY1yvir4h+FfBCrFq1z5l3IP3dpAPMmbPT5R90H1YiuKrWVNXUrGN5zfLDVkifCrQCuIrzUEb+95ysR/30hFZOu+E9K8LWf2u88ZX2ncHZ5zRSMx9EjVFdj7KK4y9+IXjTW1P2bZodqw4SPEt0R/tSMCiZ9EXI/vd6520tbNL77ZeiSeRyPOndjJM47/ALyQk/h09q7KGXY6suaU3Febd/u/zsc9SUYv3mm/JJ/jt91xnhfxJ8TtR1GWE3NzJb7mFuwMqTyDPysYg77cjrnpX0V4Y8NfE28ljm1HVZ7NCR+7ZhLIfbYQVGfc/hVLSPiP4O0K2W10fSZ4ycA4Ee5j7tu3Hmutv/H+u6THFc3/AIY1G2hmIEckoKZLdAPl6nsCQTXPiJYqMFQhSWt7OfLzP0T0/M82vKpWk506Nku3Q+ktD+HF/dRJNqs/2dMdODIfc/wjNevaLpGnaPAbewZmH8Rdy5z+JwPwr5z0LTtZ8SGOO1jkBZQziRjiPIzhjyMj0r6B8NeGrfw9aGJXMs0mDI56E+gHYV+TZ05R92pWu/5Uv+CfX8MKEnzUcNZdZuV/u0/I6qiiivnT7cKKKKACjoKKq3UTz28kSMULqQGHUZHWmhNtK6KsmsaVE5ikuoVYdQZFB/nWbd+LvDtkQs95Hk/3Mv8A+gg18/a5pF9o989vqA+YkssnZx6g/wA/SnfD1IvELz6nPEDaLK0VsW/5aeXw746bd2VX6E9xX0NTJ8PToPEyqNx02tq3tY+OwefY/F4l4SlRUZLe99Eu57m3jTwlMuyS7Qg9QyN/Va5nUR8NNRBLzRROf4oQyn8gMfpXkHxr1my8FeGj4gtVtoJUlSM+b8iMHOOxXkV8Vz/GLWb+53wa1DGXICxwvHjngADknmvbyLhqONpe3oVnBXtrJLVfIyzfGY6lUdCvRhNd7P8Az0PtPxHo3h2VzBBJHqMHYSxg4/MV5Zqfwt8J6gC0ML2ch/igbA/75bK1XsPA3x1u9EOsRXkauV3raysgmYYzjlNoY+hYe/NfPNn8avH17qtzodja6jc3lm7Rzwraxlo2Q7WD5xggjHNfT4K1L3KGOi2tHaT/AEVj5mtk2Oi/aey5U/W34nY+JfgG0+bizFvfleRvXypuPRl7/wDAhXmjW/jPwpObOz1W+szHx9nvcXMf5Sgtj6PXev49+LjL82mamn0t4c/o1cXq2peLNSm+06xpmrSuO7W5bH/fGa+jwjp1G/rs4S81dS+9JGtGONguVu6+T/DYvQ/EfxZZgDVtLgv0HWSykMb/AF8qY4P4NWzY/FPwffSC2u7h9NuD/wAsr5GhOfZjlD/31XnT31zH/rNL1Rf+3Of/AOJrD1PUra7ga3u9E1G6U/wNZyfzK8VVelhYLmoYlej1X3rX8z0KKqS0nRfqtP8AgfkfSazQ3MYmt3WRGGVZGDAj2IyKqS18Xada/ELSNSe48IWOp2cLNkRMj7D7Mr/KRX1D4W1TxDeaUr+KrVbW7HUIR8w9SATg15uEzL2zcJQaa662fzsd1fBOmlJSv+f3HQydDWdJVqS4j561myXKdga2qMyjB9iCXoapS0+W5A/hqjJcnOAK5pSRuqchj9TVJ6dJO/oKpPM5rncjX2bP/9PzaPpWhH0rOjq+nav3KJ8KzQj6VeirPjNXozXVBmUkaMZrQjNZkbDvV6ORB/EK7Kb0MJRZqRnoavxmsqOWP1q9HOn1qZxZjKLNiI15Vffs/wDg7xJrcmrXF1fxT3EnmSOJuFOeTkoxAH/1hXpkU610Wmy5uLeCLG+R1YkgHGOVH6civJx1JSh7y8xU6lWnK9N2uUPCv7KfhrUrRrq+1TVDCGZIwLt/nCnbuyoXCnBx3NYvij4CfDbwzDPPri3EdpApZ7mW9uFCgdc5kxn09e3pX1f8NdRkl0safdhY3iG5FdlVmjY8MFJ3bScgNjBPQmpfHfhfQ/FGg3uka1EkqygOJMAmKRSNjITkBlPfHtX5/PPMTRxsqdefuXs/Jd0fZQyiniMFF0W1Oyd79eqtt5H51fs4+F7ZPjONbH2l9EgaY2MdxuY9MRSyhuF9V3c5wa/T/WbeC8sxG6h97cDr/nrXz/ouhab4YgWy0uIIiEEsPvOR/EzdST/+qvZtJvZ9RgWLTwXDD73QZ6dev5VjxLKDrU6mHvy20bfne/lvsthcM4x4mFelWjaUHZp9mra/cz1LRLaytdNijsYhDHtBKjrnHOT3Pual1LV9P0iHzr+VY1PQHqfoOprhdU1G+8KaS9yHj3YVXLdELNgNjvnIH1ryqe/urq+F9qDG4cMGO48HBzj2H0rzsHlc8RepKWn4s4c64hpZc1hqMPe6dIpfr8vvPpqG6jmijkHy+YoKq3B5Gen0q3XinhXW73V/E4nv5MlkZUUcKo9AK9rrhxmFlh5qEt7XPVyjM446i6sFonb/AIIUUUVyHqhXmXi7X9S0DV7aW0O6J4/nib7rYP6H3/nXpteTfEZEaaz9cMK9DLIQniFGaunc8DiatUo4CVWlKzTTv8zVn1Tw/wCL9FlSZf3salvKYgOjeqnuO2R+Ncin2bSbWO2hiFqkQ2oqjCqB2GOBXK/DPwRNoWp6pfXuqy3kHmvFHAyOFjfcHbaznnAO3I4zn0rvtdktJFcJiMgYG4/KfqT0/l9K2zKjTp1HQw9Ryhv1Wr9T0chnVlRVfEwSqPdrqltc+U/jNoEnxS8WaJ4QvWd9Ksw+qaiEJG5UPlQocdAzMxz7da9E8K/DPwXZRwXNpotjCts37rbbxZBUKVbcVLZBzznORmsnxBofja78dWGp6DrEyWsTiK6s5JGNuISPn2xg7CewI5Dc5K5FezyxJa2X7gmOQ8kfw9PSu/H1vqmEp4enJXkru269fP8ATU48vprM8dLGSb9nB2iul1+fcvSatbWenkPwUB49a+aNSa2l1K7v7eJInuZDI7IoUsT3YgZJ9zXd65rUkiS2TDa54Ppg9wa4q20y91S4FvYoZHP5D6ntXo8KYdUqc8XVdlt8uphxZiOetDBUld7v16I5+dz61lyk9K7HxB4V1vQFR9RiAjk4V1O5c+hI6GuMmRxX3+ErUq0FOlJNd0fKyozpScKiszPlNZ0vU1flD9cGs6bIzxXq0zWFihKeazJetX5TWdKazqs6YlOWs+Srsp6mqElcM2dESlLVJ6uSVRk6GuaTNkiq9VGq09VH6VjIs//U8lS4kzVxJ5D3rKjOCKvIa/bIyPkXFGkkrnHzGrkbnuazYz61ejNdEGZyRpxmr8TVlxt71fiauymzGSNeI8VoRHBrJibn1rasnMDG4IU7BkbwCufUhuCAOea6ZT9y5yyWp0vh7Rr7XtRjsLBDI7HnsAB1JPaum8d+A/H3hvSTqnhg29zehgxI3jygOS0a4HmMuPlXIz74wfn7Sv2irTSvibpmnaGsSaLaTH7fJuJR9ysjmPJ5Klshj6bV46/og2q2Ot6fFLaOJIZlWRXBBDKRkEEZyCD1r85z/P8AE4etCVNL2b+d7bq/3bfez6TKcmoV6cva/F+V9nb/ADPgL4YeMJ/CvjGTWtXuZrqTUQYr25nYtI5JyrMT0CsMBRgKOgFfd9iUv7E3FwwkMhUoOoAxnj17V8x/Ff4ZW9x9p8ReHoyLiPL3EKj5ZB1Zl/2wOSB1+vXsvgZ4tbU/C/8AZF9JuuLGZlXcfmaLahX343bc1HEtHCZjgYZxl6ty2jOPbt/w/XTzOjJ6lfBYiWXYp3vrF9z0bWLAxN5yDjvWz4G8QaS6z6Zp1wk08DgTFOQm8BgoP0OSR9Oxq299azTeUq+aVBZk9gM8+lfOWl6fr3gr4s3us2xJ0TX4EEiZyttdI+eFA+5IpOD/AHjjoBXzWEqqthJUKnxR1j+t/l2OqtlipZh9dpuykrSXS/Rn2NqVrbagZbC7w0c0YTDdMjBXr/tAYrxi/t2tbh4W/hOPr716/ZR2OpATRFjclVbLnjIAzt9PWvPvFkb/ANoeayqD91tvrXZlFXlqezb3/M+Y4yy9VsOsTFaw39H/AMH9Te+HekrcXUmpyggQcJ6EnrXtdYPh2JU0S0woUmJSQvTOKyr3WJXuZYonKLExTA6kjrn8a8jGVJ4nESl2/Q9vIMvjhcHCEd3q36/1Y7OsCfXY4idke9B3zjP0qlZau89pcRTcvGmVbuQeP0Nc3fZWI89BWdLDatTPaSPR7S7hvYFuYDlW/QjqDXkPje+aXUQkK4ktmAwRnOfau48FZOilifvTyH9cVneKre1mvLaQFfOQHcB1K9s/j0rXBzjRxD5le1zxM7wVTF0FRpytdq/p/wADc5a6nmigV45CkhGWwBgk8k49zXhXxW8fXvhzwvfXKQNcXZURWscOS0s8rBI0CjJySc9D0r2fU51WNsngCvOtL02PWdXa8mjDpA37ssM7WHVhnuBwD2p0ZpT9rPpqfRey5aXso+hu+C1uodFtJPEJC6i8SmbgAbyASBjg7ehx1IyOKv65qcVtay3EjhUjUsSegAGSfyqXVTDHAYyBtUdK+dPGl94n1cL4a0O3muU1B/JacDKQqOT5jZyARxnGO2ckAvDUJZhjPflZN3b2SXV+VkRall+EUaUdErJLq/8Agl7wx4jsfHs0x0xys0LlZ45Rh4xk7WIBOVYcqRwenUED37QNNs9DSMjn+JmPUkjrXG/D3wDpngnTMhVe8lUefOQNzkc7R3CA9B+J5q54g1n+zcyI37s8Mvp7j/CunO8yjXq/U8C26UXZf3vN/ocmT5UqCli8V/Elq2+nkv68hPiX4gtJrAaZEd7SOG+gXvXg8rVf1TVW1C7kuZM4Y/L7AdKx3lU96/Sshy14PCxpy3er9X/kfEZvi/rOKlUivdWi9EQyNVGQ1Zkb3qlI3FfRQR58UU5dtZ0qRnOQKuyt71RkaoqM6YmfLFGe1Z8sEfbNaMh96pOa45m8WzLltxjgms+S3PY1ryGqDmuWVjaM5GTJA49KpvE47VrOaqSVk0aKbP/V8ajNXENVoYHJ5IFacUCD7xJr9rifIOaQ6M+laESSNjApIlReFAFX42roijGVTsSw27nljitSKGMYzzVe3jlmJESl8DJwM4HvVmNiDg1107I5pSbNSHavQAVV8QaXNrmg3GkW9y1oboFGkTO4LjB9uckevWnxtWmGAjjUHPBJGcgEk/lW80px5H1Oe7Tuj5+sf2dNIVt2oarPIPSJFX9SDX2d8ML6Pw9odh4KFxK8FovlQyzMC4TJITOB0zgeg47VZ+HvgKLxbBcX95O0UELeWqx43M2Ax5IOAAag8UeCdQ0CZnsN9xCvUj76988dR7jp3r4jMaOUV5yy6/LPo9dH6v8AI+iwVbMaKWMS5odV5en6nvnkQ3Vt5agDArw2++G0+h69c+KfD9w1tj53to1ABLB1c5/uksrbQMhlyDgla6Hwz45i/ssR3z/6RF8o9X9PxNd1pFx9quftN784kBUoOgU9h798+tfB0amJyzETw9TZ6SXSS/rqfV1qVLHUI1qb1WsX1TKfhW4jk0aS6HDOwjbJ5z1OfyqXU7FbiEsg5IIPuDTdbto9GmhTSMta7i8wIwS7/wAQHoAAMfU1o2ziVAD0IrDEqMKnNSfu9DXCznOl+9VpdSTw7qcq24SU4ki+Rvw6H8an1GL7VHJnknkGmJbRxEy5+Y8fhUjzqq+prSnXampx6E18NCrTlSmtGrM9g8OOr6HZkDAEQGD7cVx9zhdUvE9Jj+oBrX8Gak11ZNZS4DQfc9Sp9vbpWPflf7fvRnjev/oC5p09KszhwtN06cab6K33aDrZilxtHRxg/wA/6UzVQViJ9qiaRYpA4PQ1BdSPcrt9a6+ZaM3UdTsPBQ/4p6JvWSQ/+Pmue1q6gl1CaWPAxiPI77eCfz4p+l3F5p2nHT4SFXczBv4huOSB+NYl7bsfudK4ZR9+Uu5VOnqrnN6nHLeEW0bYLnGfSr1tZxaVZrDGBkLjPqe5/E0+O3KP5z/w9Kq3t0XUisZz05UdqV2cT4iv5p5FsbXLSSnAx/OtnRtCj0uz81ziU/Nu9/8ACtHT9IhhJvrpcyt0J7Cs/X9bis4GZyAAOBT+suNN0afXfz/4BDw6nVVWf2duy8yG78SRRs1vckJKo6diPUV8F/FL4n+M9V+JFjovhKxv2ltLho1svKbbeI3DPxwVI+6xIC/eODX0+tlqviS88+NDsBO1j91Qf6+wr03SPD9tolsJkUNMoJZiBuf1GcZA9B0r1qUaWWU/bVXes/hj28328jz6lWWOn7Gkv3S3ffyXc4/S/hTqOpaQt9c3K2ty6BhCw3BWIztLA84PBIyPTIrx28iltbiW1nG2SJ2Rh7qcGvpfV/HC6fpbJZqJJCNsQHXJ7Ee3evmO/luJriW4uOZJHZnJ/vE5NfdcJZhjcZGpWxL93ppbXrby9T5rO8HhsNONKjpLrr0KTysOhqq90f4hSSPWfI9fYTlbY8VQT3J2uI274+tVpG96pSN71UeRl5BIrlnUNVR7FuQ+9U5DUDXTjrg1E1wh68VyykV7Noa54Oaouasu4IyDmqTmsWxorufWqkhzVhzVRzWbZaP/1vJUNXkas2M17B4H+EnifxeUunQ2Ng3P2iYEFh/sJ1b68D3r9mqVoUo81R2R8NVqRgrzdjgbaOa4kSG3RpJHOFVQSST2AHNfQngr4Hapqfl3/ilmsbc/MIFx5zD36hP5+wr2nQfBfgr4a6e2oMY42jX97e3JBf6Anhc+ijn3ryLxt8dbi6L6d4NBhi5Vrxx85/65qfu/U8+wrynmOIxUnTwcbLrJ/wBaHlvFVK75aC07naeN/wDhAvBWi/2RapHFOR8tvF80rcfec9R9WP0r5gedZZmlVQgY5wO1ZUt3LPK9zdSNJI53M7ksxJ7knJNM+19kr3Mvw7w9PllNyb3bOqhhXBb3ZvrIFGWOKsG+L4xzgBQfYfSudSQtyxzV2Jq9OEzf2SW56/8ADfxvc+GtS+zTNmzumAcN0VuAGH8j7fSvoR7mHXXYBhtBBLL3PYf418XRNXpng7xjdaPcLb3JL2rHnPVSe9fF8WcNTxL+uYT4ktV3815n0WS5vCgvYV9uj7HdeJvAbmZ76wxG5O5l6KT6gjof0o8Oa1cWko0zUwUmXoT/ABf/AF/510y+JLXWZ/JjkDwxEdP4m/wFWL7RLPVArMMOvKuOCPoa+DnmbrUvYY1Xcfhl1Xk+6/FH0kMA6NT2uGdk910fmuzOjR0u0BbBNNeP7MfkHB5GO1UI45LEKjEkY4NacMvncNyK8xM7rdSWFWlODVgWHPNSoUT7tWFcmtYSMpDoAbch4SUZejA4Iq0oEm6QnLscsT1J96kt7Q3Z2REBz2NQyxS2zGN+o64rpjJrUwfK3ZbmZcySmRUB6kD8zXRoFUVzpO64T/eFbQkrV1NERKOpZZ+KpyyetDSVSlkrCUzSECKZwRis140DbmGcVM796qyPkYrmlI6Ioq3l9hD7dK46Xw1c63eLNeOUgXkoOp7j8K6pkiLZfsc81X1DWorOEksAB6UU6sqclKG5c6anFwexJMLPR7ZY7NVUxD5ewI7iuL1vxjbfYjJA2WbgKPXuPw71x+veJJ7wtHG2B7f1rgppX3ZznPavr8k4UrYuaxGM0jvbq/8AI+czLPqWHi6GF1lt5I17fWXh1FL24QSoH3NH2IJycehr2vU/B3hzx/oiax4ZdIrtVxnoGIHKSqOje/8AMV86s4fkH8K1vDvirVPCmoC/05/lPEkTfckX0I/keor77GZXJQjLBPklDZdGuzR8DWc6s3VlK8jn9Y0m80q8ksNQia3njOGVh/L1B7EcVzUyunWvs2WDwp8XdCE0Z8q7iGNwx50Dns395D+R7YNfLvivwvq/hS/NhqsWAcmOUcpIvqp/mOopYHNo4i9KquWot1/kXQr3fK9zgpGqnI1aU0StkrwayZldOo/GuqbPRhJMrO1VHbvUrtVVz2rmkzZELMRznFVzcSDrz9adI3GKqOayb7FKKe5K1wp4PFRMynoc1VYmq7tjpUOQnTXQ/9f6E8C/A7w74YEd/rONTvlwcuP3KH/ZQjn6tn8K0vHHxi8OeD1ewsCt/fqNohjPyRn/AG2HAx6Dn6V87+PvjvrXiISadoBbTdPb5SVOJpB/tMD8oPov514V9rZicZyecnrX6ZSy6dWXtcZK/l/X6H5nQy6rWftMS/keh+KPHGv+L7s3euXJZQcxwr8saD0VRx+JyfeuW+154T8zWOHJOSc1YRu9e5T5YRUYKyPbhQjBWSNJZC3LHmrSNWaj1bRq3jIpo1Inq9G/pWRDuY4Wtq3QJyeTXTTdzCo0jUt0JwX6elbMbAAAVjxtnFacJ5rvhqjhqO5t2F3NaTCeFsEfr9a9e8PeKRdEQzHa4/WvFo2AH0qeK9kjkWSFipU5BFfMZ5w1Qx0XKK5Z9/8AP+rnqZVnlfCyUZPmh27eh9RC9juECnBq1EyqPl4rgvCtz/aNkl0WyejD0I612IfHAr8dr0J0KkqVTRp2Z+k06kKkFODumbCSZrTgG/ArnI5cVr2dzscZ6Uqb1syJx0ujrbCxmkkBj4I5zU+sLasAd4MuPmI6Zp15etHYw/ZfljZeSP73fNchcXDufmNdjkonDCEpy52QSMEmUg9GFX95zXPyMxlUf7Q/nW8CMVnKeh0uI2SXFUnlyalnYVlSyYrFyNIxJJJcdKpvL+dQS3AHSqjzADJNQ2bJEd7MyoSpryfXdSnEpiZvmP6D/Gu51TUY4Y2ZmwACT9K8bvbs3NzJOf42Jx6eg/KvsOEcqWIrOtUj7sfz/wCB/kfNcTZg6FFUabtKX5f8H/MrzuckjpWbJIDU8knasudihyOlfrdOKW58DTV9BHcryOtQmcONp4NVZJs96pSSZpzqI6fZ3Ok0bX9T8OaimqaTMYpU6j+Fl7qw7g/55r6o0XX/AAt8V9CfTdSiUTqMzW7H50bp5kbdcZ6EdOhr4v8AtP8AC/51asNVvtHvotS0yZoJ4W3I6n/OQe4PBrwM0y2GJtUg+Wa2f9f0jCth+byZ2fj/AOHWq+C7gzjNzp0h/d3AHTPRZAOh9+h/SvLZG65r7Z8DfELRviBp7aLrEca3zRlZrdwCky45ZAevuvUfTmvFviZ8Ibrw+Zdb8Nq1xp/3pIRlnh+ndk9+o78c15+EzOan9WxatNdejJoYm0vZ1dGfPs0SnlODWVKGT7wrWdqqSEHg16ckepGb6mO7VUdq0JolPKcGs2RWU4IrF6HRGSexCxqszZqRzVZzWbZR/9DwFW3danRqoq1WVbNfsVz5U0Uap0bFUEarSEngVaYmX1bFX4EaTB6CqkEWMGT8q042reBjOfRGhCFUYXitCI1loauxvXXA5JGtE1aMcgFYiSUNc5OxTxXZCpYx9m2bhudx2r0qwj81hRyVeSbit4yTWo3Ttoj03wXr40+8NpM2Ip+ns3/1xxXtCXKvgg18u27FcP0J6V6h4a167nVraRHl8lC7MoJwgxktjsM9a/NuMsgk5PHUF/iX6/5n1fDubwivqlZ27P8AT/I9YWYA9auwz81ycV8kqhlORWzZShzgV+ccrR9m0enaLcJcxmwmOVk+77N2P9DWXf25glaNuCCRWbZW967ZtlYkdx/j0raurmzitZLnxBcw26RKWaYuMqAP4ucY+pFbq8lytanDK0Jtp6HNEFp0VeSWAH51pzSNC5RxgjqDXyF8Sf2gRbztpvgBuY3+a/kUEHaf+WSN2P8AeYfQd66Pwf8AtMaRrdqlh8QoDa3igKL+1TdG/bMkYJZfcqCPYdK7P7MxDp81vl1MJZlRVTkv8z6JmuRisa5uwO9Y8mt2N1bLeadcxXVvIMpLC4dG/EdD6g4I7iuSv9dAzg/jXAqcr2a1PSi42unoda94uc5rHv8AWI4EOWAwCTk9BXnt94tgtI2kuJkhQfxMcfkOpP0rxnxZ41m1i2mtLIsluQdzHhn+vovt37+lelhMrqVpbWXc5cVj6VGO932PVb/W31xR/ZzGWFsncvRsHt7fzrC87cvPUcGui+BUlhdS2emagAVuYD5ef76EnH4jNW/id4eHhbxOxgXFper50foD0dfwPP0Ir9YyqpQwzhgIRt7qkvPv/XkfmOOxM8RiZupv0/yOId6pSuCCDQ8tUpHr3pzMYxKVxmM+o7VQaSr8pDAhqxpsxkg1xVJs7KbvoxXlqIXJTg8iqrvVdpKwc2b8iZtwX01rPHeWcrRSxMGR0JDAjoQRX138Mvi3a+J0j0HxCyw6kBtRzgJP/QP6jv29K+I/OZDlTU8d0dwkiYq6kEEHBBHQg15+NwlPFR5Z79GceKwcakbP7z6x+KHwWS9Euv8Ag+MJPy81mvCv3Jj9G/2eh7c18j3KS28jwTqySISrKwIII6gg19a/Cv40Je+V4c8XShbjhILtuA/YLIezejd+/Ndb8TPhHpvjSF9U0rba6qoyJOiTYHAkwOvo358V5NDG1cNP6vitujPNo4ueHl7LEbdGfBztWv4c0xdX1SO0YjJPCnvVTWtI1PQdQl0vV4Ht7iE4ZHGPxB7g9iKx1nlgkWaFyjoQVZTggjuDXtKS3Pa+KPus+qNS+AFnrmj/AGvSpfsV+FyA3+qkOOjDkqfcfjXyt4l8Ma74Tv203XrV7aUZwSPlYeqt0I+lfTvw3+PYgWLQ/Gx+QYWO9UdOw80D/wBCA+tfROt6J4b8baQLbUoor60mXdG4wcZ6MjjkH3Brxp4qtRqtVlo/6/pHiRx+Iwk+XEK8f62/yP/R+dUarCtVFTV6GMnlulfsK8j5W6W5biDOcD861oFVOnX1qjGQAAKtRvWkTGUm9jSRqtI1ZyPVlWraLMWjTR6srJWYr0j3GPkQ/U1spkqN3Y1Huf4FP1NOR+9ZCPVpJcVpGZpyW0NlJeKv2zGRuegrARyxAHU1tQsI1CiumnUuY1dEbyS8V9L/AAZ0ZLbR7rX7kAG6YxoW7Rx/eP0LZ/Kvl2yjmvbuGztwWkndY0A7sxAH86+v/F00Xgr4cnT7RtriBbOI9yzjDt9cbjXicRV3OnTwkPim/wAP+Ht+J5lfS0V1Plrw78UbC4+JEugtIDDcap5UMMiEZDzhQgK8bSDxnBHvXrF38SbTT9dvLJEtHjguZY1KBcYSRl7EHt3r5Bs3vtE+JNlrOoaBPO1jeJeKEikBkWNwyMV2kYOAQwxng81q+JfCGmWt+t5PdXcC6krXkcsiSRlhK7EllB4YPuDDbjIOMjBr4atgqMqjVrH3lHG1YRir306n1n4h+M+m6bYHUNVugSV/dW0RAZyOAEQEAD3PA9a+TPGfxT17xvM0d5IbaxBzHao3yjHQueN5+vA7AV51e2sNhcO5nN1lVCMxY8Y5zuAPHQVgzTlzkms6GAhSfM9WaYjHzqLlirI0rtOpFZiSmN8GrNlN5qvA38IyKqXKFDxXUp2djmcLo7Tw/wCJ9V0OXzdNuHhD43oDlGx2ZTwf51qeIPE/jjxC7NBvhtV6fZzsX05Ytk9+pxXm1vOQcVcuLVNTjRXl8lo8/N8xGO4IUEn2xW0FT5+dx1M3KpGPJGTsbFpbagzebezIDnBMkysef+BE1rzXOmW9s/2y9jUleFjyzE88dhXC2djouB5l08pzjCI+CPXLEV0UC6LaQM0Np5j7eshwM/ReT+ddLqmage2eCNWew07TNV0/cjW5Eke7rlHPX2OP1r6/+I+mweN/ACa3pq75YI1vYcckrt/eJ9cZ/EV8S+GZi/h6zY90OP8Avo19f/A3xEuo6Jc+G7ohnsmLIG7xSdR9AxP517mawlHDYfG0/igl91l/XzZ81j4uM3UXRnywk+V2k9KY8ldF8Q/D7+EfFt3pygiAt50B9YpOQPw5X8K5AyAjI6V7cMRGpBTjs9TayaUlsyR3qlKQ42mlL5OOg9a9NsvhlqmqaM95YKZJQnmRgdHGM4H1HT3rKpVjFXk7IJVI07OTPGJSVJVqqs1aVzGctHICrqSCDwQRwQaxpCVJU8YrCbO2DuhGaoDIVOQaGaq7NmsmzVIuLc54Y4NfS3wo+NbacYvDXi+UtbcJb3bcmP0WQ9Svoeo78V8qu1Itxj5X/OsK9GFaHJURy4nBwrQ5ZI/STx14B8PfELTAl2FW4C5t7uPBZcjI5/iU+nT0r4H8aeC9d8E6m2naxEQpJMUy8xyL6qf5g8ivUfhX8Zrnwq8eheIXafSmICSH5mgz6dynqO3avrXWtH8OeOtC+zXqx3llcJujkUg4yOGRh0I9q8inUq4KXs6msOn9fofPxq1cDPknrB/1/SPzDY16L4D+K3iHwJcCKFzdaexzJayE49yh/hP6H0q18SvhbrPgO6Nwga60yRv3dwB930WQDoffoa8gY1614VYX3TPcXssRT7pn/9L5zgUEbj1q8pNUrf7lXF7V+xRPkJ7ltCasKTxVZKsL2q1sQy4pOasKTxVVOtWV7VcSSV3ZUyvWoFJqWX/V/jUC1RdLZlpSanDGq61MK0iUzUs+pPcVqKxrLs/4vwrTWuqGyOOrueq/B20hvfHdr9oG7yI5JkH+2q8E/TNeifH6+uUfSbBWxFiWYj1YYUZ+gJrhPgl/yPUf/XtN/IV2H7QH/H/pP/XGb/0IV8/iNc3pX7fozz5/7wj4X1u7ub68m1aeR/tMV59lMgYgugjZl388lQoUH+7wc4GLcd1cSKDI5bj+Ik/zrMv/APVXf/YU/wDaMlW4PuD6V8vPSpL1Z9pFe6YV/PJJKxY1kkkjNaF5/rDWcelOYoFjTGP2wD1U1pXiLzWZpv8Ax+r9DWred6xe50IwCdr8VpW7tkGsx/vmtCDtWiMJFaRFhvnWPgHDY92GTWrubyG+lZtz/wAhA/7q/wAq0P8Alg30qwie76VbxQ+BfDtzGMPPayl/crcyqP0Ar0T4RahdWXxA0+OBsLdF4ZAehUoT/MA1wWn/APJPvC//AF6Tf+lU1dh8Lf8Akoej/wDXZv8A0W1fZb5Xr/K/yZ83itqnq/zPXv2i9PtTpmm6ttxcLM0G4d0Ks+D9COPxr5SidipHpX11+0V/yLWn/wDX4f8A0U9fIUXRq5slb+qR+f5mWC/3df11HMxzivsb4Bajc33hOe3uSGFncGOI9wpUNgn2JOK+N2619c/s7f8AItaj/wBff/tNazz3/dfmjDNF+5+Z458c9HsdJ8aNJYJ5f22FbiRR93exIYgds4yfevELkApu7ivoP9oX/kcLb/ryT/0Jq+fbj/Vmt8E28NTb7I7MC/3cX5GSxPNRMTUjd6iatWeiVnJquxNTyVXbvUSH0BHbdt7V9GfAHxfrlv4iXwr53mafOrP5b5OxgM5Q54z3HT2r5xT/AFle0fAn/kolt/1zk/lWGKSdGVzzM0inQldH3ZfWdpqNrJZX0STwTKVdHAKkEdCDX5y/Ffw1pnhTxjc6XpAZbfasiqxzt3c4Bx0HbNfpGen+fSvz7+Pn/JQbj/rlH/KvNyxvmkjxMjk/ayjfQ//Z",
@@ -30243,23 +30385,54 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			return i;
 		};
 		pressed = (e, on) => e.setAttribute("aria-pressed", String(on));
-		stanceCards = stances.map((s) => {
+		drawing = (d = "") => {
 			const i = el("span", "gicon");
-			i.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${s.icon}"/></svg>`;
-			const b = el("button", "stc", i, el("b", "", s.name), el("small", "about"), el("small", "mv"), el("small", "mv heavy"), el("small", "gift"));
-			b.dataset.s = s.id;
+			i.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+			return i;
+		};
+		LOCK = "M6.5 11h11v9h-11zM8.5 11V8a3.5 3.5 0 0 1 7 0v3", redraw = (box, d) => box.querySelector("path").setAttribute("d", d);
+		shape = (id) => STANCES[id];
+		locks = () => lockedStances(ROSTER, match.progress);
+		slot = 0, hand = "";
+		take = () => {
+			if (!stage.hands && isReady(STANCES[hand])) {
+				pickStance(hand);
+				hand = "";
+			}
+		};
+		stanceSlots = [0, 1].map((i) => {
+			const b = el("button", "sts", drawing(), el("b", ""), el("span", "elem", drawing(LOCK), el("span", "")), el("i", "", String(i + 1)));
 			b.onclick = () => {
-				pickStance(s.id);
+				slot = i;
 				renderStances();
 			};
 			return b;
 		});
-		$("#stanceCards").append(...stanceCards);
-		shape = (id) => STANCES[id].moves;
+		stanceCards = stances.filter((s) => !s.look).map((s) => {
+			const b = el("button", "stc", drawing(s.icon), el("b", "", s.name), el("small", "about"), el("small", "mv"), el("small", "mv heavy"), el("small", "gift"), el("i", ""));
+			b.dataset.s = s.id;
+			b.onclick = () => {
+				const now = bringing();
+				if (stanceOf(stances, now[slot] ?? "") !== s.id) {
+					const list = putStance(now, slot, s.id, stances);
+					bring(list, list[slot]);
+				}
+			};
+			return b;
+		});
+		empty = el("button", "btn");
+		empty.id = "stNone";
+		empty.onclick = () => bring(putStance(bringing(), 1, "", stances));
+		$("#stSlots").append(...stanceSlots);
+		$("#stanceCards").append(...stanceCards, empty);
 		drawn = -1;
-		arrived = () => stances.filter((s) => shape(s.id)).length;
+		arrived = () => stances.filter((s) => shape(s.id).moves).length;
 		steps.push(() => {
-			if (!$("#mSkill").hidden && drawn !== arrived()) renderStances();
+			if (hand) {
+				if (stage.hands) hand = "";
+				else take();
+			}
+			if ($("#loadout").offsetParent && drawn !== arrived()) renderStances();
 		});
 		list = Object.values(finishers).sort((a, b) => Number(a.random === false) - Number(b.random === false));
 		opts.fins = [
@@ -30434,22 +30607,23 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 	// src/ui/menu.ts
 	function card(b) {
 		const { state, after } = stateOf(ROSTER, match.progress, b.key), won = match.progress[b.key], open = state === "open", c = el("button", "boss " + state), pic = el("span", "bpic"), gift = b.reward?.stance;
-		const src = PICTURE[b.key];
-		if (open && src) {
-			const i = new Image();
-			i.src = src;
-			i.alt = "";
-			i.draggable = false;
-			pic.append(i);
-		} else pic.innerHTML = `<svg viewBox="0 0 80 50" aria-hidden="true"><path d="${SHADE[b.key] ?? SHADE.swordsman}"/></svg>`;
+		if (open && PICTURE[b.key]) pic.append(photo(b));
+		else pic.innerHTML = `<svg viewBox="0 0 80 50" aria-hidden="true"><path d="${SHADE[b.key] ?? SHADE.swordsman}"/></svg>`;
 		if (won?.rank) pic.append(el("i", "rank r" + won.rank, won.rank));
 		const hidden = (k) => stateOf(ROSTER, match.progress, k).state === "locked";
 		const note = wanted === b ? tr("mLoading") : state === "locked" ? hidden(after) ? tr("mLockedNext") : tr("mLocked", bossName(after)) : state === "soon" ? tr("mSoon") : won ? tr("mBest", clock(won.time ?? 0), won.wins) : gift ? tr("mGift", stanceName(gift)) : "";
 		c.append(pic, el("b", "", hidden(b.key) ? "???" : bossName(b.key)), el("small", "", open ? tr("bosses")[b.key][1] : ""), el("small", "gift", note));
 		c.disabled = !open;
 		c.dataset.boss = b.key;
-		c.onclick = () => fight(b);
+		c.onclick = () => prepare(b);
 		return c;
+	}
+	/** Choose what to bring, then fight. Trying again and fighting again go straight in */
+	function prepare(b) {
+		audioOn();
+		chosen = b;
+		ending = null;
+		open("prep");
 	}
 	/** Start as soon as it can: the boss may still be loading, or the bag may still be falling */
 	function fight(b, watch = false) {
@@ -30481,7 +30655,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		const next = ROSTER[ROSTER.indexOf(e.boss) + 1], can = !!next && stateOf(ROSTER, match.progress, next.key).state === "open";
 		$("#endNext").hidden = !can;
 		$("#endNext").onclick = () => {
-			if (next) fight(next);
+			if (next) prepare(next);
 		};
 		$("#endAgain").onclick = () => fight(e.boss);
 	}
@@ -30491,10 +30665,18 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		if (screen === "map") $("#bosses").replaceChildren(...ROSTER.map(card));
 		if (screen === "end" && ending) results(ending);
 		if (screen === "learn") lesson();
-		if (screen === "skill") renderLoadout();
+		if (screen === "skill" || screen === "prep") renderLoadout();
+		if (screen === "prep" && chosen) {
+			$("#prepT").textContent = bossName(chosen.key);
+			if (PICTURE[chosen.key]) $("#prepPic").replaceChildren(photo(chosen));
+			$("#prepPic").hidden = !PICTURE[chosen.key];
+			$("#prepGo").textContent = tr(wanted ? "mLoading" : "prepGo");
+		}
 		if (held) box.querySelector(`[data-boss="${held}"]`)?.focus();
 	}
 	function open(s) {
+		if (s === "skill") $("#mSkill").append($("#loadout"));
+		if (s === "prep") $("#prepGo").before($("#loadout"));
 		screen = s;
 		wanted = null;
 		home.dark = s !== "home";
@@ -30527,7 +30709,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		target$1.demo(l[page]);
 		lesson();
 	}
-	var game, PICTURE, SHADE, box, PAGES, screen, landing, tried, ending, wanted, bossName, stanceName, clock, icon, main, back, kept, toTraining, LOST, wake, page, track, chips, settings;
+	var game, PICTURE, SHADE, box, PAGES, screen, landing, tried, ending, wanted, chosen, bossName, stanceName, clock, photo, icon, main, back, kept, toTraining, LOST, wake, page, track, chips, settings;
 	var init_menu = __esmMin((() => {
 		init_base();
 		init_lang();
@@ -30558,23 +30740,34 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			skill: $("#mSkill"),
 			try: $("#mTry"),
 			map: $("#mMap"),
+			prep: $("#mPrep"),
 			end: $("#mEnd"),
 			lost: $("#mLost"),
 			learn: $("#mLearn")
 		};
-		screen = "home", landing = null, tried = null, ending = null, wanted = null;
+		screen = "home", landing = null, tried = null, ending = null, wanted = null, chosen = null;
 		bossName = (k) => tr("bosses")[k][0], stanceName = (id) => STANCES[id].name;
 		clock = (s) => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
+		photo = (b) => {
+			const i = new Image();
+			i.src = PICTURE[b.key] ?? "";
+			i.alt = "";
+			i.draggable = false;
+			return i;
+		};
+		$("#prepGo").onclick = () => {
+			if (chosen && wanted !== chosen) fight(chosen);
+		};
 		icon = (d) => {
 			const s = el("span", "gicon");
 			s.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 			return s;
 		};
-		main = () => screen === "home" ? $("#goBoss") : screen === "skill" ? box.querySelector(".stc[aria-pressed=true]") : screen === "try" ? $("#mTry [data-back]") : screen === "map" ? box.querySelector(".boss:enabled") : $(screen === "learn" ? "#learnNext" : screen === "lost" ? "#lostAgain" : "#endAgain");
+		main = () => screen === "home" ? $("#goBoss") : screen === "skill" ? box.querySelector(".stc[aria-pressed=true]") : screen === "prep" ? $("#prepGo") : screen === "try" ? $("#mTry [data-back]") : screen === "map" ? box.querySelector(`.boss:enabled[data-boss="${chosen?.key}"]`) ?? box.querySelector(".boss:enabled") : $(screen === "learn" ? "#learnNext" : screen === "lost" ? "#lostAgain" : "#endAgain");
 		back = () => {
 			if (screen === "try") stopPreview();
 			else if (screen === "skill" && kept !== null) toTraining();
-			else if (screen !== "home") open(screen === "end" ? "map" : "home");
+			else if (screen !== "home") open(screen === "end" || screen === "prep" ? "map" : "home");
 		};
 		home.show = (on) => {
 			document.body.classList.toggle("at-menu", on);
@@ -30632,7 +30825,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 				toast(tr(no));
 				return;
 			}
-			landing = "skill";
+			landing = screen;
 			document.body.classList.add("at-menu");
 			box.hidden = false;
 			open("try");
