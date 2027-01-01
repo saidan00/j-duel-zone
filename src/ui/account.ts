@@ -57,7 +57,7 @@ const box=$('#acct'),into=$<HTMLButtonElement>('#acctIn'),out=$<HTMLButtonElemen
 function draw(){
   const s=session(),again=!s&&linked();box.hidden=!can||!!match.boss;$('#acctWho').textContent=s?s.email:tr('acct');
   $('#acctNote').textContent=tr(s?state==='busy'||state===null?'acBusy':state==='ok'&&!due?'acOk':state==='old'?'acOld':state==='wait'?'acWait':'acDue':again?'acAgain':'acNote');
-  into.hidden=!!s;into.querySelector('b')!.textContent=tr(again?'acBack':'acIn');out.hidden=!s&&!again;
+  into.hidden=!!s;into.textContent=tr(again?'acBack':'acIn');out.hidden=!s&&!again;
 }
 into.onclick=async()=>{into.disabled=true;try{location.href=await(await cloud()).start(page)}catch{toast(tr('acNo'));into.disabled=false}};
 out.onclick=async()=>{out.disabled=true;clearTimeout(timer);store.set('best',game.best);try{await(await cloud()).leave()}catch{toast(tr('acNo'));out.disabled=false}};
