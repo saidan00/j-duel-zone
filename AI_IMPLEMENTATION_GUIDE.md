@@ -193,14 +193,17 @@ So inside `step()`, `surface()`, `bag.pos`, `project()` and `view.VP` still hold
 | `vite.config.ts`, `tools/vite-game.ts` | Both build shapes and the dev server (section 1) |
 | `tools/sw-dist.js`, `.github/workflows/pages.yml` | Service worker of `dist/`; checks and publishes the site |
 | `tools/check.mjs` | Missing or wrong names in every file, the `late.ts` count, strict folders, and the import rules of `src/combat/`, `*.bake.ts`, `src/finishers/` and `src/stances/` |
-| `tests/` | `compare.mjs` (frame-by-frame comparison), `scenes.mjs` (scenarios), `all.sh`, `targets.mjs`, `duel-play.mjs`, `scene-leak.mjs`, `sounds.mjs`, `rules-parity.mjs`, `bakes.mjs`, `worker-fail.mjs`, `packs.mjs` (packages and offline), `load.mjs` (load time and size), `lib.mjs`, `hook.js`. What each one covers: section 15 |
+| `tests/` | `compare.mjs` (frame-by-frame comparison), `scenes.mjs` (scenarios), `all.sh`, `targets.mjs`, `duel-play.mjs`, `scene-leak.mjs`, `sounds.mjs`, `input.mjs` (keys, taps, a pretend controller, button layout), `rules-parity.mjs`, `bakes.mjs`, `worker-fail.mjs`, `packs.mjs` (packages and offline), `load.mjs` (load time and size), `lib.mjs`, `hook.js`. What each one covers: section 15 |
 | `src/main.ts`, `src/late.ts` | Entry point; load order of the core |
 | `src/engine/packs.ts`, `src/finishers/catalog.ts`, `src/stances/catalog.ts`, `src/bosses/catalog.ts` | Packages: loading and retry; the list of every finisher, stance and boss |
 | `src/test-hook.ts` | Same, plus `window.TG` for tests and the console |
 | `src/index.html`, `src/style.css` | Page shell, loading screen and the small boot script (paints it, opens the store, then runs the game code), settings dialog, HUD styles |
 | `src/core/base.ts` | `$`, `clamp`, `lerp`, `rnd`, `REDUCED`, `store.get/set` |
 | `src/core/save.ts` | Player save: one versioned object in localStorage (`punchbag.save`), `upgrade()` and its `STEPS`. The photo stays in its own key |
-| `src/ui/actions.ts` | `ACTIONS` (8 punch slots, 3 finisher slots, stance key), `opts`, `binds` |
+| `src/ui/actions.ts` | `ACTIONS` (4 move slots, 3 finisher slots, guard, stance), `opts`, `binds` (keys), `padBinds` (controller) |
+| `src/ui/device.ts` | The device used last, `label(id)` (what its button is called), `how()`, `handheld()`, `vibrate`, `rumble`, `buzz` |
+| `src/ui/gamepad.ts`, `src/ui/pad-map.ts` | Controller: read once per frame, menus, rebinding; pure part with unit tests (names, which action a button means, D-pad movement) |
+| `src/stances/turn.ts` | Pure, unit tested: which hand throws the next punch |
 | `src/core/lang.ts` | `LANG` (vi, en), `tr()`, `applyLang()` |
 | `src/engine/bake.ts` | Build once, keep in IndexedDB: `kept`; Web Workers that build (`crew`); startup job queue: `later`, `bgJobs`; `boot.on` (loading screen is up) |
 | `src/engine/bakes.ts`, `src/engine/bake-worker.ts`, `*.bake.ts` | Table of every baked kind and its builder (loaded on the page only if workers fail); worker entry; the pure builders themselves |
@@ -217,7 +220,7 @@ So inside `step()`, `surface()`, `bag.pos`, `project()` and `view.VP` still hold
 | `src/stances/stance.ts` | `addStance`, `KINDS`, `STANCES`, switching. **Header comment documents the stance and move fields** |
 | `src/stances/boxing.ts`, `src/stances/knuckle.ts`, `src/stances/weaving/weaving.ts` | The three stances |
 | `src/scenes/battle.ts` | `battle` event queue, `strike(hit)`, `defeat({late,mute,pierce})` |
-| `src/scenes/game.ts` | `game` state, rage, `unleash`, who listens to hits, K.O. schedule (`knockOut`, `koEnd`), `act` |
+| `src/scenes/game.ts` | `game` state, rage, `unleash`, who listens to hits, K.O. schedule (`knockOut`, `koEnd`), `press`, `release`, `punchAt` |
 | `src/engine/fx.ts` | 2D dots, hit words, K.O text, `bigText` |
 | `src/engine/audio.ts`, `src/target/ko-sound.ts`, `src/stances/weaving/sound.ts` | Audio graph, synth helpers, sound building blocks |
 | `src/target/photo.ts`, `src/ui/input.ts` | Photo on the bag; buttons, keys, touch, settings toggles |
@@ -236,14 +239,14 @@ So inside `step()`, `surface()`, `bag.pos`, `project()` and `view.VP` still hold
 | `src/combat/` | Pure rules, typed event queue and element table, with unit tests. `rules.ts` runs the duel; `elements.ts` is **not wired in yet** |
 | `tools/hands.mjs` | Bakes `src/data/fist.mesh` and `src/data/spear.mesh` |
 | `tools/bake-forest.mjs` | Renders `src/data/forest-*` again (section 6) |
-| `README.md` | Vietnamese player and developer docs; lists every finisher and stance |
+| `README.md` | Player and developer docs; lists every finisher and stance |
 
 ## 3. Finisher Implementation Architecture
 
 ### Execution flow
 
 ```
-finisher button/key → act(a) → unleash(slot)            scenes/game.ts      needs rage 100, not busy, no stance swap
+finisher button/key → press(id) → unleash(slot)          scenes/game.ts      needs rage 100, not busy, no stance swap
   game.busy = true; stance.lead punches queued on game.script, one every .1 s
   → startFinisher(f)                                     finishers/finisher.ts (.1*n + .12 s after the press)
      fin.cur=f, fin.t=0, body.cut if hud:false, f.start()
@@ -373,7 +376,7 @@ It parks both hands below the frame so they rise back to idle. What you must gua
 
 ## 4. Stance Implementation Architecture
 
-A stance maps the 8 fixed punch slots to moves (`KINDS`) and draws the player's hands. Key bindings belong to the slots, so switching stance never rebinds keys.
+A stance maps the 4 fixed move slots to moves (`KINDS`) and draws the player's hands. Buttons belong to the slots, so switching stance never rebinds anything. There is one button per move: `nextHand()` picks the hand (`src/stances/turn.ts`), so every move must work with both.
 
 | Stance | File | Pattern |
 |---|---|---|
@@ -387,13 +390,13 @@ A stance maps the 8 fixed punch slots to moves (`KINDS`) and draws the player's 
 |---|---|---|
 | `id`, `name`, `icon` | yes | Menu, Guide. `icon` is a 24x24 SVG path, `name` is English |
 | `kinds` | yes | Merged into the global `KINDS`. Names are global: a clash overwrites the other stance's move |
-| `moves` | yes, **all 8 slots** | `{jab:['straight','Jab'],…}` for `jab cross hookL hookR upL upR bodyL bodyR` |
+| `moves` | yes, **all 4 slots** | `{straight:['straight','Straight'],…}` for `straight hook upper body`: `[kind, name]` |
 | `aim(ang,y)` | yes | Direct clicks on the bag; returns `{kind,ang}`. Also called by the Guide |
 | `lead` | yes | 10 kinds, played before a finisher with the last `f.lead` of them |
 | `idle(h,t)` | yes | Rest pose `{pos,f,u}`; also the target when a finisher ends |
 | `fist(o,h,at)`, `arm(o,h)` | yes | Used by `rush` and by smear trails, so every stance needs them |
 | `draw(o,h,ball)` | yes | Draws one arm and hand, including `h.smear` |
-| `label(a)` | no | Slot name in the key list. Without it: "left/right" + move name |
+| `label(a)` | no | Slot name on buttons and in the key list, when it must be translated (Boxing). Without it: the name from `moves` |
 | `step(dt,raw)`, `drawFx()`, `busy()` | no | Own effects. `busy()` is mandatory if either of the others exists |
 | `progs` | if it has own shaders | Switching to the stance is refused with a toast until they are compiled |
 | `warm()` | no | Dry run while idle; returns a function that cleans up |
@@ -646,7 +649,7 @@ laterSounds('orbital',['charge','hit','fly','boom'].map(k=>'orb:'+k),10); // pla
 - `fin.t` can fall behind audio on slow frames, because `raw` is capped at .05. Long charge sounds should resync: `osPlay` returns `lag(fin.t)`, and `orbital` restarts the clip when it drifts more than .07 s.
 - Derive sound from the same tables as the picture: `osTurn`, `OS.PULSE` and `OS.GRIND` feed both.
 - Voices are 4-bit ADPCM in `src/data/`, decoded with `unpack` (and `up2x` for 22 kHz files), then `toBuf`. AAC/MP3 is avoided on purpose; the reason is in the comment above `STEP`.
-- Haptics: `if(navigator.vibrate&&document.body.dataset.input==='touch')navigator.vibrate(...)`.
+- Haptics (`src/ui/device.ts`, all obey the vibration setting): `vibrate(pattern)` on the phone; `rumble(level,ms)` on a controller, level 1 a hit, 2 a parry, 3 a perfect parry or getting hit, 4 posture break, 5 finisher; `buzz(level,...pattern)` both. `quake()` already rumbles the controller, so a finisher only needs `vibrate`.
 
 ## 8. Camera and POV Constraints
 
@@ -673,7 +676,13 @@ A background with parallax or a horizon must use the live camera: pass `view.axe
 
 ## 9. Input and Interaction Handling
 
-- Every keyboard and button input goes through `act(a)`; clicks on the bag go through `punchAt(x,y)`. Do not add key listeners for combat.
+- Every device ends in `press(id,{at,hand})` and `release(id)` (`src/scenes/game.ts`), `id` from `ACTIONS`; clicks on the target go through `punchAt(x,y)`. Do not add key listeners for combat, and never ask in the rules which device is used.
+- **New action** (a dodge, say): one line in `ACTIONS` with its default `key` and `pad` button, a branch in `press` (and `release` if it is held), its name in `LANG`, and an on-screen button in `src/ui/input.ts`. Key lists, rebinding and controller labels follow. Saved bindings that already use the default leave the new action empty.
+- **Naming a button on screen:** always `label(id)`; wording per device: `tr('duTip'+how(),label('guard'))` with the texts `duTipKeys`, `duTipPad`, `duTipTouch`.
+- **Controller:** browsers only let you look once per frame. `pollPads()` runs at the top of `tick`, and passes `at`, the middle of the last frame, so timing (the parry window) is not half a frame late. Finishers are: hold `burst`, press the button of move 1 to 3. View, Menu and the D-pad belong to the menus and cannot be bound.
+- **Menus need no controller code** as long as they are made of `button`, `a[href]`, `input` and `select` in a `dialog`, `#sheet` or `#stances`: the D-pad moves to the nearest one. A new kind of panel must be added to `scope()` in `src/ui/gamepad.ts`.
+- **Phone layout:** two 2x2 clusters of equal cells (`--pad`). Left: stance and the three finishers; in a fight guard, with the cell beside it kept for dodge, and the finishers again while `body.finishing`. `npm run test:input` fails when buttons overlap, leave the screen or get too small at eight screen sizes.
+- `body.dataset.input` (`touch`, `keys`) is the button style, `body.dataset.pad` is set while a controller is in use. For lighter rendering on phones ask `handheld()`.
 - `game.busy` blocks punches, stance changes and new finishers from `unleash()` until the new bag lands. `swap.to` blocks punches and finishers while hands are going down.
 - During a finisher the only live input is a finisher button or key, which calls `skip()` once `fin.t>.2`.
 - Rage: each hit adds `(3.2+Math.min(combo,20)*.09)*(K.rage||1)`; combo window 1.4 s. `defeat()` resets rage to `game.keep`. The preview button sets `game.keep` so it does not cost rage.
@@ -753,7 +762,7 @@ Hard-coded on purpose: visual tuning inside shaders, and the K.O. schedule in `k
 2. Add a line to `src/finishers/catalog.ts` (`{ id: 'demo', name: 'Demo Finisher', load: () => import('./demo.ts') }`), then create `src/finishers/<id>.ts` from the template below. Split shaders, sound or scenery into `src/finishers/<id>/<part>.ts` when large; the entry imports them. Nothing goes into `late.ts`.
 3. Write the timeline constants first, then the `_EV` table, then pose functions of `t`, then drawing, then sound.
 4. Add the thumbnail and its `FIN_IMG` line in `src/ui/settings.ts`. A missing entry does not crash, the card is just blank.
-5. Update `README.md`: the finisher list and the count in the "Ngẫu nhiên" line.
+5. Update `README.md`: the finisher list and the count in the "Random" line.
 6. Run `npm run check` and `node build.mjs`, validate with section 15 (add the id to `FINS` in `tests/scenes.mjs`), and commit `src/` together with `index.html`.
 7. Update this guide if you introduced a new pattern, plus the table in section 3.
 
@@ -819,7 +828,7 @@ To launch the target instead of bursting it in place, replace `finalHit` with th
 2. Add a line to `src/stances/catalog.ts` with `id`, `name`, `icon` (24x24 path) and `load: () => import('./demo.ts')`, then create `src/stances/<id>.ts`. Boxing stays first and stays in the core: it is what the player holds until the chosen stance has loaded.
 3. Give every new move a unique `kinds` name, a `glyph`, and a `hit()` sound (or a `MIXES` entry).
 4. In `src/core/lang.ts`, for **both** `vi` and `en`: add `pow.<kind>` with **exactly three** different words, and `stanceAbout.<id>`.
-5. Fill all 8 `moves` slots, and make `aim()` return only kinds that appear in `moves`.
+5. Fill all 4 `moves` slots, and make `aim()` return only kinds that appear in `moves`.
 6. Update the stance list in `README.md`, run `npm run check`, build, and validate with section 15 (add the id to the stance list in `tests/scenes.mjs`). Run at least `rush`, `punch` and `blaze`: they use the stance's own hands.
 
 Not needed: menu entry, key bindings, buttons, Guide page. They read `STANCE_LIST`.
@@ -840,8 +849,8 @@ addStance({...STANCES.boxing,id:'demo',
       contact:s=>({f:[-s*.20,.30,-.93],u:[s*.18,.90,.38]}),path:(s,a,b,power)=>[add(a,[s*.05,.02,.22*power]),add(b,[s*.08,-.12,.9])],
       hit(p,pan){hitSound('body',p,pan,this.tone)}} // borrow Boxing's body-punch sound, both sound sets
   },
-  moves:{...STANCES.boxing.moves,bodyL:['palm','Palm'],bodyR:['palm','Palm']},
-  label:null, // Boxing labels slots by punch name; null falls back to "left/right + move name"
+  moves:{...STANCES.boxing.moves,body:['palm','Palm']},
+  label:null, // Boxing translates its slot names; null uses the names in moves
   aim:(ang,y)=>Math.abs(ang)>.85?{kind:'hook',ang:Math.sign(ang)*1.08}:{kind:y<-.45?'palm':'straight',ang},
   fist(o,h,at){drawHand(o,bareFist(),wvFist(h,at))},arm:(o,h)=>wvReach(o,h),
   draw(o,h,ball){wvArm(o,h,wvFist(h),1,FIST_WRIST_R);this.fist(o,h);wvSmear(o,h,this)}
@@ -930,17 +939,18 @@ Run `npm install` once. The browser tests need an installed Chrome.
 | Command | What it does |
 |---|---|
 | `npm run check` | Names, `late.ts` count, import rules, then `tsc`. Seconds |
-| `npm run test:unit` | Unit tests of `src/combat/` and `src/core/save.ts` |
+| `npm run test:unit` | Unit tests of `src/combat/`, `src/core/save.ts`, `src/stances/turn.ts` and `src/ui/pad-map.ts` |
 | `npm run test:all` | All 15 picture scenarios in three parallel groups, about a minute |
 | `npm run test:targets` | Every finisher and stance against a dummy target and the wooden boss. Run it after touching an attack or a target |
 | `npm run test:play` | Six bots play the original duel and the new one; health, timing, pose and effects must match on every frame. An intended rule change breaks it: update the bots or the reference in the same commit |
+| `npm run test:input` | Keys, taps, a pretend controller (moves, finishers, menus, rebinding, guard timing), button layout at many screen sizes. Run it after touching `src/ui/`, `src/index.html` or `src/style.css`; `node tests/input.mjs --look <folder>` also saves pictures |
 | `npm run test:scene` | 20 mode switches without leaked state, and old saves still load |
 | `npm run test:packs` | A package that fails once or for good, coming back online, offline play of `dist/`, and an update while a tab is open. Builds both versions |
 | `node tests/worker-fail.mjs` | Web Workers blocked or crashing |
 | `npm run test:sounds` | Sound on (every other test is silent): the same sounds are played as in the original |
 | `npm run test:rules`, `test:bakes` | Rules against the original prototype; baked items bit by bit |
 
-The browser tests open several Chrome windows each: run at most two at a time, or pages crash. `test:targets`, `test:play` and `test:scene` build first.
+The browser tests open several Chrome windows each: run at most two at a time, or pages crash. `test:targets`, `test:play`, `test:input` and `test:scene` build first.
 
 | More on `npm test` | |
 |---|---|
@@ -986,7 +996,7 @@ Every browser test takes a build folder, so it can also run on the one-page shap
 
 **Stance**
 
-- [ ] The `stance-<id>` scene passes (every move, both hands). All 8 slots by key, button and click zone; combos queue; no console errors with hit words on.
+- [ ] The `stance-<id>` scene passes (every move, both hands). All 4 slots by key, button and click zone, with both hands; combos queue; no console errors with hit words on.
 - [ ] Switching in, out and quickly back; refused during a finisher.
 - [ ] Guide dialog and key list open in both languages.
 - [ ] `rush`, `punch` and `blaze` look right with its hands.

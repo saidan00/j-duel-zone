@@ -60,17 +60,17 @@ Broken down from [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md). The reasons and des
 - [x] R6.4 New publishing: `.github/workflows/pages.yml` builds and deploys the multi-file version on every push to `main`
 - [x] R6.6 Fix `tools/bake-forest.js` (the forest image build tool)
 - [x] R6.5 Rewrite `AI_IMPLEMENTATION_GUIDE.md` and `README.md`
-- [ ] R6.7 Convert the remaining Vietnamese comments, docs, tool and test output to English (rule in `CLAUDE.md`). Do all `*.bake.ts` comments in one release: they change the hash, so players rebuild their kept items once
+- [x] R6.7 Convert the remaining Vietnamese comments, docs, tool and test output to English (rule in `CLAUDE.md`). Do all `*.bake.ts` comments in one release: they change the hash, so players rebuild their kept items once
 - [x] **Milestone check, you play-test:** the game is unchanged, the first visit downloads less than 2.1 MB
 
 ## Part 2. Content
 
 ### N0. Buttons and game controller
-- [ ] N0.1 A common action layer for keys, mouse, touch, controller
-- [ ] N0.2 Four attack buttons, hands alternating
-- [ ] N0.3 Rearrange phone buttons, portrait and landscape
-- [ ] N0.4 Controller: detection, rumble, button mapping, parry timing compensation
-- [ ] N0.5 Migrate players' old keys, update the key table and guide
+- [x] N0.1 A common action layer for keys, mouse, touch, controller
+- [x] N0.2 Four attack buttons, hands alternating
+- [x] N0.3 Rearrange phone buttons, portrait and landscape (the cell beside guard is kept for dodge, N2)
+- [x] N0.4 Controller: detection, rumble, button mapping, parry timing compensation (Menu / Options opens Settings until there is a pause screen, N1)
+- [x] N0.5 Migrate players' old keys, update the key table and guide
 - [ ] **Milestone check:** training is fully playable with keys, touch and a real controller
 
 ### N1. Menu *(needs N0)*

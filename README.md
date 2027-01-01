@@ -1,6 +1,6 @@
 # j Punching Bag
 
-A virtual punching bag for a few minutes of stress relief: punch as much as you like, switch stances, put a photo on the bag, then unleash a finisher. There are many stances and many animated finishers, and you can play with keys, mouse or touch.
+A virtual punching bag for a few minutes of stress relief: punch as much as you like, switch stances, put a photo on the bag, then unleash a finisher. There are many stances and many animated finishers, and you can play with keys, mouse, touch or a game controller.
 
 A non-commercial project, made by [saidan00](https://github.com/saidan00) and Claude ([read more](#about-the-project)).
 
@@ -10,7 +10,7 @@ Or open `index.html` in Chrome, Edge, Firefox or Safari and play, with no networ
 
 ## How to play
 
-1. **Punch**: click or tap the bag itself, or use the keys or on-screen buttons.
+1. **Punch**: click or tap the bag itself, or use the keys, a controller or the on-screen buttons. One button per move; your hands take turns.
 2. **Fill the rage bar**: every hit extends the red bar under the three finisher buttons; chaining hits into a combo fills it faster.
 3. **Unleash**: when the three finisher buttons light up in full color, press one. Press again to skip the scene.
 4. **Go again**: after the K.O., a new bag drops in by itself.
@@ -19,19 +19,24 @@ In the game, the **?** button at the top right opens the Guide panel: how to pla
 
 Finishers contain fast flashes. If they bother you, choose Straight Punch (no scene) and turn off **Screen shake on hit** in Settings.
 
-## Default keys
+## Default buttons
 
-| Boxing, Bare Knuckle | Spirit Weaving | Left hand | Right hand |
+| Boxing, Bare Knuckle | Spirit Weaving | Keyboard | Controller (Xbox / PlayStation) |
 |---|---|---|---|
-| Straight punch | Wind | `F` (Jab) | `J` (Cross) |
-| Hook | Water | `D` | `K` |
-| Uppercut | Fire | `R` | `U` |
-| Body shot | Wire | `V` | `N` |
+| Straight punch | Wind | `J` | X / □ |
+| Hook | Water | `K` | Y / △ |
+| Uppercut | Fire | `I` | B / ○ |
+| Body shot | Wire | `L` | A / ✕ |
+| Guard, parry (trial duel) | | `S`, right click | LB / L1 |
+| Switch stance | | `Q` | LT / L2 |
+| Three finishers | | `Space` `G` `H` | Hold RT / R2, then X Y B / □ △ ○ |
 
-`Q`: switch to the next stance.
+One button per move. Press again and again and your hands take turns: left, right, left. If one hand is still busy, the other one punches.
 
-`Space`, `G`, `H`: the three unleash buttons, one finisher each. All three share one rage bar: until it is full the pictures are dim and gray, once full they light up in full color and any of them can be pressed. After a finisher comes the K.O., the bag bursts (except with Thunder Spear, where the bag stays whole and only gets a hole) and a new bag drops in. Press one of the three buttons again to skip the scene. Change keys with the Settings button at the top right.
-Clicking or tapping the bag itself hits that exact spot. Phones have touch buttons ready.
+**Controller:** plug it in and press any button; the buttons on screen change to the names on your controller. In menus the D-pad or left stick moves, A / ✕ selects, B / ○ goes back. Menu / Options opens Settings, View / Create opens the Guide, and during play the D-pad reaches the buttons at the top. Its buttons can be changed in Settings once it is connected, where vibration can be turned off too. Some browsers only allow sound after one key press, click or tap.
+
+The three unleash buttons play one finisher each. All three share one rage bar: until it is full the pictures are dim and gray, once full they light up in full color and any of them can be pressed. After a finisher comes the K.O., the bag bursts (except with Thunder Spear, where the bag stays whole and only gets a hole) and a new bag drops in. Press one of the three buttons again to skip the scene. Change keys with the Settings button at the top right.
+Clicking or tapping the bag itself hits that exact spot: the middle alternates your hands, the sides use the hand on that side. Phones have touch buttons ready: the four moves under the right thumb, finishers and stance under the left.
 
 For a clean screen, turn off **Show attack buttons** and **Show finisher buttons** in Settings. The keys still work as usual. On a phone, tap the bag to punch, and once rage is full, hold your finger on the bag to unleash one of the three assigned finishers at random.
 
@@ -93,7 +98,7 @@ The button next to Settings opens the stance picker; the game remembers the choi
 
 Marks build up until the bag bursts; a new bag drops in unmarked. Every finisher works in all three stances; finishers that punch with gloves use bare fists in Bare Knuckle and Spirit Weaving.
 
-Each stance declares its name and picture in `src/stances/catalog.ts`; the rest is one `addStance({...})` block, with the template and explanation in `src/stances/stance.ts` and examples in `src/stances/boxing.ts` (punches that touch the bag), `src/stances/weaving/weaving.ts` (ranged) and `src/stances/knuckle.ts` (borrows Boxing's moves and Spirit Weaving's hands). The eight attack slots keep their keys; the stance decides what move each slot performs. Marks on the bag are in `src/target/damage.ts`.
+Each stance declares its name and picture in `src/stances/catalog.ts`; the rest is one `addStance({...})` block, with the template and explanation in `src/stances/stance.ts` and examples in `src/stances/boxing.ts` (punches that touch the bag), `src/stances/weaving/weaving.ts` (ranged) and `src/stances/knuckle.ts` (borrows Boxing's moves and Spirit Weaving's hands). The four move slots keep their buttons; the stance decides what move each slot performs. Marks on the bag are in `src/target/damage.ts`.
 
 Bare hands in every stance and every finisher share one builder in `src/stances/barehand.ts`: `makeHand` shapes the hand, `bareArm` attaches a muscled forearm and sleeve (`CUFF`: how far the sleeve reaches). Adjusting the bulk in `PALM`, `WRIST_R` and `armShape` changes it everywhere. The fist and the Thunder Spear hand are pre-sculpted meshes (`src/data/fist.mesh`, `spear.mesh`, about 150 KB each): edit the shape in `tools/hands.mjs`, run `node tools/hands.mjs` then `node build.mjs`. Skin lighting is in the `skin` function in `src/engine/webgl.ts`, the position of Bare Knuckle's two hands at guard in `KN_IDLE`.
 
