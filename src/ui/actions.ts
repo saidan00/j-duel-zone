@@ -17,6 +17,7 @@ export const ACTIONS=[
   {id:'rage2',fin:1,key:'KeyG'},
   {id:'rage3',fin:2,key:'KeyH'},
   {id:'guard',sys:true,guard:true,key:'KeyS',pad:4}, // block and parry, only used in a fight (target.guard)
+  {id:'dodge',sys:true,dodge:true,key:'KeyA',pad:5}, // lean out of the way, only used in a fight (target.dodge)
   {id:'stance',sys:true,key:'KeyQ',pad:6} // go to the next stance
 ];
 export const ACT=Object.fromEntries(ACTIONS.map(a=>[a.id,a]));

@@ -18,6 +18,7 @@ Drawn up on 01/01/2027, based on the `thu/parry` branch (`8de4c87`). This docume
 | Attaching elements | Stances have no built-in element; the player attaches one before the fight. Spirit Weaving alone has an element per spell, in exchange for weaker attacks |
 | Finishers | All 11 finishers work with every stance. In a boss fight they are only used to finish |
 | Technology | Web, a hand-written WebGL2 renderer, TypeScript + Vite. No React Native, no Three.js |
+| Saving | Local storage stays the main store, so the game always works offline. Players, achievements and settings also sync to **Supabase** when there is internet. **Plan only for now**: no database until the data has been standardized, see "Cloud save" |
 | Order | Refactor first, add content later. `main` is frozen during the refactor |
 | First release | 3 bosses, 3 stances (Boxing, Spirit Weaving, Sword), released on the web. Packaging as an app comes later |
 
@@ -73,7 +74,7 @@ The goal is that every tell has one right answer, and no button can be mashed to
 - **Dodge:** the body slips to the side and evades attacks for about the first 0.3 seconds. Right at the moment of contact is a **perfect dodge**: slow motion, and the boss stumbles, exposed for longer than usual.
 - **Cost of dodging:** uses a little stamina, and during about the last 0.15 seconds of the motion you cannot block yet. So dodging the first hit of a quick string gets you hit by the next.
 - **A failed block or parry against a grab** shows a short line "Can't block that, dodge!", so the player knows they pressed the wrong button, not that their timing was off. The full explanation is in the pre-fight tutorial.
-- **Gradual teaching:** boss 1 only grabs after the player has parried a few times. Only phase 2 chains a grab after a quick punch. Boss 3 uses feints between the three colors.
+- **Gradual teaching:** boss 1 only grabs after the player has parried a few times, or at the start of phase 2. It raises its guard only once or twice, in phase 2; guard break is taught properly by boss 2. Only phase 2 chains a grab after a quick punch. Boss 3 uses feints between the three colors.
 
 ### Pre-fight tutorial
 
@@ -302,6 +303,33 @@ Today the public site serves `index.html` from `main` directly. With many chunks
 3. After N5: are the two bosses really different.
 4. After N7: before release.
 
+### Cloud save (Supabase), on hold
+
+**Nothing is built yet.** The data items are standardized first (by the project owner); the database, its tables and the account are created only after that. Not tied to N3 to N7, and not required for the first release unless decided otherwise.
+
+Decided:
+
+- **Stored in the cloud:** the player, achievements, settings.
+- **Local storage stays.** The game reads and writes the local save exactly as today and never waits for the network. Without internet, or with Supabase down, nothing changes for the player.
+- **Sync when online:** changes made offline are sent once the connection is back.
+
+What exists today, as the starting point for standardizing (`src/core/save.ts`, one versioned block):
+
+| Group | Fields now | To settle |
+|---|---|---|
+| Player | none | Which fields a player has; how they are recognized (no sign-in, email, Google) |
+| Achievements | `progress` (per boss: wins, rank), `best` (longest combo) | What counts as an achievement; whether single fights are kept or only the best result |
+| Settings | `opts`, `binds` (keys), `padBinds` (controller), `taught` (tutorials seen) | Which follow the player and which belong to one device, such as the button style |
+| Photo on the bag | `punchbag.photo`, `photoCfg` | Suggested: stays on the device, because the README promises it is not sent anywhere |
+
+Suggested, to confirm when the data is settled:
+
+- **Two devices with different saves:** achievements are merged and the better result wins, so progress is never lost; settings take the newest change.
+- **Same version number** for the local save and the cloud copy, so the steps in `save.ts` upgrade both.
+- **Access rules on every table** (row level security): a player reads and writes only their own rows. The key inside the web page is public, so these rules are the real protection. The secret service key never goes into the repository or the page.
+- **Results come from the player's own browser and can be faked.** Fine for a personal save; a public leaderboard would need checks on the server.
+- **Loaded after the game has started,** so the loading screen does not get longer.
+
 ### After the first release
 
 In suggested order: the Earth element with an Earth boss (fears Lightning) and a Water boss (fears Earth) to close the five-element ring, Android packaging with Capacitor, a PC version with Electron, a fourth stance (hammer or spear), daily challenges. The first release has no online play, shop or skill tree.
@@ -323,6 +351,7 @@ In suggested order: the Earth element with an Earth boss (fears Lightning) and a
 | `main` changes during the refactor | Freeze `main`. Urgent bugs get a small fix on `main`, then carried over to the `refactor` branch |
 | Two layers of counters confuse newcomers | Boss 1 teaches only parry, boss 2 teaches attack types, only boss 3 needs elements too. The preparation screen says outright which element to use |
 | Too many buttons on a phone | Eight attack slots become four, finishers show only at finishing time, leaving room for Guard, Dodge and Switch stance |
+| Cloud sync overwrites newer progress, or the data shape changes after the database exists | Standardize the data first; merge achievements instead of replacing them; local storage stays the main store |
 | Existing players are used to the left and right button pairs | Keep move power and timing, announce the new button set once, carry over custom keys |
 | Three kinds of tells get confusing | Each differs in color, wind-up pose and sound, and they are introduced one at a time, not all at once |
 

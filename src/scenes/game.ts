@@ -74,7 +74,7 @@ function koEnd(d=0,y=.12){ // d: delayed by how many seconds; y: where across th
 }
 /* Every device ends here: id is an action of ui/actions.ts. o.at: when it was really pressed (performance.now(), only the controller needs it), o.hand: this hand must punch */
 export function press(id,o={}){
-  const a=ACT[id];audioOn();flashPad(id);if(a.guard){if(target.guard)target.guard(true,o.at);return}if(a.sys){nextStance();return}
+  const a=ACT[id];audioOn();flashPad(id);if(a.guard){if(target.guard)target.guard(true,o.at);return}if(a.dodge){if(target.dodge)target.dodge(o.at);return}if(a.sys){nextStance();return}
   if(a.fin!=null){if(!fin.cur)unleash(a.fin);else if(fin.t>.2&&fin.cur.skip)fin.cur.skip();return} // press again to skip the cutscene
   if(target.stuck&&target.stuck())return;
   if(!game.busy&&!swap.to&&stance.moves[id])requestPunch(nextHand(o.hand),stance.moves[id][0]);

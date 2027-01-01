@@ -35,7 +35,9 @@ vec3 skin(vec3 alb,vec3 n,vec3 v,float rough,float ao){ // skin: warm on the mai
   vec3 l=a*vec3(1.01,.98,1.02)+b*vec3(.33,.63,.82)+mix(vec3(.23,.26,.43),vec3(.64,.60,.73),n.y*.5+.5);
   return alb*l*pow(vec3(s),vec3(1.04,1.11,1.04))+env(reflect(-v,n),rough)*f*s;
 }
-vec3 tone(vec3 c){c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);return pow(clamp(c,0.,1.),vec3(1./2.2));}
+uniform float uGray; // setGray(): 0 leaves colors alone, 1 is gray and a little darker
+vec3 film(vec3 c){c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);return pow(clamp(c,0.,1.),vec3(1./2.2));}
+vec3 tone(vec3 c){c=film(c);return uGray>0.?mix(c,vec3(dot(c,vec3(.30,.55,.15))*.80),uGray):c;}
 `;
 export const NOISE=`float h1(float n){return fract(sin(n*127.1+.7)*43758.5453);}
 float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
@@ -211,7 +213,7 @@ void main(){
 export const BG_VS=`#version 300 es
 void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0,1);}`;
 const BG_FS=`#version 300 es
-precision highp float; out vec4 o; uniform vec2 uC,uRes; uniform float uRot,uHit,uRage,uWave; uniform vec2 uDark; // uDark: how dark the arena floor is, darkens further on a perfect parry
+precision highp float; out vec4 o; uniform vec2 uC,uRes; uniform float uRot,uHit,uRage,uWave,uGray; uniform vec2 uDark; // uDark: how dark the arena floor is, darkens further on a perfect parry
 void main(){
   vec2 d=gl_FragCoord.xy-uC; float r=length(d),m=min(uRes.x,uRes.y),a=atan(d.y,d.x)+uRot;
   float w=sin(a*17.)+.10+uHit*.35; float aa=17./max(r,1.)*1.1;
@@ -221,6 +223,7 @@ void main(){
   vec3 c=mix(A,B,ray); c=mix(c,B*(1.+uDark.x*.9),smoothstep(.55,.0,r/m)*.75);
   c*=1.-.13*smoothstep(.45,1.15,r/m); c=mix(c,mix(vec3(1),vec3(1.,.62,.36),uDark.x),uHit*.35*smoothstep(1.,.0,r/m)); c*=1.-.82*uDark.y;
   if(uWave>0.)c=mix(c,vec3(1),smoothstep(.13,.0,abs(r/m-uWave*1.7))*(1.-uWave));
+  if(uGray>0.)c=mix(c,vec3(dot(c,vec3(.30,.55,.15))*.80),uGray);
   o=vec4(c,1);
 }`;
 export const STAR_VS=`#version 300 es
@@ -252,6 +255,9 @@ function finishProg(P){ // read the result. Calling before it finishes makes the
   const u={};for(let i=0,n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i<n;i++){const k=gl.getActiveUniform(p,i).name.replace('[0]','');u[k]=gl.getUniformLocation(p,k)}
   Object.assign(P,{p,u,ready:true,vs:null,fs:null,sh:null});
 }
+/** Drains the color out of everything lit by LIGHT, and out of the background, without an extra pass over the screen. What must stay colored uses film() instead of tone() */
+let grayNow=0;
+export function setGray(v){v=Math.round(v*100)/100;if(v===grayNow)return;grayNow=v;for(const P of PROGS)if(P.ready&&P.u.uGray){gl.useProgram(P.p);gl.uniform1f(P.u.uGray,v)}}
 let progT=0;
 export function queueProgs(list,front){ // add to the compile queue; front: jump to the head (a move or stance the player just pressed)
   const add=list.filter(P=>!P.ready&&!P.failed);

@@ -30,12 +30,13 @@ export const how=():'Touch'|'Pad'|'Keys'=>device.now==='pad'?'Pad':document.body
 
 /* ── Vibration ── opts.rumble turns all of it off */
 /** Phone only: a pattern for navigator.vibrate */
-export const vibrate=(p:number|number[])=>{if(opts.rumble&&device.now!=='pad'&&document.body.dataset.input==='touch')navigator.vibrate?.(p)};
+const quiet=()=>document.body.classList.contains('learning'); // the tutorial clips are only to look at
+export const vibrate=(p:number|number[])=>{if(opts.rumble&&!quiet()&&device.now!=='pad'&&document.body.dataset.input==='touch')navigator.vibrate?.(p)};
 const LEVELS=[[0,0],[.12,.30],[.30,.45],[.55,.60],[.85,.80],[1,1]]; // level 1 to 5: [heavy motor, light motor]
 let level=0,until=0;
 /** Controller only. lv follows the hype tiers: 1 a hit, 2 a parry, 3 a perfect parry or taking a hit, 4 posture break, 5 finisher. A weaker one never cuts a stronger one short */
 export function rumble(lv:number,ms:number){
-  if(!opts.rumble||device.now!=='pad')return;const now=performance.now();if(now<until&&lv<level)return;
+  if(!opts.rumble||device.now!=='pad'||quiet())return;const now=performance.now();if(now<until&&lv<level)return;
   const m=(navigator.getGamepads?.()[device.pad] as Gamepad|null|undefined)?.vibrationActuator;if(!m?.playEffect)return;
   level=lv;until=now+(ms=Math.min(Math.max(ms,70),1500)); // motors need about 70 ms to be felt
   m.playEffect('dual-rumble',{duration:ms,strongMagnitude:LEVELS[lv]![0]!,weakMagnitude:LEVELS[lv]![1]!}).catch(()=>{});

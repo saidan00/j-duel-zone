@@ -34,6 +34,7 @@ async function read(url,mode){
     return{items:(await g.p.evaluate(stored)).map(x=>x.join(' ')).sort(),sent:await g.p.evaluate(()=>(window.__sent||[]).map(x=>x.join(' ')).sort()),errors};
   }finally{await g.close()}
 }
+const ADDED=['duelsnd ["alert"]','duelsnd ["dash"]']; // made on purpose after the original: kind and arguments as sent to the worker. Something lost or changed still fails, because the original item is then missing
 const sa=await serve(A),sb=await serve(B||BUILT);let bad=0;
 try{
   for(const mode of['worker','main']){
@@ -41,7 +42,8 @@ try{
     for(const x of a.items){const k=x.split(' ')[0];(kinds[k]??=[0,0,0])[0]++}
     for(const x of b.items){const k=x.split(' ')[0];(kinds[k]??=[0,0,0])[1]++}
     const diff=(p,q)=>{const l=[...q];return p.filter(x=>{const i=l.indexOf(x);if(i<0)return true;l.splice(i,1);return false})};
-    const lost=diff(a.items,b.items),extra=diff(b.items,a.items),lostSent=diff(a.sent,b.sent),extraSent=diff(b.sent,a.sent),errors=[...a.errors,...b.errors];
+    const lost=diff(a.items,b.items),extra=diff(b.items,a.items),lostSent=diff(a.sent,b.sent),extraSent=diff(b.sent,a.sent).filter(x=>!ADDED.some(k=>x.startsWith(k+' '))),errors=[...a.errors,...b.errors];
+    for(const k of ADDED){const i=extra.findIndex(x=>x.startsWith(k.split(' ')[0]+' '));if(i<0)errors.push('not made: '+k);else extra.splice(i,1)}
     const n=lost.length+extra.length+lostSent.length+extraSent.length+errors.length;if(n||!a.items.length)bad++;
     console.log((n?'FAIL ':'ok   ')+(mode==='main'?'in place':'worker')+': original store '+a.items.length+' items, new '+b.items.length+' items'+(mode==='worker'?'; sent to worker '+a.sent.length+'/'+b.sent.length+' items, matched by kind + arguments':''));
     console.log('      '+Object.entries(kinds).map(([k,[x,y]])=>k+' '+x+'/'+y).join(', '));

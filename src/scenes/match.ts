@@ -28,6 +28,9 @@ export const match={
   lost:false,                 // knocked down, choosing between trying again and leaving
   ended(_e:Ending){},         // ui/menu.ts
   lose(_on:boolean){},        // ui/menu.ts: show or hide the two buttons
+  teaching:false,             // the tutorial cards are open, the fight waits
+  learn(_on:boolean){},       // ui/menu.ts: show or hide them
+  watch(_b:BossCard){},       // ui/menu.ts: from the opening screen, play a boss's cards without fighting
 };
 const wear=(id:string)=>{const s=(STANCES as Record<string,{id:string}|undefined>)[id];if(s&&s!==stance&&isReady(s)){setStance(s);renderPads();renderKeys()}};
 /* Anything that has to wait for a finisher or a falling target to end. A finisher that can be skipped is skipped */
@@ -35,10 +38,22 @@ let waiting:(()=>void)|null=null;
 const whenFree=(fn:()=>void)=>{waiting=fn;const f=fin.cur as {skip?():void}|null;if(f?.skip&&fin.t>.2)f.skip()};
 const lose=(on:boolean)=>{if(match.lost!==on){match.lost=on;match.lose(on)}};
 /** Returns null once the fight has begun, or the name of a hint in LANG saying why not yet: ask again */
-export function startFight(b:BossCard):string|null{
+export function startFight(b:BossCard,watch=false):string|null{ // watch: only the tutorial cards, then back to the menu
   const no=goTo(b.scene!);if(no)return no;
-  again=false;lose(false);match.boss=b;match.live=false;match.tally=createTally();locked.clear();for(const id of lockedStances(ROSTER,match.progress))locked.add(id);
+  again=false;lose(false);wanted=watch||!taught().includes(b.key);only=watch;match.boss=b;match.live=false;match.tally=createTally();locked.clear();for(const id of lockedStances(ROSTER,match.progress))locked.add(id);
   if(locked.has((stance as unknown as {id:string}).id))wear('boxing');else renderPads();return null;
+}
+/* ── The tutorial cards ── they open by themselves the first time each boss is fought */
+let wanted=false,only=false;
+const taught=()=>{const l=store.get<unknown>('taught',[]);return Array.isArray(l)?l as string[]:[]};
+/** Returns false when this is no moment for it */
+export function openLesson():boolean{
+  const first=target.lessons?.[0];if(match.teaching||game.busy||!first||!target.demo!(first))return false;
+  match.teaching=true;match.live=false;match.learn(true);return true;
+}
+export function closeLesson(){
+  const b=match.boss;if(!match.teaching||!b)return;target.demo!(null);match.teaching=false;match.live=true;match.learn(false);
+  if(!taught().includes(b.key))store.set('taught',[...taught(),b.key]);if(only)goHome();
 }
 /** From the beginning, same boss */
 export const retryFight=()=>whenFree(()=>{const b=match.boss;if(b)startFight(b)});
@@ -47,7 +62,7 @@ let again=false;
 export function rematch(){if(!match.lost)return;lose(false);if(target.stuck)again=true;else retryFight()}
 /** Back to the menu, from training or out of a fight */
 export const goHome=()=>whenFree(()=>{const dark=!!match.boss;home.dark=dark;if(!goTo('home'))close()});
-function close(){again=match.lost=false;match.boss=null;match.live=false;locked.clear();wear(opts.stance as string);renderPads()} // back to the stance chosen for training
+function close(){again=match.lost=wanted=only=false;if(match.teaching){match.teaching=false;match.learn(false)}match.boss=null;match.live=false;locked.clear();wear(opts.stance as string);renderPads()} // back to the stance chosen for training
 afterKO.run=()=>{ // the boss is gone and the next one would drop in now
   const b=match.boss;if(!b)return false;
   if(fin.cur){game.script.push({t:.05,fn:()=>{afterKO.run!()}});return true} // let the finisher's own scene end first
@@ -60,11 +75,12 @@ battle.on('finish-ready',()=>{match.live=false},PRIORITY.score);
 battle.on('lose',()=>{match.live=false;if(match.boss)lose(true)},PRIORITY.score);
 battle.on('hit-resolved',e=>{if(match.live)match.tally=countAttack(match.tally,e)},PRIORITY.score);
 steps.push((dt:number)=>{
+  if(wanted&&match.live&&!game.busy&&!document.querySelector('dialog[open]')){if(!target.lessons)wanted=false;else if(openLesson())wanted=false}
   if(match.live&&!game.busy&&!document.querySelector('dialog[open]'))match.tally.time+=dt;
   if(again&&!document.querySelector('dialog[open]'))target.stuck!(); // the rules refuse for a moment after the fall, so keep asking until round-start
   if(waiting&&!game.busy&&!fin.cur){const fn=waiting;waiting=null;fn()}
 });
 /* Looking away is not losing: stop the fight when the page is hidden or the controller is gone */
-const pause=()=>{if(match.boss&&!match.lost&&!document.querySelector('dialog[open]'))document.querySelector<HTMLElement>('#btnSet')!.click()};
+const pause=()=>{if(match.boss&&!match.lost&&!match.teaching&&!document.querySelector('dialog[open]'))document.querySelector<HTMLElement>('#btnSet')!.click()};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 addEventListener('gamepaddisconnected',pause);

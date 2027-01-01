@@ -1,7 +1,7 @@
 // Sounds of the trial fight. Pure code, also runs in the worker: imports only from *.bake.ts files (or core/math.ts)
 import {rnd} from '../../core/num.bake.ts';
 import {KIT_SR,boom,decay,filt,finish,mixIn,noiseArr} from '../../engine/sound.bake.ts';
-export const DU_LEN={parry:.55,perfect:1.5,block:.30,break:1.7,hurt:.45,fall:1.3,roar:2.1,charge:1.05,tell:.28,swing:.34,heave:.75,creak:.30,raise:.16,taiko:.70,low:1.0,rim:.10,hat:.07,bass:.24,stab:.55};
+export const DU_LEN={parry:.55,perfect:1.5,block:.30,break:1.7,hurt:.45,fall:1.3,roar:2.1,charge:1.05,tell:.28,swing:.34,heave:.75,creak:.30,raise:.16,taiko:.70,low:1.0,rim:.10,hat:.07,bass:.24,stab:.55,alert:.50,dash:.26};
 export type DuSound=keyof typeof DU_LEN;
 export function duSound(k:DuSound){
   const S=KIT_SR,n=DU_LEN[k]*S|0,o=new Float32Array(n),N=()=>noiseArr(n),env=(x:Float32Array,f:(t:number)=>number)=>{for(let i=0;i<n;i++)x[i]*=f(i/S);return x};
@@ -26,5 +26,7 @@ export function duSound(k:DuSound){
   if(k==='rim'){ring(880,[[1,1,.018],[2.31,.8,.012]],1);mixIn(o,decay(filt(N(),'band',2600,1.2),.008),1.6);return finish(o,1.4)}
   if(k==='hat'){mixIn(o,decay(filt(N(),'high',7200,.8),.016),1);return finish(o,1)}
   if(k==='bass'){let a=0;const g=new Float32Array(n);for(let i=0;i<n;i++){a+=55/S;g[i]=(a%1)*2-1}mixIn(o,env(filt(g,'low',900,1.8,160,.16),t=>Math.exp(-t/.11)*Math.min(1,t/.003)),2);return finish(o,1.5)}
+  if(k==='alert'){ring(1245,[[1,1,.10],[1.498,.5,.07],[2.01,.35,.05]],.8);ring(1760,[[1,1,.16],[1.498,.5,.10],[2.01,.35,.07]],.9,.13);mixIn(o,boom(n,82,58,.10,.20),1.5);return finish(o,1.3)} // two rising notes over a low thud: unlike the single glint of the other tells
+  if(k==='dash'){mixIn(o,env(filt(N(),'band',900,1.1,2600,.14),t=>Math.pow(Math.min(1,t/.07),1.5)*(t<.07?1:Math.exp(-(t-.07)/.055))),2);mixIn(o,env(filt(N(),'low',520,.9),t=>Math.min(1,t/.05)*Math.exp(-t/.07)),1.4);return finish(o,1.2)}
   for(const f of[110,164.8,220,261.6])for(const d of[.994,1.006]){let a=rnd(0,1);const g=new Float32Array(n);for(let i=0;i<n;i++){a+=f*d/S;g[i]=(a%1)*2-1}mixIn(o,env(filt(g,'low',3200,1,500,.4),t=>Math.exp(-t/.17)*Math.min(1,t/.004)),.5)}return finish(o,1.8); // stab
 }

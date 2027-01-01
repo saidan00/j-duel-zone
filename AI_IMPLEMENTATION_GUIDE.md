@@ -193,14 +193,14 @@ So inside `step()`, `surface()`, `bag.pos`, `project()` and `view.VP` still hold
 | `vite.config.ts`, `tools/vite-game.ts` | Both build shapes and the dev server (section 1) |
 | `tools/sw-dist.js`, `.github/workflows/pages.yml` | Service worker of `dist/`; checks and publishes the site |
 | `tools/check.mjs` | Missing or wrong names in every file, the `late.ts` count, strict folders, and the import rules of `src/combat/`, `*.bake.ts`, `src/finishers/` and `src/stances/` |
-| `tests/` | `compare.mjs` (frame-by-frame comparison), `scenes.mjs` (scenarios), `all.sh`, `targets.mjs`, `duel-play.mjs`, `scene-leak.mjs`, `sounds.mjs`, `input.mjs` (keys, taps, a pretend controller, button layout), `rules-parity.mjs`, `bakes.mjs`, `worker-fail.mjs`, `packs.mjs` (packages and offline), `load.mjs` (load time and size), `lib.mjs`, `hook.js`. What each one covers: section 15 |
+| `tests/` | `compare.mjs` (frame-by-frame comparison), `scenes.mjs` (scenarios), `all.sh`, `targets.mjs`, `duel-play.mjs`, `scene-leak.mjs`, `sounds.mjs`, `input.mjs` (keys, taps, a pretend controller, button layout), `menu.mjs`, `bakes.mjs`, `worker-fail.mjs`, `packs.mjs` (packages and offline), `load.mjs` (load time and size), `lib.mjs`, `hook.js`. What each one covers: section 15 |
 | `src/main.ts`, `src/late.ts` | Entry point; load order of the core |
 | `src/engine/packs.ts`, `src/finishers/catalog.ts`, `src/stances/catalog.ts`, `src/bosses/catalog.ts` | Packages: loading and retry; the list of every finisher, stance and boss |
 | `src/test-hook.ts` | Same, plus `window.TG` for tests and the console |
 | `src/index.html`, `src/style.css` | Page shell, the logo (`#logo`, drawn as shapes), loading screen and the small boot script (paints it, opens the store, then runs the game code), settings dialog, HUD styles |
 | `src/core/base.ts` | `$`, `clamp`, `lerp`, `rnd`, `REDUCED`, `store.get/set` |
 | `src/core/save.ts` | Player save: one versioned object in localStorage (`punchbag.save`), `upgrade()` and its `STEPS`. The photo stays in its own key |
-| `src/ui/actions.ts` | `ACTIONS` (4 move slots, 3 finisher slots, guard, stance), `opts`, `binds` (keys), `padBinds` (controller) |
+| `src/ui/actions.ts` | `ACTIONS` (4 move slots, 3 finisher slots, guard, dodge, stance), `opts`, `binds` (keys), `padBinds` (controller) |
 | `src/ui/device.ts` | The device used last, `label(id)` (what its button is called), `how()`, `handheld()`, `vibrate`, `rumble`, `buzz` |
 | `src/ui/gamepad.ts`, `src/ui/pad-map.ts` | Controller: read once per frame, menus, rebinding; pure part with unit tests (names, which action a button means, D-pad movement) |
 | `src/stances/turn.ts` | Pure, unit tested: which hand throws the next punch |
@@ -227,8 +227,8 @@ So inside `step()`, `surface()`, `bag.pos`, `project()` and `view.VP` still hold
 | `src/engine/render.ts` | `render()`, `linkAt`, `gloveMat`, `armTube` |
 | `src/scenes/scene.ts` | `addScene`, `goTo(id)`, `scene.now`: switching between the menus, training and the bosses |
 | `src/scenes/home.ts` | The live scene behind the menus: background only, no hands, the bag pulled up out of sight |
-| `src/scenes/match.ts` | One boss fight from the map to the results: `startFight`, `retryFight`, `goHome`, counting, saving, `locked` stances |
-| `src/ui/menu.ts` | Opening screen, boss map, results, and the pause buttons at the top of Settings |
+| `src/scenes/match.ts` | One boss fight from the map to the results: `startFight`, `retryFight`, `goHome`, `openLesson` (tutorial cards), counting, saving, `locked` stances |
+| `src/ui/menu.ts` | Opening screen, boss map, results, the tutorial card panel, and the pause buttons at the top of Settings |
 | `src/combat/score.ts`, `src/bosses/progress.ts` | Pure, unit tested: rank of a fight; what is beaten, unlocked and rewarded |
 | `src/target/bag-view.ts` | The bag as a `Target`: body, shatter, chain, dust |
 | `src/scenes/battle.ts` | `battle`, the event queue of the fight |
@@ -239,8 +239,8 @@ So inside `step()`, `surface()`, `bag.pos`, `project()` and `view.VP` still hold
 | `src/ui/guide.ts` | In-game Guide dialog; reads `STANCE_LIST` and `stance.moves` |
 | `src/scenes/loop.ts` | `tick`, `warmCore`/`warmOne`/`warmNext`, adaptive resolution, startup (`loadStep`, `enterGame`) |
 | `src/data/` | `fin-*.jpg` thumbnails, `forest-*` scenery, `*.adpcm` audio, `*.mesh` baked hands |
-| `src/bosses/wooden/` | The duel: `state.ts` (`duel`), `duel.ts` (feeds the rules, per-frame step), `show.ts` (everything seen and heard), `guard.ts` (player's guarding hands), `body.ts`, `sound.ts` |
-| `src/combat/` | Pure rules, typed event queue and element table, with unit tests. `rules.ts` runs the duel; `elements.ts` is **not wired in yet** |
+| `src/bosses/wooden/` | The duel: `state.ts` (`duel`), `duel.ts` (feeds the rules, per-frame step), `show.ts` (everything seen and heard), `lesson.ts` (the clips of the tutorial cards), `guard.ts` (player's guarding hands), `body.ts`, `sound.ts` |
+| `src/combat/` | Pure rules, typed event queue and element table, with unit tests. `rules.ts` runs the duel; `bots.ts` plays it in the tests only; `elements.ts` is **not wired in yet** |
 | `tools/hands.mjs` | Bakes `src/data/fist.mesh` and `src/data/spear.mesh` |
 | `tools/bake-forest.mjs` | Renders `src/data/forest-*` again (section 6) |
 | `README.md` | Player and developer docs; lists every finisher and stance |
@@ -515,6 +515,11 @@ A new opponent that swings like the bag starts from `{...pendulum, id, training,
 
 - **Only `src/combat/rules.ts` decides.** `reduce(state, action, rng)` returns a new state and a list of events. `commit()` in `src/bosses/wooden/duel.ts` is the only place that replaces `duel.s`; `duel.hp`, `duel.state`... are read-only views of it. Numbers are in `TUNING`.
 - **`show.ts` only listens** (`beat-start`, `tell`, `swing`, `hit-resolved`, `posture-break`, ...). Add an effect there; never change the fight from there. Boss hits also travel as `hit-resolved`, with `by:'boss'`.
+- **Attack types.** Every attack is `fast`, `heavy` or `grab`. A player move is heavy when its `KINDS` entry has `type:'heavy'`, quick otherwise. Parry answers quick and heavy; only a dodge answers a grab; a quick hit in the last `TUNING.interrupt.window` seconds of a heavy wind-up stops it; a heavy hit opens a guarding boss, quick hits bounce off and bring a counterattack.
+- **Tell colors are fixed:** blue quick, red heavy, yellow grab, on every boss. Never use them for an element.
+- **Graying the scene** is `setGray(0..1)` (`src/engine/webgl.ts`), a uniform in the background and lit shaders, not an extra pass. Only the wind-up of a grab uses it. A shader that must keep its color leaves out `film()`.
+- **Changing a number in `TUNING`:** run `npm run test:unit`. `bots.test.ts` plays many fights: right answers must win, mashing one button must lose, and right answers must be faster than only parrying.
+- **Tutorial cards.** They open by themselves before the first fight with a boss (save key `taught`). The target gives `lessons` (ids), `demo(id)` and `lesson`; the words are in `LANG` under `lessons.<boss>`; `src/bosses/wooden/lesson.ts` shows how to write a clip: real beats, and what the player answers. While they are open `body.learning` is set, nothing counts, and the fight continues from where it was afterwards.
 - **Modes are scenes.** `addScene({id,target,soft,dark,ready,enter,exit})`, then `goTo(id)`. Two `soft` scenes (the menus and training) share the bag, so switching between them is instant. `goTo` clears everything shared (slow motion, shake, rage, `game.script`, hands, marks, hold); `enter`/`exit` handle only what the scene owns. It refuses while `game.busy` and returns the name of the message to show.
 - **Saving:** `store.set(key,value)` writes into the versioned object. Adding a key needs nothing else. Changing the meaning or shape of an existing one: raise `SAVE_VERSION`, append a function to `STEPS`, add a test. Never edit an old step.
 
@@ -681,11 +686,11 @@ A background with parallax or a horizon must use the live camera: pass `view.axe
 ## 9. Input and Interaction Handling
 
 - Every device ends in `press(id,{at,hand})` and `release(id)` (`src/scenes/game.ts`), `id` from `ACTIONS`; clicks on the target go through `punchAt(x,y)`. Do not add key listeners for combat, and never ask in the rules which device is used.
-- **New action** (a dodge, say): one line in `ACTIONS` with its default `key` and `pad` button, a branch in `press` (and `release` if it is held), its name in `LANG`, and an on-screen button in `src/ui/input.ts`. Key lists, rebinding and controller labels follow. Saved bindings that already use the default leave the new action empty.
+- **New action** (`dodge` is an example): one line in `ACTIONS` with its default `key` and `pad` button, a branch in `press` (and `release` if it is held), its name in `LANG`, and an on-screen button in `src/ui/input.ts`. Key lists, rebinding and controller labels follow. Saved bindings that already use the default leave the new action empty.
 - **Naming a button on screen:** always `label(id)`; wording per device: `tr('duTip'+how(),label('guard'))` with the texts `duTipKeys`, `duTipPad`, `duTipTouch`.
 - **Controller:** browsers only let you look once per frame. `pollPads()` runs at the top of `tick`, and passes `at`, the middle of the last frame, so timing (the parry window) is not half a frame late. Finishers are: hold `burst`, press the button of move 1 to 3. View, Menu, the D-pad and the `Esc` key belong to the menus and cannot be bound.
 - **Menus need no controller code** as long as they are made of `button`, `a[href]`, `input` and `select` in a `dialog`, `#sheet` or `#stances`: the D-pad moves to the nearest one. A new kind of panel must be added to `scope()` in `src/ui/gamepad.ts`. A new screen is a `<section>` in `#menu` and an entry in `PAGES` (`src/ui/menu.ts`); its back button has `data-back`. Arrow keys move like the D-pad.
-- **Button layout:** the four moves sit like the keys `J K L` with `I` above `K`, on every device; with a controller in use they follow its face buttons instead (`placeMoves()` in `src/ui/input.ts`). On a phone every cell is `--pad` wide. Left thumb: stance and the three finishers; in a fight guard, with the cell beside it kept for dodge, and the finishers again while `body.finishing`. `npm run test:input` fails when buttons overlap, leave the screen or get too small at eight screen sizes.
+- **Button layout:** the four moves sit like the keys `J K L` with `I` above `K`, on every device; with a controller in use they follow its face buttons instead (`placeMoves()` in `src/ui/input.ts`). On a phone every cell is `--pad` wide. Left thumb: stance and the three finishers; in a fight guard with dodge beside it, and the finishers again while `body.finishing`. `npm run test:input` fails when buttons overlap, leave the screen or get too small at eight screen sizes.
 - `body.dataset.input` (`touch`, `keys`) is the button style, `body.dataset.pad` is set while a controller is in use. For lighter rendering on phones ask `handheld()`.
 - `game.busy` blocks punches, stance changes and new finishers from `unleash()` until the new bag lands. `swap.to` blocks punches and finishers while hands are going down.
 - During a finisher the only live input is a finisher button or key, which calls `skip()` once `fin.t>.2`.
@@ -868,7 +873,7 @@ A new persistent bag mark needs three edits: an id in `MARK`, a branch in the `h
 1. Add a line to `src/bosses/catalog.ts`: `demo: packed({ id: 'demo' }, () => import('./demo/demo.ts'))`. The id is also the id of the boss's scene. Until the package is loaded, `goTo('demo')` fetches it and returns `'duLoading'`, the message to show.
 2. Create the entry file from the template below. It calls `addScene` with the same id, which replaces that placeholder.
 3. Body: a shape that swings like the bag spreads `pendulum`; otherwise implement `body`, `surface`, `take`, `hold`, `shatter`, `leave`, `renew` and `pose` from `Target` (`src/target/target.ts`, every member is documented there).
-4. Fight: rules and numbers go into `src/combat/` as pure functions with unit tests, like `reduce` and `TUNING` in `rules.ts`. The boss file feeds actions in and passes the events on; a `show.ts` beside it does everything seen and heard. `src/bosses/wooden/` is the full example: guard, parry, posture, phases.
+4. Fight: rules and numbers go into `src/combat/` as pure functions with unit tests, like `reduce` and `TUNING` in `rules.ts`. The boss file feeds actions in and passes the events on; a `show.ts` beside it does everything seen and heard. `src/bosses/wooden/` is the full example: guard, parry, dodge, posture, phases, tutorial cards.
 5. React by the `effect` tag of the hit, never by the name of the attack. Use only `strike` events; finishers work without any change.
 6. Put every shader program in `progs` of an object and let `ready()` of the scene return a message until `isReady(thatObject)`, as `duel.ts` does.
 7. This folder is strictly typed. Run `npm run check`, then `npm run test:targets` and `npm run test:scene`, and add the boss to both tests.
@@ -949,14 +954,14 @@ Run `npm install` once. The browser tests need an installed Chrome.
 | `npm run test:unit` | Unit tests of `src/combat/`, `src/bosses/progress.ts`, `src/core/save.ts`, `src/stances/turn.ts` and `src/ui/pad-map.ts` |
 | `npm run test:all` | All 15 picture scenarios in three parallel groups, about a minute |
 | `npm run test:targets` | Every finisher and stance against a dummy target and the wooden boss. Run it after touching an attack or a target |
-| `npm run test:play` | Six bots play the original duel and the new one; health, timing, pose and effects must match on every frame. An intended rule change breaks it: update the bots or the reference in the same commit |
-| `npm run test:input` | Keys, taps, a pretend controller (moves, finishers, menus, rebinding, guard timing), button layout at many screen sizes. Run it after touching `src/ui/`, `src/index.html` or `src/style.css`; `node tests/input.mjs --look <folder>` also saves pictures |
-| `npm run test:menu` | Opening screen, map, fight, results with keys and a pretend controller; pause, giving up, rewards, the save; menu layout at ten screen sizes in both languages. A test build starts in training unless the address has `?menu` |
+| `npm run test:play` | Seven bots play the real duel with the real buttons: right answers win with three stances, mashing or holding one button loses, and nothing is left over afterwards. Balance itself is checked by `src/combat/bots.test.ts` |
+| `npm run test:input` | Keys, taps, a pretend controller (moves, finishers, menus, rebinding, guard timing, dodge), button layout at many screen sizes. Run it after touching `src/ui/`, `src/index.html` or `src/style.css`; `node tests/input.mjs --look <folder>` also saves pictures |
+| `npm run test:menu` | Opening screen, map, fight, results with keys and a pretend controller; pause, giving up, rewards, the save; the tutorial cards; menu layout at ten screen sizes in both languages. A test build starts in training unless the address has `?menu` |
 | `npm run test:scene` | 20 mode switches without leaked state, and old saves still load |
 | `npm run test:packs` | A package that fails once or for good, coming back online, offline play of `dist/`, and an update while a tab is open. Builds both versions |
 | `node tests/worker-fail.mjs` | Web Workers blocked or crashing |
 | `npm run test:sounds` | Sound on (every other test is silent): the same sounds are played as in the original |
-| `npm run test:rules`, `test:bakes` | Rules against the original prototype; baked items bit by bit |
+| `npm run test:bakes` | Baked items bit by bit. New ones added on purpose are listed in `ADDED` in the test |
 
 The browser tests open several Chrome windows each: run at most two at a time, or pages crash. `test:targets`, `test:play`, `test:input`, `test:menu` and `test:scene` build first.
 

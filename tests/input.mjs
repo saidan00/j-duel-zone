@@ -47,8 +47,10 @@ async function play(){
   const names=await E(()=>{document.querySelectorAll('#guideTabs button')[1].click();return document.querySelector('#guideBody').textContent});say(/□/.test(names)&&/R2\+△/.test(names)&&/L1/.test(names),'the Guide shows this controller',names.slice(0,200));await E(()=>tap(1));
   // guard timing: a press seen now counts from the middle of the last frame
   const g1=await E(async()=>{TG.du.duToggle();TT.idle();TT.step(30);const c=TG.duel.clk;PAD.set(4,true);TT.step(1,40);const on=TG.duel.guard,d=TG.duel.press-c;PAD.set(4,false);TT.step();return{on,d,off:TG.duel.guard}});say(g1.on&&!g1.off&&Math.abs(g1.d-.02)<.002,'L1 guards, half a frame is given back',g1);
+  const g2=await E(()=>{const fire=()=>{TG.duel.seq=[{k:'grab',wind:.5}];TG.duel.bi=0;TG.duel.my=100;TG.duel.st=100;TG.duel.dodge=-9;TG.du.duGo('atk');TG.du.duBeat();let n=0;while(TG.duel.bt<.64&&n++<99)TT.step()},end=()=>{let n=0;while(TG.duel.state==='atk'&&n++<60)TT.step()};
+    fire();const gray=TG.duel.gray;tap(5);end();const a=TG.duel.my;TT.step(40);fire();PAD.set(4,true);TT.step();end();PAD.set(4,false);TT.step();return{gray,a,b:TG.duel.my}});say(g2.a===100&&g2.b<100&&g2.gray>.5,'R1 dodges a grab, L1 does not stop it',g2);
   await E(()=>{TG.duel.hp=.5;TG.duel.phase=2;TG.du.duGo('stag');TG.duel.wait=9;tap(2,40)});say(await E(()=>TG.duel.state==='finish'&&document.body.classList.contains('finishing')&&/R2\+□/.test(document.querySelector('#duTip').textContent)),'the finish prompt names the buttons',await E(()=>[TG.duel.state,document.querySelector('#duTip').textContent]));
-  await E(()=>{TG.du.duToggle();TT.step(30)});await key('j');say(await E(()=>!document.body.dataset.pad&&!document.body.classList.contains('finishing')),'back to keys: key names again');
+  await E(()=>{TG.du.duToggle();TT.step(30)});await key('a');await key('j');say(await E(()=>!document.body.dataset.pad&&!document.body.classList.contains('finishing')),'back to keys: key names again');
   say(!errors.length,'no page errors',errors.slice(0,3));await g.close();
 }
 /* Buttons must not overlap each other or leave the screen, and must be big enough for a thumb */

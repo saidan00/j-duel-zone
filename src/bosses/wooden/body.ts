@@ -44,7 +44,7 @@ void main(){
   if(uLamp.w>0.){vec3 l=uLamp.xyz-vW; float d=length(l); c+=uLampC*uLamp.w*(.25+.75*max(dot(n,l/d),0.))*.5/(.35+2.*d*d);}
   float rim=1.-max(dot(n,v),0.); c+=mix(vec3(.30,.38,.95),uHot,.35)*pow(rim,3.)*.55*ao; // rim light to separate from the dark background
   if(uPart==4){c*=1.-.88*lit;c+=uFist*lit*(.85+1.3*rim);}else c+=uHot*lit*2.1+vec3(1.,.9,.75)*max(0.,lit-.9)*.7; c=mix(c,vec3(2.4),uK.y*(.08+.92*rim*rim));
-  o=vec4(tone(c),1.);
+  o=vec4(tone(c),1.); if(uGray>0.&&uPart==4)o.rgb=mix(o.rgb,film(c),clamp(lit*1.4,0.,1.)); // the glowing fists of a grab keep their color
 }`;
 /* A quad placed around a point: attack tell, shockwave ring, contact flash */
 const DU_Q_FS=`#version 300 es
@@ -64,14 +64,14 @@ export const duRig={x:[...DU_REST],v:new Array(14).fill(0),to:[...DU_REST],w:11,
 const DU_HIP=[0,-.90,0],duSh=(s:number)=>[s*.56,.63,-.02];
 export function duSet(o:Pose14){ // o: {root, turn, head, L, R}: any part not mentioned returns to the guard pose
   const r=duRig.to;[o.root||[0,0,0],o.turn||[0,.06,0],o.head||[.05,0],o.L||DU_REST.slice(8,11),o.R||DU_REST.slice(11,14)].flat().forEach((v,i)=>r[i]=v)}
-export function duSpring(dt:number,skip=-1){ // skip: the fist that is running its own path (0 left, 1 right)
-  for(let n=Math.max(1,Math.ceil(dt*240)),h=dt/n;n--;)for(let i=0;i<14;i++){if(skip>=0&&i>=8+skip*3&&i<11+skip*3)continue;
+export function duSpring(dt:number,skip=-1){ // skip: the fist that is running its own path (0 left, 1 right, 2 both)
+  for(let n=Math.max(1,Math.ceil(dt*240)),h=dt/n;n--;)for(let i=0;i<14;i++){if(skip>=0&&i>=8&&(skip===2||(i>10?1:0)===skip))continue;
     const w=duRig.w;duRig.v[i]+=((duRig.to[i]-duRig.x[i])*w*w-duRig.v[i]*w*1.5)*h;duRig.x[i]+=duRig.v[i]*h}}
 export const duKick=(i:number,...v:number[])=>v.forEach((k,j)=>duRig.v[i+j]+=k);
 export function duPoseBag(){ // called in poseBag() when no finisher is placing the bag itself
   const x=duRig.x,M=m3m(rotAxis([0,1,0],x[3]),m3m(rotAxis([1,0,0],x[4]),rotAxis([0,0,1],x[5])));
   const y=bag.move>0?-bag.lift:bag.lift+bag.y*.5; // when run through it slumps down; a new opponent drops from above
-  bag.T=bag.M=M;bag.pos=add(add([x[0],x[1]+y,x[2]],DU_HIP),m3v(M,mul(DU_HIP,-1)));bag.top=add(bag.pos,m3v(M,[0,HALF,0]));
+  bag.T=bag.M=M;bag.pos=add(add([x[0]-duel.lean*.62,x[1]+y,x[2]],DU_HIP),m3v(M,mul(DU_HIP,-1)));bag.top=add(bag.pos,m3v(M,[0,HALF,0]));
 }
 /* Matrix of each block in the torso frame. The arm bends in two segments, elbow pointing out and down */
 const DU_L1=.66,DU_L2=.92;

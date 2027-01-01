@@ -9,6 +9,11 @@ import {device,how,keyName} from './device.ts';
 import {padLabel,padName} from './pad-map.ts';
 import {actName} from './input.ts';
 import {el} from './settings.ts';
+import {home} from '../scenes/home.ts';
+import {match,openLesson} from '../scenes/match.ts';
+import {ROSTER} from '../bosses/catalog.ts';
+import {toast} from './input.ts';
+import {target} from '../target/target.ts';
 {
   const box=$('#guide'),body=$('#guideBody'),tabs=$('#guideTabs'),REPO='https://github.com/saidan00/j-punching-bag';let tab=0;
   const icon=(d,tint)=>{const s=el('span','gicon');s.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;if(tint)s.style.color=tint;return s},path=d=>`<path d="${d}"/>`;
@@ -17,18 +22,19 @@ import {el} from './settings.ts';
   const key=id=>el('kbd','',binds[id]?keyName(binds[id]):'–'),btn=id=>el('kbd','',padLabel(device.kind,padBinds,id)||'–'),table=(...rows)=>el('table','gtable',el('tbody','',...rows)),head=t=>{const h=el('th','',t);h.scope='row';return h};
   const cell=(span,...k)=>{const d=el('td','',el('div','',...k));d.colSpan=span;return d};
   const names=kind=>[...new Set(Object.values(stance.moves).filter(m=>m[0]===kind).map(m=>m[1]))].join(' / ');
+  const learn=()=>{const b=el('button','btn',tr('learnAgain'));b.onclick=()=>{box.close();if(home.on)match.watch(ROSTER[0]);else if(!openLesson())toast(tr('duBusy'))};return b}; // the tutorial cards of the bosses
   const pages=[
     ()=>[
       el('p','',tr('guideIntro')),
       el('ol','gsteps',...tr('guideSteps').map(([a,b])=>el('li','',el('b','',a),el('span','',b)))),
-      el('h3','',tr('guideBoss')),el('p','',tr('guideBossText')),
+      el('h3','',tr('guideBoss')),el('p','',tr('guideBossText')),...home.on||match.boss&&!match.lost&&target.lessons?[learn()]:[],
       el('h3','',tr('guideTips')),el('ul','gtips',...tr('guideTipList').map(t=>el('li','',t)))],
     ()=>{
       const touch=how()==='Touch',pad=!$('#padSec').hidden,col=t=>{const h=el('th','',t);h.scope='col';return h},rowOf=(name,...ids)=>el('tr','',head(name),cell(pad?1:2,...ids.map(key)),...pad?[cell(1,...ids.map(btn))]:[]),zones=[[0,0],[1.2,0],[0,.9],[0,-.9]].map(([a,y])=>stance.aim(a,y).kind);
       return[
         el('h3','',tr('guideMoves',stance.name)),
         touch?el('p','',tr('guideTouch')):table(...pad?[el('tr','',el('td',''),col(tr('guideKeys')),col(tr('guidePad')))]:[],...Object.keys(stance.moves).map(id=>rowOf(actName(ACT[id]),id)),
-          rowOf(tr('guard'),'guard'),rowOf(tr('guideFins'),'rage','rage2','rage3'),rowOf(tr('stance'),'stance'),el('tr','',head(tr('settings')),cell(pad?1:2,el('kbd','','Esc')),...pad?[cell(1,el('kbd','',padName(device.kind,9)))]:[])),
+          rowOf(tr('guard'),'guard'),rowOf(tr('dodge'),'dodge'),rowOf(tr('guideFins'),'rage','rage2','rage3'),rowOf(tr('stance'),'stance'),el('tr','',head(tr('settings')),cell(pad?1:2,el('kbd','','Esc')),...pad?[cell(1,el('kbd','',padName(device.kind,9)))]:[])),
         el('p','note',tr('guideHands')+(touch?'':' '+tr('guideRebind'))),...pad?[el('p','note',tr('guidePadMenu','D-pad',...[0,1,9,8].map(b=>padName(device.kind,b))))]:[],
         el('h3','',tr('guideZones')),table(...tr('guideZone').map((z,i)=>i&&zones[i]===zones[0]?'':el('tr','',head(z),cell(1,names(zones[i]))))),
         el('h3','',tr('guideStances')),

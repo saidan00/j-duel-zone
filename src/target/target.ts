@@ -73,8 +73,14 @@ export interface Target {
   /** The player currently cannot punch (exhausted, down, awaiting the finishing blow). May handle that press itself, for example press to rematch */
   stuck?(): boolean;
   guard?(on: boolean, at?: number): void;
+  /** The player leans out of the way. at: when it was really pressed, like guard */
+  dodge?(at?: number): void;
   /** The player's hand while guarding (h.phase === 'guard') */
   guardPose?(h: any): void;
+  /** Tutorial cards: lessons lists them, demo plays one over and over (null: back to the fight, false: not now), lesson tells how far the clip is and which button it is pressing */
+  lessons?: readonly string[];
+  demo?(id: string | null): boolean;
+  lesson?: { readonly k: number; readonly press: string };
   /** If a finisher cannot be used yet, returns the name of a hint in LANG */
   noFinisher?(): string | null;
 }

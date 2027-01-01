@@ -81,13 +81,13 @@ Broken down from [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md). The reasons and des
 - [ ] **Milestone check:** complete a full loop; progress is remembered after closing and reopening
 
 ### N2. Attack types and dodge *(needs N0)*
-- [ ] N2.1 Assign Quick, Heavy to all player moves
-- [ ] N2.2 Interrupt heavy attacks with quick attacks
-- [ ] N2.3 The boss can guard: guard break, deflect and counterattack
-- [ ] N2.4 Dodge button, perfect dodge, the cost of dodging
-- [ ] N2.5 Grab attack: pose, yellow tell, sound, slightly gray screen
-- [ ] N2.6 Illustrated tutorial screen, boss 1's five cards, replayable
-- [ ] N2.7 Test bots: parry spam loses, dodge spam loses, playing correctly wins
+- [x] N2.1 Assign Quick, Heavy to all player moves
+- [x] N2.2 Interrupt heavy attacks with quick attacks
+- [x] N2.3 The boss can guard: guard break, deflect and counterattack (boss 1 guards only once or twice, in phase 2; the card that teaches it comes with boss 2)
+- [x] N2.4 Dodge button, perfect dodge, the cost of dodging
+- [x] N2.5 Grab attack: pose, yellow tell, sound, slightly gray screen
+- [x] N2.6 Illustrated tutorial screen, boss 1's five cards, replayable
+- [x] N2.7 Test bots (`src/combat/bots.test.ts`, `tests/duel-play.mjs`): parry spam loses, dodge spam loses, playing correctly wins
 - [ ] **Milestone check, you play-test:** are counters and dodging fun. If not, fix the rules first
 
 ### N3. Elements and stance switching *(needs N1, N2)*
@@ -126,6 +126,14 @@ Broken down from [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md). The reasons and des
 - [ ] N7.4 Update docs, merge into `main`
 - [ ] **Milestone check, you play-test:** approve the release
 
+### C. Cloud save with Supabase *(on hold: needs C.1 from you, no database before that)*
+- [ ] C.1 Standardize the data: player, achievements, settings (table in the plan, "Cloud save")
+- [ ] C.2 Bring the local save to the standardized shape, with an upgrade step and tests
+- [ ] C.3 Create the Supabase project, tables and access rules
+- [ ] C.4 Recognize the player
+- [ ] C.5 Sync: send changes when online, queue them offline, merge two devices
+- [ ] **Milestone check:** play offline, go online, open on a second device: nothing is lost; with Supabase unreachable the game plays as today
+
 ## After the first release
 
 - [ ] Earth element, an Earth boss, a Water boss
@@ -139,5 +147,6 @@ Broken down from [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md). The reasons and des
 | Allow installing Node.js | Before R0.1 |
 | Review section 7 of the plan: boss names, rewards, key layout | Before N0 |
 | Ask the repository owner to change the Pages setting | Before R6.4 |
+| Standardize the data items for the cloud save | Before C.2 |
 | Play-test at four milestones | After R6, N2, N5, N7 |
 | A real phone and controller to test with | N0, N7 |

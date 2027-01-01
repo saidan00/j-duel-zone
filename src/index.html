@@ -78,6 +78,13 @@
     <div id="endGift" hidden></div>
     <div class="row"><button class="btn main" id="endNext" data-t="endNext"></button><button class="btn main" id="endAgain" data-t="endAgain"></button><button class="btn" data-back data-t="endMap"></button></div>
   </section>
+  <section id="mLearn" hidden aria-live="polite">
+    <header><span id="learnStep"></span><button class="btn" id="learnSkip" data-back data-t="learnSkip"></button></header>
+    <h2 id="learnT"></h2><p id="learnMain"></p><p id="learnMore"></p>
+    <div class="track" aria-hidden="true"><u></u><i></i></div>
+    <div id="learnKeys" aria-hidden="true"><span data-k="guard"></span><span data-k="dodge"></span></div>
+    <div class="row"><button class="btn" id="learnPrev" data-t="back"></button><button class="btn main" id="learnNext"></button></div>
+  </section>
   <section id="mLost" hidden>
     <div class="row"><button class="btn main" id="lostAgain" data-t="lostAgain"></button><button class="btn" id="lostBack" data-back data-t="lostBack"></button></div>
   </section>
@@ -100,7 +107,7 @@
 <dialog id="settings" aria-labelledby="setT">
   <header><h2 id="setT" data-t="settings"></h2><button class="x" id="setX" data-ta="close"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button></header>
   <div id="setBody">
-  <section id="playRow" class="row"><button class="btn main" id="playOn" data-t="playOn"></button><button class="btn" id="playAgain" data-t="endAgain"></button><button class="btn" id="playLeave"></button></section>
+  <section id="playRow" class="row"><button class="btn main" id="playOn" data-t="playOn"></button><button class="btn" id="playAgain" data-t="endAgain"></button><button class="btn" id="playLearn" data-t="learnShort"></button><button class="btn" id="playLeave"></button></section>
   <section>
     <div class="opt"><span id="langL" data-t="lang"></span><div class="seg" id="langs" role="group" aria-labelledby="langL"></div></div>
     <label class="opt"><span data-t="sound"></span><input type="checkbox" id="optSound"></label>

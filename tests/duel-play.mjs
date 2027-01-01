@@ -1,38 +1,35 @@
-/* Does the duel play exactly like the original: node tests/duel-play.mjs [--mode test build folder]
-   Same bots, same seeds, play both versions and compare frame by frame: health, posture, rhythm, boss pose, camera springs, sparks, slow motion, both hands, random numbers used.
-   Bugs already in the original must stay too; if you change a rule on purpose, change this test as well */
+/* Bots play the boss in the real game, pressing the real buttons: node tests/duel-play.mjs [--mode test build folder]
+   src/combat/bots.test.ts checks the balance on the rules alone; this checks that the game around them (hands, boss, camera, finishers) lets the same play win or lose, and leaves nothing behind */
 import {serve,open,freeze} from './lib.mjs';
-const A='git:2ad4e69',B=process.argv[2]||'tests/.out/build',t0=Date.now();
-const BOTS=[ // early: how many seconds before contact guard is pressed [from, to]; hit: punch chance per frame; hold: keep guarding; fin: finishing finisher
-  {name:'precise parry',seed:1,secs:75,early:[0,.05],hit:.25,fin:'kame'},{name:'hit-and-miss parry',seed:2,secs:75,early:[-.07,.24],hit:.20,fin:'none'},
-  {name:'guard held throughout',seed:3,secs:60,hold:true,hit:.03,fin:'rush'},{name:'random punching',seed:4,secs:60,hit:.35,fin:'blaze'},
-  {name:'guard spam',seed:5,secs:50,spam:true,hit:.06,fin:'none'},{name:'stuttering machine',seed:6,secs:60,early:[-.03,.15],hit:.25,jitter:true,fin:'punch'}];
+const s=await serve(process.argv[2]||'tests/.out/build'),t0=Date.now();let bad=0;
+const BOTS=[ // parry: how many seconds before contact [from, to]; read: also interrupts heavy attacks and opens guards
+  {name:'right answers, Boxing',seed:1,win:true,parry:[-.02,.10],dodge:true,read:true,stance:'boxing',fin:'kame'},
+  {name:'right answers, Spirit Weaving',seed:2,win:true,parry:[-.02,.10],dodge:true,read:true,stance:'weaving',fin:'none'},
+  {name:'right answers, uneven frames',seed:3,win:true,parry:[0,.08],dodge:true,read:true,stance:'knuckle',fin:'punch',jitter:true},
+  {name:'guard mashed',seed:4,win:false,spam:'guard',stance:'boxing',hit:true},{name:'dodge mashed',seed:5,win:false,spam:'dodge',stance:'boxing',hit:true},
+  {name:'punches mashed',seed:6,win:false,mash:true,stance:'boxing'},{name:'guard held, punches mashed',seed:7,win:false,hold:true,mash:true,stance:'boxing'}];
 function play(c){
   let a=c.seed*2654435761|0;const R=()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296},U=(x,y)=>x+R()*(y-x);
-  TT.reset(c.seed);TT.idle();const D=TG.duel,G=TG.game,r=TG.du.duRig,out=[],seen={};D.parries!==undefined&&!D.seen?0:D.seen={};
-  TG.opts.fins[0]=c.fin;if(D.on){TG.du.duToggle();TT.idle()}TT.step(40);TT.reset(c.seed);D.wait=1;D.side=1;D.last='';D.quiet=0;D.clk=0;
-  const M=Math.random;let n=0;Math.random=()=>{n++;return M()};
-  TT.still();TG.du.duToggle();TT.still();D.clk=0;D.last='';D.side=1;D.quiet=0;D.spam=false;D.hold=0;D.bi=0;D.bt=0;D.wait=1;
-  const ids=['jab','cross','hookL','hookR'];let key='',e=0,done=false,rel=-1,was='';
-  for(let f=0,T=0;T<c.secs;f++){
-    const d=c.jitter?U(6,40):1000/60;T+=d/1000;if(rel>=0&&rel--===0)TG.du.duGuard(false);
-    if(D.state==='lose'){if(R()<.04)R()<.5?TG.du.duGuard(true):TG.act('jab');rel=2}
-    else if(D.state==='finish'){if(R()<.03)TG.unleash(0)}
-    else if(!G.busy){
-      if(D.state==='atk'&&c.early){const b=D.seq[D.bi],k=D.n+':'+D.bi;if(k!==key){key=k;e=U(...c.early);done=false}
-        const left=b.wind+b.K.strike-D.bt;if(!done&&(e>=0?left<=e:D.hit&&D.clk-D.hit.at>=-e-.02)){TG.du.duGuard(true);done=true;rel=3+R()*8|0}}
-      if(c.hold&&!D.guard)TG.du.duGuard(true);if(c.spam&&R()<.2){TG.du.duGuard(true);rel=2}
-      if(R()<c.hit&&(D.state!=="atk"||R()<.3)){const id=ids[R()*4|0];TG.act(id)}
-    }
-    TT.step(1,d);if(D.state!==was){was=D.state;seen[was]=(seen[was]||0)+1}
-    out.push([D.state,D.t,D.wait,D.hp,D.post,D.my,D.st,D.hype,D.phase,D.round,D.n,D.stun,D.guard,D.hold,D.cz,D.czTo,D.cr,D.lines,D.white,D.crack,D.core,...D.fist,D.fx.length,...D.hot,...r.x,...r.v,G.slow,G.stop,G.quake,G.shake,G.flash,G.kz,G.kv,G.lean,G.hits,...TG.hands.flatMap(h=>[h.phase,...h.pose.pos,...h.pose.f]),n].map(v=>typeof v==='number'?+v.toPrecision(11):v).join());
+  TT.reset(c.seed);TT.idle();TG.pickStance(c.stance);TT.step(60);const D=TG.duel,G=TG.game,T={fast:{},heavy:{}},types={},seen={},count={};
+  const moves=Object.entries(TG.stance.moves).map(([id,[k]])=>[id,TG.KINDS[k].type||'fast']),pick=t=>{const l=moves.filter(m=>m[1]===t);return l[R()*l.length|0][0]};
+  TG.opts.fins[0]=c.fin||'none';TG.du.duToggle();TT.idle();let key='',plan=null,rel=-1,time=0,was='',gray=0;const A=TG.du.DU_HIT;
+  while(time<150&&D.state!=='finish'&&D.state!=='lose'){
+    const d=c.jitter?U(6,36):1000/60;time+=d/1000;TT.step(1,d);gray=Math.max(gray,D.gray);if(D.state!==was){was=D.state;seen[was]=(seen[was]||0)+1}
+    if(rel>=0&&rel--===0)TG.release('guard');
+    if(c.spam&&R()<.12){TG.press(c.spam);rel=2}if(c.hold&&!D.guard)TG.press('guard');
+    if(D.state==='atk'&&D.told&&c.parry){const b=D.seq[D.bi],k=D.n+':'+D.made+':'+D.bi;if(k!==key){key=k;types[b.k]=(types[b.k]||0)+1;plan={id:A[b.k].type==='grab'?'dodge':'guard',at:U(...c.parry)}}
+      if(plan&&(b.wind+A[b.k].strike-D.bt)/1.1<=Math.max(.01,plan.at)){TG.press(plan.id);if(plan.id==='guard')rel=4;plan=null}}
+    if(c.mash){if(R()<.13)TG.press(pick(R()<.5?'fast':'heavy'))}
+    else if(D.state==='open'||D.state==='stag'){if((c.read||c.hit)&&R()<.13)TG.press(pick('heavy'))}
+    else if(c.read&&D.state==='guard'&&R()<.1)TG.press(pick('heavy'));
+    else if(c.read&&D.state==='atk'&&!D.swung&&A[D.seq[D.bi].k].type==='heavy'&&D.bt>D.seq[D.bi].wind-.45&&R()<.15)TG.press(pick('fast'));
   }
-  Math.random=M;TG.du.duGuard(false);TT.step(90);for(let i=0;G.busy&&i<2000;i++)TT.step();G.slow=1;D.slow=0;TT.still();while(G.busy||D.on){TG.du.duToggle();TT.step()}return{out,seen};
+  const r={state:D.state,time:Math.round(time),my:Math.round(D.my),parries:D.parries,slips:D.slips,types,seen,gray:+gray.toFixed(2)};TG.release('guard');
+  if(D.state==='finish'){TT.step(60);TG.unleash(0);let n=0;while(G.busy&&n++<2500)TT.step();r.round=D.round}
+  TT.step(120);r.slow=G.slow;let n=0;while(D.on&&n++<2000){TG.du.duToggle();TT.step()}TT.idle();TT.step(60);r.left=[D.gray,D.lean,TG.view.side,G.slow,TG.hands.map(h=>h.phase).join()].join();return r;
 }
-const[sa,sb]=await Promise.all([serve(A),serve(B)]);let bad=0;const q=[...BOTS];
-await Promise.all([0,1,2].map(async()=>{const errors=[],[x,y]=await Promise.all([open(sa.url,{w:200,h:120}),open(sb.url,{w:200,h:120,errors})]);await Promise.all([freeze(x.p),freeze(y.p)]);
-  for(let c;c=q.shift();){const[a,b]=await Promise.all([x.p.evaluate(play,c),y.p.evaluate(play,c)]);let i=a.out.findIndex((v,i)=>v!==b.out[i]);const ok=i<0&&a.out.length===b.out.length;if(!ok)bad=1;
-    console.log((ok?'ok    ':'FAIL  ')+c.name.padEnd(26)+a.out.length+' frames '+JSON.stringify(a.seen));
-    if(!ok){const p=a.out[i].split(','),r=(b.out[i]||'').split(',');console.log('  frame '+i+': '+p.map((v,j)=>v===r[j]?0:'#'+j+' '+v+' / '+r[j]).filter(Boolean).slice(0,10).join(' | ')+'\n  before that '+(a.out[i-1]||'').split(',').slice(0,12))}}
-  if(errors.length){bad=1;console.log('ERROR',errors.slice(0,4))}await x.close();await y.close()}));
-sa.close();sb.close();console.log(bad?'ERRORS FOUND':'all passed',((Date.now()-t0)/1000).toFixed(0)+' s');process.exit(bad);
+const q=[...BOTS];
+await Promise.all([0,1].map(async()=>{const errors=[],g=await open(s.url,{w:200,h:120,errors});await freeze(g.p);
+  for(let c;c=q.shift();){const r=await g.p.evaluate(play,c),ok=(r.state==='finish')===c.win&&r.left==='0,0,0,1,idle,idle'&&(!c.win||r.round===1&&r.seen.guard>=1&&r.seen.guard<=2&&r.types.grab>=1&&r.gray>.5);if(!ok)bad=1;console.log((ok?'ok    ':'FAIL  ')+c.name.padEnd(30)+JSON.stringify(r))}
+  if(errors.length){bad=1;console.log('ERROR',errors.slice(0,4))}await g.close()}));
+s.close();console.log(bad?'ERRORS FOUND':'all passed',((Date.now()-t0)/1000).toFixed(0)+' s');process.exit(bad);

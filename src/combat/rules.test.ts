@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { TUNING, canPunch, countHit, createDuel, finisherGate, reduce, speedOf, trainingRage } from './rules.ts';
-import type { Action, DuelState } from './rules.ts';
+import { TUNING, canPunch, countHit, createDuel, finisherGate, guarding, reduce, speedOf, trainingRage } from './rules.ts';
+import type { Action, AttackId, DuelState } from './rules.ts';
 import type { CombatEvent, Hit, HitResolved } from './events.ts';
 
 const rng = () => 0.5;
@@ -10,10 +10,11 @@ const tick = (s: DuelState, dt: number, busy = false) => run(s, { type: 'tick', 
 const duel = (o: Partial<DuelState> = {}): DuelState => ({ ...createDuel(), status: 'idle', ...o });
 const types = (e: CombatEvent[]) => e.map(x => x.type);
 const resolved = (e: CombatEvent[]) => e.find(x => x.type === 'hit-resolved')?.data as HitResolved | undefined;
-const punch = (power = 1): Hit => ({ move: 'straight', by: 'player', type: 'fast', at: [0, 0, 0], dir: [0, 0, -1], power, effect: 'blunt' });
-const hitBoss = (s: DuelState, power = 1, speed = 3.5) => run(s, { type: 'player-hit', hit: punch(power), speed });
+const punch = (power = 1, type: 'fast' | 'heavy' = 'fast'): Hit => ({ move: 'straight', by: 'player', type, at: [0, 0, 0], dir: [0, 0, -1], power, effect: 'blunt' });
+const hitBoss = (s: DuelState, power = 1, type: 'fast' | 'heavy' = 'fast') => run(s, { type: 'player-hit', hit: punch(power, type) });
+const dodgeAt = (s: DuelState, t: number) => run(s, { type: 'dodge', offset: t - s.clk });
 /** an attack that landed at clk=10, waiting for a late press */
-const pending = (o: Partial<DuelState> = {}, move: 'jab' | 'hook' | 'slam' = 'jab') => duel({
+const pending = (o: Partial<DuelState> = {}, move: AttackId = 'jab') => duel({
   status: 'atk', clk: 10, seq: [{ move, wind: 0.5, side: 1 }], bt: 2, told: true, swung: true, hit: { move, side: 1, at: 10 }, ...o,
 });
 const guardAt = (s: DuelState, t: number) => run(s, { type: 'guard', down: true, offset: t - s.clk });
@@ -53,12 +54,16 @@ test('no press: the hit lands only after late runs out', () => {
 test('holding guard from earlier is a guard: costs stamina and a little health', () => {
   const r = tick(pending({ guard: true, press: 5, used: -9, hit: null, bt: 0.62 }), 0.02);
   assert.equal(resolved(r.events)!.result, 'blocked');
-  assert.equal(r.state.st, 88 + TUNING.regen.guard * 0.02);
-  assert.equal(r.state.my, 100 - 9 * 0.15);
+  assert.equal(r.state.st, 94 + TUNING.regen.guard * 0.02);
+  assert.equal(r.state.my, 100 - 9 * 0.06);
+});
+test('guarding a heavy attack costs far more than guarding a quick one', () => {
+  const cost = (move: AttackId) => { const s = guardAt(pending({ press: 9.9, used: 9 }, move), 10).state; return [100 - s.st, 100 - s.my] }, [q, h] = [cost('jab'), cost('slam')];
+  assert.ok(h[0] > 5 * q[0] && h[1] > 5 * q[1], JSON.stringify([q, h]));
 });
 test('stamina just ran out: exhausted, staggered, hype drops; with a little left, none of that', () => {
   const at = (st: number) => tick(pending({ st, hype: 50, guard: true, press: 1, hit: null, bt: 0.62 }), 0);
-  const a = at(12), b = at(12.01);
+  const a = at(6), b = at(6.01);
   assert.ok(types(a.events).includes('tired'));
   assert.deepEqual([a.state.st, a.state.stun, a.state.guard, a.state.hype], [0, 1, false, 30]);
   assert.equal(canPunch(a.state), false);
@@ -83,14 +88,14 @@ test('posture reaching exactly 100 breaks it, slightly short does not', () => {
   assert.equal(c.state.status, 'stag');
 });
 test('punching by state and weight', () => {
-  const f = (status: DuelState['status'], speed: number) => {
-    const s = hitBoss(duel({ status }), 1, speed).state;
+  const f = (status: DuelState['status'], type: 'fast' | 'heavy') => {
+    const s = hitBoss(duel({ status, seq: [{ move: 'jab', wind: 1, side: 1 }] }), 1, type).state;
     return [+(420 - s.hp).toFixed(6), +s.post.toFixed(6), s.hype];
   };
-  assert.deepEqual(f('idle', 3.5), [1.26, 1.1, 0.5]);
-  assert.deepEqual(f('open', 4.7), [4.05, 3.9, 0.5]);
-  assert.deepEqual(f('stag', 4.7), [6.9, 0, 1.6]);
-  assert.deepEqual(f('atk', 4.5), [1.26, 1.1, 0.5]);
+  assert.deepEqual(f('idle', 'fast'), [0.882, 1.1, 0.5]);
+  assert.deepEqual(f('open', 'heavy'), [3.54375, 3.9, 0.5]);
+  assert.deepEqual(f('stag', 'heavy'), [6.0375, 0, 1.6]);
+  assert.deepEqual(f('atk', 'fast'), [0.882, 1.1, 0.5]);
   for (const status of ['rage', 'finish', 'drop', 'lose'] as const) assert.equal(hitBoss(duel({ status })).events.length, 0);
   assert.equal(hitBoss(duel({ hype: 90 })).state.hype, 70);
 });
@@ -166,4 +171,85 @@ test('training: combo within 1.4 seconds, rage bar is capped', () => {
   c = countHit(c, 2.8); assert.deepEqual([c.combo, c.best, c.hits], [1, 2, 3]);
   assert.equal(trainingRage(0, 30), 5);
   assert.equal(trainingRage(99, 1), 100);
+});
+test('dodge: inside and outside both edges, perfect around the contact', () => {
+  const at = (early: number) => { const r = resolved(dodgeAt(pending(), 10 - early).events); return r && r.result + (r.perfect ? '!' : '') }, D = TUNING.dodge;
+  assert.equal(at(D.evade - 1e-6), 'dodged');
+  assert.equal(at(D.evade + 1e-6), undefined); // back in reach too soon
+  assert.equal(at(D.perfectAt + D.perfect - 1e-6), 'dodged!');
+  assert.equal(at(D.perfectAt + D.perfect + 1e-6), 'dodged');
+  assert.equal(at(-TUNING.late + 1e-6), 'dodged!');
+  assert.equal(at(-TUNING.late - 1e-6), undefined);
+});
+test('dodging costs stamina, takes no posture, and needs enough stamina', () => {
+  const a = dodgeAt(pending({ post: 10 }), 9.8);
+  assert.deepEqual([a.state.st, a.state.post, a.state.status, a.state.wait], [100 - TUNING.dodge.st, 10, 'open', TUNING.dodge.rest]);
+  const b = dodgeAt(pending({ st: TUNING.dodge.st - 1 }), 9.8);
+  assert.deepEqual([resolved(b.events), b.state.st, (b.events[0].data as { ok: boolean }).ok], [undefined, TUNING.dodge.st - 1, false]);
+});
+test('after a dodge the guard comes up late; a perfect dodge can act again at once', () => {
+  const s = dodgeAt(duel({ clk: 9.9 }), 9.9).state;
+  const early = guardAt(s, 9.95).state;
+  assert.equal(early.press, -9);
+  const wait = (t: number) => resolved(tick({ ...early, clk: 9.9 + t, seq: [{ move: 'jab', wind: 0.1, side: 1 }], bi: 0, bt: 1, status: 'atk', hit: null, dodge: 9.9 }, TUNING.late).events)?.result;
+  assert.equal(wait(TUNING.dodge.evade + 0.01), undefined); // not guarding yet: the blow is about to hurt
+  assert.equal(wait(TUNING.dodge.evade + TUNING.dodge.recover + 0.01), 'blocked');
+  assert.equal(canPunch(dodgeAt(duel(), 0).state), false);
+  assert.equal(canPunch(dodgeAt(pending(), 10).state), true);
+});
+test('grab: neither parry nor guard stops it, a dodge does', () => {
+  const end = (s: DuelState) => resolved(tick(s, TUNING.late + 0.001).events);
+  const parry = guardAt(pending({}, 'grab'), 10);
+  assert.equal(resolved(parry.events), undefined);
+  assert.deepEqual([end(parry.state)!.result, end(parry.state)!.through], ['hit', true]);
+  assert.equal(end(pending({ guard: true, press: 5 }, 'grab'))!.through, true);
+  assert.equal(end(pending({}, 'grab'))!.through, undefined);
+  const away = dodgeAt(pending({}, 'grab'), 9.98);
+  assert.deepEqual([resolved(away.events)!.result, away.state.status, away.state.wait], ['dodged', 'open', TUNING.dodge.perfectGrabRest]);
+});
+test('grab: its tell comes earlier; in phase 1 it only comes after some parries', () => {
+  let r = { state: duel({ status: 'atk', seq: [{ move: 'grab', wind: 0.8, side: 1 }] }), events: [] as CombatEvent[] }, at = 0;
+  while (!resolved(r.events)) { r = tick(r.state, 0.01); if (types(r.events).includes('tell')) at = r.state.bt }
+  assert.ok(Math.abs(at - (0.96 - 0.42)) < 0.011);
+  const first = (o: Partial<DuelState>) => tick(duel({ wait: 0, n: 9, made: 3, ...o }), 0.01).state.last;
+  assert.equal(first({ parries: TUNING.grab.after }), 'grab');
+  assert.notEqual(first({ parries: TUNING.grab.after - 1 }), 'grab');
+  assert.notEqual(first({ parries: 9, made: 0 }), 'grab');
+  assert.equal(first({ phase: 2, made: 0 }), 'grab'); // phase 2 opens with one if there was none yet
+});
+test('a quick hit late in a heavy wind-up interrupts it, nothing else does', () => {
+  const s = (move: AttackId, left: number) => duel({ status: 'atk', seq: [{ move, wind: 1, side: 1 }], bt: 1 - left }), w = TUNING.interrupt.window;
+  const a = hitBoss(s('slam', w - 0.01));
+  assert.deepEqual([resolved(a.events)!.result, a.state.status, a.state.post, types(a.events).includes('interrupt')], ['countered', 'open', TUNING.interrupt.post, true]);
+  assert.equal(hitBoss(s('slam', w + 0.01)).state.status, 'atk');
+  assert.equal(hitBoss(s('slam', w - 0.01), 1, 'heavy').state.status, 'atk');
+  assert.equal(hitBoss(s('jab', 0.1)).state.status, 'atk');
+  assert.equal(hitBoss(s('grab', 0.1)).state.status, 'atk');
+  assert.equal(hitBoss({ ...s('slam', -0.01), swung: true }).state.status, 'atk');
+});
+test('the boss guards: heavy opens it, quick hits bounce off and get a counterattack', () => {
+  const g = duel({ status: 'guard', phase: 2, hp: 200, wait: 1.5, guards: 1 });
+  const a = hitBoss(g, 1, 'heavy');
+  assert.deepEqual([resolved(a.events)!.result, a.state.status, a.state.post], ['countered', 'open', TUNING.guard.breakPost]);
+  let r = hitBoss(g);
+  assert.deepEqual([resolved(r.events)!.result, r.state.status, r.state.post], ['blocked', 'guard', 0]);
+  for (let i = 1; i < TUNING.guard.patience; i++) r = hitBoss(r.state);
+  assert.deepEqual([r.state.status, r.state.seq.length, r.state.seq[0].wind], ['atk', 1, TUNING.guard.counter]);
+  const done = tick({ ...g, t: 2 }, 0.01);
+  assert.deepEqual([done.state.status, types(done.events)], ['idle', ['guard-down']]);
+});
+test('the boss guards only in phase 2, at most as often as the tuning says', () => {
+  assert.equal(tick(duel({ wait: 0, n: 9, made: 9 }), 0.01).state.status, 'atk');
+  assert.equal(tick(duel({ wait: 0, n: 9, made: TUNING.guard.at[0], phase: 2 }), 0.01).state.status, 'guard');
+  assert.equal(tick(duel({ wait: 0, n: 9, made: 99, phase: 2, guards: TUNING.guard.at.length }), 0.01).state.status, 'atk');
+});
+test('punching lowers a held guard for a moment; pressing guard again brings it up, mashing it does not', () => {
+  const s = (o: Partial<DuelState>) => resolved(tick(pending({ guard: true, press: 5, ...o }), 0).events)?.result ?? resolved(tick(pending({ guard: true, press: 5, ...o }), 0.06).events)!.result;
+  const up = (o: Partial<DuelState>) => guarding(duel({ clk: 10, guard: true, press: 5, ...o }));
+  assert.equal(up({ punched: 9.9 }), false);
+  assert.equal(up({ punched: 10 - TUNING.punchDrops }), true);
+  assert.equal(up({ punched: 9.9, press: 9.95 }), true);
+  assert.equal(up({ punched: 9.9, press: 9.95, spam: true }), false);
+  assert.equal(s({ punched: 9.9 }), 'hit');
+  assert.equal(run(duel({ clk: 4 }), { type: 'punch-pressed' }).state.punched, 4);
 });

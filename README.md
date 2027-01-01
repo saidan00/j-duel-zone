@@ -21,7 +21,17 @@ The opening screen has two modes: **Duel** and **Training**. `Esc` (Menu on a co
 
 ### Duel
 
-Pick a boss on the map. It glints before every attack: press guard as it lands to **parry**, or hold guard to block. Parries fill its posture bar until it breaks. When its health is gone, unleash a finisher. If you go down, choose between trying again and going back to the map.
+Pick a boss on the map. The color of the glint tells you the attack:
+
+| Glint | Attack | Answer |
+|---|---|---|
+| Blue | Quick | Press guard as it lands to **parry**, or hold guard to block |
+| Red | Heavy | Parry. Blocking costs a lot of stamina. A quick punch during the wind-up stops it |
+| Yellow, the screen turns gray | Grab | Guard does not help: **dodge** |
+
+Dodging works on every attack, but costs stamina and leaves you unable to guard for a moment. Later in the fight the boss raises its own guard: heavy punches push it open, quick ones bounce off. On the buttons a blue dot marks quick moves, a red dot heavy ones. Cards with moving pictures explain all this before your first fight; open them again from the Guide or from Settings during a fight.
+
+Parries fill the boss's posture bar until it breaks. When its health is gone, unleash a finisher. If you go down, choose between trying again and going back to the map.
 
 Each win is ranked S, A, B or C from how well you answered its attacks, the health you have left and the time. Beating a boss unlocks the next one, and the first win gives a reward: Woodclad gives the Spirit Weaving stance for duels. Training has every stance from the start. The second and third boss are not in the game yet. Progress is kept in your browser.
 
@@ -38,6 +48,7 @@ Finishers contain fast flashes. If they bother you, choose Straight Punch (no sc
 | Uppercut | Fire | `I` | B / ○ |
 | Body shot | Wire | `L` | A / ✕ |
 | Guard, parry (Duel) | | `S`, right click | LB / L1 |
+| Dodge (Duel) | | `A` | RB / R1 |
 | Switch stance | | `Q` | LT / L2 |
 | Settings (a fight stands still while it is open) | | `Esc` | Menu / Options |
 | Three finishers | | `Space` `G` `H` | Hold RT / R2, then X Y B / □ △ ○ |

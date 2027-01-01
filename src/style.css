@@ -104,14 +104,17 @@ body[data-input=keys] .swap{display:none}
 
 /* Trial duel: the opponent's health and posture at the top, yours and your stamina at the bottom.
    Touch: during the fight the left thumb has guard, with stance above it and the cell beside it kept for dodge; the finishers take that place when it is time to finish */
-.pad.guard{display:none}
-body.dueling .pad.guard{display:flex;background:#2b4a8c}
+.pad:is(.guard,.dodge){display:none}
+body.dueling .pad.guard{display:flex;background:#2b4a8c}body.dueling .pad.dodge{display:flex;background:#7a5a00}
 body[data-input=touch].dueling:not(.finishing) .left{grid-template-rows:calc(var(--pad)*.7) calc(var(--pad)*1.3)}
-body[data-input=touch].dueling:not(.finishing) .left .pad{height:auto;grid-column:1}
-body[data-input=touch].dueling:not(.finishing) .ult,body[data-input=touch].finishing .pad.guard{display:none}
-body.dueling .pad.guard.hit{background:#6f9bff}
-body.dueling.no-pads .pad.guard{display:flex}
-body[data-input=keys].dueling .pad.guard{grid-column:1/-1}
+body[data-input=touch].dueling:not(.finishing) .left .pad{height:auto}
+body[data-input=touch].dueling:not(.finishing) .left .swap{grid-column:1/-1;justify-self:start;width:var(--pad)}
+body[data-input=touch].dueling:not(.finishing) .ult,body[data-input=touch].finishing .pad:is(.guard,.dodge){display:none}
+body.dueling .pad.guard.hit{background:#6f9bff}body.dueling .pad.dodge.hit{background:#ffd21a}
+body.dueling.no-pads .pad:is(.guard,.dodge){display:flex}
+body[data-input=keys].dueling .pad.guard{order:1}body[data-input=keys].dueling .pad.dodge{grid-column:1} /* side by side like the keys A S */
+body.dueling .right .pad{position:relative}body.dueling .right .pad::after{content:"";position:absolute;right:7px;top:7px;width:10px;height:10px;border-radius:50%;background:#3d8bff}body.dueling .right .pad[data-type=heavy]::after{background:#ff3b2e} /* quick or heavy, the colors of the boss's own tells */
+#duel.short .wind{animation:du-short .32s}@keyframes du-short{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
 .tool[aria-pressed=true]{background:var(--red)}
 #duel .foe{position:fixed;left:50%;top:calc(16px + var(--st));transform:translateX(-50%);width:min(40vw,520px);pointer-events:none;text-align:center;color:#fff}
 #duel .foe b{font-size:15px;font-weight:900;letter-spacing:.01em}
@@ -165,7 +168,7 @@ h1.logo{width:min(100%,540px,78vh)}
 /* The boss map and the results sit in the dark arena */
 #mMap,#mEnd{color:#fff}#mMap h2{font-size:clamp(24px,5vmin,34px);font-weight:900}
 #mMap{max-width:980px}#mMap header{display:flex;align-items:center;gap:8px;margin-bottom:16px}#mMap .x{margin:0 0 0 -10px}
-#menu #mMap :focus-visible,#menu :is(#mEnd,#mLost) :focus-visible,body[data-pad] :is(#mMap,#mEnd,#mLost) :focus{outline:4px solid #ffe15a;outline-offset:3px}
+#menu #mMap :focus-visible,#menu :is(#mEnd,#mLost,#mLearn) :focus-visible,body[data-pad] :is(#mMap,#mEnd,#mLost,#mLearn) :focus{outline:4px solid #ffe15a;outline-offset:3px}
 #bosses{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
 .boss{display:grid;grid-template-rows:auto auto 1fr auto;gap:3px;padding:0 0 14px;border-radius:20px;overflow:hidden;background:#2a2347;color:#fff;text-align:left;transition:transform .12s}
 .boss>:not(.bpic){padding:0 16px}.boss.open:hover{transform:translateY(-4px)}.boss:disabled{cursor:default}
@@ -176,6 +179,19 @@ h1.logo{width:min(100%,540px,78vh)}
 .rank.rS{background:#ffd23e}.rank.rA{background:#ff6a5e}.rank.rB{background:#7fb0ff}
 @media (max-width:720px) and (max-aspect-ratio:1/1){#bosses{grid-template-columns:1fr;gap:12px}.boss{grid-template:auto auto 1fr/38% 1fr;column-gap:14px;padding:0;min-height:104px}.boss>.bpic{grid-row:1/4;margin:0;aspect-ratio:auto;height:100%}.boss>:not(.bpic){padding:0 12px 0 0}.boss b{padding-top:12px!important}.boss .gift{margin:0;padding-bottom:10px!important}.rank{width:38px;height:38px;font-size:23px;right:6px;top:6px}}
 @media (max-height:420px){#mMap header{margin-bottom:6px}.bpic{aspect-ratio:16/7;margin-bottom:6px}.boss{padding-bottom:8px}#bosses{gap:10px}.boss b{font-size:16px}.boss small{font-size:13px}}
+
+/* Tutorial cards: beside the boss, or under it on a tall screen */
+#menu #mLearn{margin:auto auto auto 0;max-width:min(350px,36vw);display:grid;gap:10px;padding:16px 18px 18px;border-radius:22px;background:rgba(27,23,48,.92);color:#fff}#mLearn[hidden]{display:none!important}
+#mLearn header{display:flex;align-items:center;justify-content:space-between;color:#cfcdf3;font-weight:700}#mLearn header .btn{flex:none;min-height:38px;margin:-4px -6px -4px 0}
+#mLearn h2{font-size:22px;font-weight:900;line-height:1.2}#learnMain{font-size:16px;line-height:1.45;font-weight:600}#learnMore{font-size:14px;line-height:1.45;color:#cfcdf3}
+#mLearn .btn{background:#4a4076;color:#fff}#mLearn .btn.main{background:var(--red)}#mLearn .btn:disabled{opacity:.35}#mLearn .row{margin-top:4px}
+.track{position:relative;height:10px;border-radius:5px;background:#4a4076;margin:4px 14px 2px 0}.track u{position:absolute;right:-7px;top:-4px;width:18px;height:18px;border-radius:50%;box-shadow:inset 0 0 0 3px #ffe15a}.track i{position:absolute;inset:0;right:2px}.track i::after{content:"";position:absolute;left:-5px;top:0;width:10px;height:10px;border-radius:50%;background:#fff}
+#learnKeys{display:flex;gap:8px}#learnKeys span{display:flex;align-items:center;gap:8px;padding:6px 12px 6px 8px;border-radius:12px;background:#2b4a8c;font-weight:700;font-size:14px;opacity:.55}#learnKeys span:last-child{background:#7a5a00}#learnKeys span:not(:has(kbd)){padding-left:12px}
+#learnKeys kbd{display:grid;place-items:center;min-width:26px;height:26px;padding:0 6px;border-radius:7px;background:#fff;color:var(--ink);font:800 13px/1 ui-rounded,system-ui,sans-serif}#learnKeys span.on{opacity:1;transform:scale(1.08)}#learnKeys span.on:first-child{background:#6f9bff}#learnKeys span.on:last-child{background:#ffd21a;color:var(--ink)}
+body.learning #duTip{display:none}body.learning #duel :is(.foe,.mine){left:calc(50% + var(--sx,0px))!important}
+@media (max-aspect-ratio:1/1){#menu #mLearn{margin:auto auto 0;max-width:560px;gap:8px}body.learning #menu{padding:12px 12px calc(12px + var(--sb))}}
+@media (max-width:360px) and (max-aspect-ratio:1/1){#menu #mLearn{gap:5px;padding:10px 12px}#mLearn h2{font-size:18px}#learnMain{font-size:14px;line-height:1.35}#learnMore{font-size:13px;line-height:1.3}#mLearn header .btn{min-height:34px}#mLearn .row .btn{min-height:40px}#learnKeys span{padding-block:2px}}
+@media (max-height:420px){#menu #mLearn{max-width:300px;gap:6px;padding:10px 14px 12px}#mLearn h2{font-size:18px}#learnMain{font-size:14px;line-height:1.35}#learnMore{font-size:13px;line-height:1.35}#mLearn .btn{min-height:38px}#learnKeys span{padding-block:3px}}
 
 #menu #mLost{max-width:400px;padding-top:calc(clamp(44px,12vmin,110px) + 112px)}#mLost .btn{min-height:54px;transition:opacity .25s}#mLost .btn:disabled{opacity:0}body.at-menu #duEnd span{display:none} /* under the big word of #duEnd */
 #menu #mEnd{max-width:460px;display:grid;gap:18px}#mEnd[hidden]{display:none!important}

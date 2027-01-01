@@ -6,12 +6,12 @@ const s=await serve(dir);let bad=0;const say=(ok,n,x='')=>{if(!ok)bad=1;console.
 const PAD=`(()=>{const mk=()=>({pressed:false,value:0}),P=window.PAD={index:0,id:'Xbox 360 Controller (XInput STANDARD GAMEPAD)',connected:true,mapping:'standard',axes:[0,0,0,0],buttons:Array.from({length:17},mk),
   plug(){navigator.getGamepads=()=>[P];const e=new Event('gamepadconnected');e.gamepad=P;dispatchEvent(e)},set(b,on){P.buttons[b]={pressed:on,value:+on}}}})()`;
 const tools=()=>{const $=q=>document.querySelector(q);Object.assign(window,{
-  at:()=>({scene:TG.scene.now.id,page:['mHome','mMap','mEnd','mLost'].find(i=>!$('#'+i).hidden&&!$('#menu').hidden)||'',busy:TG.game.busy}),
+  at:()=>({scene:TG.scene.now.id,page:['mHome','mMap','mEnd','mLost','mLearn'].find(i=>!$('#'+i).hidden&&!$('#menu').hidden)||'',busy:TG.game.busy}),
   until:(f,n=900)=>{while(n-->0){if(f())return true;TT.step()}return false},
   tap:(b,n=3)=>{PAD.set(b,true);TT.step();PAD.set(b,false);TT.step(n)},
   fall:()=>{TG.duel.my=.1;TG.duel.press=-9;TG.du.duGo('atk');TG.duel.seq=[{k:'jab',wind:.1}];TG.duel.bi=0;TG.du.duBeat();return until(()=>TG.duel.state==='lose',200)},
   kill:()=>{TG.duel.hp=.5;TG.duel.phase=2;TG.du.duGo('stag');TG.duel.wait=9;TG.press('straight');until(()=>TG.duel.state==='finish',90);TG.opts.fins[0]='none';TG.unleash(0);return until(()=>TG.scene.now.id==='home')}})};
-const start=async(o={})=>{const errors=[],g=await open(s.url+'?menu',{w:900,h:600,errors,init:PAD,...o});await freeze(g.p);await g.p.evaluate(tools);return{...g,errors,E:(f,a)=>g.p.evaluate(f,a),key:k=>g.p.keyboard.press(k)}};
+const start=async(o={})=>{const errors=[],g=await open(s.url+'?menu',{w:900,h:600,errors,init:PAD,...o});await freeze(g.p);await g.p.evaluate(tools);if(!o.fresh)await g.p.evaluate(()=>TG.store.set('taught',['wooden']));return{...g,errors,E:(f,a)=>g.p.evaluate(f,a),key:k=>g.p.keyboard.press(k)}};
 const wait=(g,f)=>g.p.waitForFunction(f,null,{timeout:8000,polling:30}).then(()=>true,()=>false); // starting a fight retries on a real timer
 
 async function keys(){ // one full loop on the keyboard, then again after reopening
@@ -65,6 +65,17 @@ async function pad(){ // the same loop on a controller only, then things that le
   a=await E(()=>{document.querySelector('#btnHome').click();TT.step(5);document.querySelector('#goBoss').click();TT.step(4);document.querySelector('#mMap [data-back]').click();document.querySelector('#goTrain').click();TT.step(150);return{lift:TG.bag.lift,dark:TG.stage.dark,hands:TG.stage.hands}});say(!a.lift&&!a.dark&&a.hands,'the bag comes back down after a glance at the map',a);
   say(!g.errors.length,'no page errors',g.errors.slice(0,3));await g.close();
 }
+async function lessons(){ // the tutorial cards: by themselves the first time, never again, and on request
+  const g=await start({fresh:true}),{E,key}=g,enter=async()=>{const on=await wait(g,()=>TG.scene.now.id==='duel');await E(()=>{TT.idle();TT.step(5)});return on};
+  await key('Enter');await key('Enter');await enter();let a=await E(()=>({...at(),f:document.activeElement.id,live:TG.match.live,pads:getComputedStyle(document.querySelector('#pads')).display}));say(a.page==='mLearn'&&a.f==='learnNext'&&!a.live&&a.pads==='none','the first fight starts with the cards',a);
+  a=await E(()=>{const out=[];for(let i=0;i<5;i++){const t=document.querySelector('#learnT').textContent,seen=new Set;let my=100;for(let n=0;n<560;n++){TT.step();seen.add(TG.duel.state);my=Math.min(my,TG.duel.my);if(TG.target.lesson.press)seen.add('+'+TG.target.lesson.press)}out.push([t,document.querySelector('#learnStep').textContent,Math.round(my),...seen].join());document.querySelector('#learnNext').click()}return out});
+  say(a.length===5&&new Set(a.map(x=>x.split(',')[0])).size===5&&/\+guard/.test(a[0])&&/\+dodge/.test(a[0])&&/5,100,/.test(a[1])&&/\+hold/.test(a[2])&&/stag/.test(a[4])&&/finish/.test(a[4]),'five cards, each plays its clip',a);
+  a=await E(()=>{const r={...at(),live:TG.match.live,my:TG.duel.my,hp:TG.duel.hp,no:TG.duel.parries,cls:document.body.className,side:TG.view.sideTo};TT.step(200);return{...r,st:TG.duel.state,slow:TG.game.slow}});say(!a.page&&a.live&&a.my===100&&a.hp===420&&!a.no&&a.cls==='dueling'&&!a.side&&a.st!=='idle','then the real fight starts from zero',a);
+  await E(()=>{TG.duel.hp=300;TG.duel.my=60;TG.du.duGo('idle');TG.duel.wait=99;TT.step(20)});await key('Escape');a=await E(()=>{document.querySelector('#playLearn').click();TT.step(200);const on=at().page;return{on,t:TG.match.tally.time}});await key('Escape');const b=await E(()=>{TT.step(5);return{...at(),hp:TG.duel.hp,my:TG.duel.my,t:TG.match.tally.time}});say(a.on==='mLearn'&&!b.page&&b.hp===300&&b.my===60&&b.t-a.t<.2,'from the pause menu: Esc leads back to the same fight',{a,b});
+  await key('Escape');await E(()=>{document.querySelector('#playLeave').click();TT.step(5)});await key('Enter');await enter();a=await E(()=>at());say(a.scene==='duel'&&!a.page,'not again the second time',a);
+  await key('Escape');await E(()=>{document.querySelector('#playLeave').click();TT.step(5);document.querySelector('#goGuide').click();document.querySelector('#guideBody button').click()});await enter();a=await E(()=>at());await key('Escape');const c=await E(()=>{TT.step(10);return{...at(),boss:TG.match.boss}});say(a.page==='mLearn'&&c.scene==='home'&&!c.boss,'from the Guide: only the cards, then back to the menu',{a,c});
+  say(!g.errors.length,'no page errors',g.errors.slice(0,3));await g.close();
+}
 async function layout(){ // nothing may be cut off or too small at any size, in both languages
   const g=await start({opts:{pads:'touch'}}),{p,E}=g;await E(()=>{TG.startFight({key:'wooden',scene:'duel',par:40,reward:{stance:'weaving'}})});await E(()=>{TT.idle();TT.step(10);kill();TT.step(40)});
   await p.addStyleTag({content:'*{animation:none!important;transition:none!important}'});
@@ -72,6 +83,10 @@ async function layout(){ // nothing may be cut off or too small at any size, in 
   await E(()=>{TG.startFight({key:'wooden',scene:'duel',par:40,reward:{stance:'weaving'}});TT.idle();TT.step(10);fall();TT.step(90)});
   for(const[w,h]of sizes)for(const lang of['vi','en']){await p.setViewportSize({width:w,height:h});const r=await E(lang=>{TG.resize();document.querySelector(`#langs [data-l=${lang}]`).click();TT.step(30);const b=document.querySelector('#duEnd b').getBoundingClientRect(),l=[...document.querySelectorAll('#mLost button')].map(e=>{const r=e.getBoundingClientRect();return{top:r.top,bottom:r.bottom,x:r.x,right:r.right,cut:e.scrollWidth>e.clientWidth+1}}),m=document.querySelector('#menu');return{bad:l.some(r=>r.top<b.bottom+8||r.bottom>innerHeight-8||r.x<0||r.right>innerWidth||r.cut)||l[0].top!==l[1].top||m.scrollHeight>innerHeight+1,b:b.bottom,l}},lang);if(r.bad||LOOK)say(!r.bad,`${w}x${h} ${lang} mLost`,r);if(LOOK&&lang==='vi')await p.screenshot({path:join(LOOK,`mLost-${w}x${h}.png`)})}
   await E(()=>{document.querySelector('#lostBack').click();TT.step(20)});
+  await E(()=>{TG.store.set('taught',[]);TG.startFight({key:'wooden',scene:'duel',par:40});TT.idle();TT.step(5)});
+  for(const[w,h]of sizes)for(const lang of['vi','en']){await p.setViewportSize({width:w,height:h});const r=await E(lang=>{TG.resize();document.querySelector(`#langs [data-l=${lang}]`).click();const out=[];for(let i=0;i<5;i++){dispatchEvent(new Event('resize'));TT.step(30);const b=document.querySelector('#mLearn').getBoundingClientRect(),m=document.querySelector('#menu');if(b.top<-.5||b.bottom>innerHeight+.5||b.right>innerWidth+.5||m.scrollHeight>innerHeight+1)out.push(i+' off screen '+[b.top,b.bottom,m.scrollHeight]);
+      if(innerHeight>innerWidth&&b.height>innerHeight*.56)out.push(i+' too tall '+b.height/innerHeight);for(const e of document.querySelectorAll('#mLearn button'))if(e.scrollWidth>e.clientWidth+1)out.push(e.id+' cut');if(i<4)document.querySelector('#learnNext').click()}for(let i=0;i<4;i++)document.querySelector('#learnPrev').click();return out},lang);if(r.length||LOOK)say(!r.length,`${w}x${h} ${lang} mLearn`,r);if(LOOK&&lang==='vi'){await E(()=>TT.step(60));await p.screenshot({path:join(LOOK,`mLearn-${w}x${h}.png`)})}}
+  await E(()=>{document.querySelector('#learnSkip').click();TT.step(5);kill();TT.step(40)});
   for(const[w,h]of sizes)for(const lang of['vi','en'])for(const page of['mEnd','mMap','mHome']){
     await p.setViewportSize({width:w,height:h});
     const r=await E(({lang,page})=>{TG.resize();document.querySelector(`#langs [data-l=${lang}]`).click();const $=q=>document.querySelector(q);if(page==='mEnd'){for(const q of['#mHome','#mMap'])$(q).hidden=true;$('#mEnd').hidden=false}else if(page==='mMap'){if(at().page!=='mMap'){if(at().page==='mEnd')$('#mEnd [data-back]').click();else $('#goBoss').click()}}else if(at().page!=='mHome')$('#mMap [data-back]').click();
@@ -81,4 +96,4 @@ async function layout(){ // nothing may be cut off or too small at any size, in 
     if(r.out.length||LOOK)say(!r.out.length,`${w}x${h} ${lang} ${page}`,r.out);if(LOOK&&lang==='vi')await p.screenshot({path:join(LOOK,`${page}-${w}x${h}.png`)})}
   say(!g.errors.length,'layout at 10 screen sizes, no page errors',g.errors.slice(0,3));await g.close();
 }
-await Promise.all([keys(),pad()]);await layout();s.close();console.log(bad?'FAILED':'all passed');process.exit(bad);
+await Promise.all([keys().then(lessons),pad().then(layout)]);s.close();console.log(bad?'FAILED':'all passed');process.exit(bad);

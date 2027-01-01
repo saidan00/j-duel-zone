@@ -29,11 +29,12 @@ export interface Hit {
 }
 /** The rules' answer */
 export interface HitResolved extends Hit {
-  result: 'hit' | 'blocked' | 'parried' | 'dodged' | 'countered';
+  result: 'hit' | 'blocked' | 'parried' | 'dodged' | 'countered'; // countered: the player's hit interrupted an attack or pushed a guard open
   damage: number;   // health the defender loses
   posture: number;  // how much the boss's posture changes (negative: decrease)
   kill: boolean;
-  perfect?: boolean; // perfect parry
+  perfect?: boolean; // perfect parry or dodge
+  through?: boolean; // the player guarded or tried to parry, but only a dodge stops this attack
 }
 
 /** late: how many extra seconds the K.O text is delayed; mute: the attack plays its own explosion sound; pierce: the target stays whole, only run through */
@@ -52,6 +53,11 @@ export interface CombatEvents {
   'tell': Beat;            // the tell
   'swing': Beat;           // the boss swings
   'combo-end': { rest: number }; // combo over, the boss's flank is open
+  'dodge': { side: Side; ok: boolean }; // the player dodges to that side; ok false: not enough stamina, nothing happens
+  'interrupt': Beat;       // a quick hit stopped this heavy attack
+  'guard-up': {};          // the boss guards
+  'guard-down': {};        // the boss stops guarding by itself
+  'guard-break': {};       // pushed open by a heavy hit
   'tired': {};             // stamina ran out while guarding
   'posture-break': {};
   'phase-change': { phase: number };

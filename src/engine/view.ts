@@ -4,7 +4,7 @@ import {$,clamp,lerp} from '../core/base.ts';
 import {dot,m4m} from '../core/math.ts';
 import {glc} from './webgl.ts';
 export const fxc=$('#fx'),fx=fxc.getContext('2d');
-export const view={W:1,H:1,dpr:1,q:1,inset:0,insetTo:0,tan:.37,aR:1,k:1,cam:[0,0,5],roll:0,pitch:0,axes:null,VP:null}; // pitch: how many radians the head is bowed; axes: the camera's three axes (right, up, back)
+export const view={W:1,H:1,dpr:1,q:1,inset:0,side:0,sideTo:0,insetTo:0,tan:.37,aR:1,k:1,cam:[0,0,5],roll:0,pitch:0,axes:null,VP:null}; // pitch: how many radians the head is bowed; axes: the camera's three axes (right, up, back)
 export function resize(){
   view.W=innerWidth;view.H=innerHeight;view.dpr=Math.min(devicePixelRatio||1,2);
   glc.width=Math.round(view.W*view.dpr*view.q);glc.height=Math.round(view.H*view.dpr*view.q);
@@ -13,17 +13,20 @@ export function resize(){
 }
 export function measureInset(){
   const portrait=view.H>view.W;let i=0;
-  if(document.body.classList.contains('at-menu'))i=0; // the buttons are hidden, see homeCam()
+  if(document.body.classList.contains('learning'))i=portrait?$('#mLearn').offsetHeight+24:0;
+  else if(document.body.classList.contains('at-menu'))i=0; // the buttons are hidden, see homeCam()
   else if(document.body.classList.contains('sheet-open')&&innerWidth<=640&&portrait)i=$('#sheet').offsetHeight;
   else if(document.body.dataset.input==='touch'&&portrait)i=view.H-($('#pads').getBoundingClientRect().top)+2;
+  const w=!portrait&&document.body.classList.contains('learning')?$('#mLearn').getBoundingClientRect().right:0;view.sideTo=w/view.W;$('#duel').style.setProperty('--sx',w/2+'px'); // the tutorial panel takes the left side: move everything to the middle of what is left
   view.insetTo=clamp(i,0,view.H*.55);
 }
 export function updateView(dt){
   view.inset=lerp(view.inset,view.insetTo,1-Math.exp(-dt*9));
+  view.side=Math.abs(view.sideTo-view.side)<.001?view.sideTo:lerp(view.side,view.sideTo,1-Math.exp(-dt*9));
   const rh=view.H-view.inset;view.k=rh/view.H;view.aR=view.W/rh;
   view.tan=Math.max(1.84,1.12/view.aR)/5;
   const f=1/view.tan,n=.15,F=30,P=new Float32Array(16);
-  P[0]=f/view.aR;P[5]=f*view.k;P[9]=-(1-view.k);P[10]=(F+n)/(n-F);P[11]=-1;P[14]=2*F*n/(n-F);
+  P[0]=f/view.aR;P[5]=f*view.k;P[8]=-view.side;P[9]=-(1-view.k);P[10]=(F+n)/(n-F);P[11]=-1;P[14]=2*F*n/(n-F);
   const c=Math.cos(view.roll),s=Math.sin(view.roll),q=Math.cos(view.pitch),j=Math.sin(view.pitch),C=view.cam;
   const X=[c,s*q,-s*j],Y=[-s,c*q,-c*j],Z=[0,j,q],M=new Float32Array([X[0],Y[0],Z[0],0,X[1],Y[1],Z[1],0,X[2],Y[2],Z[2],0,-dot(X,C),-dot(Y,C),-dot(Z,C),1]);view.axes=[X,Y,Z];
   view.VP=m4m(P,M);

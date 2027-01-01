@@ -24,6 +24,7 @@ export const padEl={stance:$('#btnStance')};
   padEl.swap=add(left,'stance','pad swap',pic()); // touch only: with keys the button in the corner already shows its key
   for(const a of ACTIONS)if(a.fin!=null)padEl[a.id]=add(left,a.id,'ult u'+(a.fin+1),'<span></span><kbd></kbd>');
   padEl.guard=add(left,'guard','pad guard',pic('M12 3l7.5 2.8v5.4c0 4.6-3 7.9-7.5 9.8-4.5-1.9-7.5-5.2-7.5-9.8V5.8z')+'<kbd></kbd><span data-t="guard"></span>'); // only shown in a fight
+  padEl.dodge=add(left,'dodge','pad dodge',pic('M13.5 4.5a2 2 0 1 0 .01 0M12 9.5l-3.5 4 3 3-1.5 4M12 9.5l4 2.5M8.5 13.5L5 12M19.5 6.5l-3 0M21 10h-3M20.5 13.5h-3')+'<kbd></kbd><span data-t="dodge"></span>'); // same
   for(const a of ACTIONS)if(a.move)padEl[a.id]=add(right,a.id,'pad',pic()+'<kbd></kbd><span></span>');
   box.append(left,right);
 })();
@@ -31,7 +32,7 @@ if(!STANCES[opts.stance])opts.stance=stance.id; // the stance chosen last time; 
 export const actName=a=>!a.move?tr(a.id):stance.label?stance.label(a):stance.moves[a.id][1];
 export function renderPads(){ // pictures and names on the four move buttons, from the stance in use
   for(const a of ACTIONS)if(a.move){const b=padEl[a.id],m=stance.moves[a.id];b.hidden=!m;if(!m)continue;const K=KINDS[m[0]],s=b.querySelector('svg');
-    s.firstChild.setAttribute('d',K.glyph);s.style.color=K.tint?`rgb(${K.tint.map(v=>v*255|0)})`:'';b.querySelector('span').textContent=actName(a);b.setAttribute('aria-label',actName(a))}
+    s.firstChild.setAttribute('d',K.glyph);s.style.color=K.tint?`rgb(${K.tint.map(v=>v*255|0)})`:'';b.querySelector('span').textContent=actName(a);b.setAttribute('aria-label',actName(a));b.dataset.type=K.type||'fast'}
   syncStance();
 }
 
