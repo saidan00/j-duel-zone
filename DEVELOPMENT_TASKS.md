@@ -18,9 +18,9 @@ Chia nhỏ từ [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md). Lý do và thiết k
 - [ ] **Chốt:** chạy hai lần liên tiếp, ảnh trùng nhau
 
 ### R1. Vite
-- [ ] R1.1 Tạo `package.json`, `tsconfig.json`, cấu hình Vite
-- [ ] R1.2 Ghép tệp và nhúng dữ liệu `@b64` đúng như `build.mjs`
-- [ ] R1.3 Máy chủ thử tự nạp lại khi sửa mã
+- [x] R1.1 Tạo `package.json`, `tsconfig.json`, cấu hình Vite
+- [x] R1.2 Ghép tệp và nhúng dữ liệu `@b64` đúng như `build.mjs`
+- [x] R1.3 Máy chủ thử tự nạp lại khi sửa mã
 - [ ] **Chốt:** ảnh trùng bộ gốc
 
 ### R2. Tách mô-đun

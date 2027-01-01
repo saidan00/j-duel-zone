@@ -3,7 +3,11 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "dev": "vite",
     "build": "node build.mjs",
+    "build:dist": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -p .",
     "test": "node tests/compare.mjs",
     "test:look": "node tests/compare.mjs --save"
   },
