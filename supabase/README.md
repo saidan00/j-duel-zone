@@ -29,7 +29,7 @@ In [Google Cloud](https://console.cloud.google.com/auth/overview):
 3. **Clients > Create client**. Type: **Web application**.
    - Authorized JavaScript origins: `https://saidan00.github.io`
    - Authorized redirect URIs, letter by letter, with the slash at the end:
-     - `https://saidan00.github.io/j-punching-bag/`
+     - `https://saidan00.github.io/j-duel-zone/`
      - `http://localhost:5180/` and `http://localhost:5181/` for trying it at home
 4. In Supabase open **Authentication > Sign In / Providers > Google**. Copy the Client ID and the Client Secret **straight into it**, switch Google on, save.
 5. The Client ID is public and also stands in `src/cloud/cloud.ts` (`CLIENT`). Both must be the same one.
@@ -40,14 +40,14 @@ Do not upload a logo: it starts a review.
 
 Leave the publishing status at **Testing** for now. With only these three permissions, people who are not on the list of test users [can sign in as well](https://support.google.com/cloud/answer/15549945). Before the release, press **Publish app**; Google then wants links to [a home page and a privacy policy](https://support.google.com/cloud/answer/15549049), under **Branding**:
 
-- home page: `https://saidan00.github.io/j-punching-bag/`
-- privacy policy: `https://saidan00.github.io/j-punching-bag/privacy.html`
+- home page: `https://saidan00.github.io/j-duel-zone/`
+- privacy policy: `https://saidan00.github.io/j-duel-zone/privacy.html`
 
 ## 4. Site URL
 
 **Authentication > URL Configuration**
 
-- Site URL: `https://saidan00.github.io/j-punching-bag/`
+- Site URL: `https://saidan00.github.io/j-duel-zone/`
 
 The game does not use the redirect list, since Google returns to it directly. The Site URL is only for completeness.
 

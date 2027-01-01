@@ -4,7 +4,7 @@ Duel a boss one on one, or spend a few minutes with a virtual punching bag: punc
 
 A non-commercial project, made by [saidan00](https://github.com/saidan00) and Claude ([read more](#about-the-project)).
 
-Play now: https://saidan00.github.io/j-punching-bag/
+Play now: https://saidan00.github.io/j-duel-zone/
 
 Or open `index.html` in Chrome, Edge, Firefox or Safari and play, with no network needed and nothing to install. The whole game is in exactly that one file. The public site will use the split version: the first visit downloads only what is needed to play right away, and the remaining moves download gradually while you play.
 
@@ -105,7 +105,7 @@ In Mayhem, press the picture button at the top right and choose a photo, drag an
 
 ## Playing on a phone
 
-Open https://saidan00.github.io/j-punching-bag/ and play. The first visit takes a while because the device has to build graphics and sound itself; after that they are saved in the browser (about 25 MB), so later visits start almost instantly. Open it once and wait a few seconds, and from then on you can play without a network (thanks to `sw.js`); for even more convenience, choose "Add to home screen".
+Open https://saidan00.github.io/j-duel-zone/ and play. The first visit takes a while because the device has to build graphics and sound itself; after that they are saved in the browser (about 25 MB), so later visits start almost instantly. Open it once and wait a few seconds, and from then on you can play without a network (thanks to `sw.js`); for even more convenience, choose "Add to home screen".
 
 ## Stances
 

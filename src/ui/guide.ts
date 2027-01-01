@@ -14,7 +14,7 @@ import {ROSTER} from '../bosses/catalog.ts';
 import {toast} from './input.ts';
 import {target} from '../target/target.ts';
 {
-  const box=$('#guide'),body=$('#guideBody'),tabs=$('#guideTabs'),REPO='https://github.com/saidan00/j-punching-bag';let tab=0;
+  const box=$('#guide'),body=$('#guideBody'),tabs=$('#guideTabs'),REPO='https://github.com/saidan00/j-duel-zone';let tab=0;
   const icon=(d,tint)=>{const s=el('span','gicon');s.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;if(tint)s.style.color=tint;return s},path=d=>`<path d="${d}"/>`;
   const row=(pic,name,about)=>el('div','grow',pic,el('b','',name),el('small','',about));
   const link=(c,href,...k)=>{const a=el('a',c,...k);a.href=href;a.target='_blank';a.rel='noopener noreferrer';return a};
