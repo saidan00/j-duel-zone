@@ -18,7 +18,7 @@ Drawn up on 01/01/2027, based on the `thu/parry` branch (`8de4c87`). This docume
 | Attaching elements | Stances have no built-in element; the player attaches one before the fight. Spirit Weaving alone has an element per spell, in exchange for weaker attacks |
 | Finishers | All 11 finishers work with every stance. In a boss fight they are only used to finish |
 | Technology | Web, a hand-written WebGL2 renderer, TypeScript + Vite. No React Native, no Three.js |
-| Saving | Local storage stays the main store, so the game always works offline. Profile, progress and the player's settings also sync to **Supabase** for players who sign in with Google. Plan agreed, not built yet, see "Cloud save" |
+| Saving | Local storage stays the main store, so the game always works offline. Profile, progress and the player's settings also sync to **Supabase** for players who sign in with Google. Plan agreed, merge rules written, not connected yet, see "Cloud save" |
 | Order | Refactor first, add content later. `main` is frozen during the refactor |
 | First release | 3 bosses, 3 stances (Boxing, Spirit Weaving, Sword), released on the web. Packaging as an app comes later |
 
@@ -70,7 +70,7 @@ Settings has grown into a mix of three things: what you fight with, what belongs
 - **One component, two places.** The Preparation screen of N3 shows the same cards with the boss and its element on top. What is picked in one shows in the other, since both edit the same saved choice; nothing is chosen twice. N3 then adds the second stance and the elements to this one component.
 - **Not during a duel.** What you brought is what you fight with; the pause screen has no way to change it. This also keeps the rank honest.
 - **The quick stance menu in Training stays** (`Q` and the corner button), since switching there is meant to be instant.
-- **Saves keep their choices:** `opts.fins` and `opts.stance` as before, plus `opts.bring` for the two stances of a duel. For the cloud save this is a group of its own, "loadout", apart from device settings.
+- **Saves keep their choices:** `opts.fins` and `opts.stance` as before, plus `opts.bring` for the two stances of a duel. In the cloud save all three follow the player.
 - **Every screen** works with keyboard, controller and touch, portrait and landscape, like the other menus.
 
 ### Attack type counters
@@ -344,7 +344,7 @@ Today the public site serves `index.html` from `main` directly. With many chunks
 
 ### Cloud save (Supabase)
 
-*Plan agreed with the project owner on 02/01/2027. Nothing is built yet.* Front end and Supabase only, no server of our own. Not tied to N3 to N7.
+*Plan agreed with the project owner on 02/01/2027. L1 is done (`src/cloud/merge.ts`), not connected to the game.* Front end and Supabase only, no server of our own. Not tied to N3 to N7.
 
 **Principles**
 
@@ -359,18 +359,18 @@ Today the public site serves `index.html` from `main` directly. With many chunks
 |---|---|---|
 | Profile | Name, picture chosen from the ones in the game. No uploads | The newest change |
 | Progress | `progress` (per boss: wins, rank, best time), `best` (longest combo), `taught` (tutorials seen) | Merged: the better result wins, wins add up |
-| Settings of the player | Language, sound, screen shake, hit words, text of Punch Seriously, stance, the two stances of a duel, three finishers, `binds`, `padBinds` | The newest change, each group on its own |
+| Settings of the player | Language, sound, screen shake, hit words, text of Punch Seriously, stance, the two stances of a duel, three finishers, `binds`, `padBinds` | The newest change. Each setting on its own; a key layout is always taken whole |
 | This device only | Smooth edges, button style, show attack and finisher buttons, vibration, photo on the bag with `photoCfg` | Never sent |
 
 The photo stays on the device because the README promises it is not sent anywhere.
 
-**How merging works.** The device remembers the copy it last synced. Comparing the local save and the cloud copy with it shows who changed what, so no clocks are needed and wins are never counted twice. A group changed on both sides since then takes the one synced last. The cloud copy has the same version number as the local save, so the steps in `save.ts` upgrade both; a copy from a newer game is never overwritten by an older one.
+**How merging works.** The device remembers the copy it last synced. Comparing the local save and the cloud copy with it shows who changed what, so no clocks are needed and wins are never counted twice. Something changed on both sides since then takes the one synced last. Wins are counted per device inside the cloud copy (`won`), so sending the same win twice changes nothing. At the first sign-in there is nothing to compare with yet: settings the account already has win over those of the device, progress is merged. The cloud copy has the same version number as the local save, so the steps in `save.ts` upgrade both, and the local save did not need a new version; a copy from a newer game is never overwritten by an older one.
 
 **Sign-in: Google only.** No mail server is needed.
 
 - Email sign-up is left out: it needs confirmation and password letters, and the sender built into Supabase only sends 2 an hour, to members of the project.
 - Anonymous accounts are left out: the session lives in the same browser storage as the save, so losing one loses both.
-- The first sign-in on a device merges the progress made there as a guest into the account. Signing out brings back an empty guest save, so people sharing a device do not mix.
+- The first sign-in on a device merges the progress made there as a guest into the account. Signing out, once everything is sent, brings back an empty guest save, so people sharing a device do not mix.
 
 **In Supabase**
 

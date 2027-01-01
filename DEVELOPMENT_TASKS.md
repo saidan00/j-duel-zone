@@ -135,9 +135,9 @@ Broken down from [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md). The reasons and des
 
 ### L. Cloud save with Supabase *(plan agreed 02/01/2027, see "Cloud save" in the plan; not tied to N3 to N7)*
 - [x] L0 Settle the data: profile, progress, settings of the player, settings of the device; sign-in with Google only
-- [ ] L1 Split the local save into those groups with an upgrade step, write the merge rules, unit tests. No network
+- [x] L1 Split the save into those groups, write the merge rules, unit tests (`src/cloud/merge.ts`). No network; the local save keeps its shape, so no upgrade step was needed
 - [ ] L2 SQL file for the two tables and their access rules, setup guide for the Supabase project and the Google sign-in
-- [ ] L3 Sign-in and sync: send changes when online, queue them offline, merge two devices; loaded after the game has started
+- [ ] L3 Sign-in and sync, using `sync()` of L1. A write must only succeed if the row has not changed since it was read, and signing out waits until everything is sent: send changes when online, queue them offline, merge two devices; loaded after the game has started
 - [ ] L4 Profile screen: name, picture, achievements, sync state, sign out, delete the account; note in the README
 - [ ] L5 Try two devices, no network, a paused project, another account, a real phone
 - [ ] **Milestone check:** play offline, go online, open on a second device: nothing is lost; with Supabase unreachable the game plays as today

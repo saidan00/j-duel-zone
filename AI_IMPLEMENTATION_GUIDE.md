@@ -201,6 +201,7 @@ So inside `step()`, `surface()`, `bag.pos`, `project()` and `view.VP` still hold
 | `src/index.html`, `src/style.css` | Page shell, the logo (`#logo`, drawn as shapes), loading screen and the small boot script (paints it, opens the store, then runs the game code), settings dialog, HUD styles |
 | `src/core/base.ts` | `$`, `clamp`, `lerp`, `rnd`, `REDUCED`, `store.get/set` |
 | `src/core/save.ts` | Player save: one versioned object in localStorage (`punchbag.save`), `upgrade()` and its `STEPS`. The photo stays in its own key |
+| `src/cloud/merge.ts` | Cloud save, step L1: pure rules, unit tested, **not used by the game yet** and with no network code. `PLAYER_OPTS` (settings that follow the player) and `DEVICE_OPTS` (settings that stay), `sync(save, cloudCopy)` returns what to send and what to store, `signIn`, `signOut`. **A new field in `opts` must go into one of the two lists**, or a unit test fails. Design: "Cloud save" in DEVELOPMENT_PLAN.md |
 | `src/ui/actions.ts` | `ACTIONS` (4 move slots, 3 finisher slots, guard, dodge, stance), `opts`, `binds` (keys), `padBinds` (controller) |
 | `src/ui/device.ts` | The device used last, `label(id)` (what its button is called), `how()`, `handheld()`, `vibrate`, `rumble`, `buzz` |
 | `src/ui/gamepad.ts`, `src/ui/pad-map.ts` | Controller: read once per frame, menus, rebinding; pure part with unit tests (names, which action a button means, D-pad movement) |
@@ -965,7 +966,7 @@ Run `npm install` once. The browser tests need an installed Chrome. They ask for
 | `npm run check` | Names, `late.ts` count, import rules, then `tsc`. Seconds |
 | `npm run lab` | Opens the **Test Lab** in the browser (dev server, http://localhost:5182/?lab): play any finisher on any boss or the bag without fighting, slow down, stop, go frame by frame. See `src/lab/` in section 2 |
 | `node tests/lab.mjs` | Plays every finisher on every boss and the bag in the Test Lab, about a minute and a half. Add ids for only some, `--save` for pictures in `tests/.out` |
-| `npm run test:unit` | Unit tests of `src/combat/`, `src/bosses/progress.ts`, `src/core/save.ts`, `src/stances/turn.ts` and `src/ui/pad-map.ts` |
+| `npm run test:unit` | Unit tests of `src/combat/`, `src/bosses/progress.ts`, `src/core/save.ts`, `src/cloud/merge.ts`, `src/stances/` and `src/ui/pad-map.ts` |
 | `npm run test:all` | All 15 picture scenarios in three parallel groups, about a minute |
 | `npm run test:targets` | Every finisher and stance against a dummy target and the wooden boss. Run it after touching an attack or a target |
 | `npm run test:play` | Seven bots play the real duel with the real buttons: right answers win with three stances, mashing or holding one button loses, and nothing is left over afterwards. Balance itself is checked by `src/combat/bots.test.ts` |

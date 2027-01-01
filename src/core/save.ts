@@ -13,6 +13,8 @@ export interface SaveData {
   progress?: Record<string, unknown>; // bosses beaten, see src/bosses/progress.ts
   taught?: string[]; // bosses whose tutorial cards were shown
   photoCfg?: Record<string, unknown>;
+  profile?: { name?: string; pic?: string }; // not used by the game yet
+  link?: unknown; // the account this save belongs to, see src/cloud/merge.ts. Missing: a guest
   [k: string]: unknown; // fields of a newer version that this one does not know: kept as they are
 }
 /** Reads one of the loose keys used before saves had a version, undefined when missing */
