@@ -136,9 +136,10 @@ Broken down from [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md). The reasons and des
 ### L. Cloud save with Supabase *(plan agreed 02/01/2027, see "Cloud save" in the plan; not tied to N3 to N7)*
 - [x] L0 Settle the data: profile, progress, settings of the player, settings of the device; sign-in with Google only
 - [x] L1 Split the save into those groups, write the merge rules, unit tests (`src/cloud/merge.ts`). No network; the local save keeps its shape, so no upgrade step was needed
-- [ ] L2 SQL file for the two tables and their access rules, setup guide for the Supabase project and the Google sign-in
-- [ ] L3 Sign-in and sync, using `sync()` of L1. A write must only succeed if the row has not changed since it was read, and signing out waits until everything is sent: send changes when online, queue them offline, merge two devices; loaded after the game has started
-- [ ] L4 Profile screen: name, picture, achievements, sync state, sign out, delete the account; note in the README
+- [x] L2a SQL file for the table and its access rules, a check to run on the real project, setup guide (`supabase/`), test in a local Postgres (`tests/cloud-sql.mjs`)
+- [ ] L2b *You:* follow [supabase/README.md](supabase/README.md), hand over the project address and the publishable key
+- [ ] L3 *(needs L2b)* Sign-in and sync, using `sync()` of L1. A write must only succeed if the row has not changed since it was read, and signing out waits until everything is sent: send changes when online, queue them offline, merge two devices; loaded after the game has started
+- [ ] L4 Profile screen: name, picture, achievements, sync state, sign out, delete the account; note in the README, short privacy page for Google
 - [ ] L5 Try two devices, no network, a paused project, another account, a real phone
 - [ ] **Milestone check:** play offline, go online, open on a second device: nothing is lost; with Supabase unreachable the game plays as today
 
@@ -155,6 +156,6 @@ Broken down from [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md). The reasons and des
 | Allow installing Node.js | Before R0.1 |
 | Review section 7 of the plan: boss names, rewards, key layout | Before N0 |
 | Ask the repository owner to change the Pages setting | Before R6.4 |
-| Create the Supabase project and the Google OAuth client; hand over the project address and the publishable key, never a secret key | During L2, before L3 |
+| Create the Supabase project and the Google OAuth client; hand over the project address and the publishable key, never a secret key. Steps: [supabase/README.md](supabase/README.md) | L2b, before L3 |
 | Play-test at four milestones | After R6, N2, N5, N7 |
 | A real phone and controller to test with | N0, N7 |

@@ -344,7 +344,7 @@ Today the public site serves `index.html` from `main` directly. With many chunks
 
 ### Cloud save (Supabase)
 
-*Plan agreed with the project owner on 02/01/2027. L1 is done (`src/cloud/merge.ts`), not connected to the game.* Front end and Supabase only, no server of our own. Not tied to N3 to N7.
+*Plan agreed with the project owner on 02/01/2027. L1 (`src/cloud/merge.ts`) and the files of L2 (`supabase/`) are done, not connected to the game.* Front end and Supabase only, no server of our own. Not tied to N3 to N7.
 
 **Principles**
 
@@ -374,8 +374,9 @@ The photo stays on the device because the README promises it is not sent anywher
 
 **In Supabase**
 
-- Two tables with one row per player, `profiles` and `saves`, both with a size limit. Created by a SQL file kept in the repository.
-- **Row level security on both:** a player reads and writes only their own row. The publishable key inside the page is public, so these rules are the real protection. The secret key and the Google client secret never go into the repository, the page or a chat.
+- One table, `saves`, with one row per player and a size limit of 32 KB. Created by `supabase/setup.sql`. First planned as two tables; the profile now sits inside the save, so one write is either complete or did not happen. A public list of players would get its own table later.
+- The row has a counter, `rev`. A write names the one it read, so a slower device never overwrites a faster one: it reads and merges again. The database itself refuses a save from an older game.
+- **Row level security:** a player reads and writes only their own row. The publishable key inside the page is public, so these rules are the real protection. The secret key and the Google client secret never go into the repository, the page or a chat.
 - Deleting the account also deletes the player's rows.
 - **Results come from the player's own browser and can be faked.** Fine for a personal save; a public leaderboard would need checks on a server.
 - Supabase keeps the player's Google email. Say so at the sign-in button and in the README.
@@ -385,16 +386,16 @@ The photo stays on the device because the README promises it is not sent anywher
 | Step | Work | Needs the project owner | Done when |
 |---|---|---|---|
 | **L1** | Split the save into groups, write the merge rules. No network | | Unit tests cover two devices, offline changes, repeated syncs and old saves; existing players keep everything |
-| **L2** | SQL file with tables and access rules, step-by-step setup guide | Create the Supabase project (Singapore) and the Google OAuth client; hand over the project address and the publishable key only | One test account cannot read or write the row of another |
+| **L2** | SQL file with tables and access rules, step-by-step setup guide | Create the Supabase project (Singapore) and the Google OAuth client; hand over the project address and the publishable key only | `supabase/check.sql` says ok on every line in the real project |
 | **L3** | Sign-in and sync, as a package loaded late | | Works with the network cut at any moment; loading is not slower |
-| **L4** | Profile screen in both languages, with keyboard, controller and touch | Look at it | Layout fits at the tested screen sizes |
+| **L4** | Profile screen in both languages, with keyboard, controller and touch; a short privacy page | Look at it | Layout fits at the tested screen sizes |
 | **L5** | Two devices on one account, no network, Supabase paused, a real phone | Try it on a phone | All of the above hold on the public page |
 
 **Good to know** (checked 02/01/2027, look again before L2)
 
 - The free plan has 500 MB and 50,000 users a month. At an estimated 2 to 5 KB a player, the number of users runs out long before the space.
 - The free plan pauses a project that is hardly used for a week, after a warning by email. The game goes on with the local save until the owner turns it back on. Paid plans start at 25 USD a month and do not pause.
-- A new Google OAuth client is in testing: only listed people can sign in, 100 at most. Publish it before release, free of charge.
+- A new Google OAuth client is in testing. The limit of 100 listed people does not apply to an app that only asks for name, email and profile picture, like this one. Publishing before the release is free but needs a link to a home page and a privacy policy.
 - Google's sign-in page shows `xxxx.supabase.co` instead of the game's name, unless a paid custom domain is added.
 
 ### After the first release
