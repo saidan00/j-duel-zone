@@ -148,6 +148,8 @@ addFinisher({id:'spear',hud:false,
     else if(!TS.out){TS.out=true;defeat({pierce:true})}
     if(t>=TS.END+TS.OUT){for(const h of hands)h.pose=clonePose({...h.pose,pos:add(idlePose(h,game.time).pos,[0,-1.2,.1])});freeHands();endFinisher()}
   },
+  sun(){const t=fin.t;return{from:[.45,.15,-.88],c:[.10,.34,1.15],air:[.070,.115,.290],k:ease(t,0,.24)*(1-ease(t,TS.END-.40,TS.END+.24))}}, // blue haze behind
+  lamp(){const t=fin.t,p=tsPose(),on=t<TS.HIT?ease(t,.22,TS.TIP):1;return{at:[...add(p.pos,mul(p.f,t<TS.HIT?.35:-.45)),.55*on*(1-ease(t,TS.PULL+.45,TS.END+.05))],c:[.10,.45,1]}}, // the lightning on the hand
   drawBack(){tsPass(0)},
   drawMid(){tsPass(1)},
   draw3D(o){

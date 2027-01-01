@@ -6,7 +6,7 @@ import {opts} from '../ui/actions.ts';
 import {later} from '../engine/bake.ts';
 import {add,mix3,mul,norm,sub} from '../core/math.ts';
 import {BG_VS,BR,NOISE,gl,glc,program} from '../engine/webgl.ts';
-import {surface} from '../target/target.ts';
+import {surface,target} from '../target/target.ts';
 import {project,pxPerUnit,view} from '../engine/view.ts';
 import {WRIST,bareArm,drawHand,handAt,makeHand} from '../stances/barehand.ts';
 import {clonePose,hands,idlePose} from '../stances/hands.ts';
@@ -97,6 +97,8 @@ addFinisher({id:'kame',hud:false,
     }
     if(t>=KI_FIRE+KI_OUT){for(const h of hands)h.pose=clonePose({...h.pose,pos:add(idlePose(h,game.time).pos,[0,-1.2,.1])});freeHands();endFinisher()}
   },
+  sun(){const s=beamAt(),g=beamBall();return{from:sub(g,target.body.pos),c:[.16+.30*s.b,.50+.35*s.b,1.10+.3*s.b],air:[.085,.100,.210],k:.85*s.c*s.f}}, // the ball between the palms
+  lamp(){const s=beamAt(),g=beamBall();return{at:[...g,(s.c*.55+s.b*.45)*s.f],c:[.10,.50,1]}},
   drawBack(){const s=beamAt();kiPass(0,s.c,s.b,s.f)},
   drawMid(){const s=beamAt();kiPass(1,s.c,s.b,s.f)},
   draw3D(o){

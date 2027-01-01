@@ -293,6 +293,7 @@ Contract of the object passed to `addFinisher`. Only `id` and `start` are always
 | `draw3D(o)` | `render` | Meshes with depth, `o` = `objP.u`. Own bare hands go here |
 | `drawFront()` | `render` | On top of everything in WebGL |
 | `draw2D()` | `drawFx` | Text on the `fx` 2D canvas |
+| `sun()` | `render` | The scene's own light: `{from:[x,y,z] toward it, c:[r,g,b], air:[r,g,b], k:0..1, skin}`. Lights bag, boss, hands and chain. **Needed by every finisher that replaces the gym background**, see below |
 | `lit()` | `render` | Light from below on the bag: `[r,g,b,strength]` (`palms`) |
 | `lamp()` | `render` | Coloured lamp near the bag: `{at:[x,y,z,brightness], c:[r,g,b]}` or `null` (`orbital`) |
 | `crush()` | `render` | Deforms the bag: `{v:16 numbers for uCr, mesh}` or `null` (`orbital`) |
@@ -539,6 +540,7 @@ Outside finishers and K.O. the sunburst is drawn late (`drawGym(true)`, at the f
 Leave each draw hook with: depth test on, blending off, texture unit 0 active, default framebuffer bound, full viewport. After `drawMid` the renderer restores `objP`; after `draw3D` it does **not**, so if you switch programs there, end with `gl.useProgram(objP.p)`.
 
 - Blending is premultiplied everywhere: `gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA)`. Shaders output `vec4(rgb*a, a)`; output `a` below the colour for glow. Set `blendFunc` every time you enable blending.
+- **Light the target like the scene.** The lit shaders carry fixed gym lamps (front, upper left). A finisher with its own background returns `sun()`: `from` points from the target toward the brightest thing in the picture (negative z is behind, which gives a bright edge and a dark front), `c` its color, `air` the color of the surroundings (around .05 to .3), and `k` must follow the same fade in and out as the background, or the target jumps back to gym light. `skin` is how much bare hands follow (default .4, because `uGlow` already colors them; `inferno` uses .85). Add `lamp()` for a source that sits close to the target, such as an orb in a hand. `render()` passes it to `setSun()` in `src/engine/webgl.ts`; `k` 0 is pixel for pixel the gym. Check it on the bag and on the boss.
 - Reset `o.uGlow` to zero at the end of `draw3D`, unless the stance's hands should keep the light (as `blaze` does on purpose).
 
 ### Building blocks
@@ -967,7 +969,7 @@ The browser tests open several Chrome windows each: run at most two at a time, o
 
 | More on `npm test` | |
 |---|---|
-| `npm test` | Builds `src/` and compares it frame by frame with the original game (commit `2ad4e69`): every finisher, every stance, the duel. A scene changed on purpose gets a limit in `ALLOW`. Slow |
+| `npm test` | Builds `src/` and compares it frame by frame with the original game (commit `2ad4e69`): every finisher, every stance, the duel. The scene lights (`sun()`) are switched off for this, because the original has none. A scene changed on purpose gets a limit in `ALLOW`. Slow |
 | `npm test -- fin-kame stance-knuckle duel` | Only those scenes (matched by name prefix: `fin-` runs all finishers) |
 | `npm run test:look -- fin-kame` | Same, and saves the frames of both sides to `tests/.out/` |
 | `node tests/compare.mjs fin-kame --portrait` | Portrait screen |

@@ -41,7 +41,7 @@ void main(){
   vec3 c=shade(a,n,v,rough,sp,ao);
   if(uK.z>0.){ float q=abs(vn(p.xy*6.5+p.z*4.)-.5),w=ln(q,.030+.02*uK.z)*smoothstep(1.02-uK.z,1.25-uK.z,vn(p.yz*3.1+p.x*2.)+.25); c+=uHot*w*2.2*uK.z; } // armor cracks gradually as posture is about to break
   if(uLamp.w>0.){vec3 l=uLamp.xyz-vW; float d=length(l); c+=uLampC*uLamp.w*(.25+.75*max(dot(n,l/d),0.))*.5/(.35+2.*d*d);}
-  float rim=1.-max(dot(n,v),0.); c+=mix(vec3(.30,.38,.95),uHot,.35)*pow(rim,3.)*.55*ao; // rim light to separate from the dark background
+  float rim=1.-max(dot(n,v),0.); c+=mix(vec3(.30,.38,.95),uHot,.35)*pow(rim,3.)*.55*ao*(1.-.9*uSun.w); // rim light to separate from the dark background
   if(uPart==4){c*=1.-.88*lit;c+=uFist*lit*(.85+1.3*rim);}else c+=uHot*lit*2.1+vec3(1.,.9,.75)*max(0.,lit-.9)*.7; c=mix(c,vec3(2.4),uK.y*(.08+.92*rim*rim));
   o=vec4(tone(c),1.); if(uGray>0.&&uPart==4)o.rgb=mix(o.rgb,film(c),clamp(lit*1.4,0.,1.)); // the glowing fists of a grab keep their color
 }`;

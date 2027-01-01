@@ -114,6 +114,8 @@ addFinisher({id:'blaze',hud:false,
     }
     if(t>=BC.GO+BC.OUT){for(const h of hands)h.pose=clonePose({...h.pose,pos:add(idlePose(h,game.time).pos,[0,-1.2,.1])});freeHands();endFinisher()}
   },
+  sun(){const t=fin.t,h=.55+.45*ease(t,BC.UP,BC.D1);return{from:[.15,-.35,-.9],c:[1.15*h,.24*h,.08*h],air:[.270,.085,.070],k:ease(t,0,.18)*(1-ease(t-BC.GO,BC.OUT*.35,BC.OUT))}}, // the red glow behind
+  lamp(){const t=fin.t,p=hands[Rt].pose.pos;return{at:[p[0]-.1,p[1],p[2]+.25,.75*ease(t,.16,BC.D1)*(1-ease(t,BC.GO,BC.GO+BC.OUT*.7))],c:[1,.36,.07]}},
   drawBack(){bcPass(0)},
   drawMid(){bcPass(1)},
   draw3D(o){const p=hands[Rt].pose.pos,k=ease(fin.t,.16,.34)*(1-ease(fin.t,BC.GO,BC.GO+BC.OUT*.7));gl.uniform4f(o.uGlow,p[0]-.10,p[1]-.30,p[2]+.32,k*(.55+.12*Math.sin(fin.t*41)));gl.uniform3f(o.uGlowC,1,.34,.07)}, // the fire lights up the glove and sleeve

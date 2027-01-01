@@ -5,13 +5,15 @@
 import {mkdir,writeFile} from 'node:fs/promises';import {join} from 'node:path';
 import {ROOT,serve,open,freeze} from './lib.mjs';import {SCENES} from './scenes.mjs';
 const ALLOW={duel:4}; // percent of pixels that may differ on purpose. duel: the boss's shoulder armor follows its arms, in the original it was nearly still
+/* The original lit every finisher like the gym. Against it, the scene lights (sun() and the lamps that came with them) are switched off, so everything else must still match to the pixel */
+const gymLight=()=>{for(const f of Object.values(TG.FINISHERS))delete f.sun;for(const id of['kame','purple','spear','blaze'])delete TG.FINISHERS[id].lamp};
 const argv=process.argv.slice(2),opt=(k,d)=>argv.find(a=>a.startsWith('--'+k+'='))?.slice(k.length+3)??d,has=k=>argv.includes('--'+k);
 const A=opt('a','git:2ad4e69'),B=opt('b',''),lanes=+opt('lanes',3),size=has('portrait')?{w:390,h:780}:{w:960,h:540},names=argv.filter(a=>!a.startsWith('--')),todo=Object.keys(SCENES).filter(n=>!names.length||names.some(x=>n.startsWith(x)));
-const BUILT=join(ROOT,'tests/.out/build-'+process.pid);const weight=n=>/serpent|duel/.test(n)?3:/orbital|inferno|palms|punch/.test(n)?2:1;todo.sort((a,b)=>weight(b)-weight(a));
+const OLD=A==='git:2ad4e69',BUILT=join(ROOT,'tests/.out/build-'+process.pid);const weight=n=>/serpent|duel/.test(n)?3:/orbital|inferno|palms|punch/.test(n)?2:1;todo.sort((a,b)=>weight(b)-weight(a));
 if(!B){const{build}=await import('vite');await build({root:ROOT,mode:'test',logLevel:'warn',build:{outDir:BUILT,emptyOutDir:true}})}
 const sa=await serve(A),sb=await serve(B||BUILT),out=join(ROOT,'tests/.out');if(has('save'))await mkdir(out,{recursive:true});let bad=0;const t0=Date.now(),loads=[];
 async function lane(){
-  const ea=[],eb=[],[a,b]=await Promise.all([open(sa.url,{...size,errors:ea}),open(sb.url,{...size,errors:eb})]);loads.push([a.loaded,a.full,b.loaded,b.full]);await Promise.all([freeze(a.p),freeze(b.p)]);
+  const ea=[],eb=[],[a,b]=await Promise.all([open(sa.url,{...size,errors:ea}),open(sb.url,{...size,errors:eb})]);loads.push([a.loaded,a.full,b.loaded,b.full]);await Promise.all([freeze(a.p),freeze(b.p)]);if(OLD)await b.p.evaluate(gymLight);
   try{for(let n;n=todo.shift();){
     const run=async x=>{await x.p.evaluate(k=>{TT.keep=k;TT.shots=[]},has('save'));const r=await x.p.evaluate(`(${SCENES[n].run.toString().replace(/^run/,'function run')})(${JSON.stringify(SCENES[n].arg??null)})`);return{r,s:await x.p.evaluate(()=>TT.shots)}};
     const[x,y]=await Promise.all([run(a),run(b)]);const notes=[];let worst=[0,''];

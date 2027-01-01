@@ -1,7 +1,7 @@
 /* ───── Hollow Purple: bare hands, the blue orb 蒼 and the red orb 赫 swirl into each other to form the purple orb 茈, then a finger flick sends it off ───── */
 // @ts-nocheck
 import {vibrate} from '../ui/device.ts';
-import {surface} from '../target/target.ts';
+import {surface,target} from '../target/target.ts';
 import {REDUCED,clamp,lerp,rnd} from '../core/base.ts';
 import {opts} from '../ui/actions.ts';
 import {later} from '../engine/bake.ts';
@@ -130,6 +130,9 @@ addFinisher({id:'purple',hud:false,
     }
     if(g>=HP.HOLD+HP.OUT){for(const h of hands)h.pose=clonePose({...h.pose,pos:add(idlePose(h,game.time).pos,[0,-1.2,.1])});freeHands();endFinisher()}
   },
+  sun(){ // blue from the left palm; after the two merge, purple from the one that is left
+    const t=fin.t,b=hpBalls(),g=t-HP.GO,m=ease(t,HP.JOIN,HP.PU),a=Math.min(1,b.ra*8);const d=sub(m<1?b.a:b.c,target.body.pos);return{from:[d[0]*1.8,d[1],d[2]*.7],c:mix3([.10*a,.42*a,1.15*a],[.62,.20,1.15],m),air:[.065,.050,.130],k:ease(t,0,.24)*(1-ease(g,HP.HOLD,HP.HOLD+HP.OUT*.8))}},
+  lamp(){const t=fin.t,b=hpBalls(),m=ease(t,HP.JOIN,HP.PU),p=t<HP.PU?b.b:b.c;return{at:[...p,t<HP.PU?.60*Math.min(1,b.rb*8):.60],c:mix3([1,.13,.08],[.55,.16,1],m)}},
   drawBack(){hpPass(0)},
   drawMid(){if(fin.t>=HP.PU)hpPass(1)},
   draw3D(o){

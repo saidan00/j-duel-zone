@@ -161,6 +161,7 @@ addFinisher({id:'inferno',hud:false,sand:false,
     if(t>=IA.HIT+IA.OUT){for(const h of hands)h.pose=clonePose({...h.pose,pos:add(idlePose(h,game.time).pos,[0,-1.2,.1])});freeHands();endFinisher()}
   },
   covers(){return iaNight(fin.t)>=1&&iaFade(fin.t)>=1},
+  sun(){const t=fin.t,l=iaLight(t),v=Math.max(.35,Math.min(1.2,l.v));return{from:sub(t<IA.HIT?l.p:[.3,-.6,1.2],target.body.pos),c:[1.1*v,.40*v,.10*v],air:[.110,.070,.062],k:iaNight(t)*iaFade(t),skin:.85}}, // only the fire in the hand lights this place
   lamp(){const t=fin.t,l=iaLight(t);if(t<IA.IGN)return null;return{at:[...(t<IA.HIT?l.p:[0,.1,1.0]),t<IA.HIT?.75*l.v*(t>IA.GO?.8:1):Math.min(1.4,l.v*.72)*iaFade(t)],c:[1,.36,.07]}},
   drawBack(){if(!iaCovered(fin.t))iaPass(0)},
   drawMid(){const t=fin.t;if(iaCovered(t))return;if(t>=IA.GO)iaFire();if(IA.dry||t>IA.GO&&t<IA.HIT)iaRope();if(t<IA.HIT||IA.dry)iaShaft();if(t>=IA.HIT)osLines(iaSparks)},

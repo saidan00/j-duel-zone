@@ -10,6 +10,7 @@
      covers()     (optional) true when drawBack() paints every pixel opaque this frame: the gym background underneath is then not drawn
      cam()        moves the camera for this frame (view.cam, view.roll, view.pitch)
      lit()        colored light cast on the bag from below, returns [red, green, blue, strength]
+     sun()        where the scene's own light comes from, returns {from: direction toward it, c: color, air: color of the surroundings, k: 0..1 how much of it replaces the gym lamps}. Lights the bag, boss, hands and chain alike
      lamp()       colored lamp placed near the bag, returns {at: [x, y, z, brightness], c: color}
      crush()      the bag is being squashed: returns {v: 16 numbers for uCr in BAG_VS, mesh: fine bag mesh}, null when not squashed
      links(out,pv,sw,gone)  lays out the chain links itself once the bag has left its hanging point (target.body.flying): pv hanging point, sw joint on top of the bag, gone the bag has exploded

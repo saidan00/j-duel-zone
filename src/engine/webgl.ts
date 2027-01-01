@@ -5,7 +5,7 @@ import {opts} from '../ui/actions.ts';
 import {tr} from '../core/lang.ts';
 import {JOBS,boot,f32,jobsFirst,kept,later,u32} from './bake.ts';
 import {fetchPack} from './packs.ts';
-import {add,len,mul,sub} from '../core/math.ts';
+import {add,len,mul,norm,sub} from '../core/math.ts';
 import {game,perf} from '../late.ts';
 export {cap,ell,netData,packMesh,root,smin} from './mesh.bake.ts';
 export const AA=!!opts.aa,glc=$('#gl'), gl=glc.getContext('webgl2',{antialias:AA,alpha:false,powerPreference:'high-performance'}); // antialiasing can only be chosen right now; changing it in Settings requires reloading the page
@@ -15,25 +15,32 @@ export const BR=.42, BH=2.5, HALF=BH/2, CHAIN=1.4, SWIVEL=.42;
 export const LIGHT=`#version 300 es
 precision highp float;
 out vec4 o;
+uniform vec4 uSun,uAir; uniform vec3 uSunC; // setSun(): a scene with its own light. uSun: direction toward that light, how far it has replaced the gym lamps (0 leaves everything as in the gym); its color; uAir: color of the air around, how much bare skin follows (finishers already light their hands with uGlow)
+vec3 sunOn(vec3 n){return uSunC*max(dot(n,uSun.xyz)*.85+.15,0.);}
+vec3 airOn(vec3 n){return uAir.rgb*(1.+.35*n.y);}
+vec3 sunRim(vec3 n,vec3 v,float rough){return uSun.w>0.?uSunC*uSun.w*(1.25-1.1*rough)*pow(1.-max(dot(n,v),0.),2.4)*smoothstep(-.45,.50,dot(n,uSun.xyz)):vec3(0);} // light from behind shows as a bright edge on the side it comes from
+vec3 sunEnv(vec3 d,float r){float m=max(dot(d,uSun.xyz),0.); return uAir.rgb*(2.2+1.2*d.y)+uSunC*(.55*m*m+smoothstep(1.-(.02+r*.30),1.,m)*(2.4-1.8*r));}
 vec3 env(vec3 d,float r){
+  if(uSun.w>=1.)return sunEnv(d,r);
   vec3 c=mix(vec3(.05,.045,.09),vec3(.60,.60,.82),smoothstep(-.8,.95,d.y));
   vec2 h=normalize(d.xz+1e-4); float s=.03+r*.32;
   float band=smoothstep(-.85,-.1,d.y)*(1.-smoothstep(.7,1.,d.y));
   float a=smoothstep(.90-s,.90+s,dot(h,vec2(-.985,.17)));
   float b=smoothstep(.95-s,.95+s,dot(h,vec2(.97,-.24)));
   float k=smoothstep(.93-s,.93+s,dot(d,normalize(vec3(-.35,.72,.6))));
-  return c+band*(a*vec3(2.1,2.1,2.5)+b*vec3(1.5,1.45,2.))+k*vec3(3.4,3.2,3.1);
+  c+=band*(a*vec3(2.1,2.1,2.5)+b*vec3(1.5,1.45,2.))+k*vec3(3.4,3.2,3.1); return uSun.w>0.?mix(c,sunEnv(d,r),uSun.w):c;
 }
-float diffuse(vec3 n){return max(dot(n,normalize(vec3(-.42,.68,.6))),0.)*.95+max(dot(n,normalize(vec3(.85,.1,.35))),0.)*.28;}
-vec3 ambient(vec3 n){return mix(vec3(.20,.18,.30),vec3(.62,.62,.74),n.y*.5+.5);}
+vec3 diffuse(vec3 n){vec3 c=vec3(max(dot(n,normalize(vec3(-.42,.68,.6))),0.)*.95+max(dot(n,normalize(vec3(.85,.1,.35))),0.)*.28); return uSun.w>0.?mix(c,sunOn(n),uSun.w):c;}
+vec3 ambient(vec3 n){vec3 c=mix(vec3(.20,.18,.30),vec3(.62,.62,.74),n.y*.5+.5); return uSun.w>0.?mix(c,airOn(n),uSun.w):c;}
 vec3 shade(vec3 alb,vec3 n,vec3 v,float rough,float spec,float ao){
   float fr=spec+(1.-spec)*pow(1.-max(dot(n,v),0.),5.)*(1.-rough*.75);
-  return alb*(diffuse(n)+ambient(n))*ao+env(reflect(-v,n),rough)*fr*ao;
+  return alb*(diffuse(n)+ambient(n))*ao+env(reflect(-v,n),rough)*fr*ao+sunRim(n,v,rough)*ao;
 }
 vec3 skin(vec3 alb,vec3 n,vec3 v,float rough,float ao){ // skin: warm on the main light side, faintly purple on the shadow side, deep creases are occluded from the main light so they are very dark. Knuckle values follow the reference photo
   float a=max((dot(n,normalize(vec3(-.42,.68,.6)))-.117)/.883,0.)*.95*smoothstep(-.05,.70,ao),b=max((dot(n,normalize(vec3(.85,.1,.35)))-.117)/.883,0.)*.28,s=mix(.23,1.,ao),f=.015+.985*pow(1.-max(dot(n,v),0.),5.)*(1.-rough*.75);
   vec3 l=a*vec3(1.01,.98,1.02)+b*vec3(.33,.63,.82)+mix(vec3(.23,.26,.43),vec3(.64,.60,.73),n.y*.5+.5);
-  return alb*l*pow(vec3(s),vec3(1.04,1.11,1.04))+env(reflect(-v,n),rough)*f*s;
+  if(uSun.w>0.)l=mix(l,sunOn(n)+airOn(n)*1.15,uSun.w*uAir.w);
+  return sunRim(n,v,.7)*s+alb*l*pow(vec3(s),vec3(1.04,1.11,1.04))+env(reflect(-v,n),rough)*f*s;
 }
 uniform float uGray; // setGray(): 0 leaves colors alone, 1 is gray and a little darker
 vec3 film(vec3 c){c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);return pow(clamp(c,0.,1.),vec3(1./2.2));}
@@ -106,7 +113,7 @@ void main(){
       vec2 k=step(vec2(0),st)*step(st,vec2(1)); in1=k.x*k.y*step(abs(ang),2.3); }
     vec4 p=texture(uDecal,st)*in1;
     vec3 pn=normalize(normalize(vN)+(vT*g.x+vB*g.y)*.07);
-    float li=.40+.62*diffuse(pn)+.22*ambient(pn).g; li*=mix(1.,ao,.75);
+    vec3 li=mix(vec3(.40),uAir.rgb*.9,uSun.w)+.62*diffuse(pn)+.22*ambient(pn).g; li*=mix(1.,ao,.75);
     vec3 sp=env(reflect(-v,pn),.5)*(.018+.10*pow(1.-max(dot(pn,v),0.),4.))*ao;
     col=col*(1.-p.a)+p.rgb*li+sp*p.a;
   }
@@ -249,15 +256,20 @@ function compileProg(P){ // only sends it off, does not query status, so no wait
   P.sh=[[gl.VERTEX_SHADER,P.vs],[gl.FRAGMENT_SHADER,P.fs]].map(([t,s])=>{const h=gl.createShader(t);gl.shaderSource(h,s);gl.compileShader(h);gl.attachShader(p,h);return h});
   ['aP','aN','aA','aC','aR'].forEach((a,i)=>gl.bindAttribLocation(p,i,a));gl.linkProgram(p);
 }
-function finishProg(P){ // read the result. Calling before it finishes makes the browser block
+function finishProg(P){sunNow='?'; // read the result. Calling before it finishes makes the browser block
   if(P.ready||P.failed||gl.isContextLost())return;const p=P.h;
   if(!gl.getProgramParameter(p,gl.LINK_STATUS)){P.failed=true;throw new Error('shader: '+[...P.sh.map(s=>gl.getShaderInfoLog(s)),gl.getProgramInfoLog(p)].filter(Boolean).join('\n'))}
   const u={};for(let i=0,n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i<n;i++){const k=gl.getActiveUniform(p,i).name.replace('[0]','');u[k]=gl.getUniformLocation(p,k)}
   Object.assign(P,{p,u,ready:true,vs:null,fs:null,sh:null});
 }
 /** Drains the color out of everything lit by LIGHT, and out of the background, without an extra pass over the screen. What must stay colored uses film() instead of tone() */
-let grayNow=0;
+let grayNow=0,sunNow='?';
 export function setGray(v){v=Math.round(v*100)/100;if(v===grayNow)return;grayNow=v;for(const P of PROGS)if(P.ready&&P.u.uGray){gl.useProgram(P.p);gl.uniform1f(P.u.uGray,v)}}
+/** Lights everything drawn with LIGHT (bag, boss, hands, gloves, chain) the way the scene around it is lit. s: {from: direction toward the light, c: its color, air: color of the surroundings, k: 0 gym lamps to 1 only this, skin: how much bare hands follow (.4)}, or null */
+export function setSun(s){
+  const k=s?Math.max(0,Math.min(1,s.k)):0,v=k>.004?[...norm(s.from),k,...s.c,...s.air,s.skin??.4]:Array(11).fill(0),id=v.map(x=>x.toFixed(3)).join();if(id===sunNow)return;sunNow=id;
+  for(const P of PROGS)if(P.ready&&P.u.uSun){gl.useProgram(P.p);gl.uniform4f(P.u.uSun,...v.slice(0,4));gl.uniform3f(P.u.uSunC,...v.slice(4,7));gl.uniform4f(P.u.uAir,...v.slice(7))}
+}
 let progT=0;
 export function queueProgs(list,front){ // add to the compile queue; front: jump to the head (a move or stance the player just pressed)
   const add=list.filter(P=>!P.ready&&!P.failed);

@@ -5854,6 +5854,7 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 		gl.linkProgram(p);
 	}
 	function finishProg(P) {
+		sunNow = "?";
 		if (P.ready || P.failed || gl.isContextLost()) return;
 		const p = P.h;
 		if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
@@ -5881,6 +5882,24 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 		for (const P of PROGS) if (P.ready && P.u.uGray) {
 			gl.useProgram(P.p);
 			gl.uniform1f(P.u.uGray, v);
+		}
+	}
+	/** Lights everything drawn with LIGHT (bag, boss, hands, gloves, chain) the way the scene around it is lit. s: {from: direction toward the light, c: its color, air: color of the surroundings, k: 0 gym lamps to 1 only this, skin: how much bare hands follow (.4)}, or null */
+	function setSun(s) {
+		const k = s ? Math.max(0, Math.min(1, s.k)) : 0, v = k > .004 ? [
+			...norm(s.from),
+			k,
+			...s.c,
+			...s.air,
+			s.skin ?? .4
+		] : Array(11).fill(0), id = v.map((x) => x.toFixed(3)).join();
+		if (id === sunNow) return;
+		sunNow = id;
+		for (const P of PROGS) if (P.ready && P.u.uSun) {
+			gl.useProgram(P.p);
+			gl.uniform4f(P.u.uSun, ...v.slice(0, 4));
+			gl.uniform3f(P.u.uSunC, ...v.slice(4, 7));
+			gl.uniform4f(P.u.uAir, ...v.slice(7));
 		}
 	}
 	function queueProgs(list, front) {
@@ -5938,7 +5957,7 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 			n: I.length
 		};
 	}
-	var AA, glc, gl, BR, BH, HALF, CHAIN, SWIVEL, LIGHT, NOISE, BAG_VS, BAG_FS, SHARD_VS, SAND_VS, SAND_FS, OBJ_VS, OBJ_FS, BG_VS, BG_FS, STAR_VS, STAR_FS, QUAD_VS, PSC, progQ, PROGS, grayNow, progT, isReady, hurry, keptMesh, draw$1, grid, bagShape, bagMesh, stumpMesh, shardMesh, SAND, sandMesh, linkMesh, armMesh, ballMesh, gloveMesh, bagP, objP, bgP, starP, shardP, sandP, bgVAO, BURSTS, burstTex, decalTex, aniso;
+	var AA, glc, gl, BR, BH, HALF, CHAIN, SWIVEL, LIGHT, NOISE, BAG_VS, BAG_FS, SHARD_VS, SAND_VS, SAND_FS, OBJ_VS, OBJ_FS, BG_VS, BG_FS, STAR_VS, STAR_FS, QUAD_VS, PSC, progQ, PROGS, grayNow, sunNow, progT, isReady, hurry, keptMesh, draw$1, grid, bagShape, bagMesh, stumpMesh, shardMesh, SAND, sandMesh, linkMesh, armMesh, ballMesh, gloveMesh, bagP, objP, bgP, starP, shardP, sandP, bgVAO, BURSTS, burstTex, decalTex, aniso;
 	var init_webgl = __esmMin((() => {
 		init_base();
 		init_actions();
@@ -5961,25 +5980,32 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 		LIGHT = `#version 300 es
 precision highp float;
 out vec4 o;
+uniform vec4 uSun,uAir; uniform vec3 uSunC; // setSun(): a scene with its own light. uSun: direction toward that light, how far it has replaced the gym lamps (0 leaves everything as in the gym); its color; uAir: color of the air around, how much bare skin follows (finishers already light their hands with uGlow)
+vec3 sunOn(vec3 n){return uSunC*max(dot(n,uSun.xyz)*.85+.15,0.);}
+vec3 airOn(vec3 n){return uAir.rgb*(1.+.35*n.y);}
+vec3 sunRim(vec3 n,vec3 v,float rough){return uSun.w>0.?uSunC*uSun.w*(1.25-1.1*rough)*pow(1.-max(dot(n,v),0.),2.4)*smoothstep(-.45,.50,dot(n,uSun.xyz)):vec3(0);} // light from behind shows as a bright edge on the side it comes from
+vec3 sunEnv(vec3 d,float r){float m=max(dot(d,uSun.xyz),0.); return uAir.rgb*(2.2+1.2*d.y)+uSunC*(.55*m*m+smoothstep(1.-(.02+r*.30),1.,m)*(2.4-1.8*r));}
 vec3 env(vec3 d,float r){
+  if(uSun.w>=1.)return sunEnv(d,r);
   vec3 c=mix(vec3(.05,.045,.09),vec3(.60,.60,.82),smoothstep(-.8,.95,d.y));
   vec2 h=normalize(d.xz+1e-4); float s=.03+r*.32;
   float band=smoothstep(-.85,-.1,d.y)*(1.-smoothstep(.7,1.,d.y));
   float a=smoothstep(.90-s,.90+s,dot(h,vec2(-.985,.17)));
   float b=smoothstep(.95-s,.95+s,dot(h,vec2(.97,-.24)));
   float k=smoothstep(.93-s,.93+s,dot(d,normalize(vec3(-.35,.72,.6))));
-  return c+band*(a*vec3(2.1,2.1,2.5)+b*vec3(1.5,1.45,2.))+k*vec3(3.4,3.2,3.1);
+  c+=band*(a*vec3(2.1,2.1,2.5)+b*vec3(1.5,1.45,2.))+k*vec3(3.4,3.2,3.1); return uSun.w>0.?mix(c,sunEnv(d,r),uSun.w):c;
 }
-float diffuse(vec3 n){return max(dot(n,normalize(vec3(-.42,.68,.6))),0.)*.95+max(dot(n,normalize(vec3(.85,.1,.35))),0.)*.28;}
-vec3 ambient(vec3 n){return mix(vec3(.20,.18,.30),vec3(.62,.62,.74),n.y*.5+.5);}
+vec3 diffuse(vec3 n){vec3 c=vec3(max(dot(n,normalize(vec3(-.42,.68,.6))),0.)*.95+max(dot(n,normalize(vec3(.85,.1,.35))),0.)*.28); return uSun.w>0.?mix(c,sunOn(n),uSun.w):c;}
+vec3 ambient(vec3 n){vec3 c=mix(vec3(.20,.18,.30),vec3(.62,.62,.74),n.y*.5+.5); return uSun.w>0.?mix(c,airOn(n),uSun.w):c;}
 vec3 shade(vec3 alb,vec3 n,vec3 v,float rough,float spec,float ao){
   float fr=spec+(1.-spec)*pow(1.-max(dot(n,v),0.),5.)*(1.-rough*.75);
-  return alb*(diffuse(n)+ambient(n))*ao+env(reflect(-v,n),rough)*fr*ao;
+  return alb*(diffuse(n)+ambient(n))*ao+env(reflect(-v,n),rough)*fr*ao+sunRim(n,v,rough)*ao;
 }
 vec3 skin(vec3 alb,vec3 n,vec3 v,float rough,float ao){ // skin: warm on the main light side, faintly purple on the shadow side, deep creases are occluded from the main light so they are very dark. Knuckle values follow the reference photo
   float a=max((dot(n,normalize(vec3(-.42,.68,.6)))-.117)/.883,0.)*.95*smoothstep(-.05,.70,ao),b=max((dot(n,normalize(vec3(.85,.1,.35)))-.117)/.883,0.)*.28,s=mix(.23,1.,ao),f=.015+.985*pow(1.-max(dot(n,v),0.),5.)*(1.-rough*.75);
   vec3 l=a*vec3(1.01,.98,1.02)+b*vec3(.33,.63,.82)+mix(vec3(.23,.26,.43),vec3(.64,.60,.73),n.y*.5+.5);
-  return alb*l*pow(vec3(s),vec3(1.04,1.11,1.04))+env(reflect(-v,n),rough)*f*s;
+  if(uSun.w>0.)l=mix(l,sunOn(n)+airOn(n)*1.15,uSun.w*uAir.w);
+  return sunRim(n,v,.7)*s+alb*l*pow(vec3(s),vec3(1.04,1.11,1.04))+env(reflect(-v,n),rough)*f*s;
 }
 uniform float uGray; // setGray(): 0 leaves colors alone, 1 is gray and a little darker
 vec3 film(vec3 c){c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);return pow(clamp(c,0.,1.),vec3(1./2.2));}
@@ -6052,7 +6078,7 @@ void main(){
       vec2 k=step(vec2(0),st)*step(st,vec2(1)); in1=k.x*k.y*step(abs(ang),2.3); }
     vec4 p=texture(uDecal,st)*in1;
     vec3 pn=normalize(normalize(vN)+(vT*g.x+vB*g.y)*.07);
-    float li=.40+.62*diffuse(pn)+.22*ambient(pn).g; li*=mix(1.,ao,.75);
+    vec3 li=mix(vec3(.40),uAir.rgb*.9,uSun.w)+.62*diffuse(pn)+.22*ambient(pn).g; li*=mix(1.,ao,.75);
     vec3 sp=env(reflect(-v,pn),.5)*(.018+.10*pow(1.-max(dot(pn,v),0.),4.))*ao;
     col=col*(1.-p.a)+p.rgb*li+sp*p.a;
   }
@@ -6186,7 +6212,7 @@ void main(){ vec2 c=vec2(gl_VertexID&1,gl_VertexID>>1); vC=c; vQ=vec2(mix(-uX.x,
   gl_Position=vec4((uQ.xy+(uQ.zw*vQ.x+vec2(-uQ.w,uQ.z)*vQ.y)*uR)/uRes*2.-1.,0,1); }`;
 		PSC = gl.getExtension("KHR_parallel_shader_compile"), progQ = [], PROGS = [];
 		/** Drains the color out of everything lit by LIGHT, and out of the background, without an extra pass over the screen. What must stay colored uses film() instead of tone() */
-		grayNow = 0;
+		grayNow = 0, sunNow = "?";
 		progT = 0;
 		isReady = (o) => !o.pack && (o.progs || []).every((P) => P.ready) && !JOBS.some((j) => j.id === o.id) && (!o.ready || o.ready());
 		hurry = (o) => {
@@ -9046,6 +9072,7 @@ void main(){
 	function render() {
 		const F = fin.cur || {};
 		let gym = !fin.cur && !ko.on;
+		setSun(F.sun ? F.sun() : null);
 		gl.viewport(0, 0, glc.width, glc.height);
 		const gymNow = () => {
 			if (gym) {
@@ -10008,7 +10035,7 @@ float bil(vec3 q){return abs(n3(q)*2.-1.);}`;
 		view.roll += .03 * Math.sin(t * 2.1) * up;
 		if (w > 0) view.pitch -= .045 * Math.exp(-w * 5) * Math.sin(w * 16);
 	}
-	var SP, spT, spRun, SP_FAR, SP_RINGS, SP_SKY, SP_FS, spSkyP, spP, spWhen, spAt, spFade, spCue, spStereo, SP_EV;
+	var SP, spT, spRun, SP_FAR, SP_RINGS, SP_SKY, SP_FS, spSkyP, spP, spWhen, spAt, spFade, spSun, spCue, spStereo, SP_EV;
 	var init_sky = __esmMin((() => {
 		init_device();
 		init_base();
@@ -10164,6 +10191,27 @@ void main(){
 			0
 		], mul(SP.D, s));
 		spFade = (t) => 1 - ease(t, SP.BOOM + SP.OUT - .62, SP.BOOM + SP.OUT - .06);
+		spSun = () => {
+			const t = spT();
+			return t < .05 ? null : {
+				from: [
+					0,
+					.3,
+					-.95
+				],
+				c: [
+					1.25,
+					1.35,
+					1.45
+				],
+				air: [
+					.3,
+					.42,
+					.66
+				],
+				k: spFade(t)
+			};
+		};
 		spCue = (fn) => {
 			if (live()) SP.cues.push(cueSound(fn));
 		}, spStereo = (f0, f1, v, a, d, at = 0) => {
@@ -10527,6 +10575,7 @@ void main(){
 			pose: spPose,
 			cam: spCam,
 			drawBack: spSky,
+			sun: spSun,
 			drawMid() {
 				spPass(1);
 			},
@@ -10898,6 +10947,34 @@ void main(){
 					freeHands();
 					endFinisher();
 				}
+			},
+			sun() {
+				const s = beamAt(), g = beamBall();
+				return {
+					from: sub(g, target$1.body.pos),
+					c: [
+						.16 + .3 * s.b,
+						.5 + .35 * s.b,
+						1.1 + .3 * s.b
+					],
+					air: [
+						.085,
+						.1,
+						.21
+					],
+					k: .85 * s.c * s.f
+				};
+			},
+			lamp() {
+				const s = beamAt();
+				return {
+					at: [...beamBall(), (s.c * .55 + s.b * .45) * s.f],
+					c: [
+						.1,
+						.5,
+						1
+					]
+				};
 			},
 			drawBack() {
 				const s = beamAt();
@@ -11658,6 +11735,47 @@ void main(){
 					endFinisher();
 				}
 			},
+			sun() {
+				const t = fin.t, b = hpBalls(), g = t - HP.GO, m = ease(t, HP.JOIN, HP.PU), a = Math.min(1, b.ra * 8);
+				const d = sub(m < 1 ? b.a : b.c, target$1.body.pos);
+				return {
+					from: [
+						d[0] * 1.8,
+						d[1],
+						d[2] * .7
+					],
+					c: mix3([
+						.1 * a,
+						.42 * a,
+						1.15 * a
+					], [
+						.62,
+						.2,
+						1.15
+					], m),
+					air: [
+						.065,
+						.05,
+						.13
+					],
+					k: ease(t, 0, .24) * (1 - ease(g, HP.HOLD, HP.HOLD + HP.OUT * .8))
+				};
+			},
+			lamp() {
+				const t = fin.t, b = hpBalls(), m = ease(t, HP.JOIN, HP.PU);
+				return {
+					at: [...t < HP.PU ? b.b : b.c, t < HP.PU ? .6 * Math.min(1, b.rb * 8) : .6],
+					c: mix3([
+						1,
+						.13,
+						.08
+					], [
+						.55,
+						.16,
+						1
+					], m)
+				};
+			},
 			drawBack() {
 				hpPass(0);
 			},
@@ -12068,6 +12186,43 @@ void main(){
 					freeHands();
 					endFinisher();
 				}
+			},
+			sun() {
+				const t = fin.t, h = .55 + .45 * ease(t, BC.UP, BC.D1);
+				return {
+					from: [
+						.15,
+						-.35,
+						-.9
+					],
+					c: [
+						1.15 * h,
+						.24 * h,
+						.08 * h
+					],
+					air: [
+						.27,
+						.085,
+						.07
+					],
+					k: ease(t, 0, .18) * (1 - ease(t - BC.GO, BC.OUT * .35, BC.OUT))
+				};
+			},
+			lamp() {
+				const t = fin.t, p = hands[1].pose.pos;
+				return {
+					at: [
+						p[0] - .1,
+						p[1],
+						p[2] + .25,
+						.75 * ease(t, .16, BC.D1) * (1 - ease(t, BC.GO, BC.GO + BC.OUT * .7))
+					],
+					c: [
+						1,
+						.36,
+						.07
+					]
+				};
 			},
 			drawBack() {
 				bcPass(0);
@@ -12647,6 +12802,38 @@ void main(){
 					freeHands();
 					endFinisher();
 				}
+			},
+			sun() {
+				const t = fin.t;
+				return {
+					from: [
+						.45,
+						.15,
+						-.88
+					],
+					c: [
+						.1,
+						.34,
+						1.15
+					],
+					air: [
+						.07,
+						.115,
+						.29
+					],
+					k: ease(t, 0, .24) * (1 - ease(t, TS.END - .4, TS.END + .24))
+				};
+			},
+			lamp() {
+				const t = fin.t, p = tsPose(), on = t < TS.HIT ? ease(t, .22, TS.TIP) : 1;
+				return {
+					at: [...add(p.pos, mul(p.f, t < TS.HIT ? .35 : -.45)), .55 * on * (1 - ease(t, TS.PULL + .45, TS.END + .05))],
+					c: [
+						.1,
+						.45,
+						1
+					]
+				};
 			},
 			drawBack() {
 				tsPass(0);
@@ -15529,6 +15716,27 @@ void main(){ float d=abs(vS.x),k=vS.y; vec3 c=mix(vec3(.04,.90,.27),vec3(.68,1.,
 					view.roll += .012 * Math.sin(t * 9) * g + (-.05 * pmGather(t) + .03 * ease(t, PM.GO, PM.HIT) * (1 - ease(t, PM.BOOM, PM.BOOM + .3)));
 				}
 			},
+			sun() {
+				const t = fin.t, h = ease(t, PM.FORM, PM.FORM + .5) * (.55 + .55 * pmHeat(t));
+				return {
+					from: [
+						0,
+						-.8,
+						.35
+					],
+					c: [
+						.06 * h,
+						1.05 * h,
+						.42 * h
+					],
+					air: [
+						.045,
+						.125,
+						.085
+					],
+					k: ease(t, 0, .24) * (1 - ease(t, PM.BOOM + .52, PM.BOOM + PM.OUT))
+				};
+			},
 			lit() {
 				const t = fin.t;
 				return [
@@ -17409,6 +17617,27 @@ void main(){
 					freeHands();
 					endFinisher();
 				}
+			},
+			sun() {
+				const t = fin.t, d = 1 - .45 * osNight(t);
+				return {
+					from: [
+						.05,
+						.42,
+						-.9
+					],
+					c: [
+						.62 * d,
+						.98 * d,
+						.92 * d
+					],
+					air: [
+						.16 * d,
+						.25 * d,
+						.24 * d
+					],
+					k: OS.wood * osFade(t)
+				};
 			},
 			lamp() {
 				const t = fin.t, f = osF(t);
@@ -21570,6 +21799,27 @@ void main(){
 					endFinisher();
 				}
 			},
+			sun() {
+				const t = fin.t;
+				return {
+					from: [
+						.38,
+						.42,
+						-.82
+					],
+					c: [
+						.5,
+						1.05,
+						1.25
+					],
+					air: [
+						.075,
+						.17,
+						.22
+					],
+					k: aqShow(t) * aqFade(t)
+				};
+			},
 			lamp() {
 				const t = fin.t;
 				if (t > AQ.HIT + .4) return null;
@@ -23291,6 +23541,28 @@ void main(){
 			},
 			covers() {
 				return iaNight(fin.t) >= 1 && iaFade(fin.t) >= 1;
+			},
+			sun() {
+				const t = fin.t, l = iaLight(t), v = Math.max(.35, Math.min(1.2, l.v));
+				return {
+					from: sub(t < IA.HIT ? l.p : [
+						.3,
+						-.6,
+						1.2
+					], target$1.body.pos),
+					c: [
+						1.1 * v,
+						.4 * v,
+						.1 * v
+					],
+					air: [
+						.11,
+						.07,
+						.062
+					],
+					k: iaNight(t) * iaFade(t),
+					skin: .85
+				};
 			},
 			lamp() {
 				const t = fin.t, l = iaLight(t);
@@ -25497,7 +25769,7 @@ void main(){
   vec3 c=shade(a,n,v,rough,sp,ao);
   if(uK.z>0.){ float q=abs(vn(p.xy*6.5+p.z*4.)-.5),w=ln(q,.030+.02*uK.z)*smoothstep(1.02-uK.z,1.25-uK.z,vn(p.yz*3.1+p.x*2.)+.25); c+=uHot*w*2.2*uK.z; } // armor cracks gradually as posture is about to break
   if(uLamp.w>0.){vec3 l=uLamp.xyz-vW; float d=length(l); c+=uLampC*uLamp.w*(.25+.75*max(dot(n,l/d),0.))*.5/(.35+2.*d*d);}
-  float rim=1.-max(dot(n,v),0.); c+=mix(vec3(.30,.38,.95),uHot,.35)*pow(rim,3.)*.55*ao; // rim light to separate from the dark background
+  float rim=1.-max(dot(n,v),0.); c+=mix(vec3(.30,.38,.95),uHot,.35)*pow(rim,3.)*.55*ao*(1.-.9*uSun.w); // rim light to separate from the dark background
   if(uPart==4){c*=1.-.88*lit;c+=uFist*lit*(.85+1.3*rim);}else c+=uHot*lit*2.1+vec3(1.,.9,.75)*max(0.,lit-.9)*.7; c=mix(c,vec3(2.4),uK.y*(.08+.92*rim*rim));
   o=vec4(tone(c),1.); if(uGray>0.&&uPart==4)o.rgb=mix(o.rgb,film(c),clamp(lit*1.4,0.,1.)); // the glowing fists of a grab keep their color
 }`;

@@ -14,6 +14,7 @@ export interface DrawHooks {
   rope?: number; sand?: boolean;
   lit?(): number[];
   lamp?(): Lamp | null | undefined;
+  sun?(): { from: number[]; c: number[]; air: number[]; k: number; skin?: number } | null | undefined;
   crush?(): { v: Float32Array | number[]; mesh: Mesh } | null | undefined;
   links?(links: Float32Array[], pivot: number[], swivel: number[], gone: boolean | null): void;
 }

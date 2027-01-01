@@ -12,7 +12,7 @@ import {burst,flareSound,live,tone} from '../../engine/audio.ts';
 import {playVoice,voice} from './voice.ts';
 import {JP} from '../shared/hud.ts';
 import {addFinisher,fin,finalPunch,keep,overlay} from '../finisher.ts';
-import {SP,spCam,spDraw2D,spP,spPass,spPose,spSky,spSkyP,spStep,spStruck,spT} from './sky.ts';
+import {SP,spCam,spDraw2D,spP,spPass,spPose,spSky,spSkyP,spSun,spStep,spStruck,spT} from './sky.ts';
 /* Anime cutscene before the K.O punch: drawn entirely with shaders. Scene 1 is the eyes, scene 2 is the fist rushing into the screen */
 const CUT_A=.64,CUT_B=.80; // seconds given to the eyes when there is no spoken line, and to the fist. With a spoken line the eye scene lasts as long as that line (cut.a)
 const CUT_LIB=`#version 300 es
@@ -156,7 +156,7 @@ addFinisher({id:'punch',hud:false,
     if(!cut.done&&t>=cut.a+CUT_B){cut.done=true;game.flash=1;fin.hold=false}
     spStep();
   },
-  struck:spStruck,pose:spPose,cam:spCam,drawBack:spSky,drawMid(){spPass(1)},
+  struck:spStruck,pose:spPose,cam:spCam,drawBack:spSky,sun:spSun,drawMid(){spPass(1)},
   drawFront(){
     if(spT()>=0)spPass(2);if(cut.done)return;
     overlay(()=>{const u=cutP.u;gl.useProgram(cutP.p);gl.uniform2f(u.uRes,glc.width,glc.height);gl.uniform2f(u.uBand,glc.height*.52,Math.min(glc.height*.37,glc.width*.44));gl.uniform1f(u.uT,fin.t);gl.uniform1f(u.uA,cut.a);gl.uniform1f(u.uK,cut.k)});

@@ -2,7 +2,7 @@
 // @ts-nocheck
 import {REDUCED} from '../core/base.ts';
 import {add,cross,dot,len,m3tv,m3v,mat,mix3,mul,norm,sub} from '../core/math.ts';
-import {BR,CHAIN,DUST,HALF,SAND,SWIVEL,armMesh,bagMesh,bagP,ballMesh,bgP,bgVAO,burstTex,draw,gl,glc,linkMesh,objP,sandMesh,sandP,shardMesh,shardP,starP,stumpMesh} from './webgl.ts';
+import {BR,CHAIN,DUST,HALF,SAND,SWIVEL,armMesh,bagMesh,bagP,ballMesh,bgP,bgVAO,burstTex,setSun,draw,gl,glc,linkMesh,objP,sandMesh,sandP,shardMesh,shardP,starP,stumpMesh} from './webgl.ts';
 import {project,view} from './view.ts';
 import {bag,dents,ko} from '../target/bag.ts';
 import {hole,hurt} from '../target/damage.ts';
@@ -29,7 +29,7 @@ function drawGym(late){ // far behind the target: when the player steps aside, i
 }
 export function render(){
   const F=fin.cur||{};let gym=!fin.cur&&!ko.on; // gym: the background is still owed, must be drawn before the first transparent layer. While a finisher plays or the bag explodes, draw the background first as usual
-  gl.viewport(0,0,glc.width,glc.height);
+  setSun(F.sun?F.sun():null);gl.viewport(0,0,glc.width,glc.height);
   const gymNow=()=>{if(gym){gym=false;drawGym(true)}};
   gl.disable(gl.DEPTH_TEST);gl.bindVertexArray(bgVAO);
   if(!gym&&!(F.covers&&F.covers()))drawGym(); // if the move draws its own full-screen background, skip the gym background

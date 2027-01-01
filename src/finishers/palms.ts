@@ -345,6 +345,7 @@ addFinisher({id:'palms',lead:0,hud:false,
   skip(){if(fin.t<PM.GO-.16){for(const c of PM.cues)c.fade(.05);PM.cues=[];PM.ev=PM_EV.length-1;for(let i=PM.n;i<PM.N;i++)PM.marks.push({a:PM.hits[i].ang,y:PM.hits[i].y,t:PM.GO-.3,tip:PM.hits[i].tip,seed:rnd(1,9)});PM.n=PM.N;fin.t=PM.GO-.14}},
   pose(h){const e=ease(fin.t,0,.20);h.pose.pos=add(h.from.pos,[0,-1.3*e,.1*e])},
   cam(){const c=pmCam(fin.t);view.cam[1]+=c.p[1];view.cam[2]+=c.p[2]-5;view.pitch=c.q;if(!REDUCED){const t=fin.t,g=ease(t,PM.FIRST,PM.LAST)*(1-ease(t,PM.LAST,PM.LAST+.2));view.roll+=.012*Math.sin(t*9)*g+(-.05*pmGather(t)+.03*ease(t,PM.GO,PM.HIT)*(1-ease(t,PM.BOOM,PM.BOOM+.3)))}},
+  sun(){const t=fin.t,h=ease(t,PM.FORM,PM.FORM+.5)*(.55+.55*pmHeat(t));return{from:[0,-.80,.35],c:[.06*h,1.05*h,.42*h],air:[.045,.125,.085],k:ease(t,0,.24)*(1-ease(t,PM.BOOM+.52,PM.BOOM+PM.OUT))}}, // the formation on the floor shines upward
   lit(){const t=fin.t;return[.05,.95,.38,ease(t,PM.FORM,PM.FORM+.5)*(.30+.75*pmHeat(t)+.35*pmGather(t)+(PM.boom?2.2*Math.exp(-(t-PM.BOOM)*3):0))*(1-ease(t,PM.BOOM+.5,PM.BOOM+PM.OUT))]},
   step(raw){
     const t=fin.t;while(PM.ev<PM_EV.length&&t>=PM_EV[PM.ev][0])PM_EV[PM.ev++][1]();

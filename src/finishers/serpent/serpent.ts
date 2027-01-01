@@ -167,6 +167,7 @@ addFinisher({id:'serpent',lead:0,hud:false,
     if(!AQ.ko)aqBag(t);if(opts.shake&&t<AQ.HIT+1.2)game.quake=Math.max(game.quake,.55*Math.exp(-(t-AQ.HIT)*2.6));
     if(t>=AQ.OUT){for(const h of hands)h.pose=clonePose({...h.pose,pos:add(idlePose(h,game.time).pos,[0,-1.2,.1])});freeHands();endFinisher()}
   },
+  sun(){const t=fin.t;return{from:[.38,.42,-.82],c:[.50,1.05,1.25],air:[.075,.170,.220],k:aqShow(t)*aqFade(t)}}, // the moon, behind and to the right
   lamp(){const t=fin.t;if(t>AQ.HIT+.4)return null;const p=aqLight(t),b=t>AQ.RISE;return{at:p?[p[0],p[1],p[2]-1.0,(t<AQ.PART?.10+.35*aqPow(t)*(1+aqTick(t)):.50)]:b?[.8,1.7,-1.4,.75*ease(t,AQ.RISE,AQ.UP)]:[.9,-1.2,-1.6,.9*ease(t,AQ.SINK,AQ.RISE)],c:[.10,.62,.95]}},
   crush(){const f=fin.t-AQ.HIT;if(!AQ.from||f<0||f>.6)return null;const r=Math.exp(-f/.16);return{v:[...AQ.C,.46*(1-Math.exp(-(f+.01)/.012))*r+.03,...AQ.F,.40,.62*r,f*6,.12*Math.exp(-f/.12),r,.4*Math.sin(f*14)*r,.3*r,0,2.4],mesh:osBagMesh()}},
   get rope(){return aqPull(fin.t)?7:4.6}, // when the camera looks up, the chain must be longer so its top end does not show

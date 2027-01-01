@@ -267,6 +267,7 @@ addFinisher({id:'orbital',hud:false,
     if(t>=OS.OFF)osRope(raw);
     if(t>=OS.BOOM+OS.OUT){for(const h of hands)h.pose=clonePose({...h.pose,pos:add(idlePose(h,game.time).pos,[0,-1.2,.1])});freeHands();endFinisher()}
   },
+  sun(){const t=fin.t,d=1-.45*osNight(t);return{from:[.05,.42,-.9],c:[.62*d,.98*d,.92*d],air:[.16*d,.25*d,.24*d],k:OS.wood*osFade(t)}}, // daylight from the clearing behind, shade under the trees
   lamp(){const t=fin.t,f=osF(t);if(t>=OS.BOOM)return{at:[...osAt(0),1.2*Math.exp(-(t-OS.BOOM)*.8)],c:[.10,.48,1]};if(t<OS.IGN||f>.5)return null;const O=osOrb(Math.min(t,OS.OFF)),p=OS.k<1?target.body.pos:f>0?sub(target.body.pos,mul(OS.D,.7)):O.p;return{at:[...p,(.55*osPower(t)*(1+.8*osPulse(t))+1.1*ease(t,OS.GO,OS.HIT))*(f>0?Math.exp(-f*7):1)],c:[.10,.48,1]}},
   crush(){return OS.from&&fin.t<OS.BOOM?{v:osCrush(),mesh:osBagMesh()}:null},
   links:osLinks,sand:false, // explodes into energy, no sand is scattered

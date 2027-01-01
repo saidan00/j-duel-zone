@@ -118,6 +118,7 @@ function spNear(s,lim=22){ // the camera only draws up to 30 units: anything far
   const r=sub(spAt(s),view.cam),k=Math.min(1,lim/len(r));return{p:add(view.cam,mul(r,k)),k};
 }
 const spFade=t=>1-ease(t,SP.BOOM+SP.OUT-.62,SP.BOOM+SP.OUT-.06);
+export const spSun=()=>{const t=spT();return t<.05?null:{from:[0,.30,-.95],c:[1.25,1.35,1.45],air:[.30,.42,.66],k:spFade(t)}}; // the sun at the end of the lane of clouds
 export function spSky(){ // sky background, drawn behind the bag
   const t=spT();if(t<.05)return;spTarget(); // by the time the ink frame has just inverted you are already amid still-closed clouds: you see the clouds first and only then see them torn
   const u=spSkyP.u;
