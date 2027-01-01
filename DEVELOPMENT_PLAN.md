@@ -285,7 +285,7 @@ Hiện trang công khai lấy thẳng `index.html` trong `main`. Khi có nhiều
 | Bước | Việc | Cần trước | Xong khi |
 |---|---|---|---|
 | **N0. Nút và tay cầm** | Bốn nút đòn với hai tay luân phiên, lớp hành động chung, tay cầm, xếp lại nút trên điện thoại, chuyển phím cũ sang, sửa bảng phím và hướng dẫn | R5 | Chế độ luyện tập chơi trọn bằng bàn phím, tay cầm và chạm; đòn, lực và tiếng vẫn như cũ |
-| **N1. Menu** | Màn mở đầu, bản đồ, kết quả, tạm dừng, lưu tiến trình, đi được bằng tay cầm | N0 | Đi trọn vòng với boss 1, tắt mở lại vẫn nhớ |
+| **N1. Menu** | Màn mở đầu, bản đồ, kết quả, tạm dừng, lưu tiến trình, fully usable with a game controller: stick or D-pad moves between items, one button selects, one goes back | N0 | Đi trọn vòng với boss 1, tắt mở lại vẫn nhớ |
 | **N2. Loại đòn và né** | Gán Nhanh, Nặng cho mọi đòn; boss 1 biết thủ và vồ; nút né, né đẹp; hiệu ứng ngắt đòn, phá thủ, bị bật; màn hướng dẫn có hình và năm thẻ của boss 1 | N0 | Robot chơi đúng đáp án thắng nhanh hơn rõ robot đấm bừa; robot chỉ spam parry và robot chỉ spam né đều thua |
 | **N3. Hệ, đổi stance** | Màn chuẩn bị, gắn hệ, nút đổi stance trong trận, màu và tiếng của từng hệ | N1, N2 | Đổi stance mượt giữa trận, kể cả trên điện thoại. Thử đổi thứ tự và thêm một hệ giả vào bảng: game chạy đúng mà không sửa tệp mã nào khác |
 | **N4. Stance Kiếm** | Kiếm cầm tay, đường chém, gạt, tiếng; cất kiếm khi finisher cần tay trần | N2 | Đủ bốn kiểu đòn cho hai phía, 11 finisher chạy từ stance này |
