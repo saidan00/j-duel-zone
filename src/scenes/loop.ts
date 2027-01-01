@@ -1,4 +1,4 @@
-/* ───────── Vòng lặp ───────── */
+/* ───────── Loop ───────── */
 // @ts-nocheck
 import {$,REDUCED,lerp,store} from '../core/base.ts';
 import {opts} from '../ui/actions.ts';
@@ -24,41 +24,41 @@ import {scene} from './scene.ts';
 import {render} from '../engine/render.ts';
 import {FINISHERS,fin,stepFinisher} from '../finishers/finisher.ts';
 export let prev=performance.now(),acc=0;
-// Máy yếu thì hạ độ phân giải. Đo thời gian khung thật và so cùng loại cảnh với nhau (key: null là lúc rảnh, còn lại là đòn kết liễu); không bao giờ đổi cỡ giữa lúc diễn đòn.
-// Hạ mà không nhanh hơn thì hạ thêm một nấc (vsync làm tròn nhịp nên một nấc có khi chưa đủ); vẫn không thì trả lại rồi đo lần nữa: vẫn chậm y vậy là trình duyệt tự khoá nhịp (nhớ vào lock), chậm hơn hẳn là do cảnh vừa nặng lên nên hạ tiếp.
-// Loại cảnh đã khiến phải hạ mà chạy mượt đủ lâu thì nâng lại một nấc; nâng xong lại phải hạ thì lần sau chờ lâu gấp tám.
-// Khung trên SLOW giây là đã thấy khựng (màn hình 60 Hz: rớt chừng một khung trong mười hai). Dưới SMOOTH là coi như mượt.
-// Màn hình dọc nặng hơn màn hình ngang (bao và tay to hơn), nên mỗi hướng nhớ mức phân giải và số đo riêng, xem turnPerf().
+// On a weak machine, lower the resolution. Measure real frame time and compare scenes of the same kind with each other (key: null is idle, otherwise it is a finisher); never resize while a move is playing.
+// If lowering does not make it faster, lower one more step (vsync rounds the pace, so one step is sometimes not enough); still not, then restore it and measure again: just as slow means the browser is capping the rate itself (remember it in lock), clearly slower means the scene just got heavier, so keep lowering.
+// When the kind of scene that forced the drop runs smoothly for long enough, raise one step again; if it has to drop again after a raise, wait eight times longer next time.
+// A frame over SLOW seconds is a visible hitch (60 Hz screen: about one frame in twelve dropped). Under SMOOTH counts as smooth.
+// Portrait is heavier than landscape (the bag and hands are bigger), so each orientation remembers its own resolution level and measurements, see turnPerf().
 const SLOW=.018,SMOOTH=.0175;
 export const perf={skip:40,n:0,sum:0,top:0,top2:0,key:null,busy:false,trial:null,lock:new Map,why:null,calm:0,wait:1,up:false};
 function setQ(q){view.q=q;perf.skip=Math.max(perf.skip,5);perf.calm=0;resize()}
-function judge(key,avg){ // avg: thời gian khung trung bình của một cửa sổ đo
+function judge(key,avg){ // avg: average frame time of one measuring window
   const T=perf.trial,q=view.q;
   if(T&&T.key===key){perf.trial=null;
     if(T.back){if(avg>T.b*1.1)setQ(T.q*.78);else perf.lock.set(key,avg);return}
     if(avg>=T.a*.9&&avg>=SMOOTH){const more=!T.deep&&q>.5;perf.trial=more?{...T,deep:true}:{...T,back:true,b:avg};setQ(more?q*.78:T.q);return}}
-  if(key&&perf.trial&&!perf.trial.key)return; // phép thử lúc rảnh dở dang thì xong nó đã (lúc rảnh sớm muộn cũng quay lại)
+  if(key&&perf.trial&&!perf.trial.key)return; // an unfinished idle trial is completed first (idle comes back sooner or later)
   if(avg>SLOW&&q>.5&&avg>1.2*Math.max(perf.lock.get(null)||0,perf.lock.get(key)||0)){
-    if(perf.up){perf.wait*=8;perf.up=false}perf.why=key;perf.trial={key,q:perf.trial?perf.trial.q:q,a:avg};setQ(q*.78)} // phép thử dở dang của cảnh khác thì giữ mức gốc của nó
+    if(perf.up){perf.wait*=8;perf.up=false}perf.why=key;perf.trial={key,q:perf.trial?perf.trial.q:q,a:avg};setQ(q*.78)} // an unfinished trial from another scene keeps its original level
   else if(key===perf.why){if(q===1||avg>=SMOOTH)perf.calm=0;else if(++perf.calm>=perf.wait*(key?3:18)){perf.up=true;perf.trial=null;setQ(Math.min(1,q/.78))}}
 }
 const isTall=()=>innerHeight>innerWidth;let wasTall=isTall();const qBy=new Map;
-function turnPerf(){ // vừa xoay máy: cất mức của hướng cũ, lấy lại mức của hướng mới (lần đầu thì từ 1), bỏ cửa sổ đang đo dở
+function turnPerf(){ // the device was just rotated: store the old orientation's level, take back the new one's (starting from 1 the first time), drop the half-measured window
   if(isTall()===wasTall)return;const{lock,why,calm,wait,up,trial}=perf;qBy.set(wasTall,{q:trial?trial.q:view.q,lock,why,calm,wait,up});wasTall=isTall();
   const{q,...s}=qBy.get(wasTall)||{q:1,lock:new Map,why:null,calm:0,wait:1,up:false};Object.assign(perf,s,{n:0,sum:0,top:0,top2:0,trial:null,skip:Math.max(perf.skip,20)});view.q=q;
 }
-function adapt(dt){ // cửa sổ lúc rảnh dài 50 khung; cả lượt diễn đòn là một cửa sổ, xét khi diễn xong
+function adapt(dt){ // an idle window is 50 frames long; a whole move is one window, judged when the move ends
   if(game.busy!==perf.busy||!game.busy&&perf.n>=50){
-    const{key,n}=perf,avg=(perf.sum-perf.top-perf.top2)/(n-2),done=!game.busy&&(perf.busy?key&&n>=40:n>=50); // bỏ hai khung lâu nhất: khựng một hai lần không tính
+    const{key,n}=perf,avg=(perf.sum-perf.top-perf.top2)/(n-2),done=!game.busy&&(perf.busy?key&&n>=40:n>=50); // drop the two longest frames: one or two hitches do not count
     perf.busy=game.busy;perf.n=perf.sum=perf.top=perf.top2=0;perf.key=null;if(done)judge(key,avg)}
   if(fin.cur)perf.key=fin.cur;
   if(perf.skip>0){perf.skip--;return}
-  if(!(dt>0&&dt<1))return; // chuyển tab, máy ngủ
+  if(!(dt>0&&dt<1))return; // tab switched, machine asleep
   perf.n++;perf.sum+=dt;if(dt>perf.top){perf.top2=perf.top;perf.top=dt}else if(dt>perf.top2)perf.top2=dt;
 }
 export function tick(now){
   requestAnimationFrame(tick);
-  const real=(now-prev)/1000,raw=Math.min(real,.05);pollPads(now,(now+prev)/2);prev=now; // mô phỏng chỉ đi tối đa .05 giây một khung; adapt() đo thời gian thật
+  const real=(now-prev)/1000,raw=Math.min(real,.05);pollPads(now,(now+prev)/2);prev=now; // the simulation advances at most .05 seconds per frame; adapt() measures real time
   adapt(real);
   let dt=raw*game.slow;if(game.stop>0){game.stop-=raw;dt=raw*.05}
   game.time+=dt;stepFinisher(raw);
@@ -90,61 +90,61 @@ glc.addEventListener('webglcontextlost',e=>{e.preventDefault();location.reload()
 addEventListener('resize',()=>{turnPerf();resize()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)store.set('best',game.best);prev=performance.now()});
 
-// vẽ nháp trước khung đầu: thế đang dùng, bao vỡ và dấu hư chỉ hiện lúc đấm hay K.O, để lần đầu không bị khựng
+// dry run before the first frame: the stance in use, the broken bag and the damage marks only show up when punching or on K.O, so the first time does not hitch
 function warmCore(){const undo=stance.warm&&stance.warm();hurtBag('slash',0,0,1,.1,.1,1);poseBag();ko.on=true;ko.M=mat([1,0,0],[0,1,0],[0,0,1],[0,0,0]);hands[1].smear={a:0,pts:[[0,0,0]]};render();ko.on=false;hands[1].smear=null;hurtClear();if(undo)undo();stance.warmed=true}
-/* Vẽ nháp thế và finisher còn lại: mỗi lần một cái, lúc rảnh, ngay trước render() nên bị khung thật đè lên, không thấy */
+/* Dry run the remaining stances and finishers: one at a time, while idle, right before render() so the real frame draws over it and it is not seen */
 let warmList=[],warmAt=0;
-export const loopTest={calm(){warmList=[];warmAt=1e15},clock(t){prev=t}}; // cho bộ kiểm tra, xem src/test-hook.ts
-function warmOne(){ // trả về false nếu chưa có cái nào sẵn sàng
+export const loopTest={calm(){warmList=[];warmAt=1e15},clock(t){prev=t}}; // for the tests, see src/test-hook.ts
+function warmOne(){ // returns false if none is ready yet
   warmList=warmList.filter(x=>!x.warmed);const i=warmList.findIndex(isReady);if(i<0)return false;
   const x=warmList.splice(i,1)[0],isFin=FINISHERS[x.id]===x,t=fin.t;if(isFin)fin.cur=x;
   const undo=x.warm();render();fin.cur=null;fin.t=t;if(undo)undo();return x.warmed=true;
 }
-function warmNext(now){ // một lần nháp có thể làm khựng một khung: đòn và thế đang gán thì làm sớm, còn lại đợi lúc đang mở bảng Cài đặt, hoặc đã 2,5 giây không đấm
+function warmNext(now){ // one dry run can cause a one-frame hitch: the equipped moves and stance go early, the rest wait until the Settings dialog is open, or there has been no punch for 2.5 seconds
   if(!warmList.length||now<warmAt||game.busy||fin.cur||swap.to)return;
   const calm=$('dialog[open]')?0:warmList.some(x=>need.includes(x)&&isReady(x))?600:2500;if(performance.now()-Math.max(game.last,boot.in)<calm)return;
   if(warmOne()){warmAt=now+(calm>600?700:150);perf.skip=Math.max(perf.skip,5)}
 }
-// ready() của finisher vừa hỏi vừa khởi động việc tải (ảnh): hỏi ngay sau khung đầu, chưa xong thì hỏi lại. Chưa true thì warmNext chưa vẽ nháp đòn đó
+// a finisher's ready() both asks and starts the loading (images): ask right after the first frame, ask again if not done. Until it is true, warmNext does not dry run that move
 const pollReady=list=>{const left=list.filter(x=>x.ready&&!x.ready());if(left.length)setTimeout(pollReady,100,left)};
 syncSound();applyLang();resize();view.inset=view.insetTo;updateView(0);
 for(const h of hands)h.pose=idlePose(h,0);
-/* Màn hình loading: chỉ đợi những gì cần để chơi ngay (need): thế đang dùng và ba đòn đang gán, gồm shader, lưới và tiếng (lấy từ kho hoặc luồng phụ dựng, xem src/engine/bake.ts), rồi vẽ nháp từng cái.
-   Gói, đòn và thế còn lại làm tiếp ở nền sau khi vào game. Quá 4 giây thì hiện nút Chơi luôn, chỉ cần core (shader dùng ngoài finisher, găng, shader và lưới của thế đang dùng) */
+/* Loading screen: only wait for what is needed to play right away (need): the stance in use and the three equipped moves, including shaders, meshes and sound (taken from the store or baked by the worker, see src/engine/bake.ts), then dry run each one.
+   The other packages, moves and stances carry on in the background after entering the game. After 4 seconds the Play now button appears; it only needs core (shaders used outside finishers, the gloves, the shaders and meshes of the stance in use) */
 queueKit(opts.kit);
-let want=STANCES[opts.stance];const order=[...new Set([want,...opts.fins.map(id=>FINISHERS[id]).filter(Boolean),...STANCE_LIST,...Object.values(FINISHERS)])]; // want: thế đã chọn. Gói của nó chưa về thì đang cầm tạm Boxing
+let want=STANCES[opts.stance];const order=[...new Set([want,...opts.fins.map(id=>FINISHERS[id]).filter(Boolean),...STANCE_LIST,...Object.values(FINISHERS)])]; // want: the chosen stance. While its package has not arrived, Boxing is held for the time being
 let need=order.filter(x=>x===want||opts.fins.includes(x.id)),core=[],needProgs=[],needAll=0;const counted=new WeakSet,needJob=j=>j.id===''||j.id==='glove'||need.some(x=>x.id===j.id);
-const needW=()=>JOBS.reduce((s,j)=>s+(needJob(j)?j.w:0),0),needPacks=()=>(PSC?need:order).filter(x=>x.pack&&x.pack.bad<2); // không có PSC thì mỗi shader dịch là một lần khựng, nên tải và dịch hết ở đây
-function plan(){ // tính lại phải đợi những gì: gọi lúc đầu và mỗi khi một gói về, vì shader và việc dựng của đòn nằm trong gói
+const needW=()=>JOBS.reduce((s,j)=>s+(needJob(j)?j.w:0),0),needPacks=()=>(PSC?need:order).filter(x=>x.pack&&x.pack.bad<2); // without PSC every shader compile is a hitch, so load and compile everything here
+function plan(){ // recompute what must be waited for: called at the start and every time a package arrives, because a move's shaders and baking jobs are inside its package
   core=[bagP,objP,bgP,starP,shardP,sandP,hurtP,...want.progs||[]];needProgs=[...new Set([...core,...(PSC?need:order).flatMap(x=>x.progs||[]),...PSC?[]:PROGS])];
   for(const j of JOBS)if(needJob(j)&&!counted.has(j)){counted.add(j);needAll+=j.w}
-  const rank=id=>{const i=order.findIndex(x=>x.id===id);return id==='glove'?-2:i<0?.5:i};JOBS.sort((a,b)=>rank(a.id)-rank(b.id)||a.snd-b.snd); // găng, thế đang dùng, tiếng dùng chung, rồi theo thứ tự trên; lưới trước tiếng sau
-  core.forEach(P=>P.urgent=true);queueProgs(needProgs); // core đứng đầu hàng; gửi cả loạt cùng lúc thì vào game sớm hơn là đợi core xong mới gửi tiếp (đã đo)
+  const rank=id=>{const i=order.findIndex(x=>x.id===id);return id==='glove'?-2:i<0?.5:i};JOBS.sort((a,b)=>rank(a.id)-rank(b.id)||a.snd-b.snd); // gloves, stance in use, shared sounds, then in the order above; meshes first, sounds after
+  core.forEach(P=>P.urgent=true);queueProgs(needProgs); // core goes to the head of the queue; sending everything at once gets into the game sooner than waiting for core to finish before sending the rest (measured)
 }
 onPack(x=>{
   if(x===want){setStance(x);renderPads();renderKeys()}
   if(boot.on){plan();if(coreUp&&x.warm)warmList.push(x);return}
   queueProgs([...PROGS].sort((a,b)=>a.slow-b.slow));bgJobs();pollReady([x]);if(x.warm)warmList.push(x);if(x.id===opts.stance)backTo(x);
 });
-// Vào game rồi gói của thế đã chọn mới về: đợi lúc nghỉ tay ở phần luyện tập thì cầm lại, trừ khi người chơi đã chọn thế khác
+// The chosen stance's package arrives after entering the game: wait for a pause in training and then pick it up again, unless the player has chosen another stance
 function backTo(x){if(opts.stance!==x.id||stance===x)return;if(!isReady(x)||game.busy||swap.to||scene.now.id!=='training'||performance.now()-game.last<600)setTimeout(backTo,300,x);else pickStance(x.id)}
 const getPack=x=>fetchPack(x).then(ok=>{if(!ok&&x.pack.bad<2)setTimeout(getPack,800,x)});
-/* Vào game rồi mới tải nốt các gói khác, mỗi lần một gói, lúc không đánh, boss trước. Trình duyệt bật tiết kiệm dữ liệu thì chỉ tải khi người chơi chọn tới */
+/* Only after entering the game load the other packages, one at a time, while not fighting, bosses first. If the browser has data saver on, load only when the player selects one */
 let restT=0,restWait=0;
 function restPacks(){
   clearTimeout(restT);if(navigator.connection?.saveData&&!opts.fins.includes('random'))return;
   const left=[...Object.values(BOSSES),...order].filter(x=>x.pack),x=left.find(x=>!x.pack.bad);
-  if(!x){if(left.some(x=>x.pack.bad<4))restT=setTimeout(()=>{const y=left.filter(x=>x.pack&&x.pack.bad<4).sort((a,b)=>a.pack.bad-b.pack.bad)[0];if(y)fetchPack(y).then(restPacks)},5000);return} // gói hỏng thì 5 giây sau thử lại, tối đa bốn lần. Có mạng lại (online) hay người chơi chọn tới thì lại thử
+  if(!x){if(left.some(x=>x.pack.bad<4))restT=setTimeout(()=>{const y=left.filter(x=>x.pack&&x.pack.bad<4).sort((a,b)=>a.pack.bad-b.pack.bad)[0];if(y)fetchPack(y).then(restPacks)},5000);return} // a failed package is retried after 5 seconds, at most four times. When the network comes back (online) or the player selects it, try again
   if(game.busy||performance.now()-game.last<600&&++restWait<20){restT=setTimeout(restPacks,200);return}
   restWait=0;fetchPack(x).then(()=>{restT=setTimeout(restPacks,50)});
 }
 addEventListener('online',()=>{retryPacks();if(!boot.on)restPacks()});
-let coreUp=false,loadIdle=0,loadPct=0;const loadChan=new MessageChannel(); // MessageChannel: nhường cho trình duyệt mà không bị bóp nhịp như setTimeout khi tab ẩn
-const rankProg=P=>{const i=order.findIndex(x=>(x.progs||[]).includes(P));return(i<0?99:i)+(P.slow?200:0)}; // đòn đứng trước dịch trước, shader lâu nhất để cuối
+let coreUp=false,loadIdle=0,loadPct=0;const loadChan=new MessageChannel(); // MessageChannel: yields to the browser without being throttled like setTimeout in a hidden tab
+const rankProg=P=>{const i=order.findIndex(x=>(x.progs||[]).includes(P));return(i<0?99:i)+(P.slow?200:0)}; // earlier moves compile first, the slowest shaders last
 function loadStep(){
   if(!boot.on)return;pollPads(performance.now(),0);const t=performance.now(),spare=()=>performance.now()-t<20;
-  if(!crew.ok&&need!==order){need=order;plan();needPacks().forEach(getPack)} // luồng phụ hỏng giữa chừng
-  if(want.pack&&want.pack.bad>1){need=need.filter(x=>x!==want);want=stance;plan()} // mất mạng giữa chừng: chơi tạm bằng Boxing, cài đặt vẫn nhớ thế đã chọn
+  if(!crew.ok&&need!==order){need=order;plan();needPacks().forEach(getPack)} // the worker broke midway
+  if(want.pack&&want.pack.bad>1){need=need.filter(x=>x!==want);want=stance;plan()} // network lost midway: play with Boxing for now, the settings still remember the chosen stance
   const packs=needPacks().length>0;
   if(!coreUp&&!want.pack&&core.every(P=>P.ready)&&gloveMesh&&!JOBS.some(j=>j.id===want.id&&!j.snd)){coreUp=true;updateView(0);warmCore();warmList=need.filter(x=>x.warm&&!x.warmed)}
   let work=false;while(spare()&&jobStep())work=true;if(vaultNew.length>8)flushVault();
@@ -153,7 +153,7 @@ function loadStep(){
   const pct=(packs?.5:1)*(.4*needProgs.filter(P=>P.ready||P.failed).length/needProgs.length+.45*(1-needW()/needAll)+.15*(coreUp?1-warmList.length/all:0));
   if(pct>loadPct+.004){loadPct=pct;$('#loadBar').firstChild.style.transform='translateX('+(pct*100-100).toFixed(1)+'%)';$('#loadBar').setAttribute('aria-valuenow',Math.round(pct*100))}
   if(coreUp&&t-boot.t0>4000)$('#loadGo').hidden=false;
-  if(coreUp&&!packs&&!jobs&&!progs&&!drawn){loadIdle||=t;if(need.every(x=>x.pack||isReady(x))||t-loadIdle>5000){enterGame();return}}else loadIdle=0; // chỉ còn đợi ảnh thì đợi tối đa 5 giây
+  if(coreUp&&!packs&&!jobs&&!progs&&!drawn){loadIdle||=t;if(need.every(x=>x.pack||isReady(x))||t-loadIdle>5000){enterGame();return}}else loadIdle=0; // if only images are left, wait at most 5 seconds
   if(work||drawn)loadChan.port2.postMessage(0);else setTimeout(loadStep,12);
 }
 function enterGame(){
@@ -162,7 +162,7 @@ function enterGame(){
 }
 plan();needPacks().forEach(getPack);loadChan.port1.onmessage=loadStep;$('#loadGo').onclick=enterGame;restorePhoto();loadStep();
 
-/* Cài lên máy / chơi offline khi mở qua http(s). sw.js lưu cả game, nên chỉ gọi sau khi vào game, để không giành mạng với lúc loading */
+/* Install on the device / play offline when opened over http(s). sw.js caches the whole game, so call it only after entering the game, to avoid competing for the network during loading */
 function offline(){if(/^https?:$/.test(location.protocol)&&'serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})}
 if(/^https?:$/.test(location.protocol)){
   for(const[r,h]of[['manifest','manifest.webmanifest'],['icon','icon-192.png?v=2'],['apple-touch-icon','icon-180.png?v=2']]){const l=document.createElement('link');l.rel=r;l.href=h;document.head.append(l)}

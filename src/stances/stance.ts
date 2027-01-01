@@ -1,32 +1,32 @@
-/* ═════════ THẾ ĐÁNH ═════════
-   Mỗi thế là một khối độc lập, đăng ký bằng addStance({...}). Finisher không thuộc về thế nào, thế nào cũng dùng được hết.
-   Thế mới là một gói tải riêng: khai id, tên và hình ở catalog.ts, thêm một dòng mô tả ở stanceAbout trong LANG. Bảng chọn, nút trên màn hình và bảng phím tự nhận.
-     id           trùng với id ở catalog.ts
-     kinds        các đòn của thế, xem bên dưới. Tên đòn không được trùng với thế khác, trừ khi dùng lại nguyên đòn của thế đó (src/stances/knuckle.ts)
-     moves        ô bấm nào ra đòn nào và chữ trên nút: {jab:['straight','Jab'], ...}
-     label(a)     tên ô trong bảng phím, không có thì tự ghép "tên đòn + trái/phải"
-     aim(ang,y)   bấm thẳng vào bao thì ra đòn nào, trả về {kind, ang}
-     lead         chuỗi đòn dồn trước khi vào finisher
-     idle(h,t)    tư thế tay lúc nghỉ                draw(o,h,ball)   vẽ một tay
-     fist(o,h,at) vẽ riêng nắm đấm tại điểm at, finisher nào đấm bằng tay thì dùng cái này
-     arm(o,h)     vẽ cánh tay duỗi thẳng ra sau nắm đấm đó, dùng cùng fist()
-     busy()       còn hiệu ứng riêng đang chạy không. Có thì step(dt,raw) và drawFx() (sau tay, trước bao) được gọi, kể cả khi đã đổi sang thế khác
-     progs        shader riêng của thế; chưa dịch xong thì chưa đổi sang được
-     warm()       bày sẵn hiệu ứng để vẽ nháp một lần lúc rảnh, trả về hàm dọn đi
-   Mỗi đòn trong kinds:
-     glyph, tint  nét vẽ trên nút, màu riêng của đòn (nút, sao va chạm), dot, fill: màu hạt và màu chữ
-     out, back    thời gian vung ra và rút về (giây)    V  tốc độ tay, quyết định lực    tone  độ cao của tiếng
-     ang, y       điểm chạm trên bao                    often  đòn ra liên tục, chữ chỉ hiện một nửa số lần
-     effect       nhãn cách đánh (blunt, slash, burn, crush...), mục tiêu chọn phản ứng theo nhãn này. Mặc định blunt
-     mark         dấu để lại trên bao: slash, blade, burn, coil (xem src/target/damage.ts)
-     twist, pull  làm bao xoay, kéo bao về phía mình    rage   hệ số nộ (đòn chậm thì nhiều hơn 1)
-     go(h,power), hit(p,pan)   tiếng riêng lúc ra đòn và lúc trúng, không có thì dùng tiếng đấm
-   Đòn chạm bao bằng tay:
-     contact(s)   hướng tay lúc chạm {f: hướng tới, u: mu bàn tay}, s là -1 tay trái, 1 tay phải
-     path(s,a,b,power)  hai điểm uốn của đường tay từ a tới b
-   Đòn phóng từ xa:
-     cast(h,p,idle)     tự đặt tay (h.pose) khi p chạy từ 0 tới 1       release(h,c)  thả phép, lúc trúng tự gọi strike(moveHit(...))
-     recoil(s)          tay giật đi đâu lúc rút về */
+/* ═════════ STANCES ═════════
+   Each stance is a self-contained block, registered with addStance({...}). Finishers do not belong to any stance, every stance can use all of them.
+   A new stance is its own downloadable package: declare id, name and icon in catalog.ts, add a description line to stanceAbout in LANG. The picker, on-screen buttons and key table pick it up by themselves.
+     id           matches the id in catalog.ts
+     kinds        the stance's moves, see below. A move name must not clash with another stance's, unless it reuses that stance's move as is (src/stances/knuckle.ts)
+     moves        which move each button slot plays and the button's text: {straight:['straight','Straight'],hook:...,upper:...,body:...}, one button per move, the hands take turns
+     label(a)     name of a slot in the key table, without it the text from moves is used
+     aim(ang,y)   which move a tap right on the bag gives, returns {kind, ang}
+     lead         chain of moves piled on before a finisher
+     idle(h,t)    hand pose at rest                draw(o,h,ball)   draws one hand
+     fist(o,h,at) draws just the fist at point at, finishers that punch with the hands use this one
+     arm(o,h)     draws the arm stretched straight behind that fist, used together with fist()
+     busy()       whether its own effects are still running. If so step(dt,raw) and drawFx() (behind the hands, in front of the bag) are called, even after switching to another stance
+     progs        the stance's own shaders; it cannot be switched to until they are compiled
+     warm()       sets up the effects for one dry run while idle, returns a cleanup function
+   Each move in kinds:
+     glyph, tint  drawing on the button, the move's own color (button, impact star), dot, fill: particle color and text color
+     out, back    time to swing out and to pull back (seconds)    V  hand speed, decides the force    tone  pitch of the sound
+     ang, y       contact point on the bag                    often  the move comes out continuously, the text shows only half the time
+     effect       label for the way it hits (blunt, slash, burn, crush...), the target picks its reaction by this label. Default blunt
+     mark         mark left on the bag: slash, blade, burn, coil (see src/target/damage.ts)
+     twist, pull  spins the bag, pulls the bag toward you    rage   rage multiplier (slow moves get more than 1)
+     go(h,power), hit(p,pan)   own sounds on throwing and on hitting, without them the punch sounds are used
+   Moves that touch the bag with the hand:
+     contact(s)   hand orientation at contact {f: pointing direction, u: back of the hand}, s is -1 left hand, 1 right hand
+     path(s,a,b,power)  the two bend points of the hand's path from a to b
+   Moves launched from range:
+     cast(h,p,idle)     sets the hand (h.pose) itself while p runs from 0 to 1       release(h,c)  lets the spell go, calls strike(moveHit(...)) itself on hitting
+     recoil(s)          where the hand jerks to while pulling back */
 // @ts-nocheck
 import {opts} from '../ui/actions.ts';
 import {tr} from '../core/lang.ts';
@@ -39,13 +39,13 @@ import {audioOn,burst,game,live,renderKeys,renderPads,saveOpts,syncStance,toast}
 import {ease} from '../core/num.bake.ts';
 export const KINDS={},STANCES={},STANCE_LIST=[];export let stance=null;export const setStance=s=>{stance=s};
 for(const{load,...s}of CATALOG){STANCES[s.id]=load?packed(s,load):s;STANCE_LIST.push(s)}
-export const addStance=s=>{const o=fill(STANCES[s.id],s);Object.assign(KINDS,o.kinds);stance??=o}; // đổ vào thẻ đã khai ở catalog.ts
+export const addStance=s=>{const o=fill(STANCES[s.id],s);Object.assign(KINDS,o.kinds);stance??=o}; // fills in the card declared in catalog.ts
 
-/* Đổi thế: hai tay hạ xuống, khuất hẳn rồi mới đổi, sau đó đưa lên */
+/* Switching stance: both hands go down, switch only once fully out of sight, then bring them up */
 export const swap={to:null,t:0},SWAP_DOWN=.14,SWAP_UP=.24;
 export function pickStance(id){
   if(!STANCES[id])return;
-  if(id===(swap.to||stance.id)){if(opts.stance!==id){opts.stance=id;saveOpts()}return} // đang cầm tạm thế này vì thế đã chọn chưa tải xong: giờ là chọn thật
+  if(id===(swap.to||stance.id)){if(opts.stance!==id){opts.stance=id;saveOpts()}return} // this stance is held for the time being because the chosen one has not loaded: now it is a real choice
   if(game.busy){toast(tr('stanceBusy'));return}
   if(!isReady(STANCES[id])){hurry(STANCES[id]);toast(tr('stanceLoading'));return}
   opts.stance=id;saveOpts();audioOn();

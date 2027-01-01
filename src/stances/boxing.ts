@@ -1,4 +1,4 @@
-/* ───── Boxing: đeo găng, bốn kiểu đấm cho mỗi tay ───── */
+/* ───── Boxing: gloves on, four punches for each hand ───── */
 // @ts-nocheck
 import {tr} from '../core/lang.ts';
 import {add,mul,norm,sub} from '../core/math.ts';
@@ -27,7 +27,7 @@ addStance({id:'boxing',label:a=>tr(a.id),
   },
   fist(o,h,at){gl.uniform1i(o.uKind,0);gl.uniformMatrix4fv(o.uM,false,gloveMat(h,at));draw(gloveMesh)},
   arm(o,h){const f=h.pose.f,z=gloveScale(h.pose.pos[2]),w=sub(h.pose.pos,mul(f,.30*z));gl.uniform1i(o.uKind,1);armTube(o,w,sub(w,mul(f,3.2)),.082*z)},
-  draw(o,h,ball){ // tay áo, găng, và vệt nhoè của cú kết
+  draw(o,h,ball){ // sleeve, glove, and the smear of the finishing blow
     const f=h.pose.f,g=gloveScale(h.pose.pos[2]),w=sub(h.pose.pos,mul(f,.30*g)),el=add(sub(w,mul(f,.62)),[0,-.10,0]),sh=[h.s*.62,-1.75,3.7],ar=.082*g;
     gl.uniform1i(o.uKind,1);armTube(o,w,el,ar);ball(el,ar*1.01);armTube(o,el,sh,ar);
     this.fist(o,h);

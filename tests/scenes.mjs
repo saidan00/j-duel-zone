@@ -1,4 +1,4 @@
-// Các kịch bản: mỗi cái chạy trong trang, gọi TT.shot(tên) ở những mốc cố định
+// The scenarios: each runs in the page and calls TT.shot(name) at fixed points
 export const FINS=['none','punch','kame','rush','purple','blaze','spear','palms','orbital','serpent','inferno'];
 export const SCENES={
   ...Object.fromEntries(FINS.map(id=>['fin-'+id,{arg:id,run(id){
@@ -13,8 +13,8 @@ export const SCENES={
     if(!TG.du)return{skip:true};const D=TG.duel,{DU_MOVES,DU_HIT,duGo,duBeat,duGuard,duToggle}=TG.du,log=[];TT.reset();duToggle();TT.idle();TT.step(20);TT.shot('duel-idle');
     const force=m=>{duGo('atk');D.seq=DU_MOVES[m].map(b=>{const[k,w]=Array.isArray(b)?b:[b];return{k,K:DU_HIT[k],wind:w||DU_HIT[k].wind}});D.bi=0;D.side=1;duBeat()};
     for(const m of['jab','slam','combo']){TT.reset(11);TT.step(50);force(m);const b=D.seq[0],E=b.wind+b.K.strike;while(D.bt<E-.2)TT.step();TT.shot('duel-'+m+'-tell');while(D.bt<E-.03)TT.step();duGuard(true);TT.step(4);TT.shot('duel-'+m+'-parry');TT.step(10);TT.shot('duel-'+m+'-after');duGuard(false);let g=0;while(D.state==='atk'&&g++<300)TT.step();log.push([m,D.seen.parry,D.post|0,D.hype|0,D.state].join())}
-    TT.step(60);force('slam');while(D.state==='atk')TT.step();TT.shot('duel-hurt');log.push('máu '+D.my.toFixed(1));TT.step(60);force('jab');duGuard(true);while(D.state==='atk')TT.step();TT.shot('duel-block');log.push('đỡ '+D.my.toFixed(1)+' '+D.st.toFixed(0));duGuard(false);
+    TT.step(60);force('slam');while(D.state==='atk')TT.step();TT.shot('duel-hurt');log.push('health '+D.my.toFixed(1));TT.step(60);force('jab');duGuard(true);while(D.state==='atk')TT.step();TT.shot('duel-block');log.push('block '+D.my.toFixed(1)+' '+D.st.toFixed(0));duGuard(false);
     D.hp=211;duGo('stag');D.wait=9;TG.requestPunch(1,'straight');let g=0;while(D.phase<2&&g++<60)TT.step();TT.step(80);TT.shot('duel-roar');TT.step(100);duGo('stag');D.wait=9;D.hp=.5;TG.requestPunch(0,'straight');g=0;while(D.state!=='finish'&&g++<60)TT.step();TT.step(50);TT.shot('duel-finish');
-    TG.opts.fins[0]='kame';TG.unleash(0);g=0;while(TG.game.busy&&g++<1400){TT.step();if(g%60===0)TT.shot('duel-kill-'+g)}TT.step(30);TT.shot('duel-round2');log.push('hiệp '+D.round+' '+D.state);duToggle();TT.idle();TT.still();TT.step(20);TT.shot('duel-back-to-bag');
+    TG.opts.fins[0]='kame';TG.unleash(0);g=0;while(TG.game.busy&&g++<1400){TT.step();if(g%60===0)TT.shot('duel-kill-'+g)}TT.step(30);TT.shot('duel-round2');log.push('round '+D.round+' '+D.state);duToggle();TT.idle();TT.still();TT.step(20);TT.shot('duel-back-to-bag');
     return{frames:g,ended:!TG.game.busy,gl:[TG.gl.getError()].filter(Boolean),log}}},
 };

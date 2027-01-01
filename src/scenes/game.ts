@@ -1,4 +1,4 @@
-/* ───────── Điểm, combo, nộ ───────── */
+/* ───────── Score, combo, rage ───────── */
 // @ts-nocheck
 import {$,REDUCED,clamp,rnd,store} from '../core/base.ts';
 import {ACT,L,Rt,opts} from '../ui/actions.ts';
@@ -24,8 +24,8 @@ function countHit(){
   if(game.combo>2){elCombo.textContent=`Combo ×${game.combo}`;elCombo.classList.add('on');
     if(!REDUCED)elCombo.animate([{transform:'scale(1.35)'},{transform:'scale(1)'}],{duration:160,easing:'ease-out'})}
 }
-/* Ai nghe gì khi có cú trúng (strike() ở battle.ts). Điểm đếm trước vì phần sau cần số combo. Đòn solo tự lo tiếng, hình, máy quay; cú tap chỉ đẩy mục tiêu */
-const mine=fn=>e=>{if(e.by==='player')fn(e)},full=fn=>mine(e=>{if(!e.solo)fn(e)}); // đòn của boss thì boss tự lo phần diễn
+/* Who hears what on a hit (strike() in battle.ts). Score is counted first because later parts need the combo number. A solo move handles its own sound, visuals and camera; a tap only pushes the target */
+const mine=fn=>e=>{if(e.by==='player')fn(e)},full=fn=>mine(e=>{if(!e.solo)fn(e)}); // a boss's moves: the boss handles their presentation itself
 battle.on('hit-resolved',mine(e=>target.take(e)),PRIORITY.body);
 battle.on('hit-resolved',mine(({cmd,tap})=>{if(tap)return;countHit();if(!game.busy&&target.training)setRage(trainingRage(game.rage,game.combo,cmd.K.rage))}),PRIORITY.score);
 battle.on('hit-resolved',full(({power:p,dir,final})=>{
@@ -44,12 +44,12 @@ export function setRage(v){
   game.rage=clamp(v,0,100);const b=$('#pads'),full=game.rage>=100;b.style.setProperty('--fill',game.rage/100);
   if(b.classList.contains('full')!==full){b.classList.toggle('full',full)}
 }
-export function unleash(slot){ // slot: nút finisher thứ mấy, đếm từ 0. Trả về true nếu ra đòn
+export function unleash(slot){ // slot: which finisher button, counted from 0. Returns true if the move comes out
   if(game.busy||swap.to)return;
   const no=target.noFinisher&&target.noFinisher();if(no){toast(tr(no));return}
   if(finisherGate(game.rage,null)==='rage-low'){toast(tr('rageLow',Math.floor(game.rage)));return}
   const f=pickFinisher(opts.fins[slot]);
-  if(!f||!isReady(f)){if(f)hurry(f);toast(tr('finLoading'));return} // chưa tải xong: không tốn thanh nộ
+  if(!f||!isReady(f)){if(f)hurry(f);toast(tr('finLoading'));return} // not loaded yet: do not spend the rage bar
   game.busy=true;let t=0;const n=f.lead??10,seq=n?stance.lead.slice(-n):[];
   seq.forEach((k,i)=>{game.script.push({t,fn:()=>throwPunch(i%2?Rt:L,k,{speed:1.45,power:.62,force:true})});t+=.1});
   t+=.12;game.script.push({t,fn:()=>startFinisher(f)});return true;
@@ -59,22 +59,22 @@ export function quake(v,px){ // a heavy shake: the scene, the score, the buttons
   if(!opts.shake)return;game.quake=Math.max(game.quake,v);
   for(const e of document.querySelectorAll('.score,.tools,#pads'))e.animate(Array.from({length:14},(_,i)=>{const k=px*Math.pow(1-i/13,1.6);return{transform:`translate(${rnd(-k,k)}px,${rnd(-k,k)}px)`}}),{duration:v*620});
 }
-function knockOut(c={}){ // c: xem Finish ở combat/events.ts. cú kết: bao nổ tung, chữ K.O dập xuống, rồi thả bao mới. c.pierce: bao còn nguyên, chỉ thủng một lỗ, nên chờ lâu hơn cho thấy lỗ. c.late: chữ K.O dập xuống muộn thêm bao nhiêu giây. c.mute: đòn tự lo tiếng nổ. Bao đang bay (bag.fly) thì nổ tại chỗ đang bay tới
+function knockOut(c={}){ // c: see Finish in combat/events.ts. finishing blow: the bag bursts apart, the K.O text slams down, then a new bag drops. c.pierce: the bag stays whole, only a hole is punched through, so wait longer to show the hole. c.late: how many seconds later the K.O text slams down. c.mute: the move makes its own burst sound. A bag in flight (bag.fly) bursts where it is flying to
   if(c.pierce){game.slow=1;setRage(game.keep);game.keep=0;koEnd(.52,-.62);return}
   target.shatter();const fly=target.body.flying;
   game.slow=.5;setRage(game.keep);game.keep=0;if(!c.mute)koSound(fly?.05:.15);
   game.kz=fly?.22:-.62;game.kv=0;game.kzTo=0;game.wave=.001;quake(1,16);koEnd(c.late||0);
 }
-function koEnd(d=0,y=.12){ // d: lùi lại bao nhiêu giây; y: chữ K.O nằm ngang đâu trên bao
+function koEnd(d=0,y=.12){ // d: delayed by how many seconds; y: where across the bag the K.O text sits
   game.script.push({t:.66+d,fn:()=>{game.slow=1}},{t:1-KO_HIT+d,fn:koSlamSound},{t:.88+d,fn:()=>{
     FX.push({k:'ko',s:'K.O',x:view.W/2,y:project([0,y,0])[1],size:Math.min(pxPerUnit(BR)*1.15,view.W*.36),rot:-.07,t:0,life:1.35})}},
-  {t:1+d,fn:()=>{quake(.55,8);game.flash=Math.max(game.flash,.45)}}, // chữ lao tới mất .12 giây: tiếng, rung và loé đều trúng lúc chữ chạm màn hình
+  {t:1+d,fn:()=>{quake(.55,8);game.flash=Math.max(game.flash,.45)}}, // the text takes .12 seconds to fly in: sound, shake and flash all land as the text hits the screen
   {t:1.82+d,fn:()=>target.leave()},{t:2.42+d,fn:()=>target.renew()});
 }
 /* Every device ends here: id is an action of ui/actions.ts. o.at: when it was really pressed (performance.now(), only the controller needs it), o.hand: this hand must punch */
 export function press(id,o={}){
   const a=ACT[id];audioOn();flashPad(id);if(a.guard){if(target.guard)target.guard(true,o.at);return}if(a.sys){nextStance();return}
-  if(a.fin!=null){if(!fin.cur)unleash(a.fin);else if(fin.t>.2&&fin.cur.skip)fin.cur.skip();return} // bấm lần nữa để bỏ qua cảnh diễn
+  if(a.fin!=null){if(!fin.cur)unleash(a.fin);else if(fin.t>.2&&fin.cur.skip)fin.cur.skip();return} // press again to skip the cutscene
   if(target.stuck&&target.stuck())return;
   if(!game.busy&&!swap.to&&stance.moves[id])requestPunch(nextHand(o.hand),stance.moves[id][0]);
 }

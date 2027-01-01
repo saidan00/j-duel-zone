@@ -105,18 +105,18 @@
 /*@js*/
 </script>
 <script>
-/* Chạy trước game: cho màn hình loading hiện lên đã, mở kho lưu (xem src/engine/bake.ts), rồi mới chạy phần mã ở trên */
+/* Runs before the game: let the loading screen show first, open the store (see src/engine/bake.ts), then run the code above */
 (()=>{
   const el=document.getElementById('game'),code=el.textContent,$=id=>document.getElementById(id);let lang;try{const s=k=>JSON.parse(localStorage.getItem('punchbag.'+k));lang=(s('save')?.opts||s('opts')).lang}catch{}
   const say=first=>{$('loadText').textContent=lang==='en'?(first?'First load takes a little longer':'Loading'):(first?'Lần đầu tải hơi lâu, lần sau sẽ nhanh hơn':'Đang tải')};
   $('loadGo').textContent=lang==='en'?'Play now':'Chơi luôn';say(false);
   window.LOADFAIL=e=>{console.error(e);$('loadText').textContent=lang==='en'?'Could not load the game. Check your connection, then reload':'Không tải được game. Kiểm tra mạng rồi tải lại trang'};
-  const painted=new Promise(ok=>{requestAnimationFrame(()=>setTimeout(ok));setTimeout(ok,250)}); // tab đang ẩn thì không có khung hình nào, đừng đợi mãi
+  const painted=new Promise(ok=>{requestAnimationFrame(()=>setTimeout(ok));setTimeout(ok,250)}); // a hidden tab has no frames at all, do not wait forever
   painted.then(()=>{
     const V=window.VAULT={got:new Map(),db:null,t0:performance.now()};
     const opened=new Promise(ok=>{try{
       const r=indexedDB.open('punchbag-kept',2);r.onerror=r.onblocked=ok;
-      r.onupgradeneeded=()=>{const d=r.result;for(const n of[...d.objectStoreNames])d.deleteObjectStore(n);d.createObjectStore('baked')}; // kho kiểu cũ (gắn với cả bản game) thì bỏ
+      r.onupgradeneeded=()=>{const d=r.result;for(const n of[...d.objectStoreNames])d.deleteObjectStore(n);d.createObjectStore('baked')}; // drop the old-style store (tied to the whole game build)
       r.onsuccess=()=>{const d=r.result,t=d.transaction('baked'),s=t.objectStore('baked'),K=s.getAllKeys(),X=s.getAll();V.db=d;d.onversionchange=()=>{V.db=null;d.close()};t.onerror=t.onabort=ok;
         t.oncomplete=()=>{K.result.forEach((k,i)=>V.got.set(k,X.result[i]));ok()}}
     }catch{ok()}});

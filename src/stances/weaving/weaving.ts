@@ -1,4 +1,4 @@
-/* ───── Spirit Weaving: tay trần kết ấn, phép bay từ tay tới bao. Wind nhanh, Water quét ngang, Fire chậm mà nổ to, Wire quấn bao rồi giật về ───── */
+/* ───── Spirit Weaving: bare hands form seals, spells fly from the hand to the bag. Wind is fast, Water sweeps sideways, Fire is slow but bursts big, Wire wraps the bag and yanks it back ───── */
 // @ts-nocheck
 import {clamp,lerp,rnd} from '../../core/base.ts';
 import {later} from '../../engine/bake.ts';
@@ -17,62 +17,62 @@ import {gloveMat} from '../../engine/render.ts';
 import {live} from '../../engine/audio.ts';
 import {wvSnd} from './sound.ts';
 import {ease} from '../../core/num.bake.ts';
-const WV={spells:[],puffs:[],hand:{}}; // spells: phép đang bay, puffs: chỗ trúng đang nổ, hand: các thế tay đã dựng lưới
-const WV_EL={ // viền mực, màu chính, màu sáng
+const WV={spells:[],puffs:[],hand:{}}; // spells: spells in flight, puffs: hit spots bursting, hand: hand poses whose meshes are built
+const WV_EL={ // ink outline, main color, bright color
   wind: [[.00,.13,.09],[.03,.70,.43],[.56,1.,.76]],
   water:[[.01,.05,.26],[.03,.40,1.],[.45,.88,1.]],
   fire: [[.26,.00,.02],[1.,.26,.02],[1.,.77,.17]],
   wire: [[.24,.11,.00],[1.,.68,.06],[1.,.93,.55]]
 };
-const WV_TH=[.082,-.016,-.055]; // gốc ngón cái
-const WV_SIGNS={ // [độ gập bốn ngón, ngón cái, độ xoè]
-  relax:[[[8,20,12],[20,34,20],[30,42,24],[34,44,26]],[WV_TH,[.154,-.044,.020],[.200,-.074,.092]],[.75,.45,.50,.85]], // buông lỏng: ngón trỏ duỗi nhất, càng về ngón út càng gập
-  seal: [[[2,4,2],[2,4,2],[84,98,60],[86,98,60]],[WV_TH,[.100,-.105,.026],[.012,-.142,.080]],[.08,.0,1,.6]], // kiếm ấn: hai ngón duỗi
+const WV_TH=[.082,-.016,-.055]; // base of the thumb
+const WV_SIGNS={ // [bend of the four fingers, thumb, spread]
+  relax:[[[8,20,12],[20,34,20],[30,42,24],[34,44,26]],[WV_TH,[.154,-.044,.020],[.200,-.074,.092]],[.75,.45,.50,.85]], // relaxed: index finger straightest, more curled toward the little finger
+  seal: [[[2,4,2],[2,4,2],[84,98,60],[86,98,60]],[WV_TH,[.100,-.105,.026],[.012,-.142,.080]],[.08,.0,1,.6]], // sword seal: two fingers extended
   blade:[[[4,6,4],[4,6,4],[4,6,4],[4,6,4]],[WV_TH,[.138,-.030,.022],[.146,-.038,.104]],[.14,.10,.10,.14]],
   claw: [[[16,40,30],[18,44,30],[20,44,30],[22,46,30]],[WV_TH,[.168,-.056,.008],[.216,-.120,.070]],[1.3,1.2,1.2,1.3]],
-  strum:[[[0,14,10],[0,15,10],[1,16,11],[3,18,12]],[WV_TH,[.172,-.034,.026],[.240,-.044,.096]],[1.45,1.2,1.7,1.5]], // xoè năm ngón giữ dây
+  strum:[[[0,14,10],[0,15,10],[1,16,11],[3,18,12]],[WV_TH,[.172,-.034,.026],[.240,-.044,.096]],[1.45,1.2,1.7,1.5]], // five fingers spread holding the wires
   fist: [[[80,98,62],[80,98,62],[82,98,62],[84,98,62]],[WV_TH,[.112,-.088,.052],[.030,-.150,.108]],[.12,.1,.1,.12]]
 };
-const WV_GRIP={grip1:.25,grip2:.5,grip3:.75,fist:1,open1:.66,open2:.33}; // nắm chặt tới đâu
-{ // grip1..3: từ xoè năm ngón (strum) nắm dần lại; open1..2: từ nắm mở ra dáng nghỉ
+const WV_GRIP={grip1:.25,grip2:.5,grip3:.75,fist:1,open1:.66,open2:.33}; // how far the fist is clenched
+{ // grip1..3: gradually closing from the five-finger spread (strum); open1..2: opening from the fist to the resting shape
   const mixN=(a,b,k)=>Array.isArray(a)?a.map((x,i)=>mixN(x,b[i],k)):lerp(a,b,k);
   for(const n in WV_GRIP)if(n!=='fist')WV_SIGNS[n]=mixN(WV_SIGNS[n[0]==='g'?'strum':'relax'],WV_SIGNS.fist,WV_GRIP[n]);
 }
 const wvHand=n=>WV.hand[n]||(WV.hand[n]=makeHand(WV_SIGNS[n][0],WV_SIGNS[n][1],0,WV_SIGNS[n][2]));
-for(const n in WV_SIGNS)later('weaving',()=>{wvHand(n)},2); // dựng sẵn, để lần đầu đổi thế không khựng
+for(const n in WV_SIGNS)later('weaving',()=>{wvHand(n)},2); // baked ahead, so the first stance switch does not hitch
 
 const WV_FS=`#version 300 es
-precision highp float; in vec2 vQ,vC; out vec4 o; uniform highp int uK; uniform float uT,uP,uS; uniform vec3 uC[3]; // uP: tiến độ 0..1, uS: hạt ngẫu nhiên
+precision highp float; in vec2 vQ,vC; out vec4 o; uniform highp int uK; uniform float uT,uP,uS; uniform vec3 uC[3]; // uP: progress 0..1, uS: random seed
 ${NOISE}
 vec3 cel(float x){ vec3 c=mix(uC[0],uC[1],1.-smoothstep(.98,1.04,x)); c=mix(c,uC[2],1.-smoothstep(.68,.74,x)); return mix(c,vec3(1.),1.-smoothstep(.36,.42,x)); }
 void put(inout vec4 a,vec3 c,float m){ a=vec4(mix(a.rgb,c,m),max(a.a,m)); }
 void line(inout vec4 a,float d){ put(a,uC[0],1.-smoothstep(1.55,1.85,d)); put(a,uC[2],1.-smoothstep(.9,1.1,d)); put(a,vec3(1.),1.-smoothstep(.35,.5,d)); }
 void drops(inout vec4 a,vec2 g,float on){ vec2 k=floor(g),f=fract(g)-.5; float h=h2(k+uS),r=.12+.20*fract(h*31.); float d=length(f-.3*(vec2(h2(k+3.),h2(k+7.))-.5))/r; float s=step(.62,h)*on; put(a,uC[0],(1.-smoothstep(1.25,1.4,d))*s); put(a,uC[2],(1.-smoothstep(.85,.95,d))*s); }
 void main(){
-  vec2 q=vQ,ec=min(vC,1.-vC); float ed=smoothstep(0.,.16,min(ec.x,ec.y)); vec4 r=vec4(0); /* ed: tắt dần quầng sáng ở mép ô vẽ */ float l=length(q),x=9.; vec2 d=q/max(l,.001);
-  if(uK==0){ // gió: lưỡi liềm, ba vệt xoắn phía sau
+  vec2 q=vQ,ec=min(vC,1.-vC); float ed=smoothstep(0.,.16,min(ec.x,ec.y)); vec4 r=vec4(0); /* ed: fades the glow out at the edges of the draw quad */ float l=length(q),x=9.; vec2 d=q/max(l,.001);
+  if(uK==0){ // wind: crescent blade, three twisting streaks behind
     for(int i=0;i<3;i++){ float k=clamp(-q.x/3.4,0.,1.),y=.64*sin(q.x*2.1+uT*26.+float(i)*2.094)*(1.-.6*k); if(q.x<.1&&k<1.)line(r,abs(q.y-y)/(.085*(1.-k)+.004)); }
     x=1.+max(length(q-vec2(-.55,0.))-1.,.98-length(q-vec2(-1.06,0.)))/.26; put(r,cel(x),1.-smoothstep(1.24,1.36,x));
     r.rgb+=(1.-r.a)*uC[1]*.35*ed*exp(-1.6*max(x-1.,0.));
-  }else if(uK==1){ // nước: lưỡi rộng nằm ngang, mép sau tung bọt
+  }else if(uK==1){ // water: wide horizontal blade, foam kicked up at the trailing edge
     vec2 p=vec2(q.x,q.y*.40); vec2 g=vec2(q.x*2.4+uT*9.,q.y*2.4),m=(floor(g)+.5-vec2(uT*9.,0.))/2.4; drops(r,g,smoothstep(-1.9,-.7,m.x)*step(m.x,-.3)*step(abs(m.y),1.8));
-    float w=vn(vec2(q.y*3.2+uS,uT*11.)),v=vn(vec2(q.y*8.-uS,uT*17.)); x=1.+max(length(p-vec2(-.60,0.))-1.-.05*(v-.5),.90+.20*w+.10*v+.30*pow(abs(q.y)/2.1,4.)-length(p-vec2(-1.16,0.)))/.26; // hai đầu vuốt nhọn
+    float w=vn(vec2(q.y*3.2+uS,uT*11.)),v=vn(vec2(q.y*8.-uS,uT*17.)); x=1.+max(length(p-vec2(-.60,0.))-1.-.05*(v-.5),.90+.20*w+.10*v+.30*pow(abs(q.y)/2.1,4.)-length(p-vec2(-1.16,0.)))/.26; // both ends taper to a point
     vec3 c=cel(x); c=mix(c,uC[2],(1.-smoothstep(.0,.03,abs(sin(q.y*1.7+q.x*7.+w*3.)*.25)))*step(x,.98)*.8); put(r,c,1.-smoothstep(1.22,1.34,x));
     r.rgb+=(1.-r.a)*uC[1]*.35*ed*exp(-1.6*max(x-1.,0.));
-  }else if(uK==2){ // lửa: cầu lửa kéo đuôi
+  }else if(uK==2){ // fire: fireball with a tail
     float b=1.-smoothstep(-1.,.6,q.x),n=vn(vec2(q.x*2.1+uT*22.,q.y*2.6+uS))-.5,m=vn(vec2(q.x*4.6+uT*34.,q.y*5.+uS))-.5;
     x=length(vec2(q.x>0.?q.x:q.x*.36,q.y))/(.82*(1.+(.85*n+.50*m)*b+.18*m)); put(r,cel(x),1.-smoothstep(1.10,1.16,x));
     r.rgb+=(1.-r.a)*uC[1]*.55*ed*exp(-1.8*max(x-1.,0.));
-  }else if(uK==3){ // nổ
+  }else if(uK==3){ // explosion
     float R=.22+.78*(1.-pow(1.-uP,4.)); x=l/(R*(.60+.40*vn(d*2.6+uS)+.24*vn(d*6.5+uS+3.)));
     float h=fb(q*2.8+uS*7.)-(uP-.28)*1.15,g=max(x,x*.55+uP*.75); vec3 c=mix(uC[0],cel(g),smoothstep(.02,.05,h)); put(r,c,(1.-smoothstep(1.10,1.15,x))*smoothstep(-.03,.0,h));
     r.rgb+=(1.-r.a)*uC[1]*.7*ed*(1.-uP)*exp(-2.2*max(x-1.,0.));
-  }else if(uK==4){ // nước toé
+  }else if(uK==4){ // water splash
     float R=.25+.75*(1.-pow(1.-uP,3.)),k=vn(d*5.5+uS),O=R*(.50+.75*k*k+.10*vn(d*15.+uS)); x=1.+max(l-O,O*(.18+.95*uP)-l)/(.24*(1.-.6*uP)); put(r,cel(x),1.-smoothstep(1.22,1.34,x));
     drops(r,d*(2.6+uS*.1)+q*2.2-d*uP*2.5,step(l,R*1.35)*step(O,l)*(1.-smoothstep(.6,1.,uP)));
-  }else if(uK==5){ // gió chém: ba nhát chéo
+  }else if(uK==5){ // wind slash: three diagonal cuts
     for(int i=0;i<3;i++){ float fi=float(i),a=uS+fi*1.13,e=clamp(uP*6.-fi*.7,0.,1.); vec2 v=vec2(cos(a),sin(a)); float s=dot(q,v)/1.2,b=dot(q,vec2(-v.y,v.x))-.16*(s*s-.35)-.10*(fi-1.),w=.11*(1.-s*s)*(1.-uP*uP); if(abs(s)<1.&&s<e*2.-1.&&w>.002)line(r,abs(b)/w); }
-  }else{ // gom phép trên tay: nhân sáng, vệt hút vào
+  }else{ // spell gathering on the hand: bright core, streaks sucked inward
     float P=max(uP,.02); x=l/(.46*P*(1.+.5*(vn(d*2.8+vec2(uT*7.,uS))-.5)+.3*(vn(d*7.-uT*9.)-.5)));
     float bk=(atan(q.y,q.x)/6.2831853+.5)*18.,j=floor(bk),z=1.35-fract(h1(j+uS)+uT*3.2)*.95; put(r,uC[2],step(.45,h1(j+5.))*(1.-smoothstep(.06,.16,abs(fract(bk)-.5)))*smoothstep(z-.02,z+.02,l)*(1.-smoothstep(z+.05,z+.32,l))*(1.-smoothstep(1.1,1.4,l))*P);
     put(r,cel(x),1.-smoothstep(1.12,1.20,x)); r.rgb+=(1.-r.a)*uC[1]*.55*ed*P*exp(-3.2*max(l-.46*P,0.));
@@ -82,13 +82,13 @@ void main(){
 const wvP=program(QUAD_VS,WV_FS);
 const wvBegin=()=>{gl.disable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.useProgram(wvP.p);gl.bindVertexArray(bgVAO);gl.uniform2f(wvP.u.uRes,glc.width,glc.height);gl.uniform1f(wvP.u.uT,game.time%60)};
 const wvEnd=()=>{gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST)};
-function wvQuad(k,el,p,r,ax,ext,prog=0,seed=0){ // p: vị trí trong thế giới, r: bán kính, ax: trục trên màn hình
+function wvQuad(k,el,p,r,ax,ext,prog=0,seed=0){ // p: position in the world, r: radius, ax: axis on screen
   const u=wvP.u,s=glc.width/view.W,q=project(p);gl.uniform1i(u.uK,k);gl.uniform4f(u.uQ,q[0]*s,(view.H-q[1])*s,ax[0],ax[1]);gl.uniform4f(u.uX,ext[0],ext[1],ext[2],0);gl.uniform1f(u.uR,r*pxPerUnit(p[2])*s);
   gl.uniform1f(u.uP,prog);gl.uniform1f(u.uS,seed);gl.uniform3fv(u.uC,WV_EL[el].flat());gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
 }
-const wvTip=h=>handAt(gloveMat(h),h.cmd.K.tip); // chỗ phép rời tay
+const wvTip=h=>handAt(gloveMat(h),h.cmd.K.tip); // where the spell leaves the hand
 
-const wvCast=(A,B)=>function(h,p,idle){ // về thế kết ấn A rồi bật sang B
+const wvCast=(A,B)=>function(h,p,idle){ // move to seal pose A, then snap to B
   const a=this.a,hh=view.tan*2.25,hw=hh*view.aR,q=A(h.s,hh,hw,idle),b=B(h.s,hh,hw,idle);b.pos[0]+=Math.sin(h.cmd.ang)*.10;
   if(p<a){const e=ease(p/a);h.pose.pos=mix3(h.from.pos,q.pos,e);blendPose(h,h.from,q,e)}else{const e=Math.pow((p-a)/(1-a),1.6);h.pose.pos=mix3(q.pos,b.pos,e);blendPose(h,q,b,e)}
 };
@@ -96,22 +96,22 @@ function wvRelease(h,c){
   h.el=c.kind;if(c.kind==='wire')for(const q of WV.spells)if(q.h===h&&q.k==='wire')q.t=Math.max(q.t,WV_WIRE.OFF);
   WV.spells.push({k:c.kind,h,s:h.s,c,a:wvTip(h),t:0,T:(c.K.fly||0)/c.speed,seed:rnd(1,9),hit:false});if(c.K.off&&live())c.K.off(h.s);
 }
-const WV_WIRE={ON:.07,PULL:.115,OFF:.27,END:.38}; // giây: tơ tới bao, giật, buông, tan hết
+const WV_WIRE={ON:.07,PULL:.115,OFF:.27,END:.38}; // seconds: wire reaches the bag, yank, release, fully gone
 function wvHit(q){
-  const c=q.c,K=c.K,w=surface(c.ang,c.y);q.hit=true;if(target.body.broken||target.body.moving)return; // bao đã nổ thì thôi
-  if(K.pull)c.power*=clamp(1.15-target.body.pos[2]*1.5,.2,1); // bao đang ở sát mình rồi thì kéo nhẹ lại
+  const c=q.c,K=c.K,w=surface(c.ang,c.y);q.hit=true;if(target.body.broken||target.body.moving)return; // the bag already burst, leave it
+  if(K.pull)c.power*=clamp(1.15-target.body.pos[2]*1.5,.2,1); // the bag is already close to you, so pull more gently
   const f=norm(K.push(q.s)),seed=rnd(1,9),v=.75+.25*c.power,mark={kind:K.mark,ang:c.kind==='wire'?c.ang*.4:c.ang,seed,r:K.puff?WV_PUFF[c.kind].r*v*(K.mark==='burn'?.82:1):.4,power:c.power,side:q.s};
   strike({...moveHit(c,w,f),side:q.s,mark});if(K.puff)WV.puffs.push({k:c.kind,a:c.ang,y:c.y,t:0,seed,v});
 }
-/* Tơ vàng: năm sợi buộc vào năm đầu ngón, quấn ba vòng quanh bao. Là dải mỏng trong cảnh, vẽ sau bao và trước tay, nên ngón tay che đúng phần dây nằm sau nó */
-function wvTips(h){const n=wvSign(h),N=wvHand(n).N,M=wvFist(h,h.pose.pos,WV_GRIP[n]||0);return[0,1,2,3,4].map(i=>handAt(M,[0,1,2].map(j=>N.p[i*3+j]+N.d[i*3+j]*.022)))} // chóp ngón trỏ, giữa, áp út, út, cái theo thế tay đang hiện
+/* Golden wire: five strands tied to the five fingertips, wrapped three turns around the bag. A thin strip in the scene, drawn after the bag and before the hands, so the fingers properly cover the part of the wire behind them */
+function wvTips(h){const n=wvSign(h),N=wvHand(n).N,M=wvFist(h,h.pose.pos,WV_GRIP[n]||0);return[0,1,2,3,4].map(i=>handAt(M,[0,1,2].map(j=>N.p[i*3+j]+N.d[i*3+j]*.022)))} // tips of the index, middle, ring, little finger and thumb for the hand pose being shown
 const wvRope=program(`#version 300 es
 in vec3 aP; uniform vec2 uRes; out float vS; void main(){vS=aP.z;gl_Position=vec4(aP.xy/uRes*2.-1.,0,1);}`,`#version 300 es
 precision highp float; in float vS; out vec4 o; uniform vec3 uC[3];
 void main(){float d=abs(vS),w=fwidth(vS)*1.2;vec3 c=mix(uC[1],uC[0],smoothstep(.56-w,.56+w,d));c=mix(vec3(1.,.97,.84),c,smoothstep(.22-w,.22+w,d));float a=1.-smoothstep(1.-w*1.5,1.,d);o=vec4(c*a,a);}`);
 const wvRopeVao=gl.createVertexArray(),wvRopeBuf=gl.createBuffer();
 gl.bindVertexArray(wvRopeVao);gl.bindBuffer(gl.ARRAY_BUFFER,wvRopeBuf);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0);gl.bindVertexArray(null);
-function wvStrand(pts,k,a0=.25){ // pts: các điểm trong thế giới; k: độ dày; a0: đầu dây to bao nhiêu so với thân. Phần gần mắt dày hơn một chút
+function wvStrand(pts,k,a0=.25){ // pts: points in the world; k: thickness; a0: how big the strand's start is compared with its body. The part near the eye is a bit thicker
   const s=glc.width/view.W,n=pts.length,q=pts.map(p=>{const a=project(p);return[a[0]*s,(view.H-a[1])*s,4*k*s*lerp(1,pxPerUnit(p[2])/pxPerUnit(BR),.35)]}),v=[];if(n<2)return;
   q.forEach((a,i)=>{const b=q[Math.max(0,i-1)],c=q[Math.min(n-1,i+1)],x=c[0]-b[0],y=c[1]-b[1],l=Math.hypot(x,y)||1,w=a[2]*Math.min(1,a0+i*.75,.25+(n-1-i)*.75);v.push(a[0]-y/l*w,a[1]+x/l*w,1,a[0]+y/l*w,a[1]-x/l*w,-1)});
   gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),gl.DYNAMIC_DRAW);gl.drawArrays(gl.TRIANGLE_STRIP,0,n*2);
@@ -122,7 +122,7 @@ function wvWires(q){
   if(!q.tips)return;const ring=(r,g)=>surface(g+c.ang*.4,c.y+(r-1)*.21+.07*Math.sin(g*1.6+r*2));
   gl.useProgram(wvRope.p);gl.uniform2f(wvRope.u.uRes,glc.width,glc.height);gl.uniform3fv(wvRope.u.uC,WV_EL.wire.flat());gl.bindVertexArray(wvRopeVao);gl.bindBuffer(gl.ARRAY_BUFFER,wvRopeBuf);
   if(wrap>0&&!target.body.broken)for(let r=0;r<3;r++)wvStrand(Array.from({length:23},(_,j)=>ring(r,(j/22-.5)*3*wrap*(1-out))),k);
-  q.tips.forEach((a,i)=>{const b=ring([1,2,2,1,0][i],q.s*[.55,1.05,.55,1.15,1.00][i]),j0=Math.round(out*20),l=[]; // buộc vào ba vòng quấn ở phía bên tay kéo, xếp theo độ cao đầu ngón để các sợi không bắt chéo
+  q.tips.forEach((a,i)=>{const b=ring([1,2,2,1,0][i],q.s*[.55,1.05,.55,1.15,1.00][i]),j0=Math.round(out*20),l=[]; // tied to the three wraps on the side of the pulling hand, ordered by fingertip height so the strands do not cross
     for(let j=j0;j<=20;j++){const u=j/20*ext,m=Math.sin(u*Math.PI)*(1-ten),z=mix3(a,b,u);l.push([z[0]+m*.045*Math.sin(u*5+i*2+t*30),z[1]+m*(.06*Math.cos(u*4+i*1.7)+.03*(i-2)),z[2]])}wvStrand(l,k,out>0?.25:1)});
 }
 const wvPan=s=>s*.4;
@@ -146,13 +146,13 @@ addStance({id:'weaving',
     wire:{mark:'coil',effect:'crush',pull:true,a:.50,sign:['strum','strum',h=>h.t<.25?['strum','grip1','grip2','grip3','fist'][Math.round(4*ease(h.t,.06,.135))]:['fist','open1','open2','relax'][Math.round(3*ease(h.t,.25,.33))]],tip:[.0,-.02,.30],out:.15,back:.38,V:6.2,ang:.10,y:-.30,tone:.8,rage:1.3,tint:[1,.80,.22],dot:'#ffe9a0',fill:['#fff','#ffe15a','#ffb01a'],
       glyph:'M4 20 11.5 3.5M4 20 18 6M4 20l16.5-7.5M9.5 7.9c3.2.7 5.9 3.4 6.6 6.6',
       cast:wvCast((s,hh,hw,i)=>({pos:add(i.pos,[s*.08,.12,.16]),f:[s*.16,.97,.10],u:[s*.20,-.10,.96]}),(s,hh)=>({pos:[s*.27,-.32*hh,2.38],f:[-s*.12,.62,-.78],u:[s*.14,.76,.62]})),
-      push:s=>[s*.22,.06,.95],release:wvRelease,recoil:s=>[s*.07,-.02,.58], // nắm chặt rồi giật về phía mình
+      push:s=>[s*.22,.06,.95],release:wvRelease,recoil:s=>[s*.07,-.02,.58], // clench tight, then yank toward yourself
       go(h){wvSnd('wire',0,wvPan(h.s))},off(s){wvSnd('wire',1,wvPan(s))},hit(p,pan){wvSnd('wire',2,pan,p)}}
   },
   moves:{straight:['wind','Wind'],hook:['water','Water'],upper:['fire','Fire'],body:['wire','Wire']},
   aim:(ang,y)=>Math.abs(ang)>.85?{kind:'water',ang:Math.sign(ang)*.95}:{kind:y>.62?'fire':y<-.45?'wire':'wind',ang},
   lead:['wind','wind','water','water','wind','wind','water','water','wind','wind'],
-  idle(h,t){ // tay phải đưa lên trước, tay trái thấp và gần mình hơn, mỗi tay thở một nhịp
+  idle(h,t){ // right hand raised forward, left hand lower and closer to you, each hand breathing at its own rhythm
     const d=2.25,hh=view.tan*d,hw=hh*view.aR,s=h.s,r=s>0,b=Math.sin(t*1.5+h.i*1.9),c=Math.cos(t*1.05+h.i*2.3),k=Math.sin(t*.7+h.i*3.1);
     return{pos:[s*Math.min(r?.45:.50,hw*(r?.62:.68))+k*.006,(r?-.54:-.68)*hh+b*.015,5-d+(r?-.08:.08)+c*.012],
       f:norm([-s*(r?.20:.28)+.02*k,(r?.86:.76)+.02*c,-.50+.03*b]),u:norm([s*(r?.62:.54)+.03*k,.40,.68])};
@@ -161,14 +161,14 @@ addStance({id:'weaving',
   arm:wvReach,
   draw(o,h,ball){
     const n=wvSign(h),fist=n==='fist',f=h.pose.f,g=gloveScale(h.pose.pos[2]),grip=WV_GRIP[n]||0,M=wvFist(h,h.pose.pos,grip);
-    const c=h.cmd,cast=h.phase==='out'&&c.K.cast?clamp(h.t/(c.K.out/c.speed),0,1):0,kick=h.phase==='back'&&c.K.cast?Math.exp(-h.t*11):0,own=!fin.cur; // đang diễn finisher thì ánh sáng do finisher quyết
+    const c=h.cmd,cast=h.phase==='out'&&c.K.cast?clamp(h.t/(c.K.out/c.speed),0,1):0,kick=h.phase==='back'&&c.K.cast?Math.exp(-h.t*11):0,own=!fin.cur; // during a finisher the finisher decides the lighting
     if(own){const el=cast?c.kind:h.el||(h.s<0?'wind':'water'),q=handAt(gloveMat(h),cast||kick?c.K.tip:[0,-.06,.30]);gl.uniform4f(o.uGlow,q[0],q[1],q[2]-.05,.05+.09*game.rage/100+.75*Math.max(cast,kick));gl.uniform3fv(o.uGlowC,WV_EL[el][1])}
     wvArm(o,h,M,grip);
-    const orb=()=>{wvBegin();wvQuad(6,c.kind,wvTip(h),c.kind==='fire'?.26:.15,[0,1],[1.7,1.7,1.7],ease(cast,0,.6),h.s+2);wvEnd();gl.useProgram(objP.p)},on=cast>.08&&cast<1,back=c&&c.kind==='fire'&&gloveMat(h)[6]>.1; // lửa nằm trong lòng bàn tay: úp tay ra trước thì tay che lửa
+    const orb=()=>{wvBegin();wvQuad(6,c.kind,wvTip(h),c.kind==='fire'?.26:.15,[0,1],[1.7,1.7,1.7],ease(cast,0,.6),h.s+2);wvEnd();gl.useProgram(objP.p)},on=cast>.08&&cast<1,back=c&&c.kind==='fire'&&gloveMat(h)[6]>.1; // the fire sits in the palm: with the palm facing out the hand covers the fire
     if(on&&back)orb();
     if(fist)this.fist(o,h);else drawHand(o,wvHand(n),M);
     wvSmear(o,h,this);
-    const w0=WV.spells.find(q=>q.k==='wire'&&q.h===h&&q.c===c&&q.t<WV_WIRE.OFF);if(w0){gl.uniform1i(o.uKind,6);for(const p of wvTips(h))ball(p,.017*g)} // nút tơ ở từng đầu ngón
+    const w0=WV.spells.find(q=>q.k==='wire'&&q.h===h&&q.c===c&&q.t<WV_WIRE.OFF);if(w0){gl.uniform1i(o.uKind,6);for(const p of wvTips(h))ball(p,.017*g)} // wire knot at each fingertip
     if(own)gl.uniform4f(o.uGlow,0,0,0,0);
     if(on&&!back)orb();
   },
@@ -176,19 +176,19 @@ addStance({id:'weaving',
   step(dt,raw){
     for(const q of WV.spells){q.t+=dt;const at=q.k==='wire'?WV_WIRE.PULL:q.T;if(!q.hit&&q.t>=at)wvHit(q)}
     WV.spells=WV.spells.filter(q=>q.k==='wire'?q.t<WV_WIRE.END:!q.hit);
-    for(const p of WV.puffs)p.t+=fin.cur?raw*1.5:dt;WV.puffs=WV.puffs.filter(p=>p.t<WV_PUFF[p.k].life); // vào cảnh diễn thì game chạy chậm, cho tan nhanh kẻo vướng hình
+    for(const p of WV.puffs)p.t+=fin.cur?raw*1.5:dt;WV.puffs=WV.puffs.filter(p=>p.t<WV_PUFF[p.k].life); // in a cutscene the game runs in slow motion, so make them fade fast before they get in the picture
   },
   drawFx(){
     wvBegin();for(const q of WV.spells)if(q.k==='wire')wvWires(q);wvBegin();
     for(const p of WV.puffs){const P=WV_PUFF[p.k];wvQuad(P.k,p.k,surface(p.a,p.y),P.r*p.v,[1,0],[1.5,1.5,1.5],p.t/P.life,p.seed)}
     for(const q of WV.spells){if(q.k==='wire')continue;
       const e=clamp(q.t/q.T,0,1),b=surface(q.c.ang,q.c.y),at=k=>mix3(q.a,b,k),A=project(at(Math.max(0,e-.15))),B=project(at(Math.min(1,e+.05))),d=[B[0]-A[0],A[1]-B[1]],n=Math.hypot(d[0],d[1]);let ax=n<1?[0,1]:[d[0]/n,d[1]/n];
-      if(q.k==='water'){const m=[ax[0]*.35-q.s*.28,1],l=Math.hypot(...m);ax=[m[0]/l,m[1]/l]} // lưỡi nước nằm gần ngang, hơi nghiêng theo tay quạt
+      if(q.k==='water'){const m=[ax[0]*.35-q.s*.28,1],l=Math.hypot(...m);ax=[m[0]/l,m[1]/l]} // the water blade lies nearly flat, tilted a little with the sweeping hand
       q.k==='wind'?wvQuad(0,'wind',at(e),.20,ax,[3.5,.8,1.3],e,q.seed):q.k==='water'?wvQuad(1,'water',at(e),.27,ax,[2.2,.8,2.5],e,q.seed):wvQuad(2,'fire',at(e),.24,ax,[3.6,1.9,2.1],e,q.seed)}
     wvEnd();
   },
   progs:[wvP,wvRope],
   warm(){const a=keep(WV,'puffs');WV.puffs=['wind','water','fire'].map(k=>({k,a:0,y:0,t:.1,seed:1,v:1}));if(stance===this)wvHand('relax');return a}
 });
-const WV_PUFF={wind:{k:5,r:.52,life:.20},water:{k:4,r:.62,life:.30},fire:{k:3,r:.74,life:.42}}; // chỗ trúng: hình nào, to cỡ nào, bao lâu
+const WV_PUFF={wind:{k:5,r:.52,life:.20},water:{k:4,r:.62,life:.30},fire:{k:3,r:.74,life:.42}}; // hit spot: which shape, how big, how long
 
