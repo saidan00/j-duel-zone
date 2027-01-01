@@ -23,7 +23,7 @@ export const victim={
   take(e:HitResolved){for(const l of layers)l.take?.(e)},
   step(dt:number){let pose:ReturnType<Layer['step']>=null;for(const l of layers){const p=l.step(dt);pose??=p}if(pose||posed){duRig.w=pose?.stiff??9;duSet(pose??DU_STAND)}posed=!!pose},
   reset(){posed=false;Object.assign(wrecked,fresh());for(const l of layers)l.reset()},
-  slump(){pierce.slump()},
+  slump(){pierce.slump();return .42},
   /** The pendulum's own control, and what each call means for this body */
   hold(by:string):Hold{
     const h=holdBag(by,w=>pierce.wound(w));let on=true;

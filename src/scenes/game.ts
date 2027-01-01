@@ -60,7 +60,7 @@ export function quake(v,px){ // a heavy shake: the scene, the score, the buttons
   for(const e of document.querySelectorAll('.score,.tools,#pads'))e.animate(Array.from({length:14},(_,i)=>{const k=px*Math.pow(1-i/13,1.6);return{transform:`translate(${rnd(-k,k)}px,${rnd(-k,k)}px)`}}),{duration:v*620});
 }
 function knockOut(c={}){ // c: see Finish in combat/events.ts. finishing blow: the bag bursts apart, the K.O text slams down, then a new bag drops. c.pierce: the bag stays whole, only a hole is punched through, so wait longer to show the hole. c.late: how many seconds later the K.O text slams down. c.mute: the move makes its own burst sound. A bag in flight (bag.fly) bursts where it is flying to
-  if(c.pierce){if(target.slump)target.slump();game.slow=1;setRage(game.keep);game.keep=0;koEnd(.52,-.62);return}
+  if(c.pierce){const low=target.slump?target.slump():0;game.slow=1;setRage(game.keep);game.keep=0;koEnd(.52,-.62-low);return}
   target.shatter();const fly=target.body.flying;
   game.slow=.5;setRage(game.keep);game.keep=0;if(!c.mute)koSound(fly?.05:.15);
   game.kz=fly?.22:-.62;game.kv=0;game.kzTo=0;game.wave=.001;quake(1,16);koEnd(c.late||0);

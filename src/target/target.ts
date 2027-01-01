@@ -57,8 +57,8 @@ export interface Target {
   hold(by: string): Hold;
   /** Taken down: breaks apart in place; remove the old remains; bring the new one in, and on arrival set game.busy=false itself */
   shatter(): void;
-  /** Taken down by a piercing blow: stays whole with the hole in it. Called instead of shatter() */
-  slump?(): void;
+  /** Taken down by a piercing blow: stays whole with the hole in it. Called instead of shatter(). Returns how much lower the K.O. text has to sit, so that it does not cover the hole */
+  slump?(): number;
   leave(): void; renew(): void;
   /** Set the position when no finisher is holding it */
   pose(): void;
