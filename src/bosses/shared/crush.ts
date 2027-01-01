@@ -13,7 +13,7 @@ vec3 armor(vec3 p,vec3 n){
   float w=smoothstep(.20,.65,q)*exp(-max(q-1.15,0.)*2.2)*m*out_,c=fold(a*7./6.2831853+.16*sin(a*3.+sd)+.06*sin(q*5.+sd*2.)); // radial buckles: the swirl below winds them into a drain
   r+=n*W*w*(.028-.085*c); K=clamp(W*w*c*1.15+g*m*out_*D*1.3,0.,1.);
   float e=(l-uCr[2].y)/.13; r+=n*uCr[2].z*m*(exp(-e*e)-.5*exp(-(e+1.8)*(e+1.8))); // shock wave running outward
-  if(uSw!=0.){ vec3 v=r-C,o=v-F*dot(v,F); float t=uSw*exp(-q*q*.95)*m*(1.-smoothstep(.50,.85,abs(p.x))),co=cos(t),si=sin(t); r+=o*(co-1.)+cross(F,o)*si; }
+  if(uSw!=0.){ vec3 v=r-C,o=v-F*dot(v,F); float t=uSw*exp(-q*q*.95)*m*(1.-smoothstep(.50,.85,abs(p.x)))*smoothstep(-.70,-.25,p.y),co=cos(t),si=sin(t); r+=o*(co-1.)+cross(F,o)*si; }
   float k=clamp(-s-.75,0.,2.2),tw=uCr[3].x*k,co=cos(tw),si=sin(tw); r.xz=vec2(co*r.x+si*r.z,-si*r.x+co*r.z); r-=H*uCr[3].y*k*k*.45; // the armor skirt wrings and whips
   float th=uCr[2].x,an=th*smoothstep(0.,.85,abs(s))*(s>0.?1.:-.45),ca=cos(an),sa=sin(an),u=dot(r,H),y=r.y-C.y; // beyond .85 from the hit the turn is the same everywhere: head and hips move as solid pieces
   return r+H*(u*ca-y*sa-u+th*.25*exp(-s*s*1.3))+vec3(0,u*sa+y*ca-y,0);
