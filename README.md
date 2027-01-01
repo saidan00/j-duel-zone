@@ -95,6 +95,10 @@ Turn it on or off in Settings.
 ## Slow machines
 Turn off **Smooth edges** in Settings: the game runs lighter, at the cost of slightly jagged edges on hands, bag and chain. The game reloads when you close Settings to apply it.
 
+## Saving online
+
+Signing in is optional. Without it everything stays in the browser. With a Google account (Settings > General) progress and the player's settings also follow to other devices; the game still works offline and catches up later. The button style, smooth edges, vibration and the photo belong to the device and are never sent. Stored at [Supabase](https://supabase.com): the save, and the name, email and picture address that Google passes on. Each player can only reach their own.
+
 ## Photo on the bag
 
 In Mayhem, press the picture button at the top right and choose a photo, drag and drop a file onto the page, or copy an image and press `⌘V` / `Ctrl+V`. The photo is stored in the browser itself and is not sent anywhere.

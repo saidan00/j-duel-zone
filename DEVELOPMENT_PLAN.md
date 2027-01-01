@@ -18,7 +18,7 @@ Drawn up on 01/01/2027, based on the `thu/parry` branch (`8de4c87`). This docume
 | Attaching elements | Stances have no built-in element; the player attaches one before the fight. Spirit Weaving alone has an element per spell, in exchange for weaker attacks |
 | Finishers | All 11 finishers work with every stance. In a boss fight they are only used to finish |
 | Technology | Web, a hand-written WebGL2 renderer, TypeScript + Vite. No React Native, no Three.js |
-| Saving | Local storage stays the main store, so the game always works offline. Profile, progress and the player's settings also sync to **Supabase** for players who sign in with Google. Plan agreed, merge rules written, not connected yet, see "Cloud save" |
+| Saving | Local storage stays the main store, so the game always works offline. Profile, progress and the player's settings also sync to **Supabase** for players who sign in with Google. Working from Settings, the profile screen is still to come, see "Cloud save" |
 | Order | Refactor first, add content later. `main` is frozen during the refactor |
 | First release | 3 bosses, 3 stances (Boxing, Spirit Weaving, Sword), released on the web. Packaging as an app comes later |
 
@@ -344,7 +344,7 @@ Today the public site serves `index.html` from `main` directly. With many chunks
 
 ### Cloud save (Supabase)
 
-*Plan agreed with the project owner on 02/01/2027. L1 (`src/cloud/merge.ts`) and the files of L2 (`supabase/`) are done, not connected to the game.* Front end and Supabase only, no server of our own. Not tied to N3 to N7.
+*Plan agreed with the project owner on 02/01/2027. L1 to L3 are done: signing in and syncing work from Settings (`src/cloud/`, `src/ui/account.ts`, `supabase/`). The project runs in the Mumbai region.* Front end and Supabase only, no server of our own. Not tied to N3 to N7.
 
 **Principles**
 
@@ -370,7 +370,7 @@ The photo stays on the device because the README promises it is not sent anywher
 
 - Email sign-up is left out: it needs confirmation and password letters, and the sender built into Supabase only sends 2 an hour, to members of the project.
 - Anonymous accounts are left out: the session lives in the same browser storage as the save, so losing one loses both.
-- The first sign-in on a device merges the progress made there as a guest into the account. Signing out, once everything is sent, brings back an empty guest save, so people sharing a device do not mix.
+- The first sign-in on a device merges the progress made there as a guest into the account. Signing out brings back an empty guest save, so people sharing a device do not mix. It always works: what could not be sent stays parked on the device and is sent when the same player signs in there again.
 
 **In Supabase**
 
@@ -386,7 +386,7 @@ The photo stays on the device because the README promises it is not sent anywher
 | Step | Work | Needs the project owner | Done when |
 |---|---|---|---|
 | **L1** | Split the save into groups, write the merge rules. No network | | Unit tests cover two devices, offline changes, repeated syncs and old saves; existing players keep everything |
-| **L2** | SQL file with tables and access rules, step-by-step setup guide | Create the Supabase project (Singapore) and the Google OAuth client; hand over the project address and the publishable key only | `supabase/check.sql` says ok on every line in the real project |
+| **L2** | SQL file with tables and access rules, step-by-step setup guide | Create the Supabase project and the Google OAuth client; hand over the project address and the publishable key only | `supabase/check.sql` says ok on every line in the real project |
 | **L3** | Sign-in and sync, as a package loaded late | | Works with the network cut at any moment; loading is not slower |
 | **L4** | Profile screen in both languages, with keyboard, controller and touch; a short privacy page | Look at it | Layout fits at the tested screen sizes |
 | **L5** | Two devices on one account, no network, Supabase paused, a real phone | Try it on a phone | All of the above hold on the public page |
