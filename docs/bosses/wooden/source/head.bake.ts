@@ -3,6 +3,7 @@
 import {clamp} from '../../../../src/core/num.bake.ts';
 import {cap,ell,netData,smin} from '../../../../src/engine/mesh.bake.ts';
 const both=(a:number,b:number,r:number)=>{a+=r;b+=r;return Math.min(Math.max(a,b),0)+Math.hypot(Math.max(a,0),Math.max(b,0))-r}; // where two shapes overlap, edge rounded by r
+const smax=(a:number,b:number,k:number)=>-smin(-a,-b,k);
 const blade=(x:number,y:number,ax:number,ay:number,bx:number,by:number,r1:number,r2:number)=>{const dx=bx-ax,dy=by-ay,t=clamp(((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy),0,1);return Math.hypot(x-ax-dx*t,y-ay-dy*t)-r1-(r2-r1)*t};
 /* Ribbed bowl, band over its top, knob, rim, and the peak over the brow */
 const bowl=(x:number,y:number,z:number)=>{const X=Math.abs(x),q=Math.hypot(x,z+.02),rib=.007*Math.pow(Math.max(0,Math.cos(Math.atan2(x,z+.02)*16)),6)*clamp((.33-y)*12,0,1),b=ell(x,y,z,0,.07,-.02,.262,.270,.285)-rib;
@@ -20,12 +21,14 @@ const horns=(x:number,y:number,z:number)=>{const X=Math.abs(x);let d=9;for(let i
 /* Face guard, two solid plates as wide as the bowl: the upper one carries on from the helmet and leaves only the eye slits,
    the lower one laps over it from ear to ear, smooth but for the breathing slots where a mouth would be */
 export const lap=(X:number)=>-.100+.42*X; // top edge of the lower plate
-const face=(x:number,y:number,z:number)=>{const X=Math.abs(x),b=smin(ell(x,y,z,0,-.04,.01,.245,.225,.240),ell(x,y,z,0,-.205,.085,.120,.100,.130),.08)-.014*Math.exp(-x*x/.0016);
+const face=(x:number,y:number,z:number)=>{const X=Math.abs(x);let b=smin(ell(x,y,z,0,-.04,.01,.240,.235,.240),ell(x,y,z,0,-.20,.085,.120,.125,.130),.08)-.014*Math.exp(-x*x/.0016);
+  b=smax(b,(X-.236)*.808-(y+.045)*.590,.045);b=smax(b,(-y-.335+.72*(.19-z))*.81,.05); // jaw: cut to a V from the front, and rising to the ear from the side
+  b=smin(b,cap(x,y,z,[0,-.19,.160],[0,-.306,.196],.078,.024),.060); // pointed chin
   let m=smin(b,cap(x,y,z,[0,.030,.235],[0,-.078,.262],.014,.027),.030);m=smin(m,cap(X,y,z,[.022,-.002,.250],[.170,.058,.165],.017,.015),.015);
   m=Math.max(m,-cap(X,y,z,[.046,-.032,.268],[.142,.002,.186],.017,.024));
   const e=y-lap(X);m=Math.min(m,both(b-.018,e,.007),both(b-.029,Math.abs(e+.015)-.013,.006));
-  const c=y+.168-2.6*x*x,k=Math.round(x/.036),slot=Math.max(Math.abs(x-clamp(k,-2,2)*.036)-.0095,Math.abs(c)-.034,-(b+.006));m=Math.max(m,-slot);
+  const c=y+.168-2.6*x*x,k=Math.round(x/.031),slot=Math.max(Math.abs(x-clamp(k,-2,2)*.031)-.0085,Math.abs(c)-.036+.25*Math.abs(x),-(b+.006));m=Math.max(m,-slot);
   m=Math.max(m,-.02-z-.35*Math.max(0,y+.14));return m};
 /* Throat guard: two plates hanging from the chin */
-const throat=(x:number,y:number,z:number)=>{const q=Math.hypot(x,z-.03),d=-.235-y,t=clamp(d/.075,0,1.999),R=.160+.55*d+.016*Math.min(t%1/.86,(1-t%1)/.14);return both((Math.abs(q-R)-.012)*.85,Math.max(y+.235,-.385-y,-.07-z),.009)};
+const throat=(x:number,y:number,z:number)=>{const q=Math.hypot(x,z-.03),d=-.262-y,t=clamp(d/.064,0,1.999),R=.140+.66*d+.016*Math.min(t%1/.86,(1-t%1)/.14);return both((Math.abs(q-R)-.012)*.85,Math.max(y+.262,-.388-y,-.07-z),.009)};
 export const HEAD={bowl:()=>netData(bowl,[-.40,-.02,-.36],[.40,.42,.42],.0115),neck:()=>netData(neck,[-.48,-.30,-.50],[.48,.08,.20],.0115),horns:()=>netData(horns,[-.40,.03,.02],[.40,.73,.36],.0105),face:()=>netData(face,[-.29,-.36,-.26],[.29,.22,.34],.0088),throat:()=>netData(throat,[-.30,-.41,-.10],[.30,-.21,.32],.0095)};
