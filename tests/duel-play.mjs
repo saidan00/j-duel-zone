@@ -1,12 +1,12 @@
-/* Trận đấu có chơi y hệt bản gốc không: node tests/duel-play.mjs [thư mục bản dựng --mode test]
-   Cùng những robot, cùng hạt giống, đánh cả hai bản rồi so từng khung: máu, thế, nhịp, tư thế boss, lò xo máy quay, tia lửa, quay chậm, hai tay, số ngẫu nhiên đã dùng.
-   Lỗi có sẵn của bản gốc cũng phải còn nguyên; sửa luật có chủ ý thì sửa cả bài này */
+/* Does the duel play exactly like the original: node tests/duel-play.mjs [--mode test build folder]
+   Same bots, same seeds, play both versions and compare frame by frame: health, posture, rhythm, boss pose, camera springs, sparks, slow motion, both hands, random numbers used.
+   Bugs already in the original must stay too; if you change a rule on purpose, change this test as well */
 import {serve,open,freeze} from './lib.mjs';
 const A='git:2ad4e69',B=process.argv[2]||'tests/.out/build',t0=Date.now();
-const BOTS=[ // early: bấm đỡ trước lúc chạm bao nhiêu giây [từ, tới]; hit: xác suất đấm mỗi khung; hold: cứ giữ đỡ; fin: finisher kết liễu
-  {name:'parry chuẩn',seed:1,secs:75,early:[0,.05],hit:.25,fin:'kame'},{name:'parry lúc được lúc không',seed:2,secs:75,early:[-.07,.24],hit:.20,fin:'none'},
-  {name:'giữ đỡ suốt',seed:3,secs:60,hold:true,hit:.03,fin:'rush'},{name:'đấm bừa',seed:4,secs:60,hit:.35,fin:'blaze'},
-  {name:'spam đỡ',seed:5,secs:50,spam:true,hit:.06,fin:'none'},{name:'máy giật',seed:6,secs:60,early:[-.03,.15],hit:.25,jitter:true,fin:'punch'}];
+const BOTS=[ // early: how many seconds before contact guard is pressed [from, to]; hit: punch chance per frame; hold: keep guarding; fin: finishing finisher
+  {name:'precise parry',seed:1,secs:75,early:[0,.05],hit:.25,fin:'kame'},{name:'hit-and-miss parry',seed:2,secs:75,early:[-.07,.24],hit:.20,fin:'none'},
+  {name:'guard held throughout',seed:3,secs:60,hold:true,hit:.03,fin:'rush'},{name:'random punching',seed:4,secs:60,hit:.35,fin:'blaze'},
+  {name:'guard spam',seed:5,secs:50,spam:true,hit:.06,fin:'none'},{name:'stuttering machine',seed:6,secs:60,early:[-.03,.15],hit:.25,jitter:true,fin:'punch'}];
 function play(c){
   let a=c.seed*2654435761|0;const R=()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296},U=(x,y)=>x+R()*(y-x);
   TT.reset(c.seed);TT.idle();const D=TG.duel,G=TG.game,r=TG.du.duRig,out=[],seen={};D.parries!==undefined&&!D.seen?0:D.seen={};
@@ -32,7 +32,7 @@ function play(c){
 const[sa,sb]=await Promise.all([serve(A),serve(B)]);let bad=0;const q=[...BOTS];
 await Promise.all([0,1,2].map(async()=>{const errors=[],[x,y]=await Promise.all([open(sa.url,{w:200,h:120}),open(sb.url,{w:200,h:120,errors})]);await Promise.all([freeze(x.p),freeze(y.p)]);
   for(let c;c=q.shift();){const[a,b]=await Promise.all([x.p.evaluate(play,c),y.p.evaluate(play,c)]);let i=a.out.findIndex((v,i)=>v!==b.out[i]);const ok=i<0&&a.out.length===b.out.length;if(!ok)bad=1;
-    console.log((ok?'đạt   ':'HỎNG  ')+c.name.padEnd(26)+a.out.length+' khung '+JSON.stringify(a.seen));
-    if(!ok){const p=a.out[i].split(','),r=(b.out[i]||'').split(',');console.log('  khung '+i+': '+p.map((v,j)=>v===r[j]?0:'#'+j+' '+v+' / '+r[j]).filter(Boolean).slice(0,10).join(' | ')+'\n  trước đó '+(a.out[i-1]||'').split(',').slice(0,12))}}
-  if(errors.length){bad=1;console.log('LỖI',errors.slice(0,4))}await x.close();await y.close()}));
-sa.close();sb.close();console.log(bad?'CÓ LỖI':'tất cả đạt',((Date.now()-t0)/1000).toFixed(0)+' giây');process.exit(bad);
+    console.log((ok?'ok    ':'FAIL  ')+c.name.padEnd(26)+a.out.length+' frames '+JSON.stringify(a.seen));
+    if(!ok){const p=a.out[i].split(','),r=(b.out[i]||'').split(',');console.log('  frame '+i+': '+p.map((v,j)=>v===r[j]?0:'#'+j+' '+v+' / '+r[j]).filter(Boolean).slice(0,10).join(' | ')+'\n  before that '+(a.out[i-1]||'').split(',').slice(0,12))}}
+  if(errors.length){bad=1;console.log('ERROR',errors.slice(0,4))}await x.close();await y.close()}));
+sa.close();sb.close();console.log(bad?'ERRORS FOUND':'all passed',((Date.now()-t0)/1000).toFixed(0)+' s');process.exit(bad);

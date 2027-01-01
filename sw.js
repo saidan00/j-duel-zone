@@ -1,5 +1,5 @@
-// Lưu sẵn toàn bộ game để chơi khi không có mạng.
-// Có mạng thì lấy bản mới, mất mạng thì dùng bản đã lưu.
+// Caches the whole game so it can be played without a network.
+// Online: take the new version; offline: use the cached one.
 const CACHE = 'punching-bag';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 

@@ -1,143 +1,143 @@
-# Danh sách việc
+# Task list
 
-Chia nhỏ từ [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md). Lý do và thiết kế nằm ở kế hoạch, tệp này chỉ để làm theo và đánh dấu. Làm từ trên xuống; việc có ghi *cần* thì phải đợi việc đó xong. Mỗi bước lớn kết thúc bằng một dòng **Chốt**: chưa đạt thì chưa sang bước sau.
+Broken down from [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md). The reasons and design are in the plan; this file is only for following along and ticking off. Work from top to bottom; a task marked *needs* must wait for that task to finish. Every major step ends with a **Milestone check** line: do not move to the next step until it passes.
 
-## Đã xong
+## Done
 
-- [x] Bản thử parry: đối thủ, đỡ, parry, thanh thế, năm bậc hype, kết liễu bằng finisher
-- [x] Chớp báo xanh dương cho đòn nhanh, đỏ cho đòn nặng
+- [x] Parry prototype: opponent, guard, parry, posture, five hype tiers, finishing with a finisher
+- [x] Blue tell for quick attacks, red for heavy attacks
 
-## Phần 1. Refactor
+## Part 1. Refactor
 
-### R0. Lưới an toàn
-- [x] R0.1 Cài Node.js LTS, tạo nhánh `refactor` từ `thu/parry`
-- [x] R0.2 Đưa bộ kiểm tra từ thư mục tạm vào `tests/`, chạy bằng một lệnh
-- [x] R0.3 Cố định ngẫu nhiên và đồng hồ khi kiểm tra, để hai lần chạy ra cùng một hình
-- [x] R0.4 Bộ gốc: 11 finisher, 3 stance, trận đấu, màn ngang và dọc. Không lưu ảnh mà chạy thẳng bản gốc ở commit `2ad4e69` cạnh bản mới
-- [x] R0.5 Số đo gốc (máy bạn, Chrome): vào game lần đầu 2,7 giây, lần hai 0,8 giây, trang 2,1 MB. Đo lại bằng `tests/load.mjs`. Thời gian khung hình: chưa đo lại, số cũ trên card AMD là trung bình 4,2 ms lúc đấu
-- [x] **Chốt:** chạy hai lần liên tiếp, ảnh trùng nhau
+### R0. Safety net
+- [x] R0.1 Install Node.js LTS, create the `refactor` branch from `thu/parry`
+- [x] R0.2 Move the test suite from the temporary folder into `tests/`, runnable with one command
+- [x] R0.3 Fix randomness and the clock during tests, so two runs produce the same picture
+- [x] R0.4 Baseline: 11 finishers, 3 stances, the duel, landscape and portrait screens. No stored images; instead run the original at commit `2ad4e69` side by side with the new version
+- [x] R0.5 Baseline numbers (your machine, Chrome): first game load 2.7 seconds, second 0.8 seconds, page 2.1 MB. Re-measure with `tests/load.mjs`. Frame time: not re-measured, the old figure on an AMD card is 4.2 ms on average during the duel
+- [x] **Milestone check:** two consecutive runs give identical images
 
 ### R1. Vite
-- [x] R1.1 Tạo `package.json`, `tsconfig.json`, cấu hình Vite
-- [x] R1.2 Ghép tệp và nhúng dữ liệu `@b64` đúng như `build.mjs`
-- [x] R1.3 Máy chủ thử tự nạp lại khi sửa mã
-- [ ] **Chốt:** ảnh trùng bộ gốc
+- [x] R1.1 Create `package.json`, `tsconfig.json`, Vite config
+- [x] R1.2 Concatenate files and embed `@b64` data exactly like `build.mjs`
+- [x] R1.3 Dev server reloads by itself when code changes
+- [ ] **Milestone check:** images match the baseline
 
-### R2. Tách mô-đun
-- [x] R2.1 Viết công cụ liệt kê tên dùng chung và tệp nào dùng tên nào
-- [x] R2.2 Gom các biến bị gán từ tệp khác vào đối tượng
-- [x] R2.3 Gỡ các chỗ hai tệp cần lẫn nhau lúc nạp
-- [x] R2.4 Sinh `import`/`export`, đổi đuôi `.ts`, xếp vào cấu trúc thư mục mới
-- [ ] **Chốt:** không còn biến toàn cục, không thiếu tên, ảnh trùng bộ gốc
+### R2. Split into modules
+- [x] R2.1 Write a tool listing the shared names and which file uses which
+- [x] R2.2 Gather variables assigned from other files into objects
+- [x] R2.3 Remove places where two files need each other at load time
+- [x] R2.4 Generate `import`/`export`, rename to `.ts`, arrange into the new folder structure
+- [ ] **Milestone check:** no global variables left, no missing names, images match the baseline
 
-### R3. Luồng phụ
-- [x] R3.1 Đổi các khối `//@dung` thành mô-đun mà luồng phụ tự nạp
-- [x] R3.2 Kho lưu theo số phiên bản từng món, tự dọn món cũ
-- [x] R3.3 Giữ đường dự phòng khi trình duyệt không cho chạy luồng phụ
-- [x] **Chốt:** lần mở thứ hai không chậm hơn số đo gốc
+### R3. Worker
+- [x] R3.1 Turn the `//@dung` blocks into modules the worker loads itself
+- [x] R3.2 Storage keyed by a version number per item, cleaning up old items by itself
+- [x] R3.3 Keep a fallback for browsers that do not allow the worker to run
+- [x] **Milestone check:** the second visit is no slower than the baseline
 
-### R4. Tách đòn và mục tiêu
-- [x] R4.1 Kiểu `Hit`, `HitResolved` và hàng đợi sự kiện, kèm bài kiểm tra thứ tự
-- [x] R4.2 Giao diện `Target`, bảng phản ứng theo nhãn; bao cát theo trước
-- [x] R4.3 Đòn thường của ba stance phát `Hit` thay vì tự đẩy bao
-- [x] R4.4 Tiếng, hình, máy quay, điểm, combo chuyển sang nghe `HitResolved`
-- [x] R4.5 `hold()`: mượn quyền đặt vị trí, tự trả khi đòn xong hay bị huỷ
-- [x] R4.6 Chuyển từng finisher sang `Hit` và `hold()`, mỗi đòn một commit
-- [x] R4.7 Võ sĩ giáp gỗ theo `Target`, có bảng phản ứng riêng
-- [x] R4.8 Mục tiêu giả trong bộ kiểm tra: mọi đòn đánh được mà không sửa đòn nào
-- [x] **Chốt:** finisher và stance không còn đụng tới `bag` hay `duel`; 11 finisher chạy với cả bao và boss; hình trùng bộ gốc
+### R4. Separate moves and targets
+- [x] R4.1 `Hit` and `HitResolved` types and the event queue, with an ordering test
+- [x] R4.2 `Target` interface, reaction table by tag; the bag follows it first
+- [x] R4.3 Regular moves of the three stances emit `Hit` instead of pushing the bag themselves
+- [x] R4.4 Sound, visuals, camera, score, combo switch to listening for `HitResolved`
+- [x] R4.5 `hold()`: borrows the right to set position, returns it by itself when the move ends or is cancelled
+- [x] R4.6 Convert each finisher to `Hit` and `hold()`, one commit per move
+- [x] R4.7 Woodclad follows `Target`, with its own reaction table
+- [x] R4.8 Dummy target in the test suite: every move can hit it without any move being edited
+- [x] **Milestone check:** finishers and stances no longer touch `bag` or `duel`; 11 finishers work with both bag and boss; visuals match the baseline
 
-### R5. Luật đấu và chuyển màn
-- [x] R5.1 Tách luật ra `combat/`, không dính tới vẽ và tiếng, kèm bài kiểm tra
-- [x] R5.2 Bộ chuyển màn: vào, ra, dọn sạch trạng thái
-- [x] R5.3 Bản lưu có số phiên bản, tự chuyển cài đặt cũ sang
-- [x] **Chốt:** đổi qua lại hai chế độ 20 lần không rò trạng thái
+### R5. Duel rules and scene switching
+- [x] R5.1 Extract the rules into `combat/`, independent of drawing and sound, with tests
+- [x] R5.2 Scene switcher: enter, leave, clean up state
+- [x] R5.3 Save with a version number, migrating old settings by itself
+- [x] **Milestone check:** switching between the two modes 20 times leaks no state
 
-### R6. Khoá kiểu, tải theo nhu cầu, tài liệu
-- [x] R6.1 Bật kiểm kiểu chặt cho `core`, `combat`, `target`, `bosses`
-- [x] R6.2 Tách mỗi finisher, stance, boss thành gói tải riêng
-- [x] R6.3 Sửa `sw.js` để chơi được khi mất mạng với nhiều tệp
+### R6. Strict types, on-demand loading, docs
+- [x] R6.1 Turn on strict type checking for `core`, `combat`, `target`, `bosses`
+- [x] R6.2 Split each finisher, stance and boss into its own download chunk
+- [x] R6.3 Fix `sw.js` so offline play works with multiple files
 - [x] R6.4 New publishing: `.github/workflows/pages.yml` builds and deploys the multi-file version on every push to `main`
-- [x] R6.6 Sửa `tools/bake-forest.js` (công cụ dựng ảnh rừng)
-- [x] R6.5 Viết lại `AI_IMPLEMENTATION_GUIDE.md` và `README.md`
+- [x] R6.6 Fix `tools/bake-forest.js` (the forest image build tool)
+- [x] R6.5 Rewrite `AI_IMPLEMENTATION_GUIDE.md` and `README.md`
 - [ ] R6.7 Convert the remaining Vietnamese comments, docs, tool and test output to English (rule in `CLAUDE.md`). Do all `*.bake.ts` comments in one release: they change the hash, so players rebuild their kept items once
-- [x] **Chốt, bạn chơi thử:** game y như cũ, lần mở đầu tải ít hơn 2,1 MB
+- [x] **Milestone check, you play-test:** the game is unchanged, the first visit downloads less than 2.1 MB
 
-## Phần 2. Nội dung
+## Part 2. Content
 
-### N0. Nút và tay cầm
-- [ ] N0.1 Lớp hành động chung cho phím, chuột, chạm, tay cầm
-- [ ] N0.2 Bốn nút đòn, hai tay luân phiên
-- [ ] N0.3 Xếp lại nút trên điện thoại, màn dọc và ngang
-- [ ] N0.4 Tay cầm: nhận máy, rung, gán nút, bù nhịp parry
-- [ ] N0.5 Chuyển phím cũ của người chơi, sửa bảng phím và hướng dẫn
-- [ ] **Chốt:** luyện tập chơi trọn bằng phím, chạm và tay cầm thật
+### N0. Buttons and game controller
+- [ ] N0.1 A common action layer for keys, mouse, touch, controller
+- [ ] N0.2 Four attack buttons, hands alternating
+- [ ] N0.3 Rearrange phone buttons, portrait and landscape
+- [ ] N0.4 Controller: detection, rumble, button mapping, parry timing compensation
+- [ ] N0.5 Migrate players' old keys, update the key table and guide
+- [ ] **Milestone check:** training is fully playable with keys, touch and a real controller
 
-### N1. Menu *(cần N0)*
-- [ ] N1.1 Màn mở đầu và chọn chế độ
-- [ ] N1.2 Bản đồ boss, khoá và mở khoá
-- [ ] N1.3 Màn kết quả, chấm hạng, nhận thưởng
-- [ ] N1.4 Tạm dừng, lưu tiến trình, đi menu bằng tay cầm
-- [ ] **Chốt:** đi trọn một vòng, tắt mở lại vẫn nhớ
+### N1. Menu *(needs N0)*
+- [ ] N1.1 Opening screen and mode selection
+- [ ] N1.2 Boss map, locking and unlocking
+- [ ] N1.3 Results screen, ranking, rewards
+- [ ] N1.4 Pause, save progress, navigate menus with a controller
+- [ ] **Milestone check:** complete a full loop; progress is remembered after closing and reopening
 
-### N2. Loại đòn và né *(cần N0)*
-- [ ] N2.1 Gán Nhanh, Nặng cho mọi đòn của người chơi
-- [ ] N2.2 Ngắt đòn nặng bằng đòn nhanh
-- [ ] N2.3 Boss biết thủ: phá thủ, bị bật và phản đòn
-- [ ] N2.4 Nút né, né đẹp, giá của né
-- [ ] N2.5 Đòn vồ: dáng, chớp vàng, tiếng, màn hình xám nhẹ
-- [ ] N2.6 Màn hướng dẫn có hình, năm thẻ của boss 1, xem lại được
-- [ ] N2.7 Robot kiểm tra: spam parry thua, spam né thua, chơi đúng thì thắng
-- [ ] **Chốt, bạn chơi thử:** khắc chế và né có vui không. Chưa vui thì sửa luật trước
+### N2. Attack types and dodge *(needs N0)*
+- [ ] N2.1 Assign Quick, Heavy to all player moves
+- [ ] N2.2 Interrupt heavy attacks with quick attacks
+- [ ] N2.3 The boss can guard: guard break, deflect and counterattack
+- [ ] N2.4 Dodge button, perfect dodge, the cost of dodging
+- [ ] N2.5 Grab attack: pose, yellow tell, sound, slightly gray screen
+- [ ] N2.6 Illustrated tutorial screen, boss 1's five cards, replayable
+- [ ] N2.7 Test bots: parry spam loses, dodge spam loses, playing correctly wins
+- [ ] **Milestone check, you play-test:** are counters and dodging fun. If not, fix the rules first
 
-### N3. Hệ và đổi stance *(cần N1, N2)*
-- [x] N3.1 Bảng hệ một tệp, kèm bài kiểm tra (`src/combat/elements.ts`, chưa nối vào trận)
-- [ ] N3.2 Màn chuẩn bị: 2 stance, gắn hệ, 3 finisher, gợi ý boss sợ gì
-- [ ] N3.3 Nút đổi stance trong trận
-- [ ] N3.4 Tia lửa, chữ, tiếng cho bốn hệ
-- [ ] N3.5 Hệ theo từng phép cho Spirit Weaving
-- [ ] **Chốt:** đổi thứ tự hoặc thêm một hệ giả mà chỉ sửa bảng
+### N3. Elements and stance switching *(needs N1, N2)*
+- [x] N3.1 One-file element table, with tests (`src/combat/elements.ts`, not yet wired into the duel)
+- [ ] N3.2 Preparation screen: 2 stances, attach elements, 3 finishers, hint of what the boss fears
+- [ ] N3.3 Stance switch button in the duel
+- [ ] N3.4 Sparks, text, sound for the four elements
+- [ ] N3.5 Per-spell elements for Spirit Weaving
+- [ ] **Milestone check:** reordering or adding a fake element needs only a table edit
 
-### N4. Stance Kiếm *(cần N2, làm song song với N5)*
-- [ ] N4.1 Mẫu kiếm, tay cầm kiếm, thế nghỉ
-- [ ] N4.2 Bốn kiểu đòn cho hai phía, đường chém, tiếng
-- [ ] N4.3 Gạt bằng lưỡi kiếm
-- [ ] N4.4 Cất kiếm khi finisher cần tay trần
-- [ ] **Chốt:** 11 finisher chạy từ stance này
+### N4. Sword stance *(needs N2, runs in parallel with N5)*
+- [ ] N4.1 Sword model, sword-holding hands, idle pose
+- [ ] N4.2 Four attack kinds for both sides, slash paths, sound
+- [ ] N4.3 Deflect with the blade
+- [ ] N4.4 Sheathe the sword when a finisher needs bare hands
+- [ ] **Milestone check:** 11 finishers work from this stance
 
-### N5. Boss 2, Hộ vệ lôi giáp *(cần N2)*
-- [ ] N5.1 Tách khung thân dùng chung từ boss 1
-- [ ] N5.2 Thân, khiên, bộ đòn
-- [ ] N5.3 Giai đoạn 2, sân đấu, nhạc
-- [ ] N5.4 Thẻ hướng dẫn phá thủ
-- [ ] **Chốt, bạn chơi thử:** hai boss có khác nhau thật không
+### N5. Boss 2, Thunder-armored Guardian *(needs N2)*
+- [ ] N5.1 Extract a shared body framework from boss 1
+- [ ] N5.2 Body, shield, move set
+- [ ] N5.3 Phase 2, arena, music
+- [ ] N5.4 Guard break tutorial card
+- [ ] **Milestone check, you play-test:** are the two bosses really different
 
-### N6. Boss 3, Kiếm khách lửa *(cần N3, N5)*
-- [ ] N6.1 Thân, kiếm, bộ đòn nhanh
-- [ ] N6.2 Đòn nhử giữa ba màu chớp
-- [ ] N6.3 Giai đoạn 2 đổi hệ, sân đấu, nhạc
-- [ ] N6.4 Thẻ hướng dẫn đòn nhử, đổi hệ
-- [ ] **Chốt:** trận cuối buộc dùng cả hai stance
+### N6. Boss 3, Fire Swordsman *(needs N3, N5)*
+- [ ] N6.1 Body, sword, quick move set
+- [ ] N6.2 Feints between the three tell colors
+- [ ] N6.3 Phase 2 changes element, arena, music
+- [ ] N6.4 Feint and element change tutorial card
+- [ ] **Milestone check:** the final fight forces the use of both stances
 
-### N7. Hoàn thiện *(cần tất cả)*
-- [ ] N7.1 Cân độ khó ba boss, mốc chấm hạng
-- [ ] N7.2 Thử máy thật: Android, iPhone, Firefox, Safari, tay cầm
-- [ ] N7.3 Đo tốc độ trên card AMD, tải trên mạng chậm
-- [ ] N7.4 Cập nhật tài liệu, gộp vào `main`
-- [ ] **Chốt, bạn chơi thử:** đồng ý phát hành
+### N7. Polish *(needs everything)*
+- [ ] N7.1 Balance the difficulty of the three bosses, ranking thresholds
+- [ ] N7.2 Test on real devices: Android, iPhone, Firefox, Safari, controller
+- [ ] N7.3 Measure speed on an AMD card, loading on a slow network
+- [ ] N7.4 Update docs, merge into `main`
+- [ ] **Milestone check, you play-test:** approve the release
 
-## Để sau bản đầu
+## After the first release
 
-- [ ] Hệ Thổ, boss hệ Thổ, boss hệ Thuỷ
-- [ ] Bản Android, bản PC
-- [ ] Stance thứ tư, thử thách hằng ngày
+- [ ] Earth element, an Earth boss, a Water boss
+- [ ] Android version, PC version
+- [ ] A fourth stance, daily challenges
 
-## Cần bạn
+## Needed from you
 
-| Việc | Lúc nào |
+| What | When |
 |---|---|
-| Cho phép cài Node.js | Trước R0.1 |
-| Duyệt mục 7 của kế hoạch: tên boss, phần thưởng, cách xếp phím | Trước N0 |
-| Nhờ chủ kho mã đổi phần Pages | Trước R6.4 |
-| Chơi thử ở bốn mốc | Sau R6, N2, N5, N7 |
-| Điện thoại và tay cầm thật để thử | N0, N7 |
+| Allow installing Node.js | Before R0.1 |
+| Review section 7 of the plan: boss names, rewards, key layout | Before N0 |
+| Ask the repository owner to change the Pages setting | Before R6.4 |
+| Play-test at four milestones | After R6, N2, N5, N7 |
+| A real phone and controller to test with | N0, N7 |
