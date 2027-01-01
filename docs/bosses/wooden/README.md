@@ -12,6 +12,12 @@
 - Core in the chest and eyes glow gold; the armor cracks as its posture wears down.
 - Hit sound: dry, hollow wood.
 
+## Avatar
+
+<img src="avatar.webp" width="256" alt="Avatar of Woodclad">
+
+Shown beside its health bar, in the list of wins, and as a picture the player can choose in the profile. `avatar.svg` is the original, drawn by `source/avatar.mjs`; the game uses a 256x256 copy, `src/data/face-wooden.webp`. It has to read at 40 pixels inside a circle: big face, bright eyes, horns inside the circle.
+
 ## Attacks
 
 | Attack | Type | Wind-up | Damage | Answer |

@@ -16,6 +16,7 @@ import {battle} from '../../scenes/battle.ts';
 import {game,quake,setRage} from '../../scenes/game.ts';
 import {DU_REST,DU_STAND,duFist,duHash,duKick,duQuadP,duRig,duSet} from './body.ts';
 import {DU_AT,DU_HEFT,DU_HOT,DU_TELL,duel} from './state.ts';
+import {FACE} from '../faces.ts';
 import {duHandsBack,duKnock,duRaise} from './guard.ts';
 import {FX} from '../../engine/fx.ts';
 import {live} from '../../engine/audio.ts';
@@ -27,7 +28,7 @@ import type {Beat,CombatEvents,HitResolved,Side} from '../../combat/events.ts';
 import type {Dot,Hand,Move,Program} from '../../target/types.ts';
 import type {DuFx} from './types.ts';
 type BossHit=HitResolved&{side:Side};
-export const duEl={box:$('#duel'),hp:$('#duHp'),lag:$('#duLag'),post:$('#duPost'),my:$('#duMy'),st:$('#duSt'),mine:$('#duMine'),tip:$('#duTip'),end:$('#duEnd')};
+export const duEl={box:$('#duel'),hp:$('#duHp'),lag:$('#duLag'),post:$('#duPost'),my:$('#duMy'),st:$('#duSt'),mine:$('#duMine'),tip:$('#duTip'),end:$('#duEnd')};$<HTMLImageElement>('#duFace').src=FACE.wooden!;
 export const duTip=(s:string,secs=0)=>{duEl.tip.textContent=s;duEl.tip.hidden=!s;duel.tipT=secs}; // secs: goes away by itself after this long
 
 /* Graphics cards only really build a shader on its first draw (a hitch of up to .4 seconds on AMD), so warm up every effect off screen while the opponent is still falling; don't let it land on the first parry */

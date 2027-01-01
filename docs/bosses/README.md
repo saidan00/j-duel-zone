@@ -24,5 +24,6 @@ The folder name is the boss's key in `ROSTER` (`src/bosses/catalog.ts`).
 
 1. Make `docs/bosses/<key>/README.md` with these sections: idea, look, attacks, guard, phase 2, rewards and numbers, decided, still open.
 2. Add a picture of the body from the front, back, left and right, and one of every wind-up. Keep the source beside them so they can be drawn again.
+   Add a square avatar too, drawn flat in the same style, clear at 40 pixels inside a circle.
 3. Add a line to the table above.
 4. Once the boss is in the game, the code is right: correct the document when they disagree.
