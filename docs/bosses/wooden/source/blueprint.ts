@@ -33,8 +33,7 @@ vec3 paint(vec3 p,out float e){e=0.;vec3 a=INK;float X=abs(p.x),q=length(p.xz+ve
   }else if(uPart==4){float l=p.y+.100-.42*X; // face guard
     a=INK2;if(l<0.)a=RED;if(abs(l+.015)<.014)a=GOLD;
     if(l>0.){if(blade(vec2(X,p.y),vec2(.046,-.032),vec2(.142,.002),.0165,.0235)<0.&&p.z>.10)e=1.;}
-    else{float c=p.y+.168-2.6*p.x*p.x,s=p.x-clamp(floor(p.x/.036+.5),-2.,2.)*.036;if(abs(s)<.0105&&abs(c)<.035&&p.z>.1)a=C(20.,12.,30.);
-      if(blade(vec2(X,p.y),vec2(.103,-.118),vec2(.098,-.200),.016,.003)<.001)a=GOLD;if(blade(vec2(X,p.y),vec2(.118,-.112),vec2(.195,-.066),.008,.005)<.001)a=C(224.,62.,74.);}
+    else{float c=p.y+.168-2.6*p.x*p.x,s=p.x-clamp(floor(p.x/.036+.5),-2.,2.)*.036;if(abs(s)<.0105&&abs(c)<.035&&p.z>.1)a=C(20.,12.,30.);}
   }else if(uPart==5){float r=fract((-.235-p.y)/.075);a=mix(a,RED,ln(fract(atan(p.x,p.z-.03)*5.)-.5,.17)*step(.16,r)*step(r,.74));a=mix(a,GOLD,smoothstep(.78,.83,r));
   }else if(uPart==6){float r=fract((p.y+.63)/.13);a=mix(a,RED,ln(fract(atan(p.z,p.x+.12)*3.5)-.5,.15)*step(.2,r)*step(r,.78)*step(0.,p.x));a=mix(a,GOLD,ln(r-.90,.10)*step(0.,p.x+.08));
   }else if(uPart==7)a=abs(p.z-.50)<.040?STEEL:WOOD;
@@ -91,7 +90,7 @@ for(const v of HV){const c=document.createElement('canvas');place(c,v.x-HW/2,y0+
 const num=(n:number,i:number,p:V,tx:number,ty:number)=>{const v=HV[i]!,x=v.x+(p[0]!*Math.cos(v.yaw)-(p[2]!+.03)*Math.sin(v.yaw))*HK,y=y0+12+HH/2-(p[1]!-HY)*HK;
   s+=`<path d="M${x} ${y}L${tx} ${ty}" class="lead"/><circle cx="${x}" cy="${y}" r="4.5"/><circle cx="${tx}" cy="${ty}" r="15" class="tag"/>`;T(tx,ty+7,String(n),19,'middle','class="tagt"')};
 num(1,0,[.0,.012,0],500,1660);num(3,0,[.15,-.16,0],500,1790);num(2,0,[-.115,-.012,0],84,1660);num(4,0,[-.036,-.172,0],84,1790);num(5,0,[-.13,-.335,0],84,1850);num(6,2,[0,-.13,-.27],1262,1700);
-const nx=1310;['No skin and no mouth showing','Upper plate, one piece with the helmet','Eye slits, the only opening','Lower plate, ear to ear, gold rim','Breathing slots and raised fangs','Throat guard, two laced plates','Neck guard, three laced plates'].forEach((t,i)=>{const y=y0+44+i*50;if(!i){T(nx-14,y,t,21,'start','class="b2"');return}s+=`<circle cx="${nx}" cy="${y-7}" r="15" class="tag"/>`;T(nx,y,String(i),19,'middle','class="tagt"');T(nx+26,y,t,20)});
+const nx=1310;['No skin and no mouth showing','Upper plate, one piece with the helmet','Eye slits, the only opening','Lower plate, ear to ear, gold rim','Breathing slots, five','Throat guard, two laced plates','Neck guard, three laced plates'].forEach((t,i)=>{const y=y0+44+i*50;if(!i){T(nx-14,y,t,21,'start','class="b2"');return}s+=`<circle cx="${nx}" cy="${y-7}" r="15" class="tag"/>`;T(nx,y,String(i),19,'middle','class="tagt"');T(nx+26,y,t,20)});
 /* colors */
 const bx=1710;T(bx,y0+4,'COLORS AND MATERIALS',26,'start','class="b"');
 ([['#2c3268','Blue-black lacquer: armor'],['#464f94','Lighter lacquer: bowl, brow'],['#be1e2e','Red lacquer and cords'],['#eab660','Gold: horns, rims, edges'],['#9e6236','Bare wood: upper arms'],['#5c617c','Dark steel: fists, elbows'],['#ffd660','Glow: eyes, core']]as[string,string][]).forEach(([c,t],i)=>{const x=bx+(i%2)*335,y=y0+28+(i>>1)*50;s+=`<rect x="${x}" y="${y}" width="36" height="36" rx="4" fill="${c}" stroke="#e8f1ff" stroke-width="1.5"/>`;T(x+48,y+25,t,18.5)});

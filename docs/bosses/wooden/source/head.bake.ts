@@ -18,15 +18,14 @@ const HORN=Array.from({length:17},(_,i)=>{const t=i/16,u=1-t,b=(p:number,q:numbe
 const horns=(x:number,y:number,z:number)=>{const X=Math.abs(x);let d=9;for(let i=0;i<16;i++)d=Math.min(d,blade(X,y,HORN[i]![0]!,HORN[i]![1]!,HORN[i+1]![0]!,HORN[i+1]![1]!,HORN[i]![2]!,HORN[i+1]![2]!));
   return Math.min(both(d,Math.abs(z-.287+.24*(y-.10)+.55*X*X)-.016,.010),both(Math.hypot(x,y-.125)-.060,Math.abs(z-.285)-.032,.010))};
 /* Face guard, two solid plates as wide as the bowl: the upper one carries on from the helmet and leaves only the eye slits,
-   the lower one laps over it from ear to ear, with breathing slots where a mouth would be and two raised fangs */
+   the lower one laps over it from ear to ear, smooth but for the breathing slots where a mouth would be */
 export const lap=(X:number)=>-.100+.42*X; // top edge of the lower plate
 const face=(x:number,y:number,z:number)=>{const X=Math.abs(x),b=smin(ell(x,y,z,0,-.04,.01,.245,.225,.240),ell(x,y,z,0,-.205,.085,.120,.100,.130),.08)-.014*Math.exp(-x*x/.0016);
   let m=smin(b,cap(x,y,z,[0,.030,.235],[0,-.078,.262],.014,.027),.030);m=smin(m,cap(X,y,z,[.022,-.002,.250],[.170,.058,.165],.017,.015),.015);
   m=Math.max(m,-cap(X,y,z,[.046,-.032,.268],[.142,.002,.186],.017,.024));
   const e=y-lap(X);m=Math.min(m,both(b-.018,e,.007),both(b-.029,Math.abs(e+.015)-.013,.006));
-  m=Math.min(m,both(b-.026,blade(X,y,.118,-.112,.195,-.066,.008,.005),.004));
   const c=y+.168-2.6*x*x,k=Math.round(x/.036),slot=Math.max(Math.abs(x-clamp(k,-2,2)*.036)-.0095,Math.abs(c)-.034,-(b+.006));m=Math.max(m,-slot);
-  m=Math.max(m,-.02-z-.35*Math.max(0,y+.14));return Math.min(m,both(b-.036,blade(X,y,.103,-.118,.098,-.200,.016,.003),.005))};
+  m=Math.max(m,-.02-z-.35*Math.max(0,y+.14));return m};
 /* Throat guard: two plates hanging from the chin */
 const throat=(x:number,y:number,z:number)=>{const q=Math.hypot(x,z-.03),d=-.235-y,t=clamp(d/.075,0,1.999),R=.160+.55*d+.016*Math.min(t%1/.86,(1-t%1)/.14);return both((Math.abs(q-R)-.012)*.85,Math.max(y+.235,-.385-y,-.07-z),.009)};
 export const HEAD={bowl:()=>netData(bowl,[-.40,-.02,-.36],[.40,.42,.42],.0115),neck:()=>netData(neck,[-.48,-.30,-.50],[.48,.08,.20],.0115),horns:()=>netData(horns,[-.40,.03,.02],[.40,.73,.36],.0105),face:()=>netData(face,[-.29,-.36,-.26],[.29,.22,.34],.0088),throat:()=>netData(throat,[-.30,-.41,-.10],[.30,-.21,.32],.0095)};
