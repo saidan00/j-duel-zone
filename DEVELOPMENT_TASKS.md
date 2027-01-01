@@ -130,9 +130,12 @@ Design: [docs/bosses/guardian/](docs/bosses/guardian/README.md), approved on 202
 
 ### S. Story *(direction chosen 02/01/2027, see [docs/STORY.md](docs/STORY.md))*
 - [ ] S1 *You:* review the lines
-- [ ] S2 The four lines of each boss: enters, phase 2, beaten, you lose. Boss 1 first, boss 2 and 3 together with their fights
-- [ ] S3 Opening, shown once, can be skipped
-- [ ] S4 End of chapter 1 *(needs N6)*
+- [x] S1b Where and when the lines appear: agreed, see "Where the lines appear" in the story
+- [ ] S2 Four lines per boss, in the hint line during the fight and on the result and defeat screens; boss 1 first, as the pattern for the others
+- [ ] S3 Opening over the bag in the dark: once, about 6 seconds, one tap skips it
+- [ ] S4 Lines of boss 2 and 3, together with their fights *(needs N5, N6)*
+- [ ] S5 End of chapter 1 after the result screen of boss 3 *(needs N6)*
+- [ ] **Milestone check, you play-test:** the lines are noticed but never in the way
 
 ### N7. Polish *(needs everything)*
 - [ ] N7.1 Balance the difficulty of the three bosses, ranking thresholds
