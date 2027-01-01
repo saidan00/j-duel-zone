@@ -1,337 +1,337 @@
-# Kế hoạch phát triển: chế độ boss và refactor
+# Development plan: boss mode and refactor
 
-Lập ngày 01/01/2027, dựa trên nhánh `thu/parry` (`8de4c87`). Tài liệu này nói **làm gì, theo thứ tự nào, xong là thế nào**. Việc chia nhỏ để làm và đánh dấu nằm ở [DEVELOPMENT_TASKS.md](DEVELOPMENT_TASKS.md). Cách viết từng finisher và stance vẫn nằm ở [AI_IMPLEMENTATION_GUIDE.md](AI_IMPLEMENTATION_GUIDE.md).
+Drawn up on 01/01/2027, based on the `thu/parry` branch (`8de4c87`). This document says **what to do, in what order, and what done looks like**. The breakdown into tasks and their checkmarks are in [DEVELOPMENT_TASKS.md](DEVELOPMENT_TASKS.md). How to write each finisher and stance is still in [AI_IMPLEMENTATION_GUIDE.md](AI_IMPLEMENTATION_GUIDE.md).
 
-## 1. Những điều đã chốt
+## 1. What has been decided
 
-| Mục | Quyết định |
+| Item | Decision |
 |---|---|
-| Lối chơi | 1 đấu 1, góc nhìn thứ nhất. Mục tiêu số một là độ hype khi đánh, khi parry, khi ra finisher |
-| Chế độ | Menu chính chọn **Đấu boss** hoặc **Luyện tập**. Luyện tập là bao cát hiện nay, giữ nguyên, chỉ đổi cách bấm theo bộ nút mới |
-| Tiến trình | Mở khoá dần: thắng boss này mới mở boss sau. Boss đã thắng thì đánh lại tự do và có chấm hạng |
-| Vũ khí | Gọi là **stance**, không dùng từ "vũ khí". Mang 2 stance vào trận, một nút để đổi qua lại |
-| Khắc chế loại đòn | Nhanh → Nặng → Thủ → Nhanh (mũi tên là "thắng") |
-| Né | Có nút né riêng. Một số đòn của boss không đỡ và không parry được, chỉ né được, để spam parry không thắng nổi |
-| Nút đánh | Bỏ cặp nút tay trái, tay phải. Mỗi kiểu đòn một nút, hai tay tự luân phiên |
-| Tay cầm | Hỗ trợ tay cầm trong cả trận đấu lẫn menu |
-| Khắc chế hệ | Thuỷ → Hoả → Phong → Lôi → Thổ → Thuỷ. **Thổ chưa có ở bản đầu**, thêm sau. Ít hệ, dễ nhớ; thay hoặc thêm hệ chỉ sửa một bảng |
-| Gắn hệ | Stance không có hệ sẵn, người chơi gắn hệ trước trận. Riêng Spirit Weaving có hệ theo từng phép, đổi lại đòn yếu hơn |
-| Finisher | Cả 11 finisher dùng được với mọi stance. Trong trận boss chỉ dùng để kết liễu |
-| Công nghệ | Web, bộ vẽ WebGL2 tự viết, TypeScript + Vite. Không React Native, không Three.js |
-| Thứ tự | Refactor trước, thêm nội dung sau. Tạm ngưng `main` trong lúc refactor |
-| Bản đầu | 3 boss, 3 stance (Boxing, Spirit Weaving, Kiếm), phát hành trên web. Đóng gói app để sau |
+| Gameplay | 1 on 1, first-person view. The number one goal is the hype when attacking, parrying and unleashing a finisher |
+| Modes | The main menu picks **Boss fight** or **Training**. Training is today's punching bag, kept as is, only the controls change to the new button set |
+| Progression | Gradual unlocking: beating a boss unlocks the next. A beaten boss can be replayed freely and is ranked |
+| Weapons | Called **stances**; the word "weapon" is not used. Bring 2 stances into a fight, one button switches between them |
+| Attack type counters | Quick → Heavy → Guard → Quick (the arrow means "beats") |
+| Dodge | There is a separate dodge button. Some boss attacks cannot be blocked or parried, only dodged, so that parry spam cannot win |
+| Attack buttons | Drop the left-hand and right-hand button pairs. One button per attack kind, the hands alternate by themselves |
+| Controller | Game controller support both in the duel and in menus |
+| Element counters | Water → Fire → Wind → Lightning → Earth → Water. **Earth is not in the first release**, added later. Few elements, easy to remember; replacing or adding an element only edits one table |
+| Attaching elements | Stances have no built-in element; the player attaches one before the fight. Spirit Weaving alone has an element per spell, in exchange for weaker attacks |
+| Finishers | All 11 finishers work with every stance. In a boss fight they are only used to finish |
+| Technology | Web, a hand-written WebGL2 renderer, TypeScript + Vite. No React Native, no Three.js |
+| Order | Refactor first, add content later. `main` is frozen during the refactor |
+| First release | 3 bosses, 3 stances (Boxing, Spirit Weaving, Sword), released on the web. Packaging as an app comes later |
 
-## 2. Thiết kế bản đầu
+## 2. First release design
 
-### Các màn hình
+### Screens
 
 ```
-Màn mở đầu ─┬─ Đấu boss ── Bản đồ boss ── Chuẩn bị ── Hướng dẫn có hình ── Trận đấu ── Kết quả ─┐
-            │                  ▲                                              │ tạm dừng        │
-            │                  └──────────────────────────────────────────────┴─────────────────┘
-            ├─ Luyện tập (bao cát như hiện nay)
-            └─ Hướng dẫn, Cài đặt
+Opening screen ─┬─ Boss fight ── Boss map ── Preparation ── Illustrated tutorial ── Duel ── Results ─┐
+                │                   ▲                                               │ pause         │
+                │                   └───────────────────────────────────────────────┴───────────────┘
+                ├─ Training (the punching bag as it is today)
+                └─ Guide, Settings
 ```
 
-- **Màn mở đầu:** cảnh 3D sống phía sau, mở được ngay trong lúc phần còn lại tải tiếp.
-- **Bản đồ boss:** mỗi boss hiện tên, hệ, hạng cao nhất và phần thưởng. Boss chưa mở chỉ hiện bóng đen.
-- **Chuẩn bị:** chọn 2 stance, gắn hệ cho từng cái, chọn 3 finisher. Hiện rõ boss hệ gì và sợ hệ gì. Game nhớ lựa chọn lần trước nên đánh lại chỉ cần một lần bấm.
-- **Hướng dẫn có hình:** tự hiện trước lần đầu đánh mỗi boss, xem phần "Hướng dẫn trước trận".
-- **Trận đấu:** thêm nút tạm dừng và nút đổi stance (phím `Q` như hiện nay).
-- **Kết quả:** hạng S, A, B, C theo tỉ lệ parry, máu còn lại và thời gian; nhận thưởng; đánh lại hoặc đi tiếp.
+- **Opening screen:** a live 3D scene behind it, openable while the rest is still loading.
+- **Boss map:** each boss shows its name, element, best rank and reward. Bosses not yet unlocked show only a black silhouette.
+- **Preparation:** pick 2 stances, attach an element to each, pick 3 finishers. It clearly shows the boss's element and what element it fears. The game remembers the last choice, so a rematch takes a single press.
+- **Illustrated tutorial:** appears by itself before the first fight against each boss, see "Pre-fight tutorial".
+- **Duel:** adds a pause button and a stance switch button (key `Q` as today).
+- **Results:** rank S, A, B, C based on parry rate, remaining health and time; collect the reward; replay or move on.
 
-### Khắc chế loại đòn
+### Attack type counters
 
-Người chơi và boss theo cùng một luật, nên học một lần là hiểu cả hai phía.
+Player and boss follow the same rules, so learning once covers both sides.
 
-| Tình huống | Kết quả |
+| Situation | Result |
 |---|---|
-| Mình đánh **nhanh** lúc boss lấy đà đòn **nặng** | Ngắt đòn của nó |
-| Mình đánh **nặng** lúc boss đang **thủ** | Phá thủ, thanh thế tăng mạnh |
-| Mình đánh **nhanh** lúc boss đang **thủ** | Bị bật ra, boss phản đòn |
-| Mình **thủ** trước đòn **nhanh** | Gần như không mất gì |
-| Mình **thủ** trước đòn **nặng** | Tốn nhiều thể lực, dễ bị phá thủ |
-| Mình **parry** | Thắng cả đòn nhanh lẫn đòn nặng nếu đúng lúc, nhưng không parry được đòn **vồ** |
-| Mình **né** | Đáp án duy nhất cho đòn **vồ**. Né được đòn khác nhưng không lấy được thế của boss |
+| You attack **quick** while the boss winds up a **heavy** attack | Interrupts its attack |
+| You attack **heavy** while the boss is **guarding** | Guard break, posture rises sharply |
+| You attack **quick** while the boss is **guarding** | Deflected, the boss counterattacks |
+| You **guard** against a **quick** attack | Lose almost nothing |
+| You **guard** against a **heavy** attack | Costs a lot of stamina, easy to get guard broken |
+| You **parry** | Beats both quick and heavy attacks if timed right, but cannot parry a **grab** |
+| You **dodge** | The only answer to a **grab**. Can dodge other attacks too, but gains no posture on the boss |
 
-**Màu chớp báo:** đòn nhanh loé **xanh dương**, đòn nặng loé **đỏ**, và nắm đấm hay vũ khí của boss nung cùng màu từ lúc lấy đà. Đòn vồ loé **vàng** kèm dấu chấm than. Ba màu này dành riêng cho loại đòn ở mọi boss. Hệ chỉ được thể hiện bằng màu thân, sân đấu, tia lửa lúc trúng và biểu tượng, không bao giờ bằng màu chớp, để Thuỷ và Hoả khỏi lẫn với nhanh và nặng. Đòn nặng còn loé to hơn và tiếng báo trầm hơn, nên không phân biệt được màu vẫn đọc được.
+**Tell colors:** quick attacks flash **blue**, heavy attacks flash **red**, and the boss's fists or weapon glow the same color from the wind-up. Grabs flash **yellow** with an exclamation mark. These three colors are reserved for attack types on every boss. Elements are shown only through body color, arena, sparks on hit and icons, never through tell color, so that Water and Fire are not confused with quick and heavy. Heavy attacks also flash bigger and have a lower warning sound, so they stay readable even if you cannot tell the colors apart.
 
-Parry đứng ngoài vòng khắc chế vì nó là khoảnh khắc hype nhất: phần thưởng cho canh giờ phải luôn lớn hơn phần thưởng cho chọn đúng nút.
+Parry sits outside the counter cycle because it is the most hyped moment: the reward for timing must always be greater than the reward for pressing the right button.
 
-### Né và đòn vồ
+### Dodge and grab
 
-Mục đích là mỗi chớp báo có một đáp án đúng, không nút nào bấm bừa mà sống được.
+The goal is that every tell has one right answer, and no button can be mashed to survive.
 
-| Boss ra đòn | Đáp án tốt nhất | Nếu cứ parry | Nếu cứ né |
+| Boss attack | Best answer | If you only parry | If you only dodge |
 |---|---|---|---|
-| Nhanh, xanh dương | Parry | Thắng | Thoát, nhưng chuỗi đòn thì dính cú kế tiếp |
-| Nặng, đỏ | Parry, hoặc ngắt bằng đòn nhanh | Thắng | Thoát, không được gì thêm |
-| Vồ, vàng | Né | Dính đòn và vỡ thế đỡ | Thắng |
+| Quick, blue | Parry | Win | Escape, but in a string you eat the next hit |
+| Heavy, red | Parry, or interrupt with a quick attack | Win | Escape, gain nothing more |
+| Grab, yellow | Dodge | Get hit and your guard breaks | Win |
 
-- **Đòn vồ:** dang rộng hai tay rồi chụp, dáng khác hẳn hai loại kia. Báo trước lâu hơn (khoảng 0,4 giây thay vì 0,27) vì người chơi phải đổi nút.
-- **Màn hình xám tối nhẹ:** từ lúc boss dang tay, cảnh mất bớt màu và tối đi một chút, riêng chớp vàng và hai nắm đấm nung vàng giữ nguyên màu nên nổi bật hẳn lên. Né được thì màu bật trở lại ngay, né đẹp thì bật mạnh hơn; dính đòn thì màu về từ từ. Chỉ đòn vồ mới làm xám, để thấy xám là biết phải né. Mức xám vừa phải, vẫn nhìn rõ boss và thanh máu. Làm ngay trong shader của nền, boss và tay, không thêm lượt vẽ phủ cả màn hình, để máy yếu không chậm đi.
-- **Né:** người lách sang bên, né được đòn trong khoảng 0,3 giây đầu. Đúng sát lúc chạm là **né đẹp**: quay chậm và boss hụt đà, hở sườn lâu hơn bình thường.
-- **Giá của né:** tốn ít thể lực, và khoảng 0,15 giây cuối động tác chưa đỡ được. Vì vậy né cú đầu của một chuỗi nhanh sẽ dính cú sau.
-- **Đỡ và parry hỏng trước đòn vồ** thì hiện một dòng chữ ngắn "Không đỡ được, phải né!", để người chơi biết mình sai nút chứ không phải sai nhịp. Giải thích đầy đủ nằm ở hướng dẫn trước trận.
-- **Dạy dần:** boss 1 chỉ vồ sau khi người chơi đã parry được vài lần. Giai đoạn 2 mới ghép đòn vồ sau đấm nhanh. Boss 3 dùng đòn nhử giữa ba màu.
+- **Grab:** spreads both arms wide then snatches, a pose very different from the other two. Warns longer (about 0.4 seconds instead of 0.27) because the player has to change buttons.
+- **Slightly dimmed gray screen:** from the moment the boss spreads its arms, the scene loses some color and darkens a little, while the yellow tell and the two glowing yellow fists keep their color and so stand out sharply. A successful dodge brings color back at once, a perfect dodge brings it back more strongly; if you get hit, color returns slowly. Only the grab grays the screen, so seeing gray means you must dodge. The gray is moderate, the boss and health bars stay clearly visible. Done right in the background, boss and hand shaders, with no extra full-screen overlay pass, so slow machines do not get slower.
+- **Dodge:** the body slips to the side and evades attacks for about the first 0.3 seconds. Right at the moment of contact is a **perfect dodge**: slow motion, and the boss stumbles, exposed for longer than usual.
+- **Cost of dodging:** uses a little stamina, and during about the last 0.15 seconds of the motion you cannot block yet. So dodging the first hit of a quick string gets you hit by the next.
+- **A failed block or parry against a grab** shows a short line "Can't block that, dodge!", so the player knows they pressed the wrong button, not that their timing was off. The full explanation is in the pre-fight tutorial.
+- **Gradual teaching:** boss 1 only grabs after the player has parried a few times. Only phase 2 chains a grab after a quick punch. Boss 3 uses feints between the three colors.
 
-### Hướng dẫn trước trận
+### Pre-fight tutorial
 
-Mọi luật cần biết được dạy bằng thẻ có hình minh hoạ **trước khi vào trận**, không dồn chữ vào lúc đang đánh. Mỗi thẻ một hình, một câu chính, một câu phụ.
+Every rule worth knowing is taught with illustrated cards **before the fight**, not crammed as text during it. Each card has one picture, one main sentence, one secondary sentence.
 
-| Trước | Thẻ | Hình minh hoạ | Nội dung |
+| Before | Card | Illustration | Content |
 |---|---|---|---|
-| Boss 1 | Ba màu chớp | Ba hình boss lấy đà cạnh nhau: xanh, đỏ, vàng | Xanh là nhanh, đỏ là nặng: parry. Vàng là vồ: né |
-| Boss 1 | Canh parry | Boss đấm, chớp loé, vạch thời gian chỉ đúng lúc bấm, tia lửa bắn ra | Bấm đỡ ngay lúc chạm. Giữ thì đỡ được nhưng tốn thể lực |
-| Boss 1 | Đòn vồ | Cảnh xám đi, boss dang tay nung vàng; một bên đỡ bị dính, một bên né thoát | Đỡ và parry đều hỏng, chỉ né được. Thấy màn hình xám là né |
-| Boss 1 | Giá của né | Chuỗi hai cú nhanh: né cú đầu rồi dính cú sau, bên cạnh là parry cả hai | Né tốn thể lực, cuối động tác chưa đỡ được ngay. Gặp chuỗi đòn thì parry |
-| Boss 1 | Phá thế và kết liễu | Thanh thế đầy, giáp nứt, rồi finisher | Parry làm đầy thanh thế. Boss cạn máu thì tung finisher |
-| Boss 2 | Phá thủ | Đấm nhanh bị bật ra, đòn nặng làm vỡ thế thủ | Nhanh thắng nặng, nặng thắng thủ, thủ thắng nhanh |
-| Boss 3 | Đòn nhử, đổi hệ | Boss đổi chớp giữa chừng; thân boss đổi màu hệ, tay đổi stance | Nhìn màu chớp cuối cùng. Boss đổi hệ thì đổi stance |
+| Boss 1 | Three tell colors | Three boss wind-ups side by side: blue, red, yellow | Blue is quick, red is heavy: parry. Yellow is grab: dodge |
+| Boss 1 | Timing the parry | The boss punches, the tell flashes, a timeline points at the exact press moment, sparks fly | Press guard right at contact. Holding blocks but costs stamina |
+| Boss 1 | Grab | The scene turns gray, the boss spreads its glowing yellow arms; on one side blocking gets caught, on the other dodging escapes | Blocking and parrying both fail, only dodging works. If you see a gray screen, dodge |
+| Boss 1 | Cost of dodging | A string of two quick hits: dodge the first then eat the second, next to it parrying both | Dodging costs stamina, and at the end of the motion you cannot block right away. Parry strings |
+| Boss 1 | Posture break and finishing | The posture bar fills, the armor cracks, then the finisher | Parrying fills the posture bar. When the boss runs out of health, unleash a finisher |
+| Boss 2 | Guard break | A quick punch is deflected, a heavy attack shatters the guard | Quick beats heavy, heavy beats guard, guard beats quick |
+| Boss 3 | Feints, element change | The boss changes its tell midway; the boss's body changes element color, your hands switch stance | Watch the last tell color. When the boss changes element, switch stance |
 
-- **Hình lấy từ chính game:** mỗi thẻ là một đoạn vài giây lặp lại, diễn bằng đúng boss, đòn và hiệu ứng thật, chạy chậm lại và dừng ở khoảnh khắc quan trọng. Nhờ vậy không thêm tệp ảnh, và sửa đòn thì hình tự đúng theo. Ai bật giảm chuyển động thì thấy hình tĩnh ở khoảnh khắc đó.
-- **Nút hiện đúng thiết bị** đang cầm: phím, nút tay cầm hoặc nút cảm ứng, kể cả khi đã đổi phím.
-- **Lúc nào hiện:** tự hiện ở lần đầu đánh mỗi boss, lật từng thẻ, có nút bỏ qua. Đánh lại thì không hiện nữa.
-- **Xem lại:** nút ở màn chuẩn bị và lúc tạm dừng, và một mục trong bảng Hướng dẫn gom đủ mọi thẻ đã mở.
-- **Thêm boss là thêm thẻ:** mỗi boss tự khai thẻ của mình trong dữ liệu, gồm đoạn diễn và hai câu chữ tiếng Việt, tiếng Anh.
+- **Pictures come from the game itself:** each card is a looping clip of a few seconds, performed with the real boss, moves and effects, slowed down and pausing at the key moment. This adds no image files, and changing a move automatically updates the picture. Players with reduced motion turned on see a still frame of that moment.
+- **Buttons match the device** in hand: keys, controller buttons or touch buttons, even after keys have been rebound.
+- **When it appears:** by itself the first time you fight each boss, flipping through cards, with a skip button. It does not appear again on rematches.
+- **Replaying:** a button on the preparation screen and in the pause menu, and a section in the Guide panel collecting every unlocked card.
+- **Adding a boss adds cards:** each boss declares its own cards in data, consisting of the clip and two lines of text in Vietnamese and English.
 
-### Điều khiển
+### Controls
 
-Mỗi stance có **bốn kiểu đòn, bốn nút**. Bấm liên tiếp thì hai tay tự luân phiên: trái, phải, trái. Nếu tay đến lượt đang bận thì tay kia ra đòn; nghỉ khoảng một giây thì lượt quay về tay trái. Stance Kiếm dùng cùng luật: nhát sau chém từ phía ngược lại.
+Each stance has **four attack kinds, four buttons**. Pressing repeatedly, the hands alternate by themselves: left, right, left. If the hand whose turn it is happens to be busy, the other one attacks; after about a second of rest the turn goes back to the left hand. The Sword stance uses the same rule: the next cut comes from the opposite side.
 
-| Việc | Bàn phím | Tay cầm (Xbox / PlayStation) | Điện thoại |
+| Action | Keyboard | Controller (Xbox / PlayStation) | Phone |
 |---|---|---|---|
-| Đấm thẳng, Hook, Uppercut, Đấm bụng | `J` `K` `I` `L` | X Y B A / □ △ ○ ✕ | Bốn nút bên ngón cái phải |
-| Đỡ, parry | `S`, chuột phải | LB / L1 | Nút to bên ngón cái trái |
-| Né | `A` | RB / R1 | Cạnh nút đỡ |
-| Đổi stance | `Q` | LT / L2 | Nút nhỏ phía trên nút đỡ |
-| Ba finisher | `Space` `G` `H` | Giữ RT / R2 rồi bấm X, Y, B / □, △, ○ | Ba ảnh, trong trận boss chỉ hiện lúc kết liễu |
-| Tạm dừng | `Esc` | Start / Options | Góc trên |
+| Straight, Hook, Uppercut, Body shot | `J` `K` `I` `L` | X Y B A / □ △ ○ ✕ | Four buttons on the right thumb side |
+| Guard, parry | `S`, right click | LB / L1 | Large button on the left thumb side |
+| Dodge | `A` | RB / R1 | Next to the guard button |
+| Switch stance | `Q` | LT / L2 | Small button above the guard button |
+| Three finishers | `Space` `G` `H` | Hold RT / R2 then press X, Y, B / □, △, ○ | Three pictures, in boss fights shown only at finishing time |
+| Pause | `Esc` | Start / Options | Top corner |
 
-- **Bàn phím:** tay trái phòng thủ, tay phải tấn công. Mọi phím vẫn đổi được trong Cài đặt.
-- **Điện thoại:** tám ô đòn còn bốn nên đủ chỗ cho nút đỡ, né và đổi stance ở cả màn dọc lẫn ngang, nút to hơn hiện nay.
-- **Bấm thẳng vào bao hoặc boss** vẫn ra đòn đúng chỗ đó: bấm giữa thì luân phiên, bấm hai bên thì dùng tay bên đó.
-- **Tay cầm:** cắm vào là nhận, nút hiển thị trên màn hình tự đổi theo loại tay cầm vừa bấm, rung theo bậc hype, tắt rung được, gán lại nút được, và đi hết menu không cần chuột. Trình duyệt chỉ cho đọc tay cầm theo từng khung hình chứ không báo lúc bấm, nên cửa sổ parry trên tay cầm được bù nửa khung hình.
-- **Mọi thiết bị đi qua một lớp chung:** phím, chuột, chạm và tay cầm đều đổi thành cùng một danh sách hành động. Luật đấu không biết người chơi đang cầm gì, nên thêm thiết bị sau này không đụng tới trận đấu.
-- **Phím cũ của người chơi:** ai đã tự đổi phím thì phím của tay trái thành phím của kiểu đòn đó, phím tay phải được bỏ.
+- **Keyboard:** left hand defends, right hand attacks. Every key can still be changed in Settings.
+- **Phone:** eight attack slots become four, so there is room for the guard, dodge and stance switch buttons in both portrait and landscape, with bigger buttons than today.
+- **Clicking the bag or boss directly** still hits that exact spot: clicking the middle alternates, clicking either side uses the hand on that side.
+- **Controller:** recognized as soon as it is plugged in, the on-screen button prompts change by themselves to match the type of the last controller pressed, rumble follows the hype tier, rumble can be turned off, buttons can be remapped, and all menus can be navigated without a mouse. Browsers only allow reading the controller frame by frame and do not report the moment of a press, so the parry window on a controller is compensated by half a frame.
+- **Every device goes through one common layer:** keys, mouse, touch and controller are all turned into the same list of actions. The duel rules do not know what the player is holding, so adding a device later does not touch the duel.
+- **Players' old keys:** for anyone who rebound keys, the left-hand key becomes the key for that attack kind, and the right-hand key is dropped.
 
-### Khắc chế hệ
+### Element counters
 
-Đúng hệ thì sát thương và thanh thế nhân 1,5; bị khắc thì nhân 0,7; còn lại giữ nguyên. Hệ số nhỏ vậy để chọn sai hệ vẫn thắng được nếu parry giỏi. Trúng đúng hệ phải thấy ngay: tia lửa đổi màu, chữ và tiếng riêng.
+The right element multiplies damage and posture by 1.5; being countered multiplies by 0.7; everything else is unchanged. The factors are that small so that a wrong element pick can still win with good parrying. Hitting with the right element must be visible at once: sparks change color, with their own text and sound.
 
-Khi chưa có Thổ, vòng còn hở hai chỗ: **Thuỷ chưa bị hệ nào khắc**, và **Lôi chưa khắc được hệ nào**. Vì vậy bản đầu không có boss hệ Thuỷ, và không nối tạm Lôi với Thuỷ để sau này người chơi khỏi phải học lại.
+While there is no Earth, the ring has two gaps: **Water is not countered by any element yet**, and **Lightning does not counter any element yet**. So the first release has no Water boss, and Lightning is not temporarily linked to Water, so players do not have to relearn later.
 
-**Giữ cho đơn giản.** Cả hệ thống chỉ có một luật: mỗi hệ thắng đúng một hệ và thua đúng một hệ, tức hệ đứng kế nó trong vòng. Không có bảng chéo, không có hai hệ cùng lúc, không có ngoại lệ. Số hệ dừng ở năm, tối đa là sáu.
+**Keep it simple.** The whole system has one rule: every element beats exactly one element and loses to exactly one, namely its neighbors in the ring. No cross table, no two elements at once, no exceptions. The number of elements stops at five, six at most.
 
-**Dễ thay, dễ thêm.** Toàn bộ nằm trong một tệp `combat/elements.ts`:
+**Easy to replace, easy to add.** Everything lives in one file, `combat/elements.ts`:
 
 ```ts
-/** Thứ tự chính là luật: mỗi hệ thắng hệ đứng ngay sau, hệ cuối thắng hệ đầu. */
+/** The order is the rule: each element beats the one right after it, the last beats the first. */
 export const RING = [
   { id: 'water',     ready: true,  color: '#2f9bff', icon: '…', sound: '…', spark: '…' },
   { id: 'fire',      ready: true,  /* … */ },
   { id: 'wind',      ready: true,  /* … */ },
   { id: 'lightning', ready: true,  /* … */ },
-  { id: 'earth',     ready: false, /* … */ },   // giữ sẵn chỗ, chưa hiện trong game
+  { id: 'earth',     ready: false, /* … */ },   // slot reserved, not shown in the game yet
 ];
 export const POWER = { strong: 1.5, weak: 0.7, neutral: 1 };
 ```
 
-| Muốn | Chỉ cần |
+| To | Just |
 |---|---|
-| Đổi hệ nào thắng hệ nào | Đổi thứ tự dòng |
-| Thêm hệ | Thêm một dòng vào đúng chỗ trong vòng |
-| Mở hệ đã giữ chỗ | Đổi `ready` thành `true` |
-| Thay một hệ bằng hệ khác | Sửa dòng đó, giữ `id` để bản lưu của người chơi không hỏng |
-| Đổi độ mạnh của khắc chế | Sửa `POWER` |
+| Change which element beats which | Reorder the lines |
+| Add an element | Add a line at the right place in the ring |
+| Open a reserved element | Change `ready` to `true` |
+| Replace an element with another | Edit that line, keep the `id` so players' saves do not break |
+| Change the strength of the counter | Edit `POWER` |
 
-Để được vậy, mã phải theo ba quy tắc:
+For that to work, the code must follow three rules:
 
-1. Ngoài tệp này, không chỗ nào viết kiểu "nếu là hệ Hoả thì…". Mã chỉ hỏi `matchup(a, b)` và lấy màu, tiếng, tia lửa từ bảng.
-2. Màn chuẩn bị, biểu tượng, hướng dẫn và gợi ý "boss sợ hệ gì" tự sinh từ bảng.
-3. Boss, phép của Spirit Weaving và phần thưởng chỉ ghi `id` của hệ.
+1. Outside this file, nothing is written like "if it is the Fire element then…". Code only asks `matchup(a, b)` and takes color, sound and sparks from the table.
+2. The preparation screen, icons, guide and the "what element the boss fears" hint are generated from the table.
+3. Bosses, Spirit Weaving spells and rewards only record the element's `id`.
 
-Bài kiểm tra tự động báo lỗi nếu sau khi sửa bảng có boss mà người chơi chưa thể có hệ khắc nó, hoặc có phần thưởng trỏ tới hệ chưa mở.
+An automated test reports an error if, after editing the table, there is a boss whose counter element the player cannot yet have, or a reward pointing to an element that is not open.
 
-### Ba stance
+### Three stances
 
-| Stance | Vai trò | Nhanh | Nặng | Đỡ |
+| Stance | Role | Quick | Heavy | Guard |
 |---|---|---|---|---|
-| Boxing | Cân bằng, dễ nhất | Jab, Cross, Body | Hook, Uppercut | Giơ găng, cửa sổ parry rộng nhất |
-| Spirit Weaving | Nhiều hệ, sát thương thấp hơn khoảng 25% | Wind, Water | Fire, Wire | Kết ấn dựng khiên |
-| Kiếm (mới) | Sát thương và thanh thế cao, khó hơn | Chém ngang, chém chéo, đâm | Bổ dọc, chém tụ lực | Gạt bằng lưỡi kiếm, cửa sổ parry hẹp nhưng thưởng lớn |
+| Boxing | Balanced, easiest | Jab, Cross, Body | Hook, Uppercut | Gloves up, widest parry window |
+| Spirit Weaving | Many elements, about 25% lower damage | Wind, Water | Fire, Wire | Forms a seal to raise a shield |
+| Sword (new) | High damage and posture, harder | Horizontal cut, diagonal cut, thrust | Vertical chop, charged cut | Deflects with the blade, narrow parry window but big reward |
 
-Bare Knuckle trở thành kiểu dáng của Boxing vì đòn giống hệt nhau. Ở chế độ luyện tập nó vẫn chọn được như cũ.
+Bare Knuckle becomes a look of Boxing because the moves are identical. In training mode it can still be selected as before.
 
-### Ba boss
+### Three bosses
 
-| | Võ sĩ giáp gỗ | Hộ vệ lôi giáp | Kiếm khách lửa |
+| | Woodclad | Thunder-armored Guardian | Fire Swordsman |
 |---|---|---|---|
-| Hệ, sợ hệ | Phong, sợ **Hoả** | Lôi, sợ **Phong** | Hoả, sợ **Thuỷ**. Giai đoạn 2 sang Lôi, sợ **Phong** |
-| Dạy người chơi | Nhìn chớp báo, parry | Đọc thế thủ, dùng đòn nặng để phá | Đổi stance giữa trận, chuỗi đòn nhanh, đòn nhử |
-| Dáng | Đã có | To, chậm, khiên lớn | Mảnh, nhanh, kiếm dài |
-| Giai đoạn 2 | Nhanh hơn, thêm thế thủ | Khiên vỡ, đánh hai tay | Đổi hệ, đổi màu sân và nhạc |
-| Thưởng khi thắng | Stance Spirit Weaving, hệ Phong | Stance Kiếm, hệ Thuỷ | Hệ Lôi (để dành cho boss hệ Thổ sau này), độ khó cao hơn |
+| Element, fears | Wind, fears **Fire** | Lightning, fears **Wind** | Fire, fears **Water**. Phase 2 switches to Lightning, fears **Wind** |
+| Teaches the player | Watch the tell, parry | Read the guard, break it with heavy attacks | Switch stance mid-fight, quick strings, feints |
+| Look | Already done | Big, slow, large shield | Slim, fast, long sword |
+| Phase 2 | Faster, adds guarding | Shield breaks, strikes with both hands | Changes element, changes arena color and music |
+| Reward for winning | Spirit Weaving stance, Wind element | Sword stance, Water element | Lightning element (saved for the Earth boss later), higher difficulty |
 
-Người chơi bắt đầu với Boxing và hệ Hoả. Chuỗi này luôn có lời giải: Hoả khắc boss 1; Phong nhận từ boss 1 khắc boss 2; Thuỷ nhận từ boss 2 khắc giai đoạn đầu của boss 3, rồi Phong khắc giai đoạn sau, nên boss cuối khuyến khích dùng cả hai stance.
+The player starts with Boxing and the Fire element. This chain always has a solution: Fire counters boss 1; Wind from boss 1 counters boss 2; Water from boss 2 counters boss 3's first phase, then Wind counters the later phase, so the final boss encourages using both stances.
 
 ## 3. Refactor
 
-### Vì sao phải làm trước boss thứ hai
+### Why it must come before the second boss
 
-- Khoảng 50 tệp nằm chung một không gian tên, chạy theo thứ tự tên tệp. Trùng tên hoặc sai thứ tự chỉ lộ ra lúc chạy.
-- 12 tệp finisher đụng thẳng vào `game` khoảng 190 lần; 8 trong số đó đụng vào `bag` khoảng 100 lần.
-- Bản parry đã phải chen vào các tệp dùng chung khoảng 30 chỗ kiểu `if(duel.on)`. Mỗi boss thêm kiểu đó thì không kiểm soát nổi.
+- About 50 files share one namespace and run in file name order. Duplicate names or wrong order only show up at run time.
+- 12 finisher files touch `game` directly about 190 times; 8 of them touch `bag` about 100 times.
+- The parry prototype already had to squeeze about 30 `if(duel.on)` style spots into shared files. Every boss adding that kind of thing would get out of control.
 
-### Cấu trúc đích
+### Target structure
 
 ```
 src/
-  core/        toán, thời gian, ngẫu nhiên có hạt giống, sự kiện, ngôn ngữ, lưu trữ
-  engine/      webgl, âm thanh, máy quay, hiệu ứng, input, tải và dựng sẵn ở luồng phụ
-  combat/      luật thuần: loại đòn, hệ, parry, thanh thế, thể lực, hype. Không vẽ, không phát tiếng
-  target/      thứ đang đứng trước mặt: bao cát hoặc boss, chung một giao diện
-  bosses/      mỗi boss một thư mục
-  stances/     mỗi stance một thư mục
-  finishers/   mỗi finisher một thư mục
-  scenes/      mở đầu, bản đồ, chuẩn bị, trận đấu, kết quả, luyện tập
-  ui/          thanh máu, nút, bảng cài đặt, hướng dẫn
+  core/        math, time, seeded randomness, events, language, storage
+  engine/      webgl, sound, camera, effects, input, loading and baking in the worker
+  combat/      pure rules: attack types, elements, parry, posture, stamina, hype. No drawing, no sound
+  target/      whatever stands in front: bag or boss, one common interface
+  bosses/      one folder per boss
+  stances/     one folder per stance
+  finishers/   one folder per finisher
+  scenes/      opening, map, preparation, duel, results, training
+  ui/          health bars, buttons, settings panel, guide
 ```
 
-Quy tắc phụ thuộc: `combat` không biết tới `engine`; `finishers` và `stances` chỉ biết `target`, không biết đó là bao hay boss.
+Dependency rules: `combat` does not know about `engine`; `finishers` and `stances` only know `target`, not whether it is a bag or a boss.
 
-### Hai giao diện quan trọng nhất
+### The two most important interfaces
 
 ```ts
-/** Thứ người chơi đang đánh. Bao cát và mọi boss đều theo giao diện này. */
+/** What the player is hitting. The bag and every boss follow this interface. */
 interface Target {
-  pose: Pose;                                  // vị trí, hướng; đòn nhắm theo đây, chỉ đọc
-  surface(angle: number, y: number): Vec3;     // điểm trên bề mặt để tay chạm vào
-  react(e: HitResolved): void;                 // nhận sự kiện trúng đòn, tự chọn phản ứng
-  hold(by: string): Hold;                      // finisher mượn quyền đặt vị trí: nhấc, hất, kéo
+  pose: Pose;                                  // position, orientation; moves aim by this, read only
+  surface(angle: number, y: number): Vec3;     // point on the surface for the hand to touch
+  react(e: HitResolved): void;                 // receives the hit event, picks its own reaction
+  hold(by: string): Hold;                      // a finisher borrows the right to set position: lift, toss, drag
   draw(frame: Frame): void;
 }
 
-/** Một boss chủ yếu là dữ liệu; chỉ thân hình và chiêu đặc biệt mới cần viết mã. */
+/** A boss is mostly data; only the body and special moves need code. */
 interface BossDef {
   id: BossId; name: Text; element: Element; hp: number;
-  body: BodyDef;                               // các khối, khớp, màu, tư thế
-  attacks: Record<string, AttackDef>;          // loại đòn, lấy đà, chớp báo, sát thương, đường đi
-  phases: PhaseDef[];                          // ngưỡng máu, hệ, tốc độ, tập chuỗi đòn, nhạc
+  body: BodyDef;                               // blocks, joints, colors, poses
+  attacks: Record<string, AttackDef>;          // attack type, wind-up, tell, damage, path
+  phases: PhaseDef[];                          // health threshold, element, speed, set of strings, music
   reward: Reward;
-  lessons: Lesson[];                           // thẻ hướng dẫn trước trận: đoạn diễn và chữ
+  lessons: Lesson[];                           // pre-fight tutorial cards: clip and text
 }
 ```
 
-### Tách đòn và mục tiêu bằng sự kiện
+### Separating moves and targets with events
 
-Hiện nay finisher tự đẩy bao, tự gọi bao vỡ, tự đếm điểm, tự phát tiếng. Vì vậy thêm một boss là phải sửa từng finisher. Sau refactor, **đòn chỉ nói "tui vừa đánh gì", mục tiêu tự quyết phản ứng thế nào**.
+Today a finisher pushes the bag itself, bursts the bag itself, counts score itself and plays sound itself. So adding a boss means editing every finisher. After the refactor, **a move only says "what I just hit with", and the target decides how to react**.
 
 ```
-Đòn / Finisher ──Hit──▶ Luật đấu ──HitResolved──▶ hàng đợi sự kiện ─┬─▶ Mục tiêu: lùi, nứt, cháy, vỡ
-  (dữ liệu)           (trúng? đỡ? parry?                            ├─▶ Hình: tia lửa, vết trên thân
-                       khắc chế? sát thương?)                       ├─▶ Tiếng, rung
-                                                                    ├─▶ Máy quay, quay chậm
-                                                                    └─▶ Điểm, combo, hype, thanh máu
+Move / Finisher ──Hit──▶ Duel rules ──HitResolved──▶ event queue ─┬─▶ Target: recoil, crack, burn, break
+  (data)                (hit? blocked? parried?                  ├─▶ Visuals: sparks, marks on the body
+                         counter? damage?)                       ├─▶ Sound, rumble
+                                                                 ├─▶ Camera, slow motion
+                                                                 └─▶ Score, combo, hype, health bar
 ```
 
 ```ts
-/** Đòn phát ra: chỉ mô tả cú đánh, không biết mục tiêu là bao hay boss. */
+/** What a move emits: only describes the blow, does not know whether the target is a bag or a boss. */
 interface Hit {
   move: string; by: 'player' | 'boss';
   type: 'fast' | 'heavy' | 'grab'; element?: Element;
   at: Vec3; dir: Vec3; power: number;
   effect: 'blunt' | 'slash' | 'pierce' | 'burn' | 'freeze' | 'shock' | 'crush';
-  final?: boolean;                             // cú chốt của finisher
+  final?: boolean;                             // the finishing blow of a finisher
 }
-/** Luật đấu trả lời. Mọi hệ thống chỉ nghe cái này. */
+/** The duel rules' answer. Every system listens only to this. */
 interface HitResolved extends Hit {
   result: 'hit' | 'blocked' | 'parried' | 'dodged' | 'countered';
   damage: number; posture: number; kill: boolean;
 }
 ```
 
-Sáu quy tắc, theo cách các game hành động thường làm:
+Six rules, following how action games usually do it:
 
-1. **Đòn là dữ liệu cộng dòng thời gian.** Mỗi đòn khai các mốc (ra tay, trúng, chốt), tới mốc thì phát sự kiện.
-2. **Luật chỉ ở một chỗ.** Trúng hay hụt, sát thương, khắc chế đều tính trong `combat/`. Đòn và mục tiêu không tự tính.
-3. **Phản ứng chọn theo nhãn, không theo tên đòn.** Mục tiêu có bảng `effect` → phản ứng và một phản ứng mặc định. Thêm đòn mới không phải sửa boss, thêm boss mới không phải sửa đòn. Cần cảnh riêng cho một cặp đòn và boss thì khai thêm một dòng đè lên.
-4. **Finisher mượn quyền điều khiển.** Nhấc, hất hay kéo mục tiêu là chuyển động liên tục, sự kiện không đủ. Finisher xin `hold()`, đặt vị trí qua đó, và quyền tự trả lại khi đòn xong hay bị huỷ.
-5. **Sự kiện xử lý ngay trong khung hình đó, theo thứ tự cố định.** Cú đấm không được trễ một khung, và chạy lại thì ra y hệt để kiểm tra được. Chỉ dùng cho việc xảy ra một lần; thứ thay đổi liên tục như vị trí thì đọc thẳng.
-6. **Dựng đối tượng bằng ghép phần.** Boss gồm thân, bộ đòn, bảng phản ứng, hệ, ghép lại chứ không kế thừa nhiều tầng. Không dùng hẳn kiến trúc ECS: game chỉ có 1vs1, ECS hợp với hàng trăm vật thể và ở đây chỉ thêm rườm rà.
+1. **A move is data plus a timeline.** Each move declares its marks (release, contact, final blow) and emits an event at each mark.
+2. **Rules live in one place only.** Hit or miss, damage and counters are all computed in `combat/`. Moves and targets do not compute them.
+3. **Reactions are chosen by tag, not by move name.** A target has an `effect` → reaction table and a default reaction. Adding a new move does not require editing bosses, adding a new boss does not require editing moves. If a move and boss pair needs its own scene, declare one overriding line.
+4. **Finishers borrow control.** Lifting, tossing or dragging the target is continuous motion, events are not enough. A finisher requests `hold()`, sets position through it, and the right is returned by itself when the move ends or is cancelled.
+5. **Events are processed within the same frame, in a fixed order.** A punch must not lag a frame, and a replay gives exactly the same result so it can be tested. Use them only for one-off happenings; things that change continuously, like position, are read directly.
+6. **Objects are built by composing parts.** A boss is body, move set, reaction table and element, composed rather than inherited through many layers. No full ECS architecture: the game is only 1vs1, ECS suits hundreds of objects and here only adds clutter.
 
-### Các bước
+### Steps
 
-Làm trên nhánh `refactor`, tách từ `thu/parry`. Sau mỗi bước game vẫn chạy đủ và được commit riêng.
+Work on the `refactor` branch, split from `thu/parry`. After each step the game still runs fully and is committed separately.
 
-| Bước | Việc | Xong khi |
+| Step | Work | Done when |
 |---|---|---|
-| **R0. Lưới an toàn** | Cài Node.js. Đưa bộ kiểm tra đang nằm ở thư mục tạm vào `tests/`: chạy đủ 11 finisher, chạy trận đấu bằng robot, chụp hình ở mốc cố định với hạt giống cố định, đo thời gian khung hình | Một lệnh cho ra bộ ảnh và số đo gốc để so về sau |
-| **R1. Vite, chưa đổi mã** | Vite ghép tệp đúng như `build.mjs`; có máy chủ thử tự nạp lại | Game giống hệt, ảnh trùng bộ gốc |
-| **R2. Tách mô-đun** | Viết công cụ tự tìm tên dùng chung rồi sinh `import`/`export`; đổi đuôi `.ts`, kiểu để lỏng. Biến bị gán từ tệp khác thì gom vào đối tượng | Không còn biến toàn cục, trình kiểm kiểu không báo thiếu tên |
-| **R3. Luồng phụ** | Mã dựng hình và tiếng hiện được cắt ra từ chữ trong mã nguồn bằng dấu `//@dung`. Đổi thành mô-đun thật mà luồng phụ tự `import`. Kho lưu dùng số phiên bản cho từng món | Lần mở thứ hai vẫn nhanh như hiện nay; sửa một món chỉ dựng lại món đó |
-| **R4. Tách đòn và mục tiêu** | Hàng đợi sự kiện có kiểu; đòn phát `Hit`, luật trả `HitResolved`; bao cát và võ sĩ giáp gỗ cùng theo `Target` và tự phản ứng; tiếng, hình, máy quay, điểm chuyển sang nghe sự kiện | Finisher và stance không còn đụng tới `bag`, `duel`, điểm hay thanh máu; thêm một mục tiêu giả mà không sửa đòn nào; 11 finisher chạy với cả bao và boss; hình y như cũ |
-| **R5. Luật đấu và màn hình** | Tách luật ra `combat/` có bài kiểm tra riêng; làm bộ chuyển màn; gom tuỳ chọn và tiến trình lưu có số phiên bản | Đổi qua lại hai chế độ nhiều lần không rò trạng thái; cài đặt cũ của người chơi còn nguyên |
-| **R6. Khoá kiểu, tải theo nhu cầu, tài liệu** | Bật kiểm kiểu chặt cho `core`, `combat`, `target`, `bosses`. Mỗi finisher, stance, boss là một gói tải riêng. Viết lại tài liệu cho AI | Lần mở đầu tải ít hơn hiện nay (đang là 2,1 MB trong một tệp); tài liệu có mẫu thêm boss |
+| **R0. Safety net** | Install Node.js. Move the test suite in the temporary folder into `tests/`: run all 11 finishers, play the duel with a bot, capture frames at fixed points with a fixed seed, measure frame time | One command produces the baseline images and numbers for later comparison |
+| **R1. Vite, no code changes** | Vite concatenates files exactly like `build.mjs`; a dev server that reloads by itself | The game is identical, images match the baseline |
+| **R2. Split into modules** | Write a tool that finds shared names and generates `import`/`export`; rename to `.ts`, loose types. Variables assigned from other files are gathered into objects | No global variables left, the type checker reports no missing names |
+| **R3. Worker** | The graphics and sound building code is currently cut out of the source text with `//@dung` markers. Turn it into real modules the worker `import`s itself. Storage uses a version number per item | The second visit is still as fast as today; editing one item only rebuilds that item |
+| **R4. Separate moves and targets** | A typed event queue; moves emit `Hit`, rules return `HitResolved`; the bag and Woodclad both follow `Target` and react by themselves; sound, visuals, camera and score switch to listening for events | Finishers and stances no longer touch `bag`, `duel`, score or health bars; a dummy target can be added without editing any move; 11 finishers work with both bag and boss; visuals unchanged |
+| **R5. Duel rules and screens** | Extract the rules into `combat/` with its own tests; build the scene switcher; gather options and progress into a versioned save | Switching between the two modes many times leaks no state; players' old settings are intact |
+| **R6. Strict types, on-demand loading, docs** | Turn on strict type checking for `core`, `combat`, `target`, `bosses`. Each finisher, stance and boss is its own download chunk. Rewrite the AI docs | The first visit downloads less than today (2.1 MB in one file now); the docs have a template for adding a boss |
 
-R2 và R4 là hai bước nặng và rủi ro nhất. Các finisher **không viết lại**, chỉ đổi cách gọi; hình và nhịp phải y nguyên.
+R2 and R4 are the two heaviest and riskiest steps. Finishers are **not rewritten**, only the way they call things changes; visuals and timing must stay exactly the same.
 
-### Phát hành sau khi có Vite
+### Publishing after Vite
 
-Hiện trang công khai lấy thẳng `index.html` trong `main`. Khi có nhiều gói, nên để GitHub Actions tự build rồi đăng. Việc này cần **chủ kho mã đổi một mục trong phần Pages**. Nếu chưa đổi được thì vẫn commit bản build như hiện nay. `sw.js` cũng phải sửa để chơi được khi mất mạng với nhiều tệp.
+Today the public site serves `index.html` from `main` directly. With many chunks, GitHub Actions should build and publish. This needs **the repository owner to change one setting in Pages**. Until that can be done, keep committing the built version as today. `sw.js` must also be fixed so offline play works with multiple files.
 
-## 4. Nội dung, sau refactor
+## 4. Content, after the refactor
 
-| Bước | Việc | Cần trước | Xong khi |
+| Step | Work | Needs first | Done when |
 |---|---|---|---|
-| **N0. Nút và tay cầm** | Bốn nút đòn với hai tay luân phiên, lớp hành động chung, tay cầm, xếp lại nút trên điện thoại, chuyển phím cũ sang, sửa bảng phím và hướng dẫn | R5 | Chế độ luyện tập chơi trọn bằng bàn phím, tay cầm và chạm; đòn, lực và tiếng vẫn như cũ |
-| **N1. Menu** | Màn mở đầu, bản đồ, kết quả, tạm dừng, lưu tiến trình, fully usable with a game controller: stick or D-pad moves between items, one button selects, one goes back | N0 | Đi trọn vòng với boss 1, tắt mở lại vẫn nhớ |
-| **N2. Loại đòn và né** | Gán Nhanh, Nặng cho mọi đòn; boss 1 biết thủ và vồ; nút né, né đẹp; hiệu ứng ngắt đòn, phá thủ, bị bật; màn hướng dẫn có hình và năm thẻ của boss 1 | N0 | Robot chơi đúng đáp án thắng nhanh hơn rõ robot đấm bừa; robot chỉ spam parry và robot chỉ spam né đều thua |
-| **N3. Hệ, đổi stance** | Màn chuẩn bị, gắn hệ, nút đổi stance trong trận, màu và tiếng của từng hệ | N1, N2 | Đổi stance mượt giữa trận, kể cả trên điện thoại. Thử đổi thứ tự và thêm một hệ giả vào bảng: game chạy đúng mà không sửa tệp mã nào khác |
-| **N4. Stance Kiếm** | Kiếm cầm tay, đường chém, gạt, tiếng; cất kiếm khi finisher cần tay trần | N2 | Đủ bốn kiểu đòn cho hai phía, 11 finisher chạy từ stance này |
-| **N5. Boss 2** | Thẻ hướng dẫn phá thủ, khung thân dùng chung tách từ boss 1, khiên, thế thủ, sân và nhạc riêng | N2 | Thắng được bằng đòn nặng, rất khó nếu chỉ đấm nhanh |
-| **N6. Boss 3** | Thẻ hướng dẫn đổi hệ, đòn nhử, chuỗi nhanh, đổi hệ giữa trận | N3, N5 | Trận cuối buộc dùng cả hai stance |
-| **N7. Hoàn thiện** | Cân độ khó, chấm hạng, thử máy thật, Firefox, Safari, tải trên mạng chậm | Tất cả | Đạt danh sách ở mục 5, gộp vào `main` |
+| **N0. Buttons and controller** | Four attack buttons with alternating hands, a common action layer, controller, rearranged phone buttons, migrating old keys, updating the key table and guide | R5 | Training mode is fully playable with keyboard, controller and touch; moves, power and sound are unchanged |
+| **N1. Menu** | Opening screen, map, results, pause, saving progress, fully usable with a game controller: stick or D-pad moves between items, one button selects, one goes back | N0 | Complete a full loop with boss 1; progress is remembered after closing and reopening |
+| **N2. Attack types and dodge** | Assign Quick, Heavy to all moves; boss 1 can guard and grab; dodge button, perfect dodge; interrupt, guard break and deflect effects; illustrated tutorial screen and boss 1's five cards | N0 | A bot playing the right answers wins clearly faster than a random mashing bot; a parry-spam-only bot and a dodge-spam-only bot both lose |
+| **N3. Elements, stance switching** | Preparation screen, attaching elements, stance switch button in the duel, colors and sounds for each element | N1, N2 | Smooth stance switching mid-fight, on phones too. Try reordering and adding a fake element to the table: the game runs correctly without editing any other code file |
+| **N4. Sword stance** | Held sword, slash paths, deflect, sound; sheathing the sword when a finisher needs bare hands | N2 | All four attack kinds for both sides, 11 finishers work from this stance |
+| **N5. Boss 2** | Guard break tutorial card, shared body framework extracted from boss 1, shield, guarding, its own arena and music | N2 | Beatable with heavy attacks, very hard with quick punches only |
+| **N6. Boss 3** | Element change tutorial card, feints, quick strings, changing element mid-fight | N3, N5 | The final fight forces the use of both stances |
+| **N7. Polish** | Balance difficulty, ranking, test on real devices, Firefox, Safari, loading on a slow network | Everything | Meets the list in section 5, merged into `main` |
 
-**Làm song song được:** N1 với N2 (sau N0); sau đó N4 với N5. Mỗi việc nằm trong thư mục riêng nên ít đụng nhau.
+**Can run in parallel:** N1 with N2 (after N0); then N4 with N5. Each lives in its own folder so they rarely collide.
 
-**Mốc nên chơi thử rồi mới đi tiếp:**
-1. Sau R6: game phải y như cũ.
-2. Sau N2: khắc chế loại đòn có vui không. Nếu không thì sửa luật trước khi làm thêm boss.
-3. Sau N5: hai boss có khác nhau thật không.
-4. Sau N7: trước khi phát hành.
+**Milestones to play-test before going on:**
+1. After R6: the game must be unchanged.
+2. After N2: are attack type counters fun. If not, fix the rules before making more bosses.
+3. After N5: are the two bosses really different.
+4. After N7: before release.
 
-### Sau bản đầu
+### After the first release
 
-Theo thứ tự gợi ý: hệ Thổ cùng một boss hệ Thổ (sợ Lôi) và một boss hệ Thuỷ (sợ Thổ) để khép kín vòng năm hệ, đóng gói Android bằng Capacitor, bản PC bằng Electron, stance thứ tư (búa hoặc thương), thử thách hằng ngày. Bản đầu không làm chơi mạng, cửa hàng hay cây kỹ năng.
+In suggested order: the Earth element with an Earth boss (fears Lightning) and a Water boss (fears Earth) to close the five-element ring, Android packaging with Capacitor, a PC version with Electron, a fourth stance (hammer or spear), daily challenges. The first release has no online play, shop or skill tree.
 
-## 5. Tiêu chuẩn cho mọi bước
+## 5. Standards for every step
 
-- **Tốc độ:** trung bình không quá 12 ms, 5% khung chậm nhất không quá 20 ms trên card AMD tích hợp. Trận đấu hiện trung bình 4,2 ms, nên mỗi boss còn nhiều chỗ cho hiệu ứng.
-- **Không khựng lúc quan trọng:** mọi shader của trận được vẽ mồi trước khi trận bắt đầu. Bản thử từng khựng 0,4 giây ở cú parry đầu tiên vì thiếu bước này.
-- **Parry nhìn là hiểu:** mọi đòn có chớp báo và tiếng báo, kể cả khi tắt tiếng hoặc bật giảm chuyển động.
-- **Chế độ luyện tập không đổi:** ảnh chụp và số đo so với bộ gốc ở R0.
-- **Điện thoại:** đủ nút ở màn dọc và ngang, không che chớp báo của boss.
+- **Speed:** no more than 12 ms on average, the slowest 5% of frames no more than 20 ms on an integrated AMD card. The duel currently averages 4.2 ms, so each boss has plenty of room for effects.
+- **No stutter at key moments:** all shaders for a fight are pre-warmed before the fight starts. The prototype once stuttered 0.4 seconds at the first parry because this step was missing.
+- **Parry readable at a glance:** every attack has a tell and a warning sound, even with sound off or reduced motion on.
+- **Training mode unchanged:** screenshots and numbers compared with the baseline from R0.
+- **Phones:** all buttons fit in portrait and landscape and do not cover the boss's tell.
 
-## 6. Rủi ro
+## 6. Risks
 
-| Rủi ro | Cách giảm |
+| Risk | Mitigation |
 |---|---|
-| Finisher lệch hình hoặc nhịp mà không ai để ý | Bộ ảnh và số đo gốc ở R0, so sau từng bước |
-| Kho lưu hỏng khi đổi cách đánh phiên bản, người chơi phải dựng lại hết | R3 làm riêng, đo lần mở thứ nhất và thứ hai trước khi đi tiếp |
-| `main` có thay đổi trong lúc refactor | Tạm ngưng `main`. Lỗi gấp thì sửa nhỏ ở `main` rồi đưa sang nhánh `refactor` |
-| Hai lớp khắc chế làm người mới rối | Boss 1 chỉ dạy parry, boss 2 dạy loại đòn, boss 3 mới cần cả hệ. Màn chuẩn bị nói thẳng nên dùng hệ nào |
-| Điện thoại quá nhiều nút | Tám ô đòn còn bốn, finisher chỉ hiện lúc kết liễu, chừa chỗ cho Đỡ, Né và Đổi stance |
-| Người chơi cũ quen cặp nút trái, phải | Giữ nguyên lực và nhịp đòn, báo một lần về bộ nút mới, phím tự gán được chuyển sang |
-| Ba loại chớp báo làm rối | Mỗi loại khác cả màu, dáng lấy đà lẫn tiếng, và mở ra lần lượt chứ không cùng lúc |
+| A finisher's visuals or timing drift without anyone noticing | Baseline images and numbers from R0, compared after every step |
+| Storage breaks when the versioning scheme changes, and players have to rebuild everything | R3 is done on its own, measuring the first and second visits before moving on |
+| `main` changes during the refactor | Freeze `main`. Urgent bugs get a small fix on `main`, then carried over to the `refactor` branch |
+| Two layers of counters confuse newcomers | Boss 1 teaches only parry, boss 2 teaches attack types, only boss 3 needs elements too. The preparation screen says outright which element to use |
+| Too many buttons on a phone | Eight attack slots become four, finishers show only at finishing time, leaving room for Guard, Dodge and Switch stance |
+| Existing players are used to the left and right button pairs | Keep move power and timing, announce the new button set once, carry over custom keys |
+| Three kinds of tells get confusing | Each differs in color, wind-up pose and sound, and they are introduced one at a time, not all at once |
 
-## 7. Tui tự chọn, bạn sửa nếu không ưng
+## 7. My own picks, change them if you don't like them
 
-1. Tên, hệ, dáng và phần thưởng của boss 2 và 3.
-2. Wire của Spirit Weaving tính là hệ **Lôi**, vì ba phép kia đã là gió, nước, lửa. Ở bản đầu phép này chưa khắc hệ nào, nên bù bằng khả năng kéo boss mất thế.
-3. Người chơi bắt đầu với Boxing và hệ Hoả, hai stance kia là phần thưởng. Chế độ luyện tập vẫn mở hết từ đầu.
-4. Hệ số khắc chế hệ 1,5 và 0,7, và trần sáu hệ.
-5. Finisher không dính tới hệ, chọn theo sở thích.
-6. Bare Knuckle thành kiểu dáng của Boxing trong chế độ boss.
-7. Cách xếp phím và nút tay cầm ở phần Điều khiển.
-8. Tên "đòn vồ" và màu vàng cho đòn không parry được.
+1. Names, elements, looks and rewards of bosses 2 and 3.
+2. Spirit Weaving's Wire counts as the **Lightning** element, because the other three spells are already wind, water and fire. In the first release this spell does not counter any element yet, so it is made up for with the ability to pull the boss off balance.
+3. The player starts with Boxing and the Fire element; the other two stances are rewards. Training mode still has everything open from the start.
+4. Element counter factors 1.5 and 0.7, and a cap of six elements.
+5. Finishers have nothing to do with elements, pick them by taste.
+6. Bare Knuckle becomes a look of Boxing in boss mode.
+7. The key and controller button layout in the Controls section.
+8. The name "grab" and the yellow color for attacks that cannot be parried.

@@ -1,16 +1,16 @@
-// So luật thuần src/combat/rules.ts với bản đấu thử gốc: chạy bản gốc, ghi đầu vào từng khung, phát lại qua reduce() rồi so trạng thái
-// Chạy: node tests/rules-parity.mjs
+// Compares the pure rules in src/combat/rules.ts with the original trial duel: runs the original, records each frame's input, replays it through reduce() and compares state
+// Run: node tests/rules-parity.mjs
 import {serve,open,freeze} from './lib.mjs';
 import {reduce,createDuel,canPunch,finisherGate} from '../src/combat/rules.ts';
 
 const REF='git:2ad4e69',EPS=1e-9;
 
-/* ── Phần chạy trong trang: bọc các hàm của bản gốc để ghi lại, không đổi cách chúng chạy ── */
+/* ── Part that runs in the page: wraps the original's functions to record, without changing how they run ── */
 const PAGE=`
-render=()=>{};drawFx=()=>{}; // không vẽ: luật không đọc gì từ khâu vẽ
+render=()=>{};drawFx=()=>{}; // no drawing: the rules read nothing from rendering
 window.P={log:null,rnd:[],cap:false,marks:[],thrown:0};
 {
-  const R=Math.random;Math.random=()=>{const v=R();if(P.cap)P.rnd.push(v);return v}; // chỉ giữ số mà luật dùng
+  const R=Math.random;Math.random=()=>{const v=R();if(P.cap)P.rnd.push(v);return v}; // keep only the numbers the rules use
   P.snap=()=>{const D=duel;return{status:D.state,t:D.t,wait:D.wait,clk:D.clk,phase:D.phase,round:D.round,hp:D.hp,post:D.post,my:D.my,st:D.st,hype:D.hype,
     seq:D.seq.map((b,i)=>({move:b.k,wind:b.wind,side:i<=D.bi?b.s:null})),bi:D.bi,bt:D.bt,side:D.side,n:D.n,last:D.last,told:D.told,swung:!!D.from,roared:!!D.roared,
     hit:D.hit?{move:D.hit.b.k,side:D.hit.b.s,at:D.hit.at}:null,press:D.press,used:D.used,spam:D.spam,guard:D.guard,hold:D.hold,stun:D.stun,quiet:D.quiet,parries:D.seen.parry||0}};
@@ -29,13 +29,13 @@ window.P={log:null,rnd:[],cap:false,marks:[],thrown:0};
   duLand=()=>{if(!duel.on)return land();land();P.rec({type:'land'})};
   requestPunch=(...x)=>{P.thrown++;return req(...x)};
 }
-/* Đặt sẵn tình huống: sửa thẳng trạng thái, phát lại cũng sửa y hệt */
+/* Set up situations: edit the state directly, the replay makes the same edit */
 P.poke=o=>{const m={status:'state'};for(const k in o)duel[m[k]||k]=o[k];P.rec({type:'poke',set:o})};
 P.run=cfg=>{
   let a=cfg.seed*2654435761|0;const R=()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296},U=(x,y)=>x+R()*(y-x),pick=l=>l[R()*l.length|0];
   TT.reset(cfg.seed);TT.idle();if(duel.on){duToggle();TT.idle()}
   TG.opts.fins[0]='punch';const parries0=duel.seen.parry||0;P.rnd=[];P.marks=[];
-  duToggle();if(!duel.on||duel.state!=='drop')throw new Error('không vào được đấu thử');const init=P.snap();P.log=[];
+  duToggle();if(!duel.on||duel.state!=='drop')throw new Error('could not enter the trial duel');const init=P.snap();P.log=[];
   const press=(ms=0)=>{const now=performance.now,t=now()+ms;performance.now=()=>t;duGuard(true);performance.now=now};
   const punch=()=>{if(game.busy||swap.to)return;const n=P.thrown,st=duel.state,blocked=st==='finish'||duel.stun>0||st==='lose';
     const before=P.snap(),id=pick(['jab','cross','hookL','hookR']);act(ACTIONS.find(x=>x.id===id));
@@ -52,7 +52,7 @@ P.run=cfg=>{
         if(!plan.done){const remain=(b.wind+b.K.strike-D.bt)/duSpeed();
           if(plan.e>=0){if(!D.hit&&remain-dts<=plan.e){press(clamp(remain-plan.e,0,.05)/(D.rate||1)*1000);plan.done=true;rel=cfg.rel??(2+R()*12|0)}}
           else if(D.hit&&D.clk-D.hit.at+dts>=-plan.e){press(clamp(-plan.e-(D.clk-D.hit.at),0,.05)/(D.rate||1)*1000);plan.done=true;rel=cfg.rel??(2+R()*12|0)}}}
-      // dò mép: bấm đúng mốc lúc-chạm-trừ-e, e tính tới phần chục mili giây
+      // edge probing: press exactly at contact-minus-e, e measured to tenths of a millisecond
       if(cfg.probe&&D.state==='atk'){const b=D.seq[D.bi],k=D.n+':'+D.bi;if(k!==key){key=k;plan={es:cfg.probe(U)}}
         const e=plan.es[0];if(e!==undefined){const dts2=d/1000*game.slow,at=D.hit?D.hit.at:D.clk+Math.max(1,Math.ceil((b.wind+b.K.strike-D.bt)/duSpeed()/dts2-1e-9))*dts2,off=at-e-D.clk;
           if(off<dts2&&(e>=0?!D.hit:!!D.hit)){plan.es.shift();if(off>=0){press(off/(D.rate||1)*1000);rel=1}}}}
@@ -60,9 +60,9 @@ P.run=cfg=>{
       if(cfg.release&&D.guard&&R()<cfg.release){duGuard(false);rel=-1}
       if(cfg.spam&&R()<cfg.spam){press(R()*d);rel=R()*6|0}
       if(cfg.punch&&R()<cfg.punch)punch();
-      if(R()<.003)finish(); // bấm finisher lúc chưa được phép
-      // đặt tình huống
-      if(cfg.breakNatural&&D.state==='atk'&&!D.hit){const b=D.seq[D.bi],k=D.n+'/'+D.bi;if(k!==lastBeat&&(b.wind+b.K.strike-D.bt)/duSpeed()<=U(.05,.13)){lastBeat=k;P.poke({post:99.5});punch()}} // cú đấm thật, tay bay thật
+      if(R()<.003)finish(); // press a finisher when not allowed
+      // set up situations
+      if(cfg.breakNatural&&D.state==='atk'&&!D.hit){const b=D.seq[D.bi],k=D.n+'/'+D.bi;if(k!==lastBeat&&(b.wind+b.K.strike-D.bt)/duSpeed()<=U(.05,.13)){lastBeat=k;P.poke({post:99.5});punch()}} // real punch, the hand really flies
       if(cfg.breakPending&&D.state==='atk'&&D.hit&&D.hit!==lastBeat){lastBeat=D.hit;P.poke({post:99.5});duelHit([0,0,1.3],1,{kind:'straight',K:{V:3.5}},{s:1})}
       if(cfg.nearHalf&&D.phase===1&&D.hp>213&&R()<.002)P.poke({hp:212});
       if(cfg.nearDead&&D.phase===2&&D.hp>4&&R()<.002)P.poke({hp:3});
@@ -75,16 +75,16 @@ P.run=cfg=>{
 };
 `;
 
-/* ── Phát lại trong Node ── */
+/* ── Replay in Node ── */
 const marksOf=events=>events.flatMap(e=>{switch(e.type){
   case'beat-start':return['beat'];case'posture-break':return['break'];case'phase-change':return['phase'];case'finish-ready':return['finish'];case'lose':return['lose'];case'roar':return['roar'];
   case'hit-resolved':return e.data.by!=='boss'?[]:[e.data.result==='parried'?(e.data.perfect?'perfect':'parried'):e.data.result];default:return[]}});
 function diff(a,b,path=''){
-  if(typeof a==='number'&&typeof b==='number')return Math.abs(a-b)<=EPS?null:`${path}: gốc ${a} / rules ${b}`;
+  if(typeof a==='number'&&typeof b==='number')return Math.abs(a-b)<=EPS?null:`${path}: original ${a} / rules ${b}`;
   if(a&&b&&typeof a==='object'){for(const k of new Set([...Object.keys(a),...Object.keys(b)])){const d=diff(a[k],b[k],path?path+'.'+k:k);if(d)return d}return null}
-  return a===b?null:`${path}: gốc ${JSON.stringify(a)} / rules ${JSON.stringify(b)}`;
+  return a===b?null:`${path}: original ${JSON.stringify(a)} / rules ${JSON.stringify(b)}`;
 }
-// bên của nhịp chưa tới: bản gốc chưa gán, không so
+// side of a beat not reached yet: the original has not assigned it, do not compare
 const norm=(s,ref)=>({...s,seq:s.seq.map((b,i)=>({move:b.move,wind:b.wind,side:ref.seq[i]?.side==null?null:b.side}))});
 const fromSnap=s=>({...createDuel(),...s,seq:s.seq.map(b=>({...b,side:b.side??1}))});
 function replay({init,log},cov){
@@ -92,23 +92,23 @@ function replay({init,log},cov){
   for(let i=0;i<log.length;i++){
     const r=log[i],a=r.a;let events=[],used=0,why=null;const before=st;
     if(a.type==='poke'){st={...st,...a.set};n('poke')}
-    else if(a.type==='finisher'){const gate=finisherGate(a.rage,st);n('finisher-'+gate);if(a.started!==(gate==='ok'))why=`finisherGate: gốc ${a.started} / rules ${gate}`}
+    else if(a.type==='finisher'){const gate=finisherGate(a.rage,st);n('finisher-'+gate);if(a.started!==(gate==='ok'))why=`finisherGate: original ${a.started} / rules ${gate}`}
     else if(a.type==='punch-pressed'){
-      // cửa đấm: bản gốc có ra tay hay không phải khớp canPunch
-      if(a.gate.thrown!==canPunch(st))why=`canPunch: gốc ${a.gate.thrown} / rules ${canPunch(st)}`;
+      // punch gate: whether the original throws must match canPunch
+      if(a.gate.thrown!==canPunch(st))why=`canPunch: original ${a.gate.thrown} / rules ${canPunch(st)}`;
       ({state:st,events}=reduce(st,{type:'punch-pressed'},()=>0));
     }else{
-      const rng=()=>{if(used>=r.rnd.length){why='rules bốc ngẫu nhiên nhiều hơn bản gốc';return 0}return r.rnd[used++]};
+      const rng=()=>{if(used>=r.rnd.length){why='rules drew more random numbers than the original';return 0}return r.rnd[used++]};
       ({state:st,events}=reduce(st,a,rng));
-      if(!why&&used!==r.rnd.length)why=`số ngẫu nhiên: gốc ${r.rnd.length} / rules ${used}`;
+      if(!why&&used!==r.rnd.length)why=`random numbers: original ${r.rnd.length} / rules ${used}`;
     }
-    why||=diff(r.s.seq.length?norm(r.s,r.s):r.s,norm(st,r.s))||(a.type==='poke'||a.type==='finisher'?null:diff(r.marks.filter(m=>a.type!=='punch-pressed'||m),marksOf(events),'sự kiện'));
-    if(why)return{i,why,ctx:log.slice(Math.max(0,i-4),i+1).map((q,j,l)=>`  #${i-l.length+1+j} ${JSON.stringify(q.a.type==='punch-pressed'?{type:q.a.type}:q.a)} -> gốc ${q.s.status} t=${q.s.t.toFixed(3)} hp=${q.s.hp.toFixed(2)} my=${q.s.my.toFixed(2)} post=${q.s.post.toFixed(2)} hype=${q.s.hype.toFixed(2)} st=${q.s.st.toFixed(2)} ${q.marks}`).join('\n')};
-    // đếm độ phủ
+    why||=diff(r.s.seq.length?norm(r.s,r.s):r.s,norm(st,r.s))||(a.type==='poke'||a.type==='finisher'?null:diff(r.marks.filter(m=>a.type!=='punch-pressed'||m),marksOf(events),'events'));
+    if(why)return{i,why,ctx:log.slice(Math.max(0,i-4),i+1).map((q,j,l)=>`  #${i-l.length+1+j} ${JSON.stringify(q.a.type==='punch-pressed'?{type:q.a.type}:q.a)} -> original ${q.s.status} t=${q.s.t.toFixed(3)} hp=${q.s.hp.toFixed(2)} my=${q.s.my.toFixed(2)} post=${q.s.post.toFixed(2)} hype=${q.s.hype.toFixed(2)} st=${q.s.st.toFixed(2)} ${q.marks}`).join('\n')};
+    // count coverage
     for(const e of events){if(e.type==='hit-resolved'&&e.data.by==='boss'){n(e.data.result==='parried'&&e.data.perfect?'perfect':e.data.result);if(before.status!=='atk')n('hit-resolved-outside-atk')}else if(e.type!=='hit-resolved')n(e.type)}
     if(a.type==='guard'&&a.down&&before.status==='lose'&&st.status==='idle')n('retry-guard');
     if(a.type==='punch-pressed'&&before.status==='lose'&&st.status==='idle')n('retry-punch');
-    // mép cửa sổ: d = lúc chạm - lúc bấm, đo ở lần giải cú đòn
+    // window edges: d = contact time - press time, measured when the hit is resolved
     if(events.some(e=>e.type==='hit-resolved'&&e.data.by==='boss')&&!before.spam){const d=(before.hit?.at??st.clk)-st.press;for(const[k,edge]of[['early',.17],['late',-.055],['perfect',.085]])if(Math.abs(d-edge)<.012)n('edge-'+k+(d>edge?'>':'<'))}
     if(a.type==='guard'&&a.down&&!before.hit&&before.status==='atk')n('press-before-contact');
     if(a.type==='player-hit'&&before.hype>70&&before.status!=='stag'&&st.hype===70)n('bug2-hype-cut');
@@ -117,27 +117,27 @@ function replay({init,log},cov){
   return null;
 }
 
-/* ── Bug nghi ngờ: lấy bằng chứng từ nhật ký của bản gốc ── */
+/* ── Suspected bugs: take evidence from the original's log ── */
 function bugs({init,log},ev,name){
   let prev=init,lastPunch=-9,brk=null;
   for(let i=0;i<log.length;i++){
     const{a,s,marks}=log[i],where=`${name} #${i} clk=${s.clk.toFixed(3)}`;
     if(a.type==='player-hit'){
-      if(marks.includes('break')&&s.hit&&!brk){brk={at:s.hit.at,where};ev.b1a??=`${where}: đấm làm phá thế, status=${s.status}, hit còn chờ ${JSON.stringify(s.hit)}`}
-      if(name==='break-natural'&&brk&&brk.where===where)ev.b1n??=ev.b1a&&`${where}: cú đấm thật (requestPunch), status=${s.status}, hit còn chờ ${JSON.stringify(s.hit)}`;
-      if(prev.hype>70&&prev.status!=='stag'&&s.hype===70&&(!ev.b2||name==='mash'))ev.b2??=`${where}: status=${prev.status}, hype ${prev.hype.toFixed(2)} -> ${s.hype} sau một cú đấm`;
+      if(marks.includes('break')&&s.hit&&!brk){brk={at:s.hit.at,where};ev.b1a??=`${where}: a punch broke posture, status=${s.status}, hit still pending ${JSON.stringify(s.hit)}`}
+      if(name==='break-natural'&&brk&&brk.where===where)ev.b1n??=ev.b1a&&`${where}: real punch (requestPunch), status=${s.status}, hit still pending ${JSON.stringify(s.hit)}`;
+      if(prev.hype>70&&prev.status!=='stag'&&s.hype===70&&(!ev.b2||name==='mash'))ev.b2??=`${where}: status=${prev.status}, hype ${prev.hype.toFixed(2)} -> ${s.hype} after one punch`;
       lastPunch=s.clk;
     }
     if(brk&&prev.hit&&prev.hit.at===brk.at&&!s.hit&&marks.some(m=>['perfect','parried','blocked','hit'].includes(m)))
-      {if(prev.status==='stag')ev.b1d??=`${where}: đang stag vẫn giải cú treo (${a.type}): ${marks}`;if(a.type==='guard')ev.b1c??=`${where}: bấm đỡ lúc status=${prev.status} vẫn giải cú treo từ ${brk.at.toFixed(3)}: ${marks}`;ev.b1b??=`${where}: cú treo từ lúc ${brk.at.toFixed(3)} mới giải ở ${s.clk.toFixed(3)} (status trước ${prev.status}, do ${a.type}): ${marks}, máu mình ${prev.my.toFixed(2)} -> ${s.my.toFixed(2)}`;brk=null}
+      {if(prev.status==='stag')ev.b1d??=`${where}: pending hit still resolved during stag (${a.type}): ${marks}`;if(a.type==='guard')ev.b1c??=`${where}: guard pressed at status=${prev.status} still resolved the hit pending since ${brk.at.toFixed(3)}: ${marks}`;ev.b1b??=`${where}: hit pending since ${brk.at.toFixed(3)} only resolved at ${s.clk.toFixed(3)} (previous status ${prev.status}, by ${a.type}): ${marks}, my health ${prev.my.toFixed(2)} -> ${s.my.toFixed(2)}`;brk=null}
     if(brk&&!s.hit)brk=null;
     if(a.type==='tick'&&s.clk-lastPunch<.25&&s.quiet>2.5&&s.status!=='stag'&&s.status!=='finish'&&s.hype<prev.hype&&s.post<prev.post&&!ev.b3)
-      ev.b3=`${where}: đấm cách đó ${(s.clk-lastPunch).toFixed(2)}s, quiet=${s.quiet.toFixed(2)}, hype ${prev.hype.toFixed(3)} -> ${s.hype.toFixed(3)}, post ${prev.post.toFixed(3)} -> ${s.post.toFixed(3)} trong một khung`;
+      ev.b3=`${where}: punched ${(s.clk-lastPunch).toFixed(2)}s earlier, quiet=${s.quiet.toFixed(2)}, hype ${prev.hype.toFixed(3)} -> ${s.hype.toFixed(3)}, post ${prev.post.toFixed(3)} -> ${s.post.toFixed(3)} in one frame`;
     prev=s;
   }
 }
 
-/* ── Kịch bản ── */
+/* ── Scenarios ── */
 const base={retry:true,finDelay:.6};
 const parry=e=>({...base,early:e});
 const SC=[
@@ -157,7 +157,7 @@ const SC=[
   ['phase-finish-rounds',{...parry(U=>U(0,.05)),punch:.25,nearHalf:true,nearDead:true,finDelay:.2,secs:90}],
   ...Array.from({length:24},(_,i)=>['mixed-'+i,{...base,early:U=>U(-.09,.24),punch:[.02,.1,.3][i%3],spam:i%4?.01:.08,hold:i%5?.004:.05,release:.03,
     nearHalf:i%2>0,nearDead:i%3>0,highHype:i%4===1,dt:i%2?[1000/60,1000/30,1000/144,60]:null,secs:30}]),
-  // mỗi mép cửa sổ: lệch ±.4 ms quanh mốc
+  // each window edge: ±.4 ms around the mark
   ['probe-early',{...base,probe:U=>[.17+U(-.0004,.0004)],punch:.02,secs:60}],
   ['probe-late',{...base,probe:U=>[-.055+U(-.0004,.0004)],jitter:true,punch:.02,secs:90}],
   ['probe-perfect',{...base,probe:U=>[.085+U(-.0004,.0004)],punch:.02,secs:60}],
@@ -171,16 +171,16 @@ try{
   await freeze(g.p);await g.p.addScriptTag({content:PAGE});
   for(let k=0;k<SC.length;k++){
     const[name,c]=SC[k];
-    // hàm không gửi qua trang được: gửi mã nguồn của early
+    // functions cannot be sent to the page: send the source of early
     const out=await g.p.evaluate(([c,src,probe])=>{const cfg={...c,early:src&&eval(src),probe:probe&&eval(probe)};return P.run(cfg)},[{...c,early:undefined,probe:undefined,seed:k+1},c.early?.toString(),c.probe?.toString()]);
     sim+=out.sim;frames+=out.log.length;
     const d=replay(out,cov);bugs(out,ev,name);
-    if(d){fail++;console.log(`LỆCH ${name} bước ${d.i}: ${d.why}\n${d.ctx}`)}
-    else console.log(`khớp ${name.padEnd(20)} ${out.log.length} bước, ${out.sim.toFixed(0)}s`);
+    if(d){fail++;console.log(`MISMATCH ${name} step ${d.i}: ${d.why}\n${d.ctx}`)}
+    else console.log(`match ${name.padEnd(20)} ${out.log.length} steps, ${out.sim.toFixed(0)}s`);
   }
 }finally{await g.close();srv.close()}
-console.log('\nđộ phủ:',Object.entries(cov).sort().map(([k,v])=>k+'='+v).join(' '));
-console.log('bug 1a:',ev.b1a||'không thấy');console.log('bug 1b:',ev.b1b||'không thấy');console.log('bug 1c:',ev.b1c||'không thấy');console.log('bug 1d:',ev.b1d||'không thấy');console.log('bug 1 (đấm thật):',ev.b1n||'không thấy');console.log('bug 2 :',ev.b2||'không thấy');console.log('bug 3 :',ev.b3||'không thấy');
-if(errors.length){console.log('lỗi trang:',errors.slice(0,5));fail++}
-console.log(`\n${fail?'HỎNG':'ĐẠT'}: ${SC.length} kịch bản, ${fail} lệch, ${(sim/60).toFixed(1)} phút mô phỏng, ${frames} bước, ${((Date.now()-t0)/1000).toFixed(0)}s thật`);
+console.log('\ncoverage:',Object.entries(cov).sort().map(([k,v])=>k+'='+v).join(' '));
+console.log('bug 1a:',ev.b1a||'not seen');console.log('bug 1b:',ev.b1b||'not seen');console.log('bug 1c:',ev.b1c||'not seen');console.log('bug 1d:',ev.b1d||'not seen');console.log('bug 1 (real punch):',ev.b1n||'not seen');console.log('bug 2 :',ev.b2||'not seen');console.log('bug 3 :',ev.b3||'not seen');
+if(errors.length){console.log('page errors:',errors.slice(0,5));fail++}
+console.log(`\n${fail?'FAIL':'ok'}: ${SC.length} scenarios, ${fail} mismatches, ${(sim/60).toFixed(1)} simulated minutes, ${frames} steps, ${((Date.now()-t0)/1000).toFixed(0)}s real`);
 process.exitCode=fail?1:0;

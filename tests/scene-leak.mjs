@@ -1,7 +1,7 @@
-/* Đổi qua lại hai chế độ có rò gì không, và bản lưu có giữ nguyên cài đặt cũ không: node tests/scene-leak.mjs [thư mục bản dựng --mode test]
-   Chụp trạng thái lúc chưa đổi lần nào, rồi 20 lần sang đấu, quậy, bỏ về giữa chừng. Lần nào về cũng phải y như lúc đầu */
+/* Does switching between the two modes leak anything, and does the save keep the old settings: node tests/scene-leak.mjs [--mode test build folder]
+   Snapshots the state before any switch, then 20 times goes to the duel, messes around and leaves midway. Every return must look exactly like the start */
 import {serve,open,freeze} from './lib.mjs';
-const s=await serve(process.argv[2]||'tests/.out/build');let bad=0;const say=(ok,n,x='')=>{if(!ok)bad=1;console.log((ok?'đạt   ':'HỎNG  ')+n+(ok?'':' '+x))};
+const s=await serve(process.argv[2]||'tests/.out/build');let bad=0;const say=(ok,n,x='')=>{if(!ok)bad=1;console.log((ok?'ok    ':'FAIL  ')+n+(ok?'':' '+x))};
 function trips(stance){
   const gl=TG.gl,live={};for(const k of['Texture','Buffer','Framebuffer','Renderbuffer','Program','Shader','VertexArray']){live[k]=0;const c=gl['create'+k].bind(gl),d=gl['delete'+k].bind(gl);gl['create'+k]=(...a)=>{live[k]++;return c(...a)};gl['delete'+k]=x=>{if(x)live[k]--;return d(x)}}
   const zero=()=>{for(const k of['a1','w1','a2','w2','bend','bv'])TG.bag[k]=[0,0];TG.bag.tw=TG.bag.twv=0},near=v=>JSON.parse(JSON.stringify(v,(k,x)=>typeof x==='number'?Math.abs(x)<2e-3?0:+x.toFixed(3):x));
@@ -14,18 +14,18 @@ function trips(stance){
     if(i%5===3){TG.duel.my=.1;TG.duel.press=-9;TG.du.duGo('atk');TG.duel.seq=[{k:'jab',wind:.1}];TG.duel.bi=0;TG.du.duBeat();TT.step(40)}hit(i);TT.step(i%7);
     const state=TG.duel.state;let n=0;while(TG.scene.now.id==='duel'&&n++<2000){TG.du.duToggle();TT.step()}TT.idle();return state};
   const no=TG.duel.parries;visit(1);const base=snap(),first=JSON.stringify(base),out=[];
-  for(let i=0;i<20;i++){const state=visit(i),x=JSON.stringify(snap());if(x!==first){const y=JSON.parse(x),d=Object.keys(base).filter(k=>JSON.stringify(base[k])!==JSON.stringify(y[k]));out.push('lần '+(i+1)+' ('+state+'): '+d.map(k=>k+' '+JSON.stringify(base[k])+' → '+JSON.stringify(y[k])).join('; ').slice(0,500))}}
+  for(let i=0;i<20;i++){const state=visit(i),x=JSON.stringify(snap());if(x!==first){const y=JSON.parse(x),d=Object.keys(base).filter(k=>JSON.stringify(base[k])!==JSON.stringify(y[k]));out.push('run '+(i+1)+' ('+state+'): '+d.map(k=>k+' '+JSON.stringify(base[k])+' → '+JSON.stringify(y[k])).join('; ').slice(0,500))}}
   return{out,scene:base.scene,cls:base.cls};
 }
 const OLD={opts:{lang:'en',fin:'kame',stance:'weaving',shake:false},binds:{jab:'KeyP'},best:37};
 await Promise.all([
-  ...['boxing','weaving'].map(async st=>{const errors=[],g=await open(s.url,{w:240,h:140,errors});await freeze(g.p);const r=await g.p.evaluate(trips,st);await g.close();say(!r.out.length&&!errors.length&&r.scene==='training','đổi 20 lần, '+st,'\n  '+r.out.slice(0,4).join('\n  ')+JSON.stringify(errors.slice(0,3)))}),
+  ...['boxing','weaving'].map(async st=>{const errors=[],g=await open(s.url,{w:240,h:140,errors});await freeze(g.p);const r=await g.p.evaluate(trips,st);await g.close();say(!r.out.length&&!errors.length&&r.scene==='training','20 switches, '+st,'\n  '+r.out.slice(0,4).join('\n  ')+JSON.stringify(errors.slice(0,3)))}),
   (async()=>{
-    const errors=[],g=await open(s.url,{w:240,h:140,errors,opts:OLD.opts,init:`if(sessionStorage.bad){localStorage.setItem('punchbag.save','{hỏng');delete sessionStorage.bad}for(const[k,v]of Object.entries(${JSON.stringify({binds:OLD.binds,best:OLD.best})}))localStorage.getItem('punchbag.'+k)||localStorage.setItem('punchbag.'+k,JSON.stringify(v))`}),p=g.p;
+    const errors=[],g=await open(s.url,{w:240,h:140,errors,opts:OLD.opts,init:`if(sessionStorage.bad){localStorage.setItem('punchbag.save','{broken');delete sessionStorage.bad}for(const[k,v]of Object.entries(${JSON.stringify({binds:OLD.binds,best:OLD.best})}))localStorage.getItem('punchbag.'+k)||localStorage.setItem('punchbag.'+k,JSON.stringify(v))`}),p=g.p;
     const read=()=>p.evaluate(()=>({lang:TG.opts.lang,fins:TG.opts.fins,stance:TG.opts.stance,shake:TG.opts.shake,best:TG.game.best,jab:TG.binds.jab,hook:TG.binds.hookL,save:JSON.parse(localStorage.getItem('punchbag.save')),old:localStorage.getItem('punchbag.best')}));
-    const a=await read();say(a.lang==='en'&&a.fins.join()==='kame,punch,blaze'&&a.stance==='weaving'&&a.shake===false&&a.best===37&&a.jab==='KeyP'&&a.hook==='KeyD'&&a.save?.v===1&&a.old==='37','cài đặt cũ còn nguyên',JSON.stringify(a));
+    const a=await read();say(a.lang==='en'&&a.fins.join()==='kame,punch,blaze'&&a.stance==='weaving'&&a.shake===false&&a.best===37&&a.jab==='KeyP'&&a.hook==='KeyD'&&a.save?.v===1&&a.old==='37','old settings preserved',JSON.stringify(a));
     const again=async()=>{await p.reload();await p.waitForFunction(()=>document.querySelector('#load')===null&&window.TG,null,{timeout:30000,polling:100});return read()};
-    await p.evaluate(()=>{TG.opts.lang='vi';TG.store.set('opts',TG.opts);TG.game.best=50;TG.store.set('best',50)});const b=await again();say(b.lang==='vi'&&b.best===50&&b.jab==='KeyP','đổi rồi mở lại vẫn nhớ',JSON.stringify(b));
-    await p.evaluate(()=>sessionStorage.bad=1);const c=await again();say(c.best===37&&c.lang==='en'&&c.save.v===1,'bản lưu hỏng thì lấy lại từ ô cũ',JSON.stringify(c));if(errors.length)say(false,'lỗi trang',JSON.stringify(errors));await g.close()})(),
+    await p.evaluate(()=>{TG.opts.lang='vi';TG.store.set('opts',TG.opts);TG.game.best=50;TG.store.set('best',50)});const b=await again();say(b.lang==='vi'&&b.best===50&&b.jab==='KeyP','changes remembered after reopening',JSON.stringify(b));
+    await p.evaluate(()=>sessionStorage.bad=1);const c=await again();say(c.best===37&&c.lang==='en'&&c.save.v===1,'broken save is restored from the old keys',JSON.stringify(c));if(errors.length)say(false,'page error',JSON.stringify(errors));await g.close()})(),
 ]);
-s.close();console.log(bad?'CÓ LỖI':'tất cả đạt');process.exit(bad);
+s.close();console.log(bad?'ERRORS FOUND':'all passed');process.exit(bad);
