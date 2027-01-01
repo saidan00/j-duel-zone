@@ -121,7 +121,7 @@ const TS_EV=[ // [giây, việc cần làm]
 ];
 function tsBoom(){koSound(0);burst('highpass',7600,1800,.8,1.1,.001,.09);burst('bandpass',2800,420,.9,.9,.002,.20);tone('sawtooth',420,60,.003,.18,.16);tsZap(10,.45,.40)} // tiếng nổ to như khi bao nổ, nổ ngay lúc xuyên qua, thêm tiếng sét đánh
 function tsPull(){const T=TS.END-TS.PULL;burst('bandpass',380,980,1.3,.62,T*.7,T*.35);burst('highpass',4600,3200,.6,.11,.40,T+1.7);tsZap(12,.24,T)} // tay kéo sột soạt qua cát, cát chảy rì rào
-addFinisher({id:'spear',name:'Thunder Spear',hud:false,
+addFinisher({id:'spear',hud:false,
   get hands(){return fin.t<.20}, // hai tay của thế đang dùng tụt xuống, tay trần tích điện đưa lên
   start(){tsHand();Object.assign(TS,{ev:0,tap:0,hit:false,pull:false,out:false,cues:[]});grip=hold('spear');game.slow=.35;game.kzTo=.12;takeHands()},
   skip(){if(fin.t<TS.GO-.08){for(const c of TS.cues)c.fade(.05);TS.cues=[];TS.ev=TS_EV.findIndex(e=>e[0]===TS.GO);fin.t=TS.GO-.06}},

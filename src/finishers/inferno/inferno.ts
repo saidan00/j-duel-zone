@@ -1,12 +1,12 @@
 /* ───── Infernal Arrow: tay phải kết ấn tích lửa xong thì tay trái mới vươn ra ngay trước mặt, trỏ và giữa xoè thành chữ V, ngón cái chỉ chếch xuống; tay phải đưa tới sau đầu ngón trái rồi trỏ và giữa duỗi thẳng, ngón cái ép vào kẹp ngọn lửa, kéo lùi ra sau như kéo dây cung tới khi khuất khỏi khung hình. Lửa ôm quanh bàn tay trái chụm thành hình mũi tên; cắt sang bóng người giương cung (tệp -tableau), rồi dây lửa bật ra, khối lửa bay một quãng dài vào bao và nổ thành biển lửa ─────
    Mọi mốc giờ là giây theo fin.t, tiếng ở tệp -sound đọc cùng các mốc này (xem IA) */
 // @ts-nocheck
-import {REDUCED,clamp,lerp,rnd} from '../../core/base.ts';
+import {REDUCED,clamp,lerp,mixN,rnd} from '../../core/base.ts';
 import {opts} from '../../ui/actions.ts';
 import {later} from '../../engine/bake.ts';
 import {add,dot,len,m3v,mix3,mul,norm,sub} from '../../core/math.ts';
 import {BR,bgVAO,gl,glc} from '../../engine/webgl.ts';
-import {view} from '../../engine/view.ts';
+import {spPx,view} from '../../engine/view.ts';
 import {hold,surface,target} from '../../target/target.ts';
 import {defeat} from '../../scenes/battle.ts';
 import {CUFF_MID,bareArm,drawHand,handAt,makeHand} from '../../stances/barehand.ts';
@@ -14,11 +14,11 @@ import {clonePose,hands,idlePose} from '../../stances/hands.ts';
 import {game,quake} from '../../scenes/game.ts';
 import {gloveMat} from '../../engine/render.ts';
 import {addFinisher,ease,endFinisher,fin,freeHands,keep,overlay,takeHands,soloHit} from '../finisher.ts';
-import {spPx} from '../punch/sky.ts';
-import {pmMixN} from '../palms.ts';
-import {OSK,osTarget} from '../orbital/dust.ts';
-import {osPlay} from '../orbital/sound.ts';
-import {osGrab,osHash,osLineP,osLines,osPostP,osSeg,osThrow} from '../orbital/orbital.ts';
+import {osLineP,osLines,osSeg,osThrow} from '../../engine/lines.ts';
+import {OSK,osGrab,osTarget} from '../shared/targets.ts';
+import {osPostP} from '../shared/post.ts';
+import {playTake} from '../shared/play.ts';
+import {osHash} from '../orbital/hash.bake.ts';
 import {IA,IA_SND,iaPow} from './sound.ts';
 import {IA_N,iaArrowP,iaBlastP,iaFireP,iaFxP,iaRopeP} from './stage.ts';
 import {IA_FIG,iaCutP,iaFig,iaFigP,iaTableau} from './tableau.ts';
@@ -29,7 +29,7 @@ export const IA_L=[[[2,4,3],[1,4,3],[80,98,60],[82,98,60]],[[.082,-.016,-.055],[
 const iaGrab=t=>ease(t,IA.CORE-.30,IA.CORE-.02),iaTipR=t=>mix3([.060,0,.36],IA_PIN,iaGrab(t)); // nắm mấy phần; chỗ lửa bám trên tay phải
 const iaBack=t=>IA.BACK*(ease(t,.35,IA.FULL+.2)-.12*ease(t,IA.GO+.10,IA.HIT)-.43*ease(t,IA.HIT-.03,IA.HIT+.16)-.45*ease(t,IA.HIT+IA.CLR,IA.HIT+IA.CLR+.95)); // máy quay lùi xa bao trong lúc tích lửa cho mũi tên có quãng để bay, đứng gần yên nhìn tên bay, lao tới lúc nổ, đứng yên chờ khói tan cho thấy bao rách (IA.CLR), rồi mới về chỗ cũ. Hai tay lùi cùng
 const IA_LOW=.15; // lùi một đơn vị thì hạ máy quay chừng này: bao nhích lên cao, đường tên bay trên màn hình dài ra
-export const iaMesh=i=>IA.hand[i]||(IA.hand[i]=i?makeHand(...pmMixN(IA_R,IA_G,(i-1)/IA_GN).slice(0,2),1,pmMixN(IA_R,IA_G,(i-1)/IA_GN)[2],[.10,.13]):makeHand(IA_L[0],IA_L[1],.3,IA_L[2],[.04,.13])); // 0: trái, còn lại: phải từng nấc
+export const iaMesh=i=>IA.hand[i]||(IA.hand[i]=i?makeHand(...mixN(IA_R,IA_G,(i-1)/IA_GN).slice(0,2),1,mixN(IA_R,IA_G,(i-1)/IA_GN)[2],[.10,.13]):makeHand(IA_L[0],IA_L[1],.3,IA_L[2],[.04,.13])); // 0: trái, còn lại: phải từng nấc
 const iaHandR=t=>iaMesh(1+Math.round(iaGrab(t)*IA_GN));
 for(let i=0;i<=IA_GN+1;i++)later('inferno',()=>{iaMesh(i)},3);
 const IA_E=[0,.22,BR]; // chỗ trúng, đứng yên để tay ngắm không bị rung theo bao
@@ -134,7 +134,7 @@ function iaHeat(){ // hơi nóng làm không khí rung quanh lửa; lúc nổ th
 
 /* ── Diễn biến ── */
 const iaElbow=(s,w,p)=>add(w,s<0?[-.28,-.36,.90]:norm(add(mul(p.f,-1),[.10,-.20,.16]))); // khuỷu: tay trái duỗi thẳng tới, tay phải co lại
-const iaCue=(k,at=0)=>{const c=osPlay(k,at,IA_SND,'inferno:');if(c)IA.snd.push(c)},iaHush=d=>{for(const c of IA.snd)c.fade(d);IA.snd=[]};
+const iaCue=(k,at=0)=>{const c=playTake(k,at,IA_SND,'inferno:');if(c)IA.snd.push(c)},iaHush=d=>{for(const c of IA.snd)c.fade(d);IA.snd=[]};
 const iaBuzz=p=>{if(navigator.vibrate&&document.body.dataset.input==='touch')navigator.vibrate(p)};
 const IA_EV=[ // [giây, việc cần làm]
   [0,()=>iaCue('charge',fin.t)],
@@ -146,7 +146,7 @@ const IA_EV=[ // [giây, việc cần làm]
   [IA.HIT+1.56,()=>{game.slow=1}] // các đợt nổ sau; hết quay chậm (defeat() đợi tới sau LATE mới trả lại, quá lâu)
 ];
 const iaCovered=t=>!IA.dry&&t>IA.CUT+.15&&t<IA.HUSH; // cảnh cắt đã kín cả màn hình: khỏi vẽ cảnh chính bên dưới
-addFinisher({id:'inferno',name:'Infernal Arrow',hud:false,sand:false,
+addFinisher({id:'inferno',hud:false,sand:false,
   rope:9,get hands(){return fin.t<.20}, // tay của thế đang dùng tụt xuống, tay trần đưa lên
   start(){for(let i=0;i<=IA_GN+1;i++)iaMesh(i);for(const k in IA_FIG)iaFig(k);Object.assign(IA,{ev:0,seed:rnd(1,9),snd:[],grip:hold('inferno')});game.slow=.35;game.kzTo=0;takeHands()},
   skip(){if(fin.t>=IA.GO-.12)return;iaHush(.05);IA.ev=IA_EV.findIndex(e=>e[0]===IA.GO);fin.t=IA.GO-.07}, // tua tới ngay trước lúc phóng

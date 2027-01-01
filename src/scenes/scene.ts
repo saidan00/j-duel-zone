@@ -8,10 +8,13 @@ import {hurtClear} from '../target/damage.ts';
 import {clonePose,hands} from '../stances/hands.ts';
 import {KINDS,swap} from '../stances/stance.ts';
 import {elCombo,game,setRage} from './game.ts';
+import {hurry} from '../engine/webgl.ts';
+import {BOSSES} from '../bosses/catalog.ts';
 const SCENES={};
 export const scene={now:null};
 /* {id, target, dark: nền tối bao nhiêu, ready(): chưa vào được thì trả về tên câu nhắc trong LANG, enter(), exit()}. target là hàm trả về mục tiêu */
 export const addScene=s=>SCENES[s.id]=s;
+for(const b of Object.values(BOSSES))addScene({id:b.id,ready(){hurry(b);return'duLoading'}}); // gói của boss chưa về. Về rồi thì boss tự khai màn thật đè lên
 function clean(){
   releaseHold();game.script.length=0;game.slow=1;game.keep=0;game.combo=0;elCombo.classList.remove('on');setRage(0);hurtClear();
   for(const k of['stop','shake','quake','kz','kv','kzTo','wave','flash','lean'])game[k]=0;

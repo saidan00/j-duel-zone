@@ -6,8 +6,9 @@ import {tr} from '../core/lang.ts';
 import {boot} from '../engine/bake.ts';
 import {AA,BR,glc} from '../engine/webgl.ts';
 import {measureInset,pxPerUnit} from '../engine/view.ts';
-import {KINDS,STANCES,STANCE_LIST,pickStance,setStance,stance,swap} from '../stances/stance.ts';
+import {KINDS,STANCES,STANCE_LIST,pickStance,stance,swap} from '../stances/stance.ts';
 import {act,game,punchAt,unleash} from '../scenes/game.ts';
+import {goTo,scene} from '../scenes/scene.ts';
 import {target} from '../target/target.ts';
 import {audioOn,hitSound,queueKit} from '../engine/audio.ts';
 import {CTRL,photo,savePhotoCfg,toggleSheet} from '../target/photo.ts';
@@ -24,7 +25,7 @@ export const padEl={stance:$('#btnStance')};
     b.addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();noteTouch(e);act(a)});
     b.addEventListener('click',e=>{if(e.detail===0)act(a)});b.addEventListener('contextmenu',e=>e.preventDefault())}
 })();
-setStance(STANCES[opts.stance]||stance);opts.stance=stance.id; // thế đã chọn lần trước
+if(!STANCES[opts.stance])opts.stance=stance.id; // thế đã chọn lần trước, loop.ts cầm lên khi gói của nó về tới
 const actName=a=>a.hand==null?tr(a.id):stance.label?stance.label(a):tr(a.hand===L?'handL':'handR',stance.moves[a.id][1]);
 export function renderPads(){ // hình và tên trên tám ô theo thế đang dùng
   for(const a of ACTIONS)if(a.hand!=null){const b=padEl[a.id],m=stance.moves[a.id];b.hidden=!m;if(!m)continue;const K=KINDS[m[0]],s=b.querySelector('svg');
@@ -110,6 +111,7 @@ function noteTouch(e){if(e.pointerType==='touch'&&!touchSeen){touchSeen=true;app
 export const saveOpts=()=>store.set('opts',opts),dlg=$('#settings');
 export const syncSound=()=>{$('#optSound').checked=opts.sound;$('#optKit').disabled=!opts.sound};
 $('#optSound').onchange=e=>{opts.sound=e.target.checked;saveOpts();syncSound();if(opts.sound){audioOn();setTimeout(()=>hitSound('straight',.8,0),60)}}; // bật lại thì đấm thử một cú cho nghe
+$('#btnDuel').onclick=()=>{audioOn();const no=goTo(scene.now.id==='duel'?'training':'duel');if(no)toast(tr(no))};
 $('#btnSet').onclick=()=>{waiting=null;renderKeys();dlg.showModal()};
 $('#setX').onclick=()=>dlg.close();
 dlg.addEventListener('cancel',e=>{if(waiting)e.preventDefault()});

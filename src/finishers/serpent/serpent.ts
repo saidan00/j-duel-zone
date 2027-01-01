@@ -6,15 +6,16 @@ import {opts} from '../../ui/actions.ts';
 import {later} from '../../engine/bake.ts';
 import {add,cross,dot,len,m3m,m3tv,m3v,mat,mix3,mul,norm,rotAxis,sub} from '../../core/math.ts';
 import {BR,ballMesh,gl,glc,objP} from '../../engine/webgl.ts';
-import {view} from '../../engine/view.ts';
+import {spPx,view} from '../../engine/view.ts';
 import {hold,surface,target} from '../../target/target.ts';
 import {defeat} from '../../scenes/battle.ts';
 import {handAt} from '../../stances/barehand.ts';
 import {clonePose,hands,idlePose} from '../../stances/hands.ts';
 import {game,quake} from '../../scenes/game.ts';
 import {addFinisher,ease,endFinisher,fin,freeHands,keep,overlay,takeHands,soloHit} from '../finisher.ts';
-import {spPx,spTarget} from '../punch/sky.ts';
-import {OC,osBagMesh,osFrameSize,osGrab,osLineP,osLines,osSeg,osThrow} from '../orbital/orbital.ts';
+import {OC,osLineP,osLines,osSeg,osThrow} from '../../engine/lines.ts';
+import {osFrameSize,osGrab,spTarget} from '../shared/targets.ts';
+import {osBagMesh} from '../shared/bag-mesh.ts';
 import {AD,AQ_G,adCurve,adDraw,adEyeP,adEyes,adMeshes,adP,adPose,adRun,adTall,adWay,adX} from './dragon.ts';
 import {AQ_HAND,AQ_SEALS,AQ_WR,aqBones,aqDrawHands,aqHandMesh,aqHandP} from './hands.ts';
 import {aqCue,aqHush} from './sound.ts';
@@ -151,7 +152,7 @@ const AQ_EV=[ // [giây, việc cần làm]
   [AQ.BOOM,()=>quake(1.6,24)],
   [AQ.GONE,()=>{aqBag(AQ.GONE);AQ.grip.shards(1e-4);AQ.ko=true;defeat({late:AQ.LATE,mute:true});game.slow=1;game.kz=game.kv=0;game.wave=0;game.flash=0;game.stop=0}]
 ];
-addFinisher({id:'serpent',name:'Aqua Serpent',lead:0,hud:false,
+addFinisher({id:'serpent',lead:0,hud:false,
   get hands(){return fin.t<.12}, // hai tay của thế đang dùng tụt xuống, tay trần đưa lên
   start(){aqHandMesh();adMeshes();osBagMesh();Object.assign(AQ,{ev:0,seed:rnd(1,9),from:null,snd:[],ko:false,D:null,grip:hold('serpent')});AD.pts=null;game.slow=.35;game.kzTo=0;takeHands()},
   skip(){const t=fin.t,to=t<AQ.PART-.1?AQ.PART-.02:t<AQ.RISE-.15?AQ.RISE-.05:t<AQ.GO-.12?AQ.GO-.05:t<AQ.RUSH-.15?AQ.RUSH-.05:0;if(!to)return;aqHush(.06);while(AQ.ev<AQ_EV.length&&AQ_EV[AQ.ev][0]<to)AQ.ev++;fin.t=to;if(to<AQ.PART)aqCue('seals',to)}, // bấm nữa thì tua tới đoạn kế tiếp

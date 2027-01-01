@@ -3,14 +3,19 @@
 import {clamp,lerp,rnd} from '../../core/base.ts';
 import {later} from '../../engine/bake.ts';
 import {add,mix3,mul,norm,sub} from '../../core/math.ts';
-import {BR,NOISE,bgVAO,gl,glc,objP,program} from '../../engine/webgl.ts';
+import {BR,NOISE,QUAD_VS,bgVAO,gl,glc,objP,program} from '../../engine/webgl.ts';
 import {project,pxPerUnit,view} from '../../engine/view.ts';
 import {surface,target} from '../../target/target.ts';
 import {strike} from '../../scenes/battle.ts';
-import {CUFF,FIST_WRIST_R,WRIST,WRIST_R,bareArm,bareFist,drawHand,handAt,makeHand} from '../barehand.ts';
+import {drawHand,handAt,makeHand} from '../barehand.ts';
+import {bareFist,wvArm,wvFist,wvReach,wvSign,wvSmear} from '../bare-fist.ts';
 import {blendPose,gloveScale,moveHit} from '../hands.ts';
 import {addStance,stance} from '../stance.ts';
-import {fin,game,gloveMat,keep,live,wvSnd} from '../../late.ts';
+import {game} from '../../scenes/game.ts';
+import {fin,keep} from '../../finishers/finisher.ts';
+import {gloveMat} from '../../engine/render.ts';
+import {live} from '../../engine/audio.ts';
+import {wvSnd} from './sound.ts';
 import {ease} from '../../core/num.bake.ts';
 const WV={spells:[],puffs:[],hand:{}}; // spells: phép đang bay, puffs: chỗ trúng đang nổ, hand: các thế tay đã dựng lưới
 const WV_EL={ // viền mực, màu chính, màu sáng
@@ -36,10 +41,6 @@ const WV_GRIP={grip1:.25,grip2:.5,grip3:.75,fist:1,open1:.66,open2:.33}; // nắ
 const wvHand=n=>WV.hand[n]||(WV.hand[n]=makeHand(WV_SIGNS[n][0],WV_SIGNS[n][1],0,WV_SIGNS[n][2]));
 for(const n in WV_SIGNS)later('weaving',()=>{wvHand(n)},2); // dựng sẵn, để lần đầu đổi thế không khựng
 
-export const WV_VS=`#version 300 es
-uniform vec2 uRes; uniform vec4 uQ,uX; uniform float uR; out vec2 vQ,vC; // uQ: tâm và trục bay (pixel); uX: nới ra sau, trước, hai bên; uR: bán kính
-void main(){ vec2 c=vec2(gl_VertexID&1,gl_VertexID>>1); vC=c; vQ=vec2(mix(-uX.x,uX.y,c.x),mix(-uX.z,uX.z,c.y));
-  gl_Position=vec4((uQ.xy+(uQ.zw*vQ.x+vec2(-uQ.w,uQ.z)*vQ.y)*uR)/uRes*2.-1.,0,1); }`;
 const WV_FS=`#version 300 es
 precision highp float; in vec2 vQ,vC; out vec4 o; uniform highp int uK; uniform float uT,uP,uS; uniform vec3 uC[3]; // uP: tiến độ 0..1, uS: hạt ngẫu nhiên
 ${NOISE}
@@ -78,7 +79,7 @@ void main(){
   }
   o=r;
 }`;
-const wvP=program(WV_VS,WV_FS);
+const wvP=program(QUAD_VS,WV_FS);
 const wvBegin=()=>{gl.disable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.useProgram(wvP.p);gl.bindVertexArray(bgVAO);gl.uniform2f(wvP.u.uRes,glc.width,glc.height);gl.uniform1f(wvP.u.uT,game.time%60)};
 const wvEnd=()=>{gl.disable(gl.BLEND);gl.enable(gl.DEPTH_TEST)};
 function wvQuad(k,el,p,r,ax,ext,prog=0,seed=0){ // p: vị trí trong thế giới, r: bán kính, ax: trục trên màn hình
@@ -87,21 +88,6 @@ function wvQuad(k,el,p,r,ax,ext,prog=0,seed=0){ // p: vị trí trong thế gi�
 }
 const wvTip=h=>handAt(gloveMat(h),h.cmd.K.tip); // chỗ phép rời tay
 
-export const wvFist=(h,at=h.pose.pos,k=1)=>{const M=gloveMat(h,add(at,mul(h.pose.f,.13*k*gloveScale(at[2]))));for(let i=0;i<12;i++)if(i%4<3)M[i]*=1.07;return M}; // nắm tay trần ngắn hơn găng nên đẩy tới trước cho chạm bao
-export function wvSign(h){ // tay đang ở thế nào
-  const c=h.cmd;if(!c||h.phase==='idle'||h.phase==='swap')return'relax';
-  const K=c.K;if(h.phase==='fin'||!K.cast)return h.phase==='back'&&h.t>K.back*.5?'relax':'fist';
-  if(h.phase==='out')return h.t/(K.out/c.speed)<K.a?K.sign[0]:K.sign[1];
-  if(typeof K.sign[2]==='function')return K.sign[2](h); // thế tay đổi dần theo thời gian
-  return h.t<K.back*.12?K.sign[1]:h.t<K.back*.62?K.sign[2]:'relax';
-}
-export function wvArm(o,h,M,grip,wr=lerp(WRIST_R,FIST_WRIST_R,grip),rest=null){ // cánh tay nối vào bàn tay M, wr: bán kính cổ tay, rest: khuỷu cách cổ tay bao xa lúc nghỉ. bend: cổ tay gập nhẹ, cẳng tay đi chéo ra ngoài; nắm đấm (grip 1) thì cổ tay thẳng
-  const f=h.pose.f,w=handAt(M,WRIST),bend=h.bend=lerp(h.bend??1,1-grip,.3);bareArm(o,M,add(w,mix3(add(mul(f,-.56),[h.s*.05,-.12,.08]),rest||[h.s*.24,-.52,.30],rest?bend:bend*.6)),[h.s*.66,-1.80,3.75],null,null,WRIST,CUFF,wr);
-}
-export function wvReach(o,h){const M=wvFist(h),w=handAt(M,WRIST);bareArm(o,M,sub(w,mul(h.pose.f,.66)),sub(w,mul(h.pose.f,3.2)),null,null,WRIST,CUFF,FIST_WRIST_R)} // cánh tay duỗi thẳng ra sau nắm đấm
-export function wvSmear(o,h,s){ // vệt nhoè của cú kết, s: thế đang vẽ
-  if(!h.smear)return;gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);h.smear.pts.forEach((q,i)=>{gl.uniform1f(o.uAlpha,h.smear.a*(.42-.07*i));s.fist(o,h,q)});gl.disable(gl.BLEND);gl.uniform1f(o.uAlpha,1);
-}
 const wvCast=(A,B)=>function(h,p,idle){ // về thế kết ấn A rồi bật sang B
   const a=this.a,hh=view.tan*2.25,hw=hh*view.aR,q=A(h.s,hh,hw,idle),b=B(h.s,hh,hw,idle);b.pos[0]+=Math.sin(h.cmd.ang)*.10;
   if(p<a){const e=ease(p/a);h.pose.pos=mix3(h.from.pos,q.pos,e);blendPose(h,h.from,q,e)}else{const e=Math.pow((p-a)/(1-a),1.6);h.pose.pos=mix3(q.pos,b.pos,e);blendPose(h,q,b,e)}
@@ -140,7 +126,7 @@ function wvWires(q){
     for(let j=j0;j<=20;j++){const u=j/20*ext,m=Math.sin(u*Math.PI)*(1-ten),z=mix3(a,b,u);l.push([z[0]+m*.045*Math.sin(u*5+i*2+t*30),z[1]+m*(.06*Math.cos(u*4+i*1.7)+.03*(i-2)),z[2]])}wvStrand(l,k,out>0?.25:1)});
 }
 const wvPan=s=>s*.4;
-addStance({id:'weaving',name:'Spirit Weaving',icon:'M8.7 20.5c-2.3-1.2-3.7-3.4-3.7-6v-2.2a1.5 1.5 0 0 1 3 0M8 13V4.5a1.5 1.5 0 0 1 3 0V11M11 11V3.5a1.5 1.5 0 0 1 3 0V12M14 12.5a1.5 1.5 0 0 1 3 0v2.5c0 2.3-1 4.3-2.8 5.5M19.5 3v4M17.5 5h4',
+addStance({id:'weaving',
   kinds:{
     wind:{mark:'slash',effect:'slash',often:true,a:.42,sign:['seal','seal','seal'],tip:[.03,.0,.38],out:.125,back:.20,fly:.095,V:2.7,ang:.14,y:.36,tone:1.1,puff:true,tint:[.45,1,.72],dot:'#c9ffe2',fill:['#fff','#8dffc4','#2fe08f'],
       glyph:'M3 9h11a3 3 0 1 0-3-3M3 14h14.5a3 3 0 1 1-3 3M3 19h6',

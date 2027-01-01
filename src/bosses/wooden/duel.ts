@@ -4,7 +4,6 @@
    duel.clk chạy theo giờ của cảnh (chậm khi quay chậm, gần đứng khi khựng hình), nên cửa sổ parry luôn khớp với hình đang thấy */
 // @ts-nocheck
 import {$,REDUCED,clamp,lerp,rnd} from '../../core/base.ts';
-import {tr} from '../../core/lang.ts';
 import {add,m3tv,mix3,sub} from '../../core/math.ts';
 import {hurry,isReady} from '../../engine/webgl.ts';
 import {measureInset} from '../../engine/view.ts';
@@ -12,7 +11,7 @@ import {bag,pendulum,weigh} from '../../target/bag.ts';
 import {steps} from '../../target/target.ts';
 import {hands} from '../../stances/hands.ts';
 import {swap} from '../../stances/stance.ts';
-import {addScene,goTo} from '../../scenes/scene.ts';
+import {addScene} from '../../scenes/scene.ts';
 import {emitAll} from '../../combat/events.ts';
 import {TUNING,canPunch,createDuel,finisherGate,reduce,speedOf} from '../../combat/rules.ts';
 import {battle} from '../../scenes/battle.ts';
@@ -21,7 +20,9 @@ import {duDraw,duKick,duP,duPoseBag,duQuadP,duRig,duSet,duSpring} from './body.t
 import {DU_AT,duel} from './state.ts';
 import {duHand,duHandsBack,duRaise} from './guard.ts';
 import {duCam,duDrawFx,duEl,duFresh,duGreet,duGuardUp,duHeat,duHud,duSparks,duStand,duWarm} from './show.ts';
-import {audioOn,duSong,duSongStop,osLineP,prev,toast} from '../../late.ts';
+import {osLineP} from '../../engine/lines.ts';
+import {prev} from '../../scenes/loop.ts';
+import {duSong,duSongStop} from './sound.ts';
 import {ease} from '../../core/num.bake.ts';
 Object.defineProperty(duel,'progs',{get:()=>[duP,duQuadP,osLineP]});
 
@@ -34,7 +35,6 @@ function act(a,first){ // first: việc phải làm trước khi các sự kiệ
 /* ── Vào, ra, hiệp mới ── */
 const show=on=>{duel.on=on;document.body.classList.toggle('dueling',on);duEl.box.hidden=!on;$('#btnDuel').setAttribute('aria-pressed',on);duel.slow=0;duel.s={...createDuel(),parries:duel.parries};duFresh();duSongStop();measureInset()}; // parries: đã biết parry rồi thì khỏi nhắc nút nữa
 addScene({id:'duel',target:()=>duTarget,dark:1,ready(){if(isReady(duel))return null;hurry(duel);return'duLoading'},enter(){show(true);duWarm()},exit(){show(false)}});
-export function duToggle(){audioOn();const no=goTo(duel.on?'training':'duel');if(no)toast(tr(no))}
 function duLand(){ // vừa chạm đất
   act({type:'land'});duGreet();
 }
@@ -98,7 +98,7 @@ function duStep(dt,raw){
   if(D.guard||D.hold>0){for(const h of hands)if(h.phase==='idle'||h.phase==='back')duRaise(h)}else duHandsBack();
   duSong();duHud();
 }
-$('#btnDuel').onclick=duToggle;
 for(const t of['blur','pagehide'])addEventListener(t,()=>duGuard(false));
 const duTarget={...pendulum,id:'wooden',training:false,resolve:duResolveHit,react:duReact,pose:duPoseBag,landed:duLand,draw:duDraw,drawFx:duDrawFx,camera:duCam,heat:duHeat,stuck:duStuck,guard:duGuard,guardPose:duHand,noFinisher:()=>finisherGate(game.rage,duel.s)==='not-finish'?'duNoFin':null};
 steps.push(duStep);
+export {duel,duRig};

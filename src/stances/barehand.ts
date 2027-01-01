@@ -22,7 +22,6 @@ export function bakedHand(s){
   const J={p:[],d:[]},N={p:[],d:[],n:[],w:[]};for(let i=0;i<84;i+=7){J.p.push(...j.slice(i,i+4));J.d.push(...j.slice(i+4,i+7))}for(let i=84;i<134;i+=10){N.p.push(...j.slice(i,i+3));N.d.push(...j.slice(i+3,i+6));N.n.push(...j.slice(i+6,i+9));N.w.push(j[i+9])}
   return{mesh:mesh(Float32Array.from(p,v=>v/80000),V,I,Float32Array.from(a,v=>v/255)),N,J};
 }
-let fistHand=null;export const bareFist=()=>fistHand||(fistHand=bakedHand('@b64 fist.mesh@'));
 
 /* Cẳng tay có cơ, và tay áo ôm theo khối cơ đó. Cả hai tiện theo cùng một biên dạng: x phía ngón cái, y phía mu bàn tay (tính theo bán kính cổ tay), z từ cổ tay (0) tới khuỷu (1) */
 const armShape=(u,a,soft=1)=>{ // a: góc quanh cẳng tay. soft: cơ hằn rõ tới đâu, qua lớp vải thì mờ đi

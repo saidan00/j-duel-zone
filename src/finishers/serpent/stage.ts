@@ -1,14 +1,12 @@
 /* ───── Aqua Serpent, phần mặt hồ và nước: hồ đêm giông có trăng khuất sau mây, chất lỏng (vòi, giọt, bọt), khối nước nổ, và lớp nước bắn lên mắt ─────
-   Dùng chung ảnh nhiễu SP.tex và cách nhìn n3() với Orbital Energy Sphere. Mặt hồ nằm ở y = -AQ_G. Đơn vị là đơn vị của cảnh */
+   Dùng chung ảnh nhiễu SKY.tex và cách nhìn n3() với Orbital Energy Sphere. Mặt hồ nằm ở y = -AQ_G. Đơn vị là đơn vị của cảnh */
 // @ts-nocheck
 import {clamp,lerp} from '../../core/base.ts';
 import {dot,sub} from '../../core/math.ts';
 import {BG_VS,bgVAO,gl,glc,program} from '../../engine/webgl.ts';
-import {view} from '../../engine/view.ts';
+import {spPx,view} from '../../engine/view.ts';
 import {fin} from '../finisher.ts';
-import {spPx} from '../punch/sky.ts';
-import {OS_N3} from '../orbital/dust.ts';
-import {osFrameSize,osGrab} from '../orbital/orbital.ts';
+import {OS_N3,osFrameSize,osGrab} from '../shared/targets.ts';
 import {AQ_COL,AQ_G,AQ_MOON} from './dragon.ts';
 import {AQ} from './timing.bake.ts';
 const AQ_LAKE=`#version 300 es

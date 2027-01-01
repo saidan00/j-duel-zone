@@ -13,7 +13,7 @@ import {game,quake} from '../scenes/game.ts';
 import {ac,burst,bus,cueSound,live,toBuf,tone,unpack,up2x} from '../engine/audio.ts';
 import {gloveMat} from '../engine/render.ts';
 import {addFinisher,ease,endFinisher,fin,finalHit,freeHands,overlay,takeHands,tapHit} from './finisher.ts';
-import {JP} from './punch/punch.ts';
+import {JP} from './shared/hud.ts';
 const HP={A:.25,B:.86,JOIN:1.48,PU:2.08,GO:3.12,HOLD:.78,OUT:.42,shot:false,ko:false,ev:0,tap:0,cues:[],hand:null,voice:null}; // giây: xanh, đỏ, nhập, thành tím, búng, giữ, tan
 const HP_FS=`#version 300 es
 precision highp float; out vec4 o; uniform vec2 uRes,uP; uniform vec3 uA,uB,uC; uniform vec4 uS; uniform float uT,uFl,uIm; uniform highp int uPass;
@@ -114,7 +114,7 @@ function hpKanji(s,x,y,size,at,fill,edge,j=.03){ // j: độ rung
   fx.font=JP.replace('$',size);if('letterSpacing'in fx)fx.letterSpacing='0px';fx.textAlign='center';fx.textBaseline='middle';fx.lineJoin='round';
   [...s].forEach((c,i,a)=>{const v=(i-(a.length-1)/2)*size*1.04;fx.strokeStyle='#07010f';fx.lineWidth=size*.22;fx.strokeText(c,0,v);fx.strokeStyle=edge;fx.lineWidth=size*.08;fx.strokeText(c,0,v);fx.fillStyle=fill;fx.fillText(c,0,v)});fx.globalAlpha=1;
 }
-addFinisher({id:'purple',name:'Hollow Purple',hud:false,
+addFinisher({id:'purple',hud:false,
   get hands(){return fin.t<.20}, // găng tụt xuống, tay trần đưa lên
   start(){hpHands();Object.assign(HP,{shot:false,ko:false,ev:0,tap:0,cues:[]});game.slow=.35;game.kzTo=.12;takeHands()},
   skip(){if(!HP.shot){for(const c of HP.cues)c.fade(.05);HP.cues=[];HP.ev=HP_EV.length;fin.t=Math.max(fin.t,HP.GO-.10)}},

@@ -12,6 +12,7 @@ import {game} from '../scenes/game.ts';
 import {FX,bigText,burstNo,stars} from '../engine/fx.ts';
 import {burst,live,tapSound} from '../engine/audio.ts';
 import {addFinisher,ease,endFinisher,fin,finalPunch,keep,soloHit} from './finisher.ts';
+import {rushSpot} from './shared/hud.ts';
 import {kiP,kiPass} from './kame.ts';
 const RUSH=1.55,rush={g:[],next:0,n:0,m:0,pop:0}; // giây; g: các nắm đấm đang bay
 function rushHit(g){
@@ -20,7 +21,7 @@ function rushHit(g){
   const p=project(w),u=pxPerUnit(BR);stars.push({x:p[0],y:p[1],r:u*rnd(.42,.66),rot:rnd(0,6.28),n:burstNo(),t:0,life:.12});
   if(rush.n%3===0)tapSound(g.kind,clamp(w[0]*1.4,-.8,.8));
 }
-addFinisher({id:'rush',name:'Godspeed Barrage',lead:4,hands:false,
+addFinisher({id:'rush',lead:4,hands:false,
   start(){Object.assign(rush,{g:[],next:0,n:0,m:0,pop:0});game.slow=.9;game.kzTo=-.10;if(live())burst('bandpass',300,1600,1.2,.6,RUSH*.9,.1)},
   skip(){fin.t=Math.max(fin.t,RUSH)},
   step(raw){
@@ -46,5 +47,4 @@ addFinisher({id:'rush',name:'Godspeed Barrage',lead:4,hands:false,
   progs:[kiP], // quầng sáng mượn của Hyperblast
   warm(){const a=keep(rush,'g');fin.t=.2;rush.g=[];return a}
 });
-export function rushSpot(){const u=pxPerUnit(BR),c=project(target.body.pos),wide=view.W>view.H*.9;return{x:wide?c[0]+u*1.12:view.W*.76,y:wide?c[1]-u*.62:Math.max(150,c[1]-u*1.02),size:Math.min(u*.40,view.W*.19)}}
 

@@ -5,7 +5,8 @@ import {REDUCED,clamp,rnd} from '../../core/base.ts';
 import {L,Rt,opts} from '../../ui/actions.ts';
 import {add,len,m3m,mix3,mul,norm,rotAxis,sub} from '../../core/math.ts';
 import {BG_VS,BR,NOISE,bgVAO,gl,glc,program} from '../../engine/webgl.ts';
-import {fx,project,pxPerUnit,view} from '../../engine/view.ts';
+import {fx,project,pxPerUnit,spPx,view} from '../../engine/view.ts';
+import {SKY,spTarget} from '../shared/targets.ts';
 import {hold,target} from '../../target/target.ts';
 import {defeat} from '../../scenes/battle.ts';
 import {blendPose,clonePose,hands,idlePose} from '../../stances/hands.ts';
@@ -13,7 +14,7 @@ import {game,quake} from '../../scenes/game.ts';
 import {burst,chainSound,cueSound,live,tone} from '../../engine/audio.ts';
 import {ease,endFinisher,fin,freeHands,overlay,takeHands} from '../finisher.ts';
 import {SPL,spLaunch} from './launch.ts';
-export const SP={OFF:.23,GLINT:1.24,BOOM:1.60,WAVE:.36,OUT:2.80,LATE:.55, V:150, D:[0,.0898,-.9960], t0:-1,ev:0,from:null,fist:null,left:null,debris:[],cues:[],seed:1,tex:null,fb:null,map:null,w:0,h:0,fr:0}; // hình khựng rồi bao văng đi, loé sáng cuối trời, nổ, sóng nổ dội tới máy quay (tính từ lúc nổ), tan hết (từ lúc nổ), chữ K.O dập xuống muộn hơn thường lệ bao lâu; V: tốc độ bao, D: hướng bay
+export const SP={OFF:.23,GLINT:1.24,BOOM:1.60,WAVE:.36,OUT:2.80,LATE:.55, V:150, D:[0,.0898,-.9960], t0:-1,ev:0,from:null,fist:null,left:null,debris:[],cues:[],seed:1,fr:0}; // hình khựng rồi bao văng đi, loé sáng cuối trời, nổ, sóng nổ dội tới máy quay (tính từ lúc nổ), tan hết (từ lúc nổ), chữ K.O dập xuống muộn hơn thường lệ bao lâu; V: tốc độ bao, D: hướng bay
 export const spT=()=>SP.t0<0?-1:fin.t-SP.t0,spRun=t=>{const g=Math.max(0,t-SP.OFF);return SP.V*(g-.075*(1-Math.exp(-g/.075)))}; // bao đã đi được bao xa
 const SP_FAR=spRun(SP.BOOM),SP_RINGS=[2.2,7,16,32,62,115]; // chỗ nổ; các vòng khí để lại dọc đường bay
 const SP_SKY=`#version 300 es
@@ -110,16 +111,6 @@ void main(){
   o=r;
 }`;
 export const spSkyP=program(BG_VS,SP_SKY),spP=program(BG_VS,SP_FS);
-export function spTarget(){ // ảnh trời mây dựng ở nửa độ phân giải, nhiều nhất 760 pixel mỗi chiều (điện thoại 520); ảnh nhiễu hai kênh để dò mây ba chiều cho nhẹ
-  if(!SP.tex){const n=256,v=new Uint8Array(n*n),D=new Uint8Array(n*n*4);for(let i=0;i<v.length;i++)v[i]=Math.random()*256;for(let y=0;y<n;y++)for(let x=0;x<n;x++){const i=(y*n+x)*4;D[i]=v[y*n+x];D[i+1]=v[((y-17+n)%n)*n+(x-37+n)%n];D[i+3]=255}
-    SP.tex=gl.createTexture();gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,SP.tex);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,n,n,0,gl.RGBA,gl.UNSIGNED_BYTE,D);for(const k of[gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.LINEAR);
-    SP.map=gl.createTexture();SP.fb=gl.createFramebuffer()}
-  const k=Math.min(.5,(document.body.dataset.input==='touch'?520:760)*view.q/Math.max(glc.width,glc.height)),w=Math.max(2,glc.width*k|0),h=Math.max(2,glc.height*k|0);gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,SP.map);
-  if(w!==SP.w||h!==SP.h){SP.w=w;SP.h=h;gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);for(const[a,b]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,a,b);
-    gl.bindFramebuffer(gl.FRAMEBUFFER,SP.fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,SP.map,0);gl.bindFramebuffer(gl.FRAMEBUFFER,null)}
-  gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,SP.tex);gl.activeTexture(gl.TEXTURE0);
-}
-export const spPx=p=>{const m=view.VP,w=Math.max(.2,m[3]*p[0]+m[7]*p[1]+m[11]*p[2]+m[15]);return[((m[0]*p[0]+m[4]*p[1]+m[8]*p[2]+m[12])/w*.5+.5)*glc.width,((m[1]*p[0]+m[5]*p[1]+m[9]*p[2]+m[13])/w*.5+.5)*glc.height,glc.height*view.k/(2*view.tan*w)]}; // pixel trên canvas WebGL, và một đơn vị ở đó dài bao nhiêu pixel
 const spWhen=q=>{let g=q/SP.V;for(let i=0;i<8;i++)g=q/SP.V+.075*(1-Math.exp(-g/.075));return g}; // bao mất bao lâu để đi được quãng q
 const spAt=s=>add(SP.from?SP.from.p:[0,0,0],mul(SP.D,s)); // điểm trên đường bay, cách chỗ bị đấm s
 function spNear(s,lim=22){ // máy quay chỉ vẽ tới 30 đơn vị: xa hơn thì kéo lại gần và thu nhỏ đúng tỉ lệ, nhìn vẫn y như ở xa. Trả về vị trí và tỉ lệ
@@ -129,8 +120,8 @@ const spFade=t=>1-ease(t,SP.BOOM+SP.OUT-.62,SP.BOOM+SP.OUT-.06);
 export function spSky(){ // nền trời, vẽ sau bao
   const t=spT();if(t<.05)return;spTarget(); // khung mực vừa đảo màu là đã ở giữa trời mây còn kín: thấy mây trước rồi mới thấy nó bị xé
   const u=spSkyP.u;
-  gl.bindFramebuffer(gl.FRAMEBUFFER,SP.fb);gl.viewport(0,0,SP.w,SP.h);gl.disable(gl.DEPTH_TEST);gl.useProgram(spSkyP.p);gl.bindVertexArray(bgVAO);
-  gl.uniform1i(u.uN,4);gl.uniform2f(u.uRes,SP.w,SP.h);gl.uniform4f(u.uV,view.tan*view.aR,view.tan/view.k,1-view.k,0);gl.uniformMatrix3fv(u.uAx,false,view.axes.flat());gl.uniform3fv(u.uO,mul(sub(view.cam,[0,0,5]),1/12));gl.uniform3fv(u.uD,SP.D);gl.uniform4f(u.uS,Math.max(0,t-SP.OFF),t<SP.BOOM?-9:t-SP.BOOM,SP_FAR/12,SP.seed);gl.uniform1f(u.uFr,SP.fr=(SP.fr+1)%64);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,SKY.fb);gl.viewport(0,0,SKY.w,SKY.h);gl.disable(gl.DEPTH_TEST);gl.useProgram(spSkyP.p);gl.bindVertexArray(bgVAO);
+  gl.uniform1i(u.uN,4);gl.uniform2f(u.uRes,SKY.w,SKY.h);gl.uniform4f(u.uV,view.tan*view.aR,view.tan/view.k,1-view.k,0);gl.uniformMatrix3fv(u.uAx,false,view.axes.flat());gl.uniform3fv(u.uO,mul(sub(view.cam,[0,0,5]),1/12));gl.uniform3fv(u.uD,SP.D);gl.uniform4f(u.uS,Math.max(0,t-SP.OFF),t<SP.BOOM?-9:t-SP.BOOM,SP_FAR/12,SP.seed);gl.uniform1f(u.uFr,SP.fr=(SP.fr+1)%64);
   const calm=ease(t,SP.OFF+.18,SP.OFF+.45)*(t<SP.BOOM?1:ease(t,SP.BOOM+.3,SP.BOOM+.6));if(calm>0){gl.enable(gl.BLEND);gl.blendColor(0,0,0,1-.55*calm);gl.blendFunc(gl.CONSTANT_ALPHA,gl.ONE_MINUS_CONSTANT_ALPHA)} // hết lúc bung thì trộn với khung trước cho mây mịn, không lấm tấm
   gl.drawArrays(gl.TRIANGLES,0,3);gl.disable(gl.BLEND);
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,glc.width,glc.height);spPass(0);

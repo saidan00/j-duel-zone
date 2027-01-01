@@ -4,13 +4,12 @@
 import {clamp,lerp} from '../../core/base.ts';
 import {add,cross,dot,len,m3m,mat,mix3,mul,norm,sub} from '../../core/math.ts';
 import {STAR_VS,bgVAO,draw,gl,glc,grid,keptMesh,program} from '../../engine/webgl.ts';
-import {view} from '../../engine/view.ts';
+import {spPx,view} from '../../engine/view.ts';
 import {handAt} from '../../stances/barehand.ts';
 import {ease,fin} from '../finisher.ts';
-import {spPx} from '../punch/sky.ts';
-import {OS_N3} from '../orbital/dust.ts';
-import {osHash} from '../orbital/orbital.ts';
-import {AQ_Y} from '../../late.ts';
+import {OS_N3} from '../shared/targets.ts';
+import {osHash} from '../orbital/hash.bake.ts';
+import {AQ_Y} from './serpent.ts';
 import {AD_EYE} from './dragon.bake.ts';
 /* Dùng chung cho cả đòn, đặt ở tệp nạp đầu tiên: độ sâu mặt hồ, hướng trăng, bảng màu nước */
 export const AQ_G=1.62,AQ_MOON=norm([.16,.235,-1]);

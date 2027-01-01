@@ -9,9 +9,8 @@ import {hold,surface,target} from '../target/target.ts';
 import {REACH,bez,blendPose,clonePose,gloveScale,hands,idlePose} from '../stances/hands.ts';
 import {game,quake} from '../scenes/game.ts';
 import {burstNo,stars} from '../engine/fx.ts';
-import {burst,cueSound,hitSound,live,tapSound,tone} from '../engine/audio.ts';
+import {burst,cueSound,flareSound,hitSound,live,tapSound,tone} from '../engine/audio.ts';
 import {addFinisher,ease,endFinisher,fin,finalHit,freeHands,overlay,takeHands,soloHit} from './finisher.ts';
-import {flareSound} from './punch/punch.ts';
 let grip;const BC={UP:.39,HIT:.47,D1:.64,D2:.88,D3:1.04,TOP:1.71,FL:1.75,GO:1.95,OUT:.45,ev:0,tap:0,n:0,hit:false,ko:false,cues:[]}; // giây: vung lên, trúng bao, ba cú dập mạnh dần, tới đỉnh, tia loé, nổ, tan
 const BC_FS=`#version 300 es
 precision highp float; out vec4 o; uniform vec2 uRes; uniform vec4 uB,uG,uS; uniform float uT,uX,uIm,uFl; uniform highp int uPass;
@@ -86,7 +85,7 @@ function bcArm(){ // đường đi của tay phải: hạ xuống bên hông, qu
   const coil={pos:[Math.min(.36,hw*.60),-.93*hh,2.95],f:norm([-.16,.78,-.60]),u:norm([.30,.62,.72])},on={pos:sub(surface(a,y),mul(f,REACH-.12)),f,u:norm([.05+.4*a,-.5,-.86])};
   return{coil,on};
 }
-addFinisher({id:'blaze',name:'Blazing Cyclone',hud:false,
+addFinisher({id:'blaze',hud:false,
   start(){Object.assign(BC,{ev:0,tap:0,n:0,hit:false,ko:false,cues:[]});grip=hold('blaze');game.slow=.35;game.kzTo=.10;takeHands()},
   skip(){if(fin.t<BC.TOP){for(const c of BC.cues)c.fade(.05);BC.cues=[];BC.ev=BC_EV.length;BC.hit=true;game.slow=1;fin.t=BC.GO-.12}},
   pose(h){

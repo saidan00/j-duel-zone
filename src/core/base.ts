@@ -1,7 +1,9 @@
 // @ts-nocheck
 import {upgrade} from './save.ts';
+import {lerp} from './num.bake.ts';
 export {clamp,lerp,rnd} from './num.bake.ts';
 export const $=s=>document.querySelector(s);
+export const mixN=(a,b,k)=>Array.isArray(a)?a.map((x,i)=>mixN(x,b[i],k)):lerp(a,b,k); // trộn hai mảng lồng nhau cùng hình dạng
 export const REDUCED=matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 /* ───────── Lưu trữ ───────── */

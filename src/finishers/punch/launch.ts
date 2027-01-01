@@ -3,7 +3,6 @@
 // @ts-nocheck
 import {ac,firstMix,hall,hits,isFirst,laterSounds,live,takes} from '../../engine/audio.ts';
 import {SPL} from './launch.bake.ts';
-export {filtBy,gust} from './wind.bake.ts';
 export {SPL} from './launch.bake.ts';
 laterSounds('punch',['launch:go'],4);
 export function spLaunch(){ // trả về fade() để tắt giữa chừng. Đi thẳng ra đường tiếng đấm, không qua bộ nén, cho khỏi bẹp tiếng nổ

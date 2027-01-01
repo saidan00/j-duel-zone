@@ -1,5 +1,6 @@
 // Nạp mọi phần của game theo đúng thứ tự này. Tệp nào cần tên của tệp đứng SAU nó thì lấy qua đây, và chỉ được dùng bên trong hàm, không dùng ngay lúc nạp.
-// Mỗi chỗ lấy qua đây là một mối phụ thuộc ngược cần gỡ dần; tools/check.mjs đếm và không cho tăng
+// Mỗi chỗ lấy qua đây là một mối phụ thuộc ngược cần gỡ dần; tools/check.mjs đếm và không cho tăng.
+// Finisher, thế đánh (trừ Boxing) và boss không nằm ở đây: mỗi cái là một gói tải riêng, xem engine/packs.ts
 export * from './core/base.ts';
 export * from './ui/actions.ts';
 export * from './core/lang.ts';
@@ -14,49 +15,18 @@ export * from './stances/barehand.ts';
 export * from './stances/hands.ts';
 export * from './stances/stance.ts';
 export * from './stances/boxing.ts';
-export * from './stances/knuckle.ts';
-export * from './stances/weaving/weaving.ts';
-export * from './bosses/wooden/state.ts';
-export * from './bosses/wooden/body.ts';
 export * from './scenes/battle.ts';
 export * from './scenes/game.ts';
 export * from './scenes/scene.ts';
-export * from './bosses/wooden/guard.ts';
-export * from './bosses/wooden/show.ts';
-export * from './bosses/wooden/duel.ts';
 export * from './engine/fx.ts';
 export * from './engine/audio.ts';
 export * from './target/ko-sound.ts';
-export * from './stances/weaving/sound.ts';
-export * from './bosses/wooden/sound.ts';
 export * from './target/photo.ts';
 export * from './ui/input.ts';
 export * from './engine/render.ts';
 export * from './finishers/finisher.ts';
 export * from './target/bag-view.ts';
 export * from './finishers/straight.ts';
-export * from './finishers/punch/launch.ts';
-export * from './finishers/punch/sky.ts';
-export * from './finishers/punch/punch.ts';
-export * from './finishers/kame.ts';
-export * from './finishers/rush.ts';
-export * from './finishers/purple.ts';
-export * from './finishers/blaze.ts';
-export * from './finishers/spear.ts';
-export * from './finishers/palms.ts';
-export * from './finishers/orbital/dust.ts';
-export * from './finishers/orbital/forest.ts';
-export * from './finishers/orbital/sound.ts';
-export * from './finishers/orbital/orbital.ts';
-export * from './finishers/serpent/dragon.ts';
-export * from './finishers/serpent/hands.ts';
-export * from './finishers/serpent/sound.ts';
-export * from './finishers/serpent/stage.ts';
-export * from './finishers/serpent/serpent.ts';
-export * from './finishers/inferno/sound.ts';
-export * from './finishers/inferno/stage.ts';
-export * from './finishers/inferno/tableau.ts';
-export * from './finishers/inferno/inferno.ts';
 export * from './ui/settings.ts';
 export * from './ui/guide.ts';
 export * from './scenes/loop.ts';

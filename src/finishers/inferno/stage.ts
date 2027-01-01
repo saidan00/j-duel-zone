@@ -2,7 +2,7 @@
    Tệp mang số 79b để nằm sau các tệp 79-*: dùng lại nhiễu ba chiều OS_N3, ảnh nửa độ phân giải osTarget() và nét sáng osLines() của Orbital Energy Sphere */
 // @ts-nocheck
 import {BG_VS,NOISE,program} from '../../engine/webgl.ts';
-import {OS_N3} from '../orbital/dust.ts';
+import {OS_N3} from '../shared/targets.ts';
 export const IA_HEAT=`vec3 burn(float h){ vec3 c=mix(vec3(.10,.008,.004),vec3(.56,.035,.008),smoothstep(.0,.26,h)); c=mix(c,vec3(.98,.25,.022),smoothstep(.20,.50,h)); c=mix(c,vec3(.99,.62,.13),smoothstep(.46,.82,h)); return mix(c,vec3(.99,.94,.76),smoothstep(.80,1.22,h)); }`; // đỏ thẫm, cam, vàng kim, gần trắng
 /* Lửa: mỗi nguồn là một khúc thẳng hai đầu to nhỏ khác nhau; lưỡi lửa liếm lên trên, bị nhiễu xé thành tua. Dải quấn (uW) chạy xoắn quanh cẳng tay hay thân mũi tên */
 export const IA_N=12,IA_FIRE=`#version 300 es

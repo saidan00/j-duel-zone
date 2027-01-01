@@ -1,7 +1,7 @@
 /* ═════════ THẾ ĐÁNH ═════════
    Mỗi thế là một khối độc lập, đăng ký bằng addStance({...}). Finisher không thuộc về thế nào, thế nào cũng dùng được hết.
-   Bảng chọn, nút trên màn hình và bảng phím tự nhận thế mới, xếp theo thứ tự tên file; chỉ cần thêm một dòng mô tả ở stanceAbout trong LANG.
-     id, name     tên lưu trong máy và tên hiện trên nút (luôn tiếng Anh)        icon   nét vẽ 24x24 trên nút chọn thế
+   Thế mới là một gói tải riêng: khai id, tên và hình ở catalog.ts, thêm một dòng mô tả ở stanceAbout trong LANG. Bảng chọn, nút trên màn hình và bảng phím tự nhận.
+     id           trùng với id ở catalog.ts
      kinds        các đòn của thế, xem bên dưới. Tên đòn không được trùng với thế khác, trừ khi dùng lại nguyên đòn của thế đó (src/stances/knuckle.ts)
      moves        ô bấm nào ra đòn nào và chữ trên nút: {jab:['straight','Jab'], ...}
      label(a)     tên ô trong bảng phím, không có thì tự ghép "tên đòn + trái/phải"
@@ -32,11 +32,14 @@ import {opts} from '../ui/actions.ts';
 import {tr} from '../core/lang.ts';
 import {add} from '../core/math.ts';
 import {hurry,isReady} from '../engine/webgl.ts';
+import {fill,packed} from '../engine/packs.ts';
 import {clonePose,hands} from './hands.ts';
+import {CATALOG} from './catalog.ts';
 import {audioOn,burst,game,live,renderKeys,renderPads,saveOpts,syncStance,toast} from '../late.ts';
 import {ease} from '../core/num.bake.ts';
 export const KINDS={},STANCES={},STANCE_LIST=[];export let stance=null;export const setStance=s=>{stance=s};
-export const addStance=s=>{STANCES[s.id]=s;STANCE_LIST.push(s);Object.assign(KINDS,s.kinds);stance??=s};
+for(const{load,...s}of CATALOG){STANCES[s.id]=load?packed(s,load):s;STANCE_LIST.push(s)}
+export const addStance=s=>{const o=fill(STANCES[s.id],s);Object.assign(KINDS,o.kinds);stance??=o}; // đổ vào thẻ đã khai ở catalog.ts
 
 /* Đổi thế: hai tay hạ xuống, khuất hẳn rồi mới đổi, sau đó đưa lên */
 export const swap={to:null,t:0},SWAP_DOWN=.14,SWAP_UP=.24;

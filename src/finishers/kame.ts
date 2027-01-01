@@ -81,7 +81,7 @@ function kiCharge(){ // tiếng gom: rít dần lên, lách tách
 }
 function kiFire(){kiShout(KI_CH-.01,1.4);tone('sine',150,34,.004,1.1,.95);tone('sawtooth',620,66,.006,.22,.88);burst('lowpass',7000,300,.7,1.3,.004,.95);burst('bandpass',2600,500,1.2,.6,.01,.80);burst('bandpass',700,1500,.6,1.1,KI_FIRE*.92,.10);burst('lowpass',150,420,.8,1.2,KI_FIRE*.8,.2);for(let i=0;i<9;i++)burst('highpass',3400,2200,1,.32,.001,.04,rnd(-.6,.6),i*.085)}
 const beamAt=()=>{const t=fin.t-KI_CH;return{c:ease(fin.t,.25,KI_CH*.94),b:t<0?0:Math.min(1,.12+t/.07),f:1-ease(t,KI_FIRE,KI_FIRE+KI_OUT*.8)}};
-addFinisher({id:'kame',name:'Hyperblast',hud:false,
+addFinisher({id:'kame',hud:false,
   get hands(){return fin.t<.20}, // găng tụt xuống, bàn tay trần đưa lên
   start(){Object.assign(beam,{shot:false,ko:false,tap:0,cue:null,word:0});game.slow=.35;game.kzTo=.16;takeHands();if(live())beam.cue=cueSound(kiCharge)},
   skip(){if(!beam.shot)fin.t=Math.max(fin.t,KI_CH-.10)},

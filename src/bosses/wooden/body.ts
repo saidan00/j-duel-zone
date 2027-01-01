@@ -10,7 +10,7 @@ import {HALF,LIGHT,NOISE,OBJ_VS,STAR_VS,draw,gl,keptMesh,program} from '../../en
 import {view} from '../../engine/view.ts';
 import {bag,ko} from '../../target/bag.ts';
 import {duel} from './state.ts';
-import {fin} from '../../late.ts';
+import {fin} from '../../finishers/finisher.ts';
 import {ease} from '../../core/num.bake.ts';
 
 const DU_PARTS=['torso','head','pad','up','fore','skirt'],duMesh={};for(const k of DU_PARTS)later('duel',()=>{duMesh[k]=keptMesh('duel',[k])});

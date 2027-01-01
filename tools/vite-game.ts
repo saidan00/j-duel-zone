@@ -1,9 +1,11 @@
 /* Plugin cho Vite.
-   build: gói src/main.ts thành một khối mã rồi đặt vào src/index.html cùng style.css, ra một trang chơi được ngay, mở bằng file:// cũng chạy.
+   build: có hai kiểu, cùng một nguồn.
+     nhiều tệp (mặc định, vào dist/): phần chính, mỗi finisher, thế, boss một gói, ảnh và luồng phụ để riêng. Dùng cho trang công khai: lần đầu chỉ tải phần cần chơi ngay.
+     một tệp (one: true, build.mjs dùng để ra index.html ở gốc): mọi thứ nhúng vào trang, mở thẳng bằng file:// cũng chạy.
    dev: trang nạp thẳng từng mô-đun, sửa gì trong src/ thì tải lại cả trang */
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
-import {dirname,resolve,sep} from 'node:path';
+import {basename,dirname,extname,resolve,sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {build,type Plugin} from 'vite';
 
@@ -15,7 +17,8 @@ const STATIC:Record<string,string>={
   'sw.js':'text/javascript','manifest.webmanifest':'application/manifest+json',
   'icon-180.png':'image/png','icon-192.png':'image/png','icon-512.png':'image/png'
 };
-const BAKE='virtual:bake';
+const MIME:Record<string,string>={'.jpg':'image/jpeg','.png':'image/png','.webp':'image/webp'},BAKE='virtual:bake';
+const sign=(s:string|Uint8Array)=>createHash('sha256').update(s).digest('hex').slice(0,8);
 
 const embed=(code:string)=>code.replace(/@b64 ([\w.-]+)@/g,(_,f)=>readFileSync(resolve(SRC,'data',f)).toString('base64'));
 /** Mã nguồn của một tệp dựng và mọi tệp nó nhập, đúng như lúc dựng (đã nhúng dữ liệu @b64, đổi xuống dòng về LF) */
@@ -42,33 +45,52 @@ function bakeMarks(){
   }
   return marks;
 }
+/** '@url tên-ảnh@' trong mã: địa chỉ của ảnh trong src/data. Bản một tệp thì là data:, bản nhiều tệp thì là assets/tên-dấu.đuôi, files nhận nội dung để ghi ra */
+const urls=(code:string,files:Map<string,Uint8Array>|null)=>code.replace(/@url ([\w.-]+)@/g,(_,f:string)=>{
+  const data=readFileSync(resolve(SRC,'data',f)),ext=extname(f);if(!files)return`data:${MIME[ext]};base64,`+data.toString('base64');
+  const name=`assets/${basename(f,ext)}-${sign(data)}${ext}`;files.set(name,data);return name;
+});
 const embedData=():Plugin=>({name:'punching-bag-data',transform:(code,id)=>id.endsWith('.ts')&&code.includes('@b64 ')?{code:embed(code),map:null}:undefined});
 /** Gói riêng luồng phụ thành một khối IIFE, để nhúng vào trang dưới dạng chữ rồi chạy từ Blob: mở bằng file:// vẫn được */
-async function bakeWorker(){
+async function bakeWorker(minify:boolean){
   const r=await build({configFile:false,root:fileURLToPath(ROOT),logLevel:'silent',publicDir:false,plugins:[embedData()],
-    build:{write:false,minify:false,modulePreload:false,rolldownOptions:{input:resolve(SRC,'engine/bake-worker.ts'),treeshake:false,output:{format:'iife',strict:true,codeSplitting:false}}}});
+    build:{write:false,minify,modulePreload:false,rolldownOptions:{input:resolve(SRC,'engine/bake-worker.ts'),treeshake:false,output:{format:'iife',strict:true,codeSplitting:false}}}});
   const out=(Array.isArray(r)?r[0]!:r) as {output:{type:string,code?:string}[]},c=out.output.filter(x=>x.type==='chunk');
   if(c.length!==1)throw new Error('luồng phụ phải ra đúng một khối mã, đang là '+c.length);
   return c[0]!.code!;
 }
 const slot=(html:string,mark:string,body:string)=>{const p=html.split(mark);if(p.length!==2)throw new Error('thiếu chỗ chèn '+mark);return p[0]+body+p[1]};
-const page=(js:string)=>slot(slot(text('index.html'),'/*@css*/\n',text('style.css')),'/*@js*/\n',js);
+const page=(js:string,preload='')=>slot(slot(slot(text('index.html'),'/*@css*/\n',text('style.css')),'/*@js*/\n',js),'<!--@preload-->\n',preload);
+/* Bản nhiều tệp: báo trước cho trình duyệt tải phần chính cùng gói của thế và ba finisher đang chọn, khỏi đợi phần chính chạy rồi mới biết cần gì.
+   Chỉ là gợi ý, sai cũng không hỏng: chọn sao cho giống src/ui/actions.ts */
+const preloadScript=(packs:Record<string,string[]>,main:string)=>`<script>(()=>{const P=${JSON.stringify(packs)},g=k=>{try{return JSON.parse(localStorage.getItem('punchbag.'+k))}catch{}},o=g('save')?.opts||g('opts')||{};
+for(const u of new Set([${JSON.stringify(main)},...[o.stance,...Array.isArray(o.fins)?o.fins:['punch','kame','blaze']].flatMap(i=>P[i]||[])])){const l=document.createElement('link');l.rel='modulepreload';l.href=u;document.head.append(l)}})()</script>\n`;
 
-export function game({test=false}={}):Plugin{
+export function game({test=false,one=false}={}):Plugin{
+  const files=new Map<string,Uint8Array>();let dev=false;
   return{
     name:'punching-bag',enforce:'pre',
-    config:()=>({build:{rolldownOptions:{input:resolve(SRC,test?'test-hook.ts':'main.ts'),treeshake:false,output:{format:'iife',strict:true,codeSplitting:false}},minify:false,modulePreload:false}}),
+    config(_,{command}){dev=command==='serve';return{base:'./',build:{rolldownOptions:{input:{main:resolve(SRC,test?'test-hook.ts':'main.ts')},treeshake:false,
+      output:one?{format:'iife',strict:true,codeSplitting:false}:{format:'es',strict:true,entryFileNames:'assets/[name]-[hash].js',chunkFileNames:'assets/[name]-[hash].js'}},minify:!one,modulePreload:false}}},
     resolveId:id=>id===BAKE?'\0'+BAKE:undefined,
     async load(id){
       if(id!=='\0'+BAKE)return;
-      return'export const marks='+JSON.stringify(bakeMarks())+';\nexport const worker='+JSON.stringify(await bakeWorker())+';';
+      const worker=await bakeWorker(!one),name=`assets/bake-${sign(worker)}.js`;let make=`new Worker(url||=URL.createObjectURL(new Blob([${JSON.stringify(worker)}],{type:'text/javascript'})))`;
+      if(!one&&!dev){files.set(name,Buffer.from(worker));make=`new Worker(${JSON.stringify(name)})`} // địa chỉ tính từ trang
+      return`export const marks=${JSON.stringify(bakeMarks())};\nlet url;export const makeWorker=()=>${make};`;
     },
-    transform:embedData().transform,
+    transform:(code,id)=>id.endsWith('.ts')&&/@(b64|url) /.test(code)?{code:urls(embed(code),one||dev?null:files),map:null}:undefined,
     generateBundle(_,bundle){
-      const c=Object.values(bundle).filter(x=>x.type==='chunk');if(c.length!==1)this.error('phải ra đúng một khối mã, đang là '+c.length);
-      const js=(c[0] as {code:string}).code;if(js.includes('</script'))this.error('mã game chứa </script, sẽ làm đứt trang');
-      for(const name of Object.keys(bundle))delete bundle[name];
-      this.emitFile({type:'asset',fileName:'index.html',source:page(js)});
+      const chunks=Object.values(bundle).filter(x=>x.type==='chunk'),main=chunks.find(c=>c.isEntry)!;let html:string;
+      if(one){
+        if(chunks.length!==1)this.error('phải ra đúng một khối mã, đang là '+chunks.length);if(main.code.includes('</script'))this.error('mã game chứa </script, sẽ làm đứt trang');
+        for(const name of Object.keys(bundle))delete bundle[name];html=page(main.code);
+      }else{
+        const need=(f:string,seen=new Set<string>()):Set<string>=>{const c=chunks.find(c=>c.fileName===f);if(c&&!c.isEntry&&!seen.has(f)){seen.add(f);c.imports.forEach(i=>need(i,seen))}return seen};
+        html=page(`import('./${main.fileName}').catch(LOADFAIL);\n`,preloadScript(Object.fromEntries(chunks.filter(c=>c.isDynamicEntry&&c.name!=='bakes').map(c=>[c.name,[...need(c.fileName)]])),main.fileName));
+        for(const[fileName,source]of files)this.emitFile({type:'asset',fileName,source});
+      }
+      this.emitFile({type:'asset',fileName:'index.html',source:html});
       for(const name of Object.keys(STATIC))this.emitFile({type:'asset',fileName:name,source:readFileSync(new URL(name,ROOT))});
     },
     configureServer(server){

@@ -3,24 +3,22 @@
    Chỗ trúng nổ ra vành gai mực và hạt văng giống Wind (Spirit Weaving), chỉ thay màu; điểm chỉ thì vành nhỏ hơn chưởng và có thêm mũi kim
    64 chưởng ứng với 64 quẻ: mỗi chưởng thắp một quẻ ở vành ngoài, đủ tám chưởng thì sáng thêm một quẻ đơn. Chỉ có đúng hai tay, vệt sáng theo tay là dải năng lượng chứ không phải tay nhân bản */
 // @ts-nocheck
-import {REDUCED,clamp,lerp,rnd} from '../core/base.ts';
+import {REDUCED,clamp,lerp,mixN,rnd} from '../core/base.ts';
 import {opts} from '../ui/actions.ts';
 import {later} from '../engine/bake.ts';
 import {add,cross,dot,m3m,m3v,mix3,mul,norm,rotAxis,sub} from '../core/math.ts';
-import {BG_VS,BR,NOISE,aniso,bgVAO,gl,glc,program} from '../engine/webgl.ts';
+import {BG_VS,BR,NOISE,QUAD_VS,aniso,bgVAO,gl,glc,program} from '../engine/webgl.ts';
 import {fx,project,pxPerUnit,view} from '../engine/view.ts';
 import {hold,surface,target} from '../target/target.ts';
 import {defeat} from '../scenes/battle.ts';
 import {CUFF_MID,bareArm,drawHand,handAt,makeHand} from '../stances/barehand.ts';
 import {bez,clonePose,gloveScale,hands,idlePose} from '../stances/hands.ts';
-import {WV_VS} from '../stances/weaving/weaving.ts';
 import {game,quake} from '../scenes/game.ts';
 import {burstNo,spawnFx,stars} from '../engine/fx.ts';
 import {ac,burst,chainSound,cueSound,firstMix,hall,hitSound,hits,isFirst,laterSounds,live,master,room,takes,tapSound,tone} from '../engine/audio.ts';
 import {gloveMat} from '../engine/render.ts';
 import {addFinisher,ease,endFinisher,fin,freeHands,keep,overlay,takeHands,soloHit} from './finisher.ts';
-import {JP} from './punch/punch.ts';
-import {rushSpot} from './rush.ts';
+import {JP,rushSpot} from './shared/hud.ts';
 import {PM_SEAL} from './palms.bake.ts';
 const PM={FORM:.40,FIRST:1.18,N:63,F:-1.52,Y:.10,at:[],n:0,ev:0,tap:0,hit:false,boom:false,hits:[],marks:[],flash:[],streak:[],pops:[],mote:[],debris:[],cues:[],hand:[],tex:null,kiss:null,spot:null,from:null,ring:0,pop:0,last:-9,wave:-9}; // giây: trận hiện, chưởng đầu; N: số chưởng dồn trước chưởng cuối; F: độ cao mặt sàn; Y: chỗ chưởng cuối
 for(let i=0,t=PM.FIRST;i<PM.N;i++){PM.at.push(t);t+=.024+.128*Math.pow(1-Math.min(1,i/61),2.4)} // khoảng cách giữa hai đòn: từ 0,15 giây rút dần còn 0,02
@@ -145,7 +143,7 @@ void main(){
   }
   o=r;
 }`;
-const PM_SKIN=[-.46,.04,-.10],pmSpotP=program(WV_VS,PM_SPOT_FS);
+const PM_SKIN=[-.46,.04,-.10],pmSpotP=program(QUAD_VS,PM_SPOT_FS);
 const pmRibP=program(`#version 300 es
 in vec4 aC; uniform vec2 uRes; out vec2 vS; void main(){vS=aC.zw;gl_Position=vec4(aC.xy/uRes*2.-1.,0,1);}`,`#version 300 es
 precision highp float; in vec2 vS; out vec4 o; uniform float uA; // vS: lệch ngang -1..1, dọc theo dải 0 (đuôi) .. 1 (đầu)
@@ -156,9 +154,9 @@ gl.bindVertexArray(pmRibVao);gl.bindBuffer(gl.ARRAY_BUFFER,pmRibBuf);gl.enableVe
 /* Hai dáng tay: chưởng là bàn tay mở, cổ tay ngửa ra sau; điểm chỉ thì cổ tay gần như thẳng. Cẳng tay liền với bàn tay nên cổ tay gập đúng khớp */
 const PM_ARM=.13,PM_OPEN=[[[1,2,1],[1,2,1],[1,2,1],[2,2,1]],[[.072,-.022,-.062],[.117,-.042,.014],[.105,-.057,.106]],[-.10,0,-.17,-.14]], // chưởng: bốn ngón duỗi thẳng khép kín, đầu ngón hơi chụm cho khỏi hở, ngón cái dựng dọc mép lòng bàn tay, đầu ngón ngả vào gốc ngón trỏ
   PM_TIPS=[[[1,3,2],[1,3,2],[68,92,52],[74,94,54]],[[.082,-.016,-.055],[.104,-.098,.012],[.018,-.128,.066]],[.06,-.10,.6,.5]]; // điểm chỉ: trỏ và giữa khép sát duỗi thẳng, áp út và út cuộn hờ, ngón cái gác lên hai ngón cuộn
-export const PM_SET=[[0,.42],[0,.88],[0,1.40],[.36,.62],[.70,.48],[1,.50],[1,.14]],pmMixN=(a,b,k)=>Array.isArray(a)?a.map((x,i)=>pmMixN(x,b[i],k)):lerp(a,b,k); // [0 bàn tay mở .. 1 điểm chỉ, cổ tay ngửa]: ba mức chưởng, hai dáng giữa chừng khi đổi kỹ thuật, hai mức điểm chỉ
+export const PM_SET=[[0,.42],[0,.88],[0,1.40],[.36,.62],[.70,.48],[1,.50],[1,.14]]; // [0 bàn tay mở .. 1 điểm chỉ, cổ tay ngửa]: ba mức chưởng, hai dáng giữa chừng khi đổi kỹ thuật, hai mức điểm chỉ
 function pmHands(k){
-  const mk=i=>{if(PM.hand[i])return;const[F,T,S]=pmMixN(PM_OPEN,PM_TIPS,PM_SET[i][0]);PM.hand[i]=makeHand(F,T,PM_SET[i][0],S,[PM_SET[i][1],PM_ARM])};
+  const mk=i=>{if(PM.hand[i])return;const[F,T,S]=mixN(PM_OPEN,PM_TIPS,PM_SET[i][0]);PM.hand[i]=makeHand(F,T,PM_SET[i][0],S,[PM_SET[i][1],PM_ARM])};
   if(k!=null)return mk(k);PM_SET.forEach((_,i)=>mk(i));
 }
 PM_SET.forEach((_,i)=>later('palms',()=>{pmHands(i)},3));later('palms',()=>{pmSeal()});
@@ -339,7 +337,7 @@ function pmCall(s,x,y,size,at,fill,j){ // một hàng chữ dọc viết bút l�
   const step=Math.floor(fin.t*15),n=k=>{const v=Math.sin((step*3+k+size)*127.1)*43758.5;return v-Math.floor(v)-.5},k=(1+1.5*Math.exp(-e*15))*size/104;
   fx.setTransform(view.dpr,0,0,view.dpr,0,0);fx.translate(x+n(1)*size*j,y+n(2)*size*j);fx.rotate(-.05);fx.scale(k,k);fx.globalAlpha=Math.min(1,e/.05);fx.drawImage(N.cv,-W/2,-H/2,W,H);fx.globalAlpha=1;
 }
-addFinisher({id:'palms',name:'Sixty-Four Strikes',lead:0,hud:false,
+addFinisher({id:'palms',lead:0,hud:false,
   get hands(){return fin.t<.20}, // hai tay của thế đang dùng tụt xuống, tay trần đưa lên
   start(){pmHands();pmSeal();Object.assign(PM,{grip:hold('palms'),n:0,ev:0,tap:0,hit:false,boom:false,hits:pmPlan(),marks:[],flash:[],streak:[],pops:[],cues:[],pop:0,last:-9,wave:-9,kiss:null,spot:null,from:null,ring:0,debris:[],
     mote:Array.from({length:46},(_,i)=>({ring:i%2,a:rnd(0,6.28),r:rnd(.45,1),d:rnd(0,.24),m:Math.random()*PM.N|0,s:rnd(-1,1)}))});game.slow=.35;game.kzTo=.10;takeHands()},

@@ -10,13 +10,15 @@ import {resize,updateView,view} from '../engine/view.ts';
 import {bag,ko,poseBag,stepBag,stepLift} from '../target/bag.ts';
 import {hurtBag,hurtClear,hurtP,stepHurt} from '../target/damage.ts';
 import {hands,idlePose,stepHand} from '../stances/hands.ts';
-import {STANCE_LIST,stance,stepSwap,swap} from '../stances/stance.ts';
+import {STANCES,STANCE_LIST,setStance,stance,stepSwap,swap} from '../stances/stance.ts';
 import {elCombo,game} from './game.ts';
 import {steps,target} from '../target/target.ts';
 import {drawFx,stars} from '../engine/fx.ts';
 import {queueKit} from '../engine/audio.ts';
 import {buildDecal,photo,restorePhoto} from '../target/photo.ts';
-import {syncSound} from '../ui/input.ts';
+import {renderKeys,renderPads,syncSound} from '../ui/input.ts';
+import {fetchPack,onPack,retryPacks} from '../engine/packs.ts';
+import {BOSSES} from '../bosses/catalog.ts';
 import {render} from '../engine/render.ts';
 import {FINISHERS,fin,stepFinisher} from '../finishers/finisher.ts';
 export let prev=performance.now(),acc=0;
@@ -106,34 +108,54 @@ const pollReady=list=>{const left=list.filter(x=>x.ready&&!x.ready());if(left.le
 syncSound();applyLang();resize();view.inset=view.insetTo;updateView(0);
 for(const h of hands)h.pose=idlePose(h,0);
 /* Màn hình loading: chỉ đợi những gì cần để chơi ngay (need): thế đang dùng và ba đòn đang gán, gồm shader, lưới và tiếng (lấy từ kho hoặc luồng phụ dựng, xem src/engine/bake.ts), rồi vẽ nháp từng cái.
-   Đòn và thế còn lại làm tiếp ở nền sau khi vào game. Quá 4 giây thì hiện nút Chơi luôn, chỉ cần core (shader dùng ngoài finisher, găng, shader và lưới của thế đang dùng) */
+   Gói, đòn và thế còn lại làm tiếp ở nền sau khi vào game. Quá 4 giây thì hiện nút Chơi luôn, chỉ cần core (shader dùng ngoài finisher, găng, shader và lưới của thế đang dùng) */
 queueKit(opts.kit);
-const order=[...new Set([stance,...opts.fins.map(id=>FINISHERS[id]).filter(Boolean),...STANCE_LIST,...Object.values(FINISHERS)])];
-let need=order.filter(x=>x===stance||opts.fins.includes(x.id));const needJob=j=>j.id===''||j.id==='glove'||need.some(x=>x.id===j.id); // không có luồng phụ thì dựng tiếp ở nền sẽ khựng, nên đợi hết (xem đầu loadStep)
-const core=[bagP,objP,bgP,starP,shardP,sandP,hurtP,...stance.progs||[]];let needProgs=[...new Set([...core,...(PSC?need:order).flatMap(x=>x.progs||[]),...PSC?[]:PROGS])]; // không có PSC thì mỗi shader dịch là một lần khựng, nên dịch hết ở đây
-{ const rank=id=>{const i=order.findIndex(x=>x.id===id);return id==='glove'?-2:i<0?.5:i};JOBS.sort((a,b)=>rank(a.id)-rank(b.id)||a.snd-b.snd) } // găng, thế đang dùng, tiếng dùng chung, rồi theo thứ tự trên; lưới trước tiếng sau
-core.forEach(P=>P.urgent=true);queueProgs(needProgs); // core đứng đầu hàng; gửi cả loạt cùng lúc thì vào game sớm hơn là đợi core xong mới gửi tiếp (đã đo)
-const needW=()=>JOBS.reduce((s,j)=>s+(needJob(j)?j.w:0),0);let needAll=needW()||1;
+let want=STANCES[opts.stance];const order=[...new Set([want,...opts.fins.map(id=>FINISHERS[id]).filter(Boolean),...STANCE_LIST,...Object.values(FINISHERS)])]; // want: thế đã chọn. Gói của nó chưa về thì đang cầm tạm Boxing
+let need=order.filter(x=>x===want||opts.fins.includes(x.id)),core=[],needProgs=[],needAll=0;const counted=new WeakSet,needJob=j=>j.id===''||j.id==='glove'||need.some(x=>x.id===j.id);
+const needW=()=>JOBS.reduce((s,j)=>s+(needJob(j)?j.w:0),0),needPacks=()=>(PSC?need:order).filter(x=>x.pack&&x.pack.bad<2); // không có PSC thì mỗi shader dịch là một lần khựng, nên tải và dịch hết ở đây
+function plan(){ // tính lại phải đợi những gì: gọi lúc đầu và mỗi khi một gói về, vì shader và việc dựng của đòn nằm trong gói
+  core=[bagP,objP,bgP,starP,shardP,sandP,hurtP,...want.progs||[]];needProgs=[...new Set([...core,...(PSC?need:order).flatMap(x=>x.progs||[]),...PSC?[]:PROGS])];
+  for(const j of JOBS)if(needJob(j)&&!counted.has(j)){counted.add(j);needAll+=j.w}
+  const rank=id=>{const i=order.findIndex(x=>x.id===id);return id==='glove'?-2:i<0?.5:i};JOBS.sort((a,b)=>rank(a.id)-rank(b.id)||a.snd-b.snd); // găng, thế đang dùng, tiếng dùng chung, rồi theo thứ tự trên; lưới trước tiếng sau
+  core.forEach(P=>P.urgent=true);queueProgs(needProgs); // core đứng đầu hàng; gửi cả loạt cùng lúc thì vào game sớm hơn là đợi core xong mới gửi tiếp (đã đo)
+}
+onPack(x=>{
+  if(x===want){setStance(x);renderPads();renderKeys()}
+  if(boot.on){plan();if(coreUp&&x.warm)warmList.push(x);return}
+  queueProgs([...PROGS].sort((a,b)=>a.slow-b.slow));bgJobs();pollReady([x]);if(x.warm)warmList.push(x);
+});
+const getPack=x=>fetchPack(x).then(ok=>{if(!ok&&x.pack.bad<2)setTimeout(getPack,800,x)});
+/* Vào game rồi mới tải nốt các gói khác, mỗi lần một gói, lúc không đánh, boss trước. Trình duyệt bật tiết kiệm dữ liệu thì chỉ tải khi người chơi chọn tới */
+let restT=0,restWait=0;
+function restPacks(){
+  clearTimeout(restT);if(navigator.connection?.saveData&&!opts.fins.includes('random'))return;
+  const x=[...Object.values(BOSSES),...order].find(x=>x.pack&&!x.pack.bad);if(!x)return;
+  if(game.busy||performance.now()-game.last<600&&++restWait<20){restT=setTimeout(restPacks,200);return}
+  restWait=0;fetchPack(x).then(()=>{restT=setTimeout(restPacks,50)});
+}
+addEventListener('online',()=>{retryPacks();if(!boot.on)restPacks()});
 let coreUp=false,loadIdle=0,loadPct=0;const loadChan=new MessageChannel(); // MessageChannel: nhường cho trình duyệt mà không bị bóp nhịp như setTimeout khi tab ẩn
 const rankProg=P=>{const i=order.findIndex(x=>(x.progs||[]).includes(P));return(i<0?99:i)+(P.slow?200:0)}; // đòn đứng trước dịch trước, shader lâu nhất để cuối
 function loadStep(){
   if(!boot.on)return;const t=performance.now(),spare=()=>performance.now()-t<20;
-  if(!crew.ok&&need!==order){need=order;needProgs=PROGS.slice();needAll=needW()||1;queueProgs(needProgs)} // luồng phụ hỏng giữa chừng
-  if(!coreUp&&core.every(P=>P.ready)&&gloveMesh&&!JOBS.some(j=>j.id===stance.id&&!j.snd)){coreUp=true;updateView(0);warmCore();warmList=need.filter(x=>x.warm&&!x.warmed)}
+  if(!crew.ok&&need!==order){need=order;plan();needPacks().forEach(getPack)} // luồng phụ hỏng giữa chừng
+  if(want.pack&&want.pack.bad>1){need=need.filter(x=>x!==want);want=stance;plan()} // mất mạng giữa chừng: chơi tạm bằng Boxing, cài đặt vẫn nhớ thế đã chọn
+  const packs=needPacks().length>0;
+  if(!coreUp&&!want.pack&&core.every(P=>P.ready)&&gloveMesh&&!JOBS.some(j=>j.id===want.id&&!j.snd)){coreUp=true;updateView(0);warmCore();warmList=need.filter(x=>x.warm&&!x.warmed)}
   let work=false;while(spare()&&jobStep())work=true;if(vaultNew.length>8)flushVault();
   const jobs=JOBS.some(needJob),progs=needProgs.some(P=>!P.ready&&!P.failed),drawn=coreUp&&spare()&&warmOne(),all=need.filter(x=>x.warm).length||1;
-  if(!progs&&!boot.rest){boot.rest=true;progQ.push(...PROGS.filter(P=>!P.h&&!progQ.includes(P)).sort((a,b)=>rankProg(a)-rankProg(b)));pumpProgs()}
-  const pct=.4*needProgs.filter(P=>P.ready||P.failed).length/needProgs.length+.45*(1-needW()/needAll)+.15*(coreUp?1-warmList.length/all:0);
+  if(!packs&&!progs&&!boot.rest){boot.rest=true;progQ.push(...PROGS.filter(P=>!P.h&&!progQ.includes(P)).sort((a,b)=>rankProg(a)-rankProg(b)));pumpProgs()}
+  const pct=(packs?.5:1)*(.4*needProgs.filter(P=>P.ready||P.failed).length/needProgs.length+.45*(1-needW()/needAll)+.15*(coreUp?1-warmList.length/all:0));
   if(pct>loadPct+.004){loadPct=pct;$('#loadBar').firstChild.style.transform='translateX('+(pct*100-100).toFixed(1)+'%)';$('#loadBar').setAttribute('aria-valuenow',Math.round(pct*100))}
   if(coreUp&&t-boot.t0>4000)$('#loadGo').hidden=false;
-  if(coreUp&&!jobs&&!progs&&!drawn){loadIdle||=t;if(need.every(isReady)||t-loadIdle>5000){enterGame();return}}else loadIdle=0; // chỉ còn đợi ảnh thì đợi tối đa 5 giây
+  if(coreUp&&!packs&&!jobs&&!progs&&!drawn){loadIdle||=t;if(need.every(x=>x.pack||isReady(x))||t-loadIdle>5000){enterGame();return}}else loadIdle=0; // chỉ còn đợi ảnh thì đợi tối đa 5 giây
   if(work||drawn)loadChan.port2.postMessage(0);else setTimeout(loadStep,12);
 }
 function enterGame(){
   if(!boot.on)return;boot.on=false;boot.in=performance.now();const el=$('#load');el.classList.add('out');document.body.classList.remove('loading');setTimeout(()=>el.remove(),400);
-  updateView(0);bag.w1[0]=.05;prev=performance.now();warmAt=prev+500;requestAnimationFrame(tick);pollReady(order);warmList=order.filter(x=>x.warm&&!x.warmed);if(!boot.rest){boot.rest=true;queueProgs(order.flatMap(x=>x.progs||[]).concat(PROGS))}bgJobs();
+  updateView(0);bag.w1[0]=.05;prev=performance.now();warmAt=prev+500;requestAnimationFrame(tick);pollReady(order);warmList=order.filter(x=>x.warm&&!x.warmed);if(!boot.rest){boot.rest=true;queueProgs(order.flatMap(x=>x.progs||[]).concat(PROGS))}bgJobs();restT=setTimeout(restPacks,300);
 }
-loadChan.port1.onmessage=loadStep;$('#loadGo').onclick=enterGame;restorePhoto();loadStep();
+plan();needPacks().forEach(getPack);loadChan.port1.onmessage=loadStep;$('#loadGo').onclick=enterGame;restorePhoto();loadStep();
 
 /* Cài lên máy / chơi offline khi mở qua http(s) */
 if(/^https?:$/.test(location.protocol)){

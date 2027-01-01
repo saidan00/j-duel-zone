@@ -2,5 +2,5 @@
 // @ts-nocheck
 import {game} from '../scenes/game.ts';
 import {addFinisher,endFinisher,finalPunch} from './finisher.ts';
-addFinisher({id:'none',name:'Straight Punch',random:false,start(){finalPunch();game.slow=.34;endFinisher()}});
+addFinisher({id:'none',start(){finalPunch();game.slow=.34;endFinisher()}});
 

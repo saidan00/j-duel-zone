@@ -7,7 +7,7 @@ import {view} from '../engine/view.ts';
 import {gloveScale} from './hands.ts';
 import {addStance} from './stance.ts';
 import {armTube,gloveMat} from '../late.ts';
-addStance({id:'boxing',name:'Boxing',icon:'M8 20h8.5v-3.4c2.2-1.3 3.5-3.5 3.5-6.3C20 6.5 17.3 4 13.5 4 9.9 4 7.7 5.7 7.3 8.6 5.2 8.5 4 9.7 4 11.4c0 2.2 1.7 3.5 4 3.9zM8 16.6h8.5M7.3 8.6c.2 1.9 1.5 2.9 3.7 2.9',label:a=>tr(a.id),
+addStance({id:'boxing',label:a=>tr(a.id),
   kinds:{
     straight:{often:true,out:.10,back:.20,V:3.5,ang:.12,y:.42,tone:1,glyph:'M12 20V5M6 11l6-6 6 6',
       contact:s=>({f:[-s*.22,.44,-.87],u:[s*.18,.88,.42]}),path:(s,a,b,power)=>[add(a,[s*.05,.02,.22*power]),add(b,[s*.08,-.12,.9])]},

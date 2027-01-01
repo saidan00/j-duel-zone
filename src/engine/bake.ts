@@ -1,13 +1,15 @@
 /* ───────── Dựng sẵn và lưu lại ─────────
    Lưới bàn tay, đầu rồng và âm thanh đều do máy tự tính, cả chục giây. Lần đầu tính xong thì cất vào IndexedDB, lần sau lấy ra dùng.
-   window.VAULT do đoạn mã nhỏ trong src/index.html mở trước khi game chạy: got là những gì đã cất, code là mã của game, t0 là lúc màn hình loading hiện lên */
+   window.VAULT do đoạn mã nhỏ trong src/index.html mở trước khi game chạy: got là những gì đã cất, t0 là lúc màn hình loading hiện lên */
 // @ts-nocheck
 import {clamp} from '../core/num.bake.ts';
 import {game,perf} from '../late.ts';
-import {marks,worker} from 'virtual:bake';
-import {BAKES} from './bakes.ts';
+import {makeWorker,marks} from 'virtual:bake';
+import {packsLeft} from './packs.ts';
 export {f32,u32} from './mesh.bake.ts';
-export {BAKES};
+export {marks};
+let BAKES=null,asked=null; // mã dựng chỉ tải về luồng chính khi luồng phụ không làm được
+const bakesHere=()=>asked||=import('./bakes.ts').then(m=>{BAKES=m.BAKES;for(const j of JOBS)if(!crew.ok||j.here)j.wait=j.sent=false;bgJobs()},e=>{console.warn(e);asked=null;setTimeout(bakesHere,5000)});
 export const vault=window.VAULT||{got:new Map(),db:null,t0:performance.now()},vaultNew=[],boot={on:true,t0:vault.t0}; // boot.on: màn hình loading còn đang che
 /* Mã dựng hình và tiếng nằm trong các tệp *.bake.ts: mã thuần, không đụng DOM, WebGL, tiếng hay trạng thái game (tools/check.mjs canh), nên luồng phụ chạy được đúng các hàm đó.
    Mỗi loại đồ khai ở engine/bakes.ts. Dấu của một món = dấu mã nguồn của loại (tệp dựng và mọi tệp nó nhập, plugin tính lúc dựng) + tham số:
@@ -16,20 +18,21 @@ const markOf=s=>{let a=0x811c9dc5,b=5381;for(let i=0;i<s.length;i++){const c=s.c
 const bakeKey=(kind,args,n)=>kind+'|'+markOf(marks[kind]+JSON.stringify(args))+'#'+n;
 /* Lấy một món: kind đã khai ở bakes.ts, args là tham số cho hàm dựng, n là bản thứ mấy (tiếng có vài bản khác nhau).
    Gọi trong một việc của later() mà kho chưa có thì việc đó tạm nghỉ (ném WAIT), luồng phụ dựng xong thì chạy lại từ đầu. Vì vậy trong việc đó hãy gọi kept() trước rồi mới sửa trạng thái.
-   Gọi ở ngoài later() thì dựng ngay tại chỗ */
-const WAIT={},askedKeys=new Set,askedKinds=new Set;let jobNow=null;
+   Gọi ở ngoài later() thì dựng ngay tại chỗ, nhưng mã dựng có thể chưa tải về (ném NOT_YET): chỉ tiếng mới được gọi kiểu đó, xem takes() ở audio.ts */
+export const NOT_YET={};const WAIT={},askedKeys=new Set,askedKinds=new Set;let jobNow=null;
 export function kept(kind,args=[],n=0){
   const k=bakeKey(kind,args,n),v=vault.got.get(k);askedKeys.add(k);askedKinds.add(kind);
   if(v!==undefined){vault.got.delete(k);if(jobNow)jobNow.took.push([k,v]);return v}
   if(jobNow&&crew.ok&&!jobNow.here){jobNow.need={k,kind,args};throw WAIT}
+  if(!BAKES){bakesHere();if(!jobNow)throw NOT_YET;jobNow.here=jobNow.sent=true;throw WAIT} // sent: đừng giao cho luồng phụ nữa
   const x=BAKES[kind](...args);if(!crew.ok)vaultNew.push([k,x]);return x; // còn luồng phụ thì chỉ cất đồ luồng phụ dựng
 }
 export function flushVault(){ // cất theo từng đợt; hết chỗ hay trình duyệt không cho thì thôi, lần sau tính lại
   const l=vaultNew.splice(0);if(!vault.db||!l.length)return;
   try{const s=vault.db.transaction('baked','readwrite',{durability:'relaxed'}).objectStore('baked');for(const[k,v]of l)s.put(v,k)}catch(e){console.warn(e)}
 }
-function sweepVault(){ // mọi việc đã xong: món nào không ai hỏi tới là đồ của bản game cũ, bỏ đi. Loại chưa hỏi lần nào thì để yên (bộ tiếng đang không chọn)
-  const old=[...vault.got.keys()].filter(k=>{const kind=k.split('|')[0];return!askedKeys.has(k)&&(!BAKES[kind]||askedKinds.has(kind))});for(const k of old)vault.got.delete(k);
+function sweepVault(){if(packsLeft())return; // mọi việc đã xong: món nào không ai hỏi tới là đồ của bản game cũ, bỏ đi. Loại chưa hỏi lần nào thì để yên (bộ tiếng đang không chọn). Còn gói chưa tải thì chưa biết gói đó cần gì, đợi
+  const old=[...vault.got.keys()].filter(k=>{const kind=k.split('|')[0];return!askedKeys.has(k)&&(!marks[kind]||askedKinds.has(kind))});for(const k of old)vault.got.delete(k);
   if(vault.db&&old.length)try{const s=vault.db.transaction('baked','readwrite').objectStore('baked');for(const k of old)s.delete(k)}catch(e){console.warn(e)}
 }
 /* Luồng phụ: tối đa ba luồng lúc loading, vào game rồi thì mỗi lúc chỉ một luồng làm. Xong hết việc thì tắt. Trình duyệt không cho tạo thì crew.ok=false, mọi thứ dựng tại chỗ */
@@ -41,7 +44,7 @@ function crewNext(){ // giao việc cho luồng đang rảnh, theo thứ tự tr
     const j=JOBS.find(j=>j.wait&&!j.sent);if(!j||!boot.on&&crew.list.some(w=>w.job))return;
     let w=crew.list.find(w=>!w.job);
     if(!w){if(crew.list.length>=max)return;
-      try{crew.url=crew.url||URL.createObjectURL(new Blob([worker],{type:'text/javascript'}));w=new Worker(crew.url)}catch(e){crewDown(e);return}
+      try{w=makeWorker()}catch(e){crewDown(e);return}
       crew.list.push(w);w.onerror=crewDown;w.onmessage=({data:r})=>{const j=w.job,{k,kind}=j.need;w.job=null;j.wait=j.sent=false;
         if(r.err){console.error('dựng '+kind+' ở luồng phụ: '+r.err);j.here=true}else{vault.got.set(k,r.v);vaultNew.push([k,r.v])}crewNext();bgJobs()}}
     w.job=j;j.sent=true;const{kind,args}=j.need;w.postMessage({kind,args});

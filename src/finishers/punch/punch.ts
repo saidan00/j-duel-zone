@@ -7,7 +7,9 @@ import {m3m,m3tv,m3v,m4m,mat,mul,rotAxis} from '../../core/math.ts';
 import {BG_VS,NOISE,draw,gl,glc,keptMesh,program} from '../../engine/webgl.ts';
 import {fx,view} from '../../engine/view.ts';
 import {game} from '../../scenes/game.ts';
-import {burst,live,playVoice,tone,voice} from '../../engine/audio.ts';
+import {burst,flareSound,live,tone} from '../../engine/audio.ts';
+import {playVoice,voice} from './voice.ts';
+import {JP} from '../shared/hud.ts';
 import {addFinisher,fin,finalPunch,keep,overlay} from '../finisher.ts';
 import {SP,spCam,spDraw2D,spP,spPass,spPose,spSky,spSkyP,spStep,spStruck,spT} from './sky.ts';
 /* Cảnh anime cắt ngang trước cú K.O: vẽ hoàn toàn bằng shader. Cảnh 1 là đôi mắt, cảnh 2 là nắm đấm lao vào màn hình */
@@ -107,7 +109,6 @@ const cutP=program(BG_VS,CUT_FS),fistP=program(FIST_VS,FIST_FS);
 let fistMesh=null;later('punch',()=>{fistMesh=keptMesh('fist')},3);
 const LINE=[['お',.13],['前',.30],['は',.62],['も',1.12],['う',1.30],['死',1.76],['ん',1.98],['で',2.22],['い',2.40],['る',2.58]],LINE_LEN=3.0; // chữ và lúc hiện, khớp với giọng có sẵn
 const cut={done:false,line:true,a:LINE_LEN,k:0,scale:1,shi:0,said:0,flare:false,fist:false,src:null};
-export const JP='900 $px "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP","Noto Serif CJK JP","MS PMincho",serif';
 function drawLine(){ // màn hình ngang: hai cột dọc hai bên mắt (đọc từ phải sang); màn hình dọc: hai hàng dưới khung
   if(!cut.line||fin.t>=cut.a)return;const W=view.W,H=view.H,bh=2*Math.min(H*.37,W*.44),cy=H*.48,asp=W/bh,wide=asp>1.65,step=Math.floor(fin.t*15);
   const side=(asp/2-.64)*bh,size=wide?Math.min(bh*.158,side*.74):Math.min(W*.165,(H-cy-bh/2)/2.9);
@@ -136,11 +137,10 @@ function drawFist(t){
   gl.uniform1i(u.uHull,1);draw(fistMesh);gl.uniform1i(u.uHull,0);draw(fistMesh);
 }
 function cutSound(){if(live())burst('bandpass',500,4200,1,.55,.03,.12)} // xé khung
-export function flareSound(){if(!live())return;tone('sine',2350,2330,.004,.20,.42);tone('sine',3530,3500,.004,.12,.34)} // mắt loé
 function fistSound(){ // gầm dâng lên rồi tắt hẳn ngay trước cú đấm
   if(!live())return;const B=CUT_B;burst('lowpass',900,120,.7,1,.002,.25);tone('sawtooth',48,150,B*.82,.30,.05);burst('lowpass',160,3800,1.1,.95,B*.86,.05);burst('bandpass',700,5200,1.4,.35,B*.88,.04);
 }
-addFinisher({id:'punch',name:'Punch Seriously',hud:false,options:'lineOpts',
+addFinisher({id:'punch',hud:false,
   start(){
     const line=cut.line=opts.line,v=line&&opts.sound&&voice.buf;cut.a=!line?CUT_A:v?LINE_LEN:2.3;cut.scale=cut.a/LINE_LEN;cut.shi=line?LINE[5][1]*cut.scale:Infinity;
     Object.assign(cut,{k:0,said:0,flare:false,fist:false,src:null,done:false});SP.t0=-1;fin.hold=true;finalPunch();game.slow=.10;cutSound();if(v)cut.src=playVoice();

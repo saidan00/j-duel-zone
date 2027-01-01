@@ -1,11 +1,8 @@
 /* ───── Orbital Energy Sphere, phần bụi đất và vụ nổ: cú đánh dồn một luồng khí nén khổng lồ sát mặt đất, hất đất cát thành hai vách bụi cuộn dạt sang hai bên theo đúng hướng đánh; cuối đường bay là vụ nổ xanh trắng ─────
-   Bụi dò theo tia ở nửa độ phân giải rồi phủ lên khu rừng, dừng ở thân cây hay mặt đất theo độ sâu của tấm ảnh rừng. Dùng chung ảnh nhiễu SP.tex với Punch Seriously. Đơn vị là đơn vị của cảnh */
+   Bụi dò theo tia ở nửa độ phân giải rồi phủ lên khu rừng, dừng ở thân cây hay mặt đất theo độ sâu của tấm ảnh rừng. Dùng chung ảnh nhiễu SKY.tex với Punch Seriously. Đơn vị là đơn vị của cảnh */
 // @ts-nocheck
-import {BG_VS,gl,glc,program} from '../../engine/webgl.ts';
-import {view} from '../../engine/view.ts';
-import {spTarget} from '../punch/sky.ts';
-export const OS_N3=`float n3(vec3 x){vec3 p=floor(x),f=fract(x);f=f*f*(3.-2.*f);vec2 r=textureLod(uN,(p.xy+vec2(37.,17.)*p.z+f.xy+.5)/256.,0.).yx;return mix(r.x,r.y,f.z);}
-float bil(vec3 q){return abs(n3(q)*2.-1.);}`;
+import {BG_VS,program} from '../../engine/webgl.ts';
+import {OS_N3} from '../shared/targets.ts';
 const OS_DUST=`#version 300 es
 precision highp float; out vec4 o; uniform vec2 uRes; uniform vec4 uV,uS,uB,uL,uE,uRg; uniform vec3 uO,uP,uD; uniform mat3 uAx; uniform sampler2D uN,uW;
 // uV: góc nhìn ngang, dọc, lệch khung, nhiễu khung hình; uS: bụi là là lúc tụ lực, xoáy, hút vào, hạt; uB: giây từ lúc trúng, từ lúc bao bay đi (âm là chưa), còn lại, trời sáng cỡ nào
@@ -72,11 +69,4 @@ void main(){ // khối plasma dò theo tia: bung ra dữ dội, vỡ thành từ
     s+=h; }
   o=vec4(C,1.-T)*uK.w;
 }`;
-export const osDustP=program(BG_VS,OS_DUST),osBoomP=program(BG_VS,OS_BOOM),OSK={map:null,fb:null,w:0,h:0,fr:0};
-export function osTarget(){ // ảnh bụi và vụ nổ dựng ở nửa độ phân giải, có kênh trong suốt
-  spTarget();if(!OSK.map){OSK.map=gl.createTexture();OSK.fb=gl.createFramebuffer()}
-  const k=Math.min(.5,(document.body.dataset.input==='touch'?520:800)*view.q/Math.max(glc.width,glc.height)),w=Math.max(2,glc.width*k|0),h=Math.max(2,glc.height*k|0);gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,OSK.map);
-  if(w!==OSK.w||h!==OSK.h){OSK.w=w;OSK.h=h;gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);for(const[a,b]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,a,b);
-    gl.bindFramebuffer(gl.FRAMEBUFFER,OSK.fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,OSK.map,0)}
-  gl.activeTexture(gl.TEXTURE0);
-}
+export const osDustP=program(BG_VS,OS_DUST),osBoomP=program(BG_VS,OS_BOOM);

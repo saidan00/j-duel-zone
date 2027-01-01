@@ -11,6 +11,7 @@
 <style>
 /*@css*/
 </style>
+<!--@preload-->
 </head>
 <body data-input="keys" class="loading">
 <div id="load">
@@ -106,6 +107,7 @@
   const el=document.getElementById('game'),code=el.textContent,$=id=>document.getElementById(id);let lang;try{const s=k=>JSON.parse(localStorage.getItem('punchbag.'+k));lang=(s('save')?.opts||s('opts')).lang}catch{}
   const say=first=>{$('loadText').textContent=lang==='en'?(first?'First load takes a little longer':'Loading'):(first?'Lần đầu tải hơi lâu, lần sau sẽ nhanh hơn':'Đang tải')};
   $('loadGo').textContent=lang==='en'?'Play now':'Chơi luôn';say(false);
+  window.LOADFAIL=e=>{console.error(e);$('loadText').textContent=lang==='en'?'Could not load the game. Check your connection, then reload':'Không tải được game. Kiểm tra mạng rồi tải lại trang'};
   const painted=new Promise(ok=>{requestAnimationFrame(()=>setTimeout(ok));setTimeout(ok,250)}); // tab đang ẩn thì không có khung hình nào, đừng đợi mãi
   painted.then(()=>{
     const V=window.VAULT={got:new Map(),db:null,t0:performance.now()};

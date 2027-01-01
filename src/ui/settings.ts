@@ -3,31 +3,32 @@
 import {$} from '../core/base.ts';
 import {ACTIONS,opts} from './actions.ts';
 import {tr} from '../core/lang.ts';
+import {hurry} from '../engine/webgl.ts';
 import {game,setRage,unleash} from '../scenes/game.ts';
 import {target} from '../target/target.ts';
 import {audioOn} from '../engine/audio.ts';
 import {dlg,padEl,saveOpts,toast} from './input.ts';
 import {FINISHERS} from '../finishers/finisher.ts';
-const FIN_IMG={ // chụp từ chính cảnh trong game, 320x180
-  punch:'data:image/jpeg;base64,@b64 fin-punch.jpg@',
-  kame:'data:image/jpeg;base64,@b64 fin-kame.jpg@',
-  rush:'data:image/jpeg;base64,@b64 fin-rush.jpg@',
-  purple:'data:image/jpeg;base64,@b64 fin-purple.jpg@',
-  blaze:'data:image/jpeg;base64,@b64 fin-blaze.jpg@',
-  spear:'data:image/jpeg;base64,@b64 fin-spear.jpg@',
-  palms:'data:image/jpeg;base64,@b64 fin-palms.jpg@',
-  orbital:'data:image/jpeg;base64,@b64 fin-orbital.jpg@',
-  serpent:'data:image/jpeg;base64,@b64 fin-serpent.jpg@',
-  inferno:'data:image/jpeg;base64,@b64 fin-inferno.jpg@',
-  none:'data:image/jpeg;base64,@b64 fin-none.jpg@'
+const FIN_IMG={ // chụp từ chính cảnh trong game, 320x180. @url: xem tools/vite-game.ts
+  punch:'@url fin-punch.jpg@',
+  kame:'@url fin-kame.jpg@',
+  rush:'@url fin-rush.jpg@',
+  purple:'@url fin-purple.jpg@',
+  blaze:'@url fin-blaze.jpg@',
+  spear:'@url fin-spear.jpg@',
+  palms:'@url fin-palms.jpg@',
+  orbital:'@url fin-orbital.jpg@',
+  serpent:'@url fin-serpent.jpg@',
+  inferno:'@url fin-inferno.jpg@',
+  none:'@url fin-none.jpg@'
 };
 const FIN_LIST=Object.values(FINISHERS).sort((a,b)=>(a.random===false)-(b.random===false)); // đòn không có cảnh diễn đứng cuối
 opts.fins=['punch','kame','blaze'].map((d,i)=>opts.fins[i]==='random'||FINISHERS[opts.fins[i]]?opts.fins[i]:d); // tên lạ thì về mặc định
 export const el=(t,c,...k)=>{const e=document.createElement(t);e.className=c;e.append(...k);return e};
-const finPic=id=>(id==='random'?['punch','kame','rush','purple']:[id]).map(k=>{const i=new Image();i.src=FIN_IMG[k]||'';i.alt='';i.draggable=false;return i}); // ngẫu nhiên thì ghép bốn hình
+const finPic=id=>(id==='random'?['punch','kame','rush','purple']:[id]).map(k=>{const i=new Image();i.alt='';i.loading='lazy';i.src=FIN_IMG[k]||'';i.draggable=false;return i}); // ngẫu nhiên thì ghép bốn hình
 const finName=id=>id==='random'?tr('finRandom'):FINISHERS[id].name;let finSlot=0; // nút đang chọn để gán
 {
-  const card=id=>{const i=el('input','');i.type='radio';i.name='fin';i.value=id;i.onchange=()=>{opts.fins[finSlot]=id;saveOpts();renderFins()};return el('label','fin',i,...finPic(id),el('b',''),el('span',''))};
+  const card=id=>{const i=el('input','');i.type='radio';i.name='fin';i.value=id;i.onchange=()=>{opts.fins[finSlot]=id;saveOpts();renderFins();if(FINISHERS[id])hurry(FINISHERS[id])};return el('label','fin',i,...finPic(id),el('b',''),el('span',''))};
   const any=card('random');any.classList.add('any');any.classList.toggle('wide',FIN_LIST.length%2===0);
   $('#fins').append(...FIN_LIST.map(f=>card(f.id)),any);
   $('#slots').append(...opts.fins.map((_,i)=>{const b=el('button','',el('b','',i+1),el('span',''));b.onclick=()=>{finSlot=i;renderFins()};return b}));

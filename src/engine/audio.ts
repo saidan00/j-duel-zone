@@ -2,7 +2,7 @@
 // @ts-nocheck
 import {clamp,rnd} from '../core/base.ts';
 import {opts} from '../ui/actions.ts';
-import {BAKES,bgJobs,kept,later} from './bake.ts';
+import {NOT_YET,bgJobs,kept,later,marks} from './bake.ts';
 import {KINDS} from '../stances/stance.ts';
 import {KIT_SR} from './sound.bake.ts';
 import {unpack} from './sample.bake.ts';
@@ -59,8 +59,9 @@ function makeSound(id,n=0){ // n: bản thứ mấy
   if(EARS[kit]){if(!R[id+0])kept(kit,EARS[kit](k)).forEach((x,c)=>R[id+c]=[x]);return}
   const x=kept(kit,[k],n);(R[id]=R[id]||[]).push(x)}
 export const laterSounds=(id,l,w)=>{for(const s of l){const n=SND_KIT.n[s]=(SND_KIT.n[s]??-1)+1;later(id,()=>{makeSound(s,n)},w,true)}}; // id: finisher hay thế cần tới, l: tên các tiếng, lặp lại tên là thêm một bản khác
-export function queueKit(kit){if(BAKES[kit]&&!SND_KIT.queued[kit]){SND_KIT.queued[kit]=true;laterSounds('',[...Object.keys(MIXES).flatMap(k=>[k,k,k]),'blast'].map(k=>kit+':'+k))}bgJobs()}
-export function takes(id){if(!SND_KIT.raw[id])makeSound(EARS[id.split(':')[0]]?id.slice(0,-1):id);const r=SND_KIT.raw[id],l=SND_KIT.buf[id]=SND_KIT.buf[id]||[];
+export function queueKit(kit){if(marks[kit]&&!SND_KIT.queued[kit]){SND_KIT.queued[kit]=true;laterSounds('',[...Object.keys(MIXES).flatMap(k=>[k,k,k]),'blast'].map(k=>kit+':'+k))}bgJobs()}
+let hush=null; // chưa dựng xong mà mã dựng cũng chưa về (bấm Chơi luôn rồi đấm ngay): im lặng, còn hơn đứng hình
+export function takes(id){if(!SND_KIT.raw[id])try{makeSound(EARS[id.split(':')[0]]?id.slice(0,-1):id)}catch(e){if(e!==NOT_YET)throw e;return[hush||=ac.createBuffer(1,1,KIT_SR)]}const r=SND_KIT.raw[id],l=SND_KIT.buf[id]=SND_KIT.buf[id]||[];
   while(l.length<r.length){const a=r[l.length],b=ac.createBuffer(1,a.length,KIT_SR);b.getChannelData(0).set(a);l.push(b)}return l}
 let lastPick=-1;
 function playKit(k,gain,wet,rate=1,pan=0,delay=0){
@@ -86,16 +87,8 @@ export function tapSound(kind,pan){if(!live())return;if(isFirst())firstHit(KINDS
 export function cueSound(fn){const g=ac.createGain();g.connect(bus());cue=g;fn();cue=null;return{fade(t=.1){const n=ac.currentTime;g.gain.setValueAtTime(1,n);g.gain.linearRampToValueAtTime(.0001,n+t)}}}
 export function koSound(wait=.15){if(!live())return;if(isFirst())firstKO();else{playKit('blast',1.15,.62,1,0,wait);chainSound(1)}} // cú đấm chát trước, hình khựng một nhịp (wait giây) rồi bao mới nổ
 export const tone=(type,f0,f1,a,v,d)=>{const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+a+d);env(g,t,a,v,d);o.connect(g);g.connect(bus());o.start(t);o.stop(t+a+d+.05)};
-/* Câu thoại của Punch Seriously, nhúng sẵn trong file */
-export const voice={buf:null};
-later('punch',()=>{voice.buf=toBuf(up2x(unpack(VOICE)))});
-export function playVoice(){
-  if(!live()||!voice.buf)return null;const s=ac.createBufferSource(),g=ac.createGain();s.buffer=voice.buf;s.connect(g);g.connect(bus());s.start(0);
-  return{fade(t=.12){const n=ac.currentTime;g.gain.setValueAtTime(g.gain.value,n);g.gain.linearRampToValueAtTime(.0001,n+t);s.stop(n+t+.02)}};
-}
-const VOICE='@b64 voice-punch.adpcm@';
 export const windSound=()=>{if(live())burst('bandpass',220,760,1.4,.30,.2,.06,.3)},strikeSound=()=>{if(live())burst('bandpass',900,3600,1,.7,.02,.06,.2)};
 export function whoosh(tone,s,p){if(live())if(isFirst())burst('bandpass',380*tone,1500*tone,1.3,.13+.05*p,.05,.08,s*.4);else burst('bandpass',650*tone,4300*tone,1.8,.30+.08*p,.05,.05,s*.4)}
 export function landSound(){chainSound(1);hitSound('body',1.2,0,.6,.7)} // bao mới rơi xuống, xích căng lại
 export function chainSound(v){if(!live())return;for(let i=0,n=3+Math.round(v*4);i<n;i++)burst('bandpass',rnd(3200,6800),rnd(2800,5200),16,.55*v,.001,rnd(.04,.12),rnd(-.3,.3),i*rnd(.018,.045))}
-
+export function flareSound(){if(!live())return;tone('sine',2350,2330,.004,.20,.42);tone('sine',3530,3500,.004,.12,.34)} // mắt loé

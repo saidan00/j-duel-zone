@@ -4,6 +4,7 @@ import {$,lerp,rnd} from '../core/base.ts';
 import {opts} from '../ui/actions.ts';
 import {tr} from '../core/lang.ts';
 import {JOBS,boot,f32,jobsFirst,kept,later,u32} from './bake.ts';
+import {fetchPack} from './packs.ts';
 import {add,len,mul,sub} from '../core/math.ts';
 import {game,perf} from '../late.ts';
 export {cap,ell,netData,packMesh,root,smin} from './mesh.bake.ts';
@@ -230,6 +231,10 @@ void main(){
   float c=cos(uS.y),s=sin(uS.y); vec2 p=mat2(c,s,-s,c)*vP; p.x*=uS.z; if(max(abs(p.x),abs(p.y))>.995)discard;
   vec2 q=vec2(mod(uS.x,3.),floor(uS.x/3.)); vec4 t=texture(uTex,(q+p*.5+.5)/vec2(3.,2.)); t.rgb+=(uTint-GOLD)*clamp((t.r-t.b)/(GOLD.r-GOLD.b),0.,1.); o=t*uS.w;
 }`;
+export const QUAD_VS=`#version 300 es
+uniform vec2 uRes; uniform vec4 uQ,uX; uniform float uR; out vec2 vQ,vC; // uQ: tâm và trục bay (pixel); uX: nới ra sau, trước, hai bên; uR: bán kính
+void main(){ vec2 c=vec2(gl_VertexID&1,gl_VertexID>>1); vC=c; vQ=vec2(mix(-uX.x,uX.y,c.x),mix(-uX.z,uX.z,c.y));
+  gl_Position=vec4((uQ.xy+(uQ.zw*vQ.x+vec2(-uQ.w,uQ.z)*vQ.y)*uR)/uRes*2.-1.,0,1); }`;
 /* Shader dịch ở nền. program() chỉ ghi lại mã; queueProgs() mới đưa cho trình duyệt dịch, khi nào xong (P.ready) thì P.p và P.u mới có, trước đó p là null và u rỗng.
    Có KHR_parallel_shader_compile thì gửi đi hết một lượt rồi hỏi thăm, không chặn khung hình; không có thì mỗi lần dịch một cái, lúc rảnh.
    Chỉ số attribute gán sẵn bằng tên (aP 0, aN 1, aA 2, aC 3, aR 4) nên dựng lưới được cả khi shader chưa dịch xong */
@@ -266,8 +271,8 @@ export function pumpProgs(){
   const P=progQ.shift();perf.skip=Math.max(perf.skip,5);compileProg(P);finishProg(P);
 }
 
-export const isReady=o=>(o.progs||[]).every(P=>P.ready)&&!JOBS.some(j=>j.id===o.id)&&(!o.ready||o.ready()); // thế hoặc finisher đã dùng được chưa: progs là shader riêng, JOBS là lưới và tiếng đang dựng, ready() là thứ khác phải tải (ảnh)
-export const hurry=o=>{queueProgs(o.progs||[],true);jobsFirst(o.id)}; // người chơi vừa bấm mà chưa xong: làm phần của nó trước
+export const isReady=o=>!o.pack&&(o.progs||[]).every(P=>P.ready)&&!JOBS.some(j=>j.id===o.id)&&(!o.ready||o.ready()); // thế hoặc finisher đã dùng được chưa: pack là gói chưa tải về, progs là shader riêng, JOBS là lưới và tiếng đang dựng, ready() là thứ khác phải tải (ảnh)
+export const hurry=o=>{if(o.pack){fetchPack(o).then(ok=>ok&&hurry(o));return}queueProgs(o.progs||[],true);jobsFirst(o.id)}; // người chơi vừa bấm mà chưa xong: làm phần của nó trước
 export function mesh(P,N,I,A){
   const vao=gl.createVertexArray();gl.bindVertexArray(vao);
   const attr=(i,d,n)=>{gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,f32(d),gl.STATIC_DRAW);gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,0,0)};

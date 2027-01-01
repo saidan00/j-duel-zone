@@ -8,10 +8,10 @@ import {add,cross,dot,len,m4m,mat,mix3,mul,norm,sub} from '../../core/math.ts';
 import {BG_VS,NOISE,draw,gl,glc,keptMesh,program} from '../../engine/webgl.ts';
 import {handAt} from '../../stances/barehand.ts';
 import {ease,fin,overlay} from '../finisher.ts';
-import {osHash} from '../orbital/orbital.ts';
+import {osHash} from '../orbital/hash.bake.ts';
 import {IA} from './sound.ts';
 import {IA_HEAT,iaArrowP,iaRopeP} from './stage.ts';
-import {IA_GN,IA_PIN,IA_TIP,iaMesh} from '../../late.ts';
+import {IA_GN,IA_PIN,IA_TIP,iaMesh} from './inferno.ts';
 const IA_CUT_LIB=`#version 300 es
 precision highp float; out vec4 o; uniform vec2 uRes,uBand; uniform float uT,uD; // uBand: tâm và nửa bề cao của khung (pixel); uT: giây từ lúc cắt; uD: cảnh dài bao lâu
 ${NOISE}

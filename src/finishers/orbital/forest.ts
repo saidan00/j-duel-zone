@@ -4,16 +4,16 @@
 // @ts-nocheck
 import {BG_VS,bgVAO,gl,glc,program} from '../../engine/webgl.ts';
 import {view} from '../../engine/view.ts';
-import {OSK,OS_N3} from './dust.ts';
+import {OSK,OS_N3} from '../shared/targets.ts';
 export const OW={G:1.6,tex:null,none:null,rg:[0,0,0,0],tw:0}; // rg: ảnh phủ tới đâu (nửa bề ngang, đáy, đỉnh, tính bằng độ dốc của tia nhìn) và nửa bề ngang màn hình; tw: cây trong ảnh được xếp cho nửa bề ngang nào
 export const OW_TR=[[-.775,10.4,.50,2.3],[-.405,8.9,.30,4.1],[.500,9.1,.30,6.4],[-1.00,5.3,.40,1.2],[.915,6.7,.32,8.7]]; // cây gần: chỗ đứng theo bề ngang màn hình, cách máy quay bao xa, bán kính, hạt
 const OW_IMG={ // ảnh ngang và ảnh dọc. rg, tw, w, h cũng là khung mà tools/bake-forest.js dựng theo
-  wide:{rg:[.80,-.47,.47],tw:.654,w:2048,h:1203,color:'@b64 forest-wide.webp@',depth:'@b64 forest-wide-depth.png@'},
-  tall:{rg:[.36,-1.28,.60],tw:.225,w:800,h:2089,color:'@b64 forest-tall.webp@',depth:'@b64 forest-tall-depth.png@'}
+  wide:{rg:[.80,-.47,.47],tw:.654,w:2048,h:1203,color:'@url forest-wide.webp@',depth:'@url forest-wide-depth.png@'},
+  tall:{rg:[.36,-1.28,.60],tw:.225,w:800,h:2089,color:'@url forest-tall.webp@',depth:'@url forest-tall-depth.png@'}
 };
 function owTex(filter,wrap){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);for(const[a,v]of[[gl.TEXTURE_MIN_FILTER,filter],[gl.TEXTURE_MAG_FILTER,filter],[gl.TEXTURE_WRAP_S,wrap],[gl.TEXTURE_WRAP_T,wrap]])gl.texParameteri(gl.TEXTURE_2D,a,v);return t}
-function owDecode(b64,type){ // giải mã ngoài luồng chính; trình duyệt không làm được kiểu đó thì dùng thẻ ảnh. Không đổi màu, không lật (ghép xong mới lật bằng shader)
-  const blob=new Blob([Uint8Array.from(atob(b64),c=>c.charCodeAt(0))],{type}),tag=()=>new Promise((ok,no)=>{const i=new Image(),u=URL.createObjectURL(blob);i.onload=()=>{URL.revokeObjectURL(u);ok(i)};i.onerror=()=>{URL.revokeObjectURL(u);no(new Error('không đọc được ảnh rừng'))};i.src=u});
+async function owDecode(url){ // giải mã ngoài luồng chính; trình duyệt không làm được kiểu đó thì dùng thẻ ảnh. Không đổi màu, không lật (ghép xong mới lật bằng shader)
+  const r=await fetch(url);if(!r.ok)throw new Error(url+' '+r.status);const blob=await r.blob(),tag=()=>new Promise((ok,no)=>{const i=new Image(),u=URL.createObjectURL(blob);i.onload=()=>{URL.revokeObjectURL(u);ok(i)};i.onerror=()=>{URL.revokeObjectURL(u);no(new Error('không đọc được ảnh rừng'))};i.src=u});
   return window.createImageBitmap?createImageBitmap(blob,{colorSpaceConversion:'none',premultiplyAlpha:'none'}).catch(tag):tag();
 }
 export const owMergeP=program(BG_VS,`#version 300 es
@@ -27,9 +27,9 @@ function owMerge(I,color,depth){ // ghép ảnh màu và ảnh độ sâu thành
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,glc.width,glc.height);gl.enable(gl.DEPTH_TEST);gl.deleteFramebuffer(fb);src.forEach(t=>gl.deleteTexture(t));gl.activeTexture(gl.TEXTURE0);return tex;
 }
 const owKey=()=>view.aR<1?'tall':'wide';
-function owLoad(I){ // chỉ giải mã tấm đang cần, mỗi tấm một lần
+function owLoad(I){ // hỏng thì thử lại hai lần. Chỉ tải và giải mã tấm đang cần, mỗi tấm một lần
   if(I.tex||I.busy||I.fail||!owMergeP.ready)return;I.busy=true; // shader ghép dịch ở nền, chưa xong thì đợi lần hỏi sau
-  Promise.all([owDecode(I.color,'image/webp'),owDecode(I.depth,'image/png')]).then(([c,d])=>{I.tex=owMerge(I,c,d)}).catch(e=>{I.fail=true;console.warn(e)}).finally(()=>{I.busy=false});
+  Promise.all([owDecode(I.color),owDecode(I.depth)]).then(([c,d])=>{I.tex=owMerge(I,c,d)}).catch(e=>{console.warn(e);I.miss=(I.miss||0)+1;I.fail=I.miss>2;return new Promise(ok=>setTimeout(ok,1500))}).finally(()=>{I.busy=false});
 }
 export function osForestReady(){const I=OW_IMG[owKey()];owLoad(I);return!!(I.tex||I.fail)} // hỏng ảnh thì cũng cho chơi, rừng thay bằng màn sương
 export function osForest(){ // chọn tấm rừng theo khung hình. Đang giải mã thì mượn tấm kia (vừa xoay máy), chưa có tấm nào thì một màu sương ở thật xa
