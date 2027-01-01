@@ -101,14 +101,14 @@
 /*@js*/
 </script>
 <script>
-/* Chạy trước game: cho màn hình loading hiện lên đã, mở kho lưu (xem src/js/12-store.js), rồi mới chạy phần mã ở trên */
+/* Chạy trước game: cho màn hình loading hiện lên đã, mở kho lưu (xem src/engine/bake.ts), rồi mới chạy phần mã ở trên */
 (()=>{
   const el=document.getElementById('game'),code=el.textContent,$=id=>document.getElementById(id);let lang;try{lang=JSON.parse(localStorage.getItem('punchbag.opts')).lang}catch{}
   const say=first=>{$('loadText').textContent=lang==='en'?(first?'First load takes a little longer':'Loading'):(first?'Lần đầu tải hơi lâu, lần sau sẽ nhanh hơn':'Đang tải')};
   $('loadGo').textContent=lang==='en'?'Play now':'Chơi luôn';say(false);
   const painted=new Promise(ok=>{requestAnimationFrame(()=>setTimeout(ok));setTimeout(ok,250)}); // tab đang ẩn thì không có khung hình nào, đừng đợi mãi
   painted.then(()=>{
-    const V=window.VAULT={got:new Map(),db:null,code,t0:performance.now()}; // code: 12-store.js cắt từ đây ra các khối mã dựng hình và tiếng
+    const V=window.VAULT={got:new Map(),db:null,t0:performance.now()};
     const opened=new Promise(ok=>{try{
       const r=indexedDB.open('punchbag-kept',2);r.onerror=r.onblocked=ok;
       r.onupgradeneeded=()=>{const d=r.result;for(const n of[...d.objectStoreNames])d.deleteObjectStore(n);d.createObjectStore('baked')}; // kho kiểu cũ (gắn với cả bản game) thì bỏ

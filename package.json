@@ -7,14 +7,13 @@
     "build": "node build.mjs",
     "build:dist": "vite build",
     "preview": "vite preview",
-    "typecheck": "tsc -p .",
     "test": "node tests/compare.mjs",
     "test:look": "node tests/compare.mjs --save",
-    "test:unit": "node --test \"src/**/*.test.ts\" \"tools/*.test.mjs\""
+    "test:unit": "node --test \"src/**/*.test.ts\"",
+    "check": "node tools/check.mjs && tsc -p ."
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
-    "acorn": "^8.19.2",
     "playwright-core": "^1.66.1",
     "typescript": "^7.1.2",
     "vite": "^8.4.6"

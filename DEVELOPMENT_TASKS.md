@@ -24,10 +24,10 @@ Chia nhỏ từ [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md). Lý do và thiết k
 - [ ] **Chốt:** ảnh trùng bộ gốc
 
 ### R2. Tách mô-đun
-- [ ] R2.1 Viết công cụ liệt kê tên dùng chung và tệp nào dùng tên nào
-- [ ] R2.2 Gom các biến bị gán từ tệp khác vào đối tượng
-- [ ] R2.3 Gỡ các chỗ hai tệp cần lẫn nhau lúc nạp
-- [ ] R2.4 Sinh `import`/`export`, đổi đuôi `.ts`, xếp vào cấu trúc thư mục mới
+- [x] R2.1 Viết công cụ liệt kê tên dùng chung và tệp nào dùng tên nào
+- [x] R2.2 Gom các biến bị gán từ tệp khác vào đối tượng
+- [x] R2.3 Gỡ các chỗ hai tệp cần lẫn nhau lúc nạp
+- [x] R2.4 Sinh `import`/`export`, đổi đuôi `.ts`, xếp vào cấu trúc thư mục mới
 - [ ] **Chốt:** không còn biến toàn cục, không thiếu tên, ảnh trùng bộ gốc
 
 ### R3. Luồng phụ
