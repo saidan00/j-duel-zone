@@ -396,7 +396,7 @@ The photo stays on the device because the README promises it is not sent anywher
 - The free plan has 500 MB and 50,000 users a month. At an estimated 2 to 5 KB a player, the number of users runs out long before the space.
 - The free plan pauses a project that is hardly used for a week, after a warning by email. The game goes on with the local save until the owner turns it back on. Paid plans start at 25 USD a month and do not pause.
 - A new Google OAuth client is in testing. The limit of 100 listed people does not apply to an app that only asks for name, email and profile picture, like this one. Publishing before the release is free but needs a link to a home page and a privacy policy.
-- Google's sign-in page shows `xxxx.supabase.co` instead of the game's name, unless a paid custom domain is added.
+- Google's sign-in page shows the address the player returns to, until Google has verified the brand. So Google returns straight to the game's page with a signed token instead of going through `xxxx.supabase.co`. The name `j Duel Zone` appears only after a brand verification: free, but it needs a home page and a privacy policy on a domain of our own, and it is not clear that `github.io` counts.
 
 ### After the first release
 
