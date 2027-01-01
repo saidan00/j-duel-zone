@@ -31,6 +31,7 @@ Opening screen ─┬─ Duel ──────── Boss map ── Preparati
                 │                   ▲                                               │ pause         │
                 │                   └───────────────────────────────────────────────┴───────────────┘
                 ├─ Training (the punching bag as it is today)
+                ├─ Skill (stances, finishers; later elements)
                 └─ Guide, Settings
 ```
 
@@ -40,6 +41,32 @@ Opening screen ─┬─ Duel ──────── Boss map ── Preparati
 - **Illustrated tutorial:** appears by itself before the first fight against each boss, see "Pre-fight tutorial".
 - **Duel:** adds a pause button and a stance switch button (key `Q` as today).
 - **Results:** rank S, A, B, C based on parry rate, remaining health and time; collect the reward; replay or move on. Losing has no results screen, only two buttons: try again at once, or go back to the boss map.
+
+### Skill menu and a smaller Settings
+
+*Proposed, waiting for the project owner's go-ahead. Nothing is built yet.*
+
+Settings has grown into a mix of three things: what you fight with, what belongs to the punching bag, and how the game runs. Each moves to where it is used.
+
+| Today in Settings | Goes to |
+|---|---|
+| Three finishers, their preview, the text option of Punch Seriously | **Skill menu** |
+| Photo on the bag | **Training only**: a button in the corner, next to the stance button. Not on the opening screen, not in a duel |
+| Language, sound | Settings, **General** tab |
+| Keys, controller buttons, button style, show attack buttons, show finisher buttons, vibration | Settings, **Controls** tab |
+| Screen shake, hit words, smooth edges | Settings, **Display** tab |
+| Keep fighting, Fight again, Give up / Leave (while paused) | Stays on top of Settings, above the tabs |
+
+**Skill menu.** A full page like the boss map, opened from the opening screen and from a corner button in Training. Two parts:
+
+1. **Stance:** one card per stance with its picture, role, and which of its moves are quick and heavy. A stance not won yet can be picked for Training and says so; in a duel Boxing stands in for it, as today.
+2. **Finishers:** three numbered slots, the 11 finishers and Random below, and Preview on the selected one, which plays on the bag in Training and then returns to this menu.
+
+- **One component, two places.** The Preparation screen of N3 shows the same cards with the boss and its element on top. What is picked in one shows in the other, since both edit the same saved choice; nothing is chosen twice. N3 then adds the second stance and the elements to this one component.
+- **Not during a duel.** What you brought is what you fight with; the pause screen has no way to change it. This also keeps the rank honest.
+- **The quick stance menu in Training stays** (`Q` and the corner button), since switching there is meant to be instant.
+- **Saves do not change:** the same `opts.fins` and `opts.stance`, so no choice is lost. For the cloud save this is a group of its own, "loadout", apart from device settings.
+- **Every screen** works with keyboard, controller and touch, portrait and landscape, like the other menus.
 
 ### Attack type counters
 
@@ -289,7 +316,8 @@ Today the public site serves `index.html` from `main` directly. With many chunks
 | **N0. Buttons and controller** | Four attack buttons with alternating hands, a common action layer, controller, rearranged phone buttons, migrating old keys, updating the key table and guide | R5 | Training mode is fully playable with keyboard, controller and touch; moves, power and sound are unchanged |
 | **N1. Menu** | Opening screen, map, results, pause, saving progress, fully usable with a game controller: stick or D-pad moves between items, one button selects, one goes back | N0 | Complete a full loop with boss 1; progress is remembered after closing and reopening |
 | **N2. Attack types and dodge** | Assign Quick, Heavy to all moves; boss 1 can guard and grab; dodge button, perfect dodge; interrupt, guard break and deflect effects; illustrated tutorial screen and boss 1's five cards | N0 | A bot playing the right answers wins clearly faster than a random mashing bot; a parry-spam-only bot and a dodge-spam-only bot both lose |
-| **N3. Elements, stance switching** | Preparation screen, attaching elements, stance switch button in the duel, colors and sounds for each element | N1, N2 | Smooth stance switching mid-fight, on phones too. Try reordering and adding a fake element to the table: the game runs correctly without editing any other code file |
+| **N2b. Skill menu, Settings** | Skill menu with stances and finishers, photo button only in Training, Settings in three tabs, Guide texts updated | N2 | Old saves keep their finishers, stance and photo; every control can be reached without a mouse; the photo cannot be reached outside Training; layout fits at the 10 tested screen sizes |
+| **N3. Elements, stance switching** | Preparation screen (reuses the Skill menu's cards), attaching elements, stance switch button in the duel, colors and sounds for each element | N2b | Smooth stance switching mid-fight, on phones too. Try reordering and adding a fake element to the table: the game runs correctly without editing any other code file |
 | **N4. Sword stance** | Held sword, slash paths, deflect, sound; sheathing the sword when a finisher needs bare hands | N2 | All four attack kinds for both sides, 11 finishers work from this stance |
 | **N5. Boss 2** | Guard break tutorial card, shared body framework extracted from boss 1, shield, guarding, its own arena and music | N2 | Beatable with heavy attacks, very hard with quick punches only |
 | **N6. Boss 3** | Element change tutorial card, feints, quick strings, changing element mid-fight | N3, N5 | The final fight forces the use of both stances |
@@ -319,7 +347,8 @@ What exists today, as the starting point for standardizing (`src/core/save.ts`, 
 |---|---|---|
 | Player | none | Which fields a player has; how they are recognized (no sign-in, email, Google) |
 | Achievements | `progress` (per boss: wins, rank), `best` (longest combo) | What counts as an achievement; whether single fights are kept or only the best result |
-| Settings | `opts`, `binds` (keys), `padBinds` (controller), `taught` (tutorials seen) | Which follow the player and which belong to one device, such as the button style |
+| Loadout | `opts.stance`, `opts.fins` | One shared choice for Training and Duel, or one each |
+| Settings | the rest of `opts`, `binds` (keys), `padBinds` (controller), `taught` (tutorials seen) | Which follow the player and which belong to one device, such as the button style |
 | Photo on the bag | `punchbag.photo`, `photoCfg` | Suggested: stays on the device, because the README promises it is not sent anywhere |
 
 Suggested, to confirm when the data is settled:

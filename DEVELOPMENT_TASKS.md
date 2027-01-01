@@ -90,9 +90,15 @@ Broken down from [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md). The reasons and des
 - [x] N2.7 Test bots (`src/combat/bots.test.ts`, `tests/duel-play.mjs`): parry spam loses, dodge spam loses, playing correctly wins
 - [ ] **Milestone check, you play-test:** are counters and dodging fun. If not, fix the rules first
 
-### N3. Elements and stance switching *(needs N1, N2)*
+### N2b. Skill menu and a smaller Settings *(needs N2; waiting for go-ahead)*
+- [ ] N2b.1 Skill menu: stance cards, three finisher slots, preview that returns to the menu; opened from the opening screen and from Training
+- [ ] N2b.2 Photo on the bag: a corner button in Training only, gone from Settings
+- [ ] N2b.3 Settings in three tabs: General, Controls, Display; the pause buttons stay above the tabs
+- [ ] N2b.4 Guide texts, README, tests (old saves, controller walk, 10 screen sizes)
+
+### N3. Elements and stance switching *(needs N2b)*
 - [x] N3.1 One-file element table, with tests (`src/combat/elements.ts`, not yet wired into the duel)
-- [ ] N3.2 Preparation screen: 2 stances, attach elements, 3 finishers, hint of what the boss fears
+- [ ] N3.2 Preparation screen, built from the Skill menu's cards: 2 stances, attach elements, 3 finishers, hint of what the boss fears
 - [ ] N3.3 Stance switch button in the duel
 - [ ] N3.4 Sparks, text, sound for the four elements
 - [ ] N3.5 Per-spell elements for Spirit Weaving
