@@ -1,5 +1,5 @@
 /* ───── Aqua Serpent: two bare hands form thirty seals in three seconds, faster and faster; water from the lake is drawn up, twists around the hands then gathers into a dragon shape; a giant water dragon rises behind the bag, coils and roars, sweeps past overhead then loops back and stabs straight into the bag ─────
-   The camera stays still from start to end, it only shakes; only in portrait does it pull back and look up, from when the dragon rises until it has flown past (aqPull). All time marks are seconds on fin.t. The hand seals take about a quarter of the whole move and no seal may be cut */
+   The camera steps back twice (aqBack): when the dragon rises, and while it flies past, so that its last flight over the lake is long. In portrait it also looks up while the big dragon is behind the bag (aqTilt). All time marks are seconds on fin.t. The hand seals take about a quarter of the whole move and no seal may be cut */
 // @ts-nocheck
 import {vibrate} from '../../ui/device.ts';
 import {REDUCED,clamp,lerp,rnd} from '../../core/base.ts';
@@ -17,11 +17,11 @@ import {addFinisher,ease,endFinisher,fin,freeHands,keep,overlay,takeHands,soloHi
 import {OC,osLineP,osLines,osSeg,osThrow} from '../../engine/lines.ts';
 import {osFrameSize,osGrab,spTarget} from '../shared/targets.ts';
 import {osBagMesh} from '../shared/bag-mesh.ts';
-import {AD,AQ_G,adCurve,adDraw,adEyeP,adEyes,adMeshes,adP,adPose,adRun,adTall,adWay,adX} from './dragon.ts';
+import {AD,AD_BY,AD_HIT,AQ_G,adCurve,adDraw,adEyeP,adEyes,adMeshes,adP,adPose,adRun,adTall,adWay,adX} from './dragon.ts';
 import {AQ_HAND,AQ_SEALS,AQ_WR,aqBones,aqDrawHands,aqHandMesh,aqHandP} from './hands.ts';
 import {aqCue,aqHush} from './sound.ts';
 import {aqBlob,aqBlobP,aqBurst,aqBurstP,aqEye,aqFluid,aqLakeP,aqLayP,aqPost,aqPostP,aqPuff,aqPuffP,aqPuffs,aqTarget,aqWetP} from './stage.ts';
-import {AQ,aqH,aqPow,aqTick} from './timing.bake.ts';
+import {AQ,aqBack,aqH,aqPow,aqTick} from './timing.bake.ts';
 export {AQ,aqH,aqPow,aqTick} from './timing.bake.ts';
 import {aqN} from './timing.bake.ts';
 Object.assign(AQ,{ev:0,seed:1,from:null,snd:[],keys:null,X:0,small:null,drops:0,ko:false,C:null,F:null,prev:[]}); // the part that changes while playing
@@ -42,7 +42,7 @@ function aqKeys(){ // list of marks: [arrival second, transition duration, pose 
   K.push([0,0,low,0],[.30,.28,aqFree(.30,-.62,2.12,[-.16,.96,-.22],[.72,.10,.62],AQ_OPEN),0]);AQ.SEQ.forEach((s,i)=>K.push([AQ.at[i],AQ.mv[i],aqSeal(s,Math.min(1.20+.06*i/AQ.SEQ.length,view.tan*view.aR*4.1)),.050+.030*(1-i/AQ.SEQ.length)]));
   K.push([AQ.PART+.34,.34,aqFree(.47,-.66,2.30,[-.10,.72,-.69],[.20,.68,.70],AQ_OPEN),.05],[AQ.MASS+.25,.55,aqFree(.54,-.62,2.62,[-.16,.84,-.52],[.10,.52,.84],AQ_OPEN),0],[AQ.EYES+.2,.6,aqFree(.58,-.60,2.60,[-.12,.92,-.36],[.10,.38,.92],AQ_CLAW),0]);
   K.push([AQ.SINK,.26,aqFree(.52,-.78,2.72,[-.10,.52,-.85],[.12,.84,.52],AQ_OPEN),0],[AQ.UP-.35,.95,aqFree(.70,-.74,2.52,[-.02,.95,-.30],[.10,.32,.94],AQ_CLAW),0],[AQ.SLAM,.6,aqFree(.66,-.78,2.50,[-.06,.92,-.38],[.10,.40,.91],AQ_CLAW),0]);
-  K.push([AQ.PASS,.34,aqFree(.62,-.92,2.30,[-.10,.86,-.50],[.16,.50,.85],AQ_CLAW),0],[AQ.RUSH-.04,.40,aqFree(.56,-.80,2.10,[-.10,.90,-.42],[.16,.45,.88],AQ_CLAW),0],[AQ.HIT-.08,.24,aqFree(.40,-.62,2.90,[-.10,.93,-.35],[.10,.36,.93],AQ_OPEN),0],[AQ.HIT+.30,.27,aqFree(.74,-2.6,1.9,[.05,.75,-.66],[.2,.7,.68],AQ_OPEN),0]);return AQ.keys=K; // pull the hands back the moment the stab lands, out of the frame
+  K.push([AQ.PASS,.34,aqFree(.62,-.92,2.30,[-.10,.86,-.50],[.16,.50,.85],AQ_CLAW),0],[AQ.RUSH-.04,.40,aqFree(.66,-1.02,2.10,[-.10,.90,-.42],[.16,.45,.88],AQ_CLAW),0],[AQ.HIT-.08,.24,aqFree(.40,-.62,2.90,[-.10,.93,-.35],[.10,.36,.93],AQ_OPEN),0],[AQ.HIT+.30,.27,aqFree(.74,-2.6,1.9,[.05,.75,-.66],[.2,.7,.68],AQ_OPEN),0]);return AQ.keys=K; // pull the hands back the moment the stab lands, out of the frame
 }
 const aqQ=h=>{const f=norm(h.f),u=norm(sub(h.u,mul(f,dot(h.u,f)))),x=cross(u,f);return[...x,...u,...f]};
 function aqSpin(A,B,e){ // rotate from A to B along the shortest arc
@@ -55,22 +55,24 @@ function aqHand(t){ // the two hands at second t: [{s, M, p, el, sh}]
   return[-1,1].map((s,j)=>{const a=A[j],b=B[j],R=aqSpin(aqQ(a),aqQ(b),e),k=lerp(a.k,b.k,e),jit=(t>AQ.PART&&t<AQ.HIT?.003+.006*ease(t,AQ.PART,AQ.EYES):.0012+.0030*pw)*(late?0:1),p=add(mix3(a.p,b.p,e),[s*gap*mid*k+s*kick+Math.sin(t*61+s)*jit*.6+.006*Math.sin(t*1.7+s),-.03*gap*mid+Math.sin(t*73+s*2)*jit*.6+.008*Math.sin(t*2.1),gap*mid*.5+Math.sin(t*53)*jit*.4]);
     const fe=q=>late?1:curve(clamp((x-.045*q)/(1-.135),0,1)),loose=seal&&i>2?.30*mid:0,rel=AQ_OPEN; // fingers bend one after another; midway the fingers open slightly so they do not catch the other hand
     const F=a.F.map((f,q)=>f.map((v,n)=>lerp(lerp(v,b.F[q][n],fe(q)),rel.F[q][n],loose))),S=a.S.map((v,q)=>lerp(v,b.S[q],fe(q))),T=a.T.map((v,n)=>norm(mix3(norm(mix3(v,b.T[n],fe(1))),rel.T[n],loose))),c=lerp(a.c,b.c,e),M=mat(mul(R.slice(0,3),s*k),mul(R.slice(3,6),k),mul(R.slice(6,9),k),p);
-    const w0=handAt(M,AQ_WR.o),E=mix3(a.e,b.e,e),d=norm(sub(E,w0)),w=norm(m3tv([...M.slice(0,3),...M.slice(4,7),...M.slice(8,11)].map(v=>v/k),d));const g=aqPull(t),ca=Math.cos(AQ_CAM.tilt*g),sa=Math.sin(AQ_CAM.tilt*g),rot=v=>[v[0],v[1]*ca-v[2]*sa,v[1]*sa+v[2]*ca],go=v=>add(rot(sub(v,[0,0,5])),[0,0,5+AQ_CAM.back*g]); // the two hands follow the camera
-    return{s,M:g?mat(rot(M.slice(0,3)),rot(M.slice(4,7)),rot(M.slice(8,11)),go(p)):M,k,p:{F,S,T,c,w},el:go(add(w0,mul(d,1.05*k))),sh:go([s*.72,-1.95,5.5])}});
+    const w0=handAt(M,AQ_WR.o),E=mix3(a.e,b.e,e),d=norm(sub(E,w0)),w=norm(m3tv([...M.slice(0,3),...M.slice(4,7),...M.slice(8,11)].map(v=>v/k),d));const g=aqTilt(t),bk=aqBack(t),ca=Math.cos(g),sa=Math.sin(g),rot=v=>[v[0],v[1]*ca-v[2]*sa,v[1]*sa+v[2]*ca],go=v=>add(rot(sub(v,[0,0,5])),[0,0,5+bk]); // the two hands follow the camera
+    return{s,M:g||bk?mat(rot(M.slice(0,3)),rot(M.slice(4,7)),rot(M.slice(8,11)),go(p)):M,k,p:{F,S,T,c,w},el:go(add(w0,mul(d,1.05*k))),sh:go([s*.72,-1.95,5.5])}});
 }
-const AQ_CAM={back:2.6,tilt:.18}; // portrait: the bag hides most of the dragon, so when the dragon rises the camera pulls back and looks up, the bag gets smaller and drops lower
-const aqPull=t=>adTall()*ease(t,AQ.SINK,AQ.RISE+.50)*(1-ease(t,AQ.PASS+.05,AQ.RUSH-.06));
+const aqTilt=t=>.18*adTall()*ease(t,AQ.SINK,AQ.RISE+.50)*(1-ease(t,AQ.PASS+.05,AQ.RUSH-.06)); // portrait: the bag hides most of the dragon, so the camera also looks up and the bag drops lower
 const aqTip=(h,c)=>{const b=aqBones(h.p).P[c*4+3];return handAt(h.M,b)};
 
 /* ── The small freshly gathered dragon, then the big dragon ── */
 const aqSmall=()=>AQ.small||(AQ.small=adCurve([...Array.from({length:15},(_,i)=>{const a=-1.2-(14-i)*.62,r=.46-.10*i/14;return[Math.sin(a)*r,-.40+.030*i,1.55+Math.cos(a)*r*.8]}),[.34,.16,1.72],[.20,.36,1.98],[-.02,.62,1.70],[-.05,.74,1.05],[.38,.50,.35],[.95,-.05,-1.2],[1.16,-.95,-3.1],[1.2,-2.0,-4.35],[1.2,-4.0,-4.6]]));
+const adRk=()=>.80-.24*adTall(); // size of the dragon in the last flight: slimmer in portrait so the bag stays in sight
+export function aqRushAt(t,X=adX()){ // the last flight: the head passes the viewer at AQ.BY and reaches the bag at AQ.HIT
+  const R=adRun(X),V=R.mark;return{way:R.on,end:V[AD_HIT],s:t>AQ.HIT?V[AD_HIT]+(t-AQ.HIT)*44:t<AQ.BY?lerp(V[2]+2,V[AD_BY],(t-AQ.RUSH)/(AQ.BY-AQ.RUSH)):lerp(V[AD_BY],V[AD_HIT],clamp((t-AQ.BY)/(AQ.HIT-AQ.BY),0,1)**1.12)};
+}
 export function aqSerpent(t){ // where the dragon is right now: null if there is none yet
   if(t>AQ.SHAPE-.02&&t<AQ.SINK+.10){const w=aqSmall(),hold=w.mark[16]+.02,s=hold-.75*(1-ease(t,AQ.SHAPE,AQ.EYES+.1))+(t>AQ.DIVE?Math.pow((t-AQ.DIVE)/(AQ.SINK-AQ.DIVE),1.9)*(w.mark[22]-hold):0);
     return{s,t,way:w.on,k:.34,len:9.2,wob:.7,a:ease(t,AQ.SHAPE,AQ.EYES),look:.55*ease(t,AQ.SHAPE+.2,AQ.EYES)*(1-ease(t,AQ.DIVE-.05,AQ.DIVE+.08)),jaw:.18+.62*ease(t,AQ.EYES+.10,AQ.EYES+.28)*(1-ease(t,AQ.DIVE-.06,AQ.DIVE+.06)),lit:.25+.5*ease(t,AQ.EYES,AQ.EYES+.2),eye:ease(t,AQ.EYES-.12,AQ.EYES+.10),lake:-AQ_G,dry:true}}
-  if(t<AQ.RISE||t>AQ.HIT+.34||t>AQ.GONEBY+.25&&t<AQ.RUSH)return null;const W=adWay().mark,V=adRun().mark;
+  if(t<AQ.RISE||t>AQ.HIT+.34||t>AQ.GONEBY+.25&&t<AQ.RUSH)return null;const W=adWay().mark;
   if(t>=AQ.RUSH){ // shoot from right behind the viewer: the head passes the viewer then stabs into the bag, the body still rushes overhead and pours all into it
-    const x=t<AQ.BY?lerp(V[2]+2,V[4],(t-AQ.RUSH)/(AQ.BY-AQ.RUSH)):lerp(V[4],V[7],clamp((t-AQ.BY)/(AQ.HIT-AQ.BY),0,1)**1.12),s=t>AQ.HIT?V[7]+(t-AQ.HIT)*44:x;
-    return{s,t,way:adRun().on,k:.72,hk:1.22,mane:.62,thin:lerp(.80,1.15,ease(t,AQ.HIT-.04,AQ.HIT+.10)),len:30,wob:.55,a:1-ease(t,AQ.HIT+.10,AQ.HIT+.34),look:0,jaw:.95,lit:.35,eye:.8,lake:-AQ_G,headless:t>AQ.HIT+.015,cut:t>AQ.HIT?(s-V[7])/.72:0,run:clamp((t-AQ.RUSH)/(AQ.HIT-AQ.RUSH)*1.3,.02,1),roll:Math.PI*(1-.40*ease(t,AQ.BY-.02,AQ.HIT)),big:true}}
+    const{s,way,end}=aqRushAt(t);return{s,t,way,k:adRk(),hk:1.30,mane:.9,thin:lerp(.80,1.15,ease(t,AQ.HIT-.04,AQ.HIT+.10)),len:30,wob:.55,a:1-ease(t,AQ.HIT+.10,AQ.HIT+.34),look:0,jaw:.38+.57*ease(t,AQ.HIT-.42,AQ.HIT-.12),lit:.80,eye:1,lake:-AQ_G,headless:t>AQ.HIT+.015,cut:t>AQ.HIT?(s-end)/adRk():0,run:clamp((t-AQ.HIT+.40)/.34,.02,1),roll:Math.PI*(1-ease(t,AQ.BY-.02,AQ.BY+.30)),big:true}}
   const s0=W[2],H=W[13],up=clamp((t-AQ.RISE)/(AQ.UP-AQ.RISE),0,1),rear=ease(t,AQ.REAR,AQ.GO-.04),fly=t>AQ.GO?t-AQ.GO:0,r=clamp((t-AQ.ROAR)/.62,0,1),roar=ease(t,AQ.ROAR-.05,AQ.ROAR+.10)*(1-ease(t,AQ.ROAR+.62,AQ.SLAM+.05)),P=AQ.PASS-AQ.GO,dP=W[16]-H;
   let s=lerp(s0,H,1-Math.pow(1-up,1.75))+.22*Math.sin((t-AQ.UP)*1.6)*ease(t,AQ.UP-.2,AQ.UP+.3)*(1-rear)-1.15*rear*(1-ease(t,AQ.GO,AQ.GO+.10));if(fly)s+=fly<P?dP*Math.pow(fly/P,1.9):dP+dP*1.9/P*(fly-P); // fly toward the viewer, faster and faster
   return{s,t,k:1,a:1,look:.62*ease(t,AQ.UP-.45,AQ.UP)*(1-ease(t,AQ.GO-.02,AQ.GO+.10)),aim:[-2.3*adX()+adTall(),-.7,3.4],jaw:.20+.80*roar+.65*ease(t,AQ.GO-.06,AQ.GO+.08),lit:.05+.22*roar+.22*rear,eye:ease(t,AQ.RISE+.45,AQ.RISE+.9)*(.85+.35*roar+.4*rear),off:[0,.05*Math.sin(t*2.2)+.30*rear*(1-ease(fly,0,P)),-.55*rear*(1-ease(fly,0,.2))+.10*roar*Math.sin(t*46)*.3],wob:1-.4*ease(t,AQ.GO,AQ.GO+.1),hk:.9+.45*adX()+.35*adTall(),lake:-AQ_G,tail:lerp(40,26,ease(t,AQ.GO,AQ.PASS+.2)),big:true};
@@ -97,13 +99,13 @@ function aqMass(){ // the water mass grows between the hands, pulsing, then give
 function aqDrips(){ // water flowing, splashing and falling from the dragon body into the lake
   const t=fin.t,P=AD.pts;if(!P||t<AQ.RISE||t>AQ.HIT)return;const N=P.length,E=aqE(),on=ease(t,AQ.RISE+.1,AQ.RISE+.5)*(1-ease(t,AQ.PASS+.1,AQ.GONEBY+.1));if(on>0)
   for(let i=0;i<110;i++){const h=j=>aqH(i*6.7+j*11),T=.30+.35*h(0),x=t/T+h(1),k=Math.floor(x),e=x-k,a=(h(2)+k*.618)*6.283,r=.55+.55*h(3)+.75*e,p=[E[0]+Math.cos(a)*r,E[1]+(.10+.75*h(4)**2)*4*e*(1-e),E[2]+Math.sin(a)*r],z=(.035+.085*h(5))*on*(1-.6*e);aqBlob(spPx(p),spPx(add(p,[Math.cos(a)*.06,.05*(1-2*e),0])),z,z*.8,.55+.4*h(6),.8)} // where the body pierces the lake surface, white water boils around its base
-  if(AQ.D)for(let i=0;i<380;i++){const T=.55+.6*aqH(i*3.3),x=(t+aqH(i)*7)/T,k=Math.floor(x),e=(x-k)*T,h=j=>aqH(i*7.1+k*2.3+j*19),a=P[(h(0)*(N*.80))|0];if(a[1]<-AQ_G+.1||a[2]>2.5)continue;const v=[(h(1)-.5)*1.6,.3+1.1*h(2),(h(3)-.5)*1.2],r=.55,at=q=>[a[0]+(h(4)-.5)*r+v[0]*q,a[1]-.35+v[1]*q-4.6*q*q,a[2]+.3+v[2]*q],p=at(e);if(p[1]<-AQ_G)continue;const z=(.010+.030*h(5)**3)*(1-.4*e/T);aqBlob(spPx(at(Math.max(0,e-.035))),spPx(p),z*.5,z,.05+.25*h(6))}
+  if(AQ.D)for(let i=0;i<380;i++){const T=.55+.6*aqH(i*3.3),x=(t+aqH(i)*7)/T,k=Math.floor(x),e=(x-k)*T,h=j=>aqH(i*7.1+k*2.3+j*19),a=P[(h(0)*(N*.80))|0];if(a[1]<-AQ_G+.1||a[2]>view.cam[2]-2.5)continue;const v=[(h(1)-.5)*1.6,.3+1.1*h(2),(h(3)-.5)*1.2],r=.55,at=q=>[a[0]+(h(4)-.5)*r+v[0]*q,a[1]-.35+v[1]*q-4.6*q*q,a[2]+.3+v[2]*q],p=at(e);if(p[1]<-AQ_G)continue;const z=(.010+.030*h(5)**3)*(1-.4*e/T);aqBlob(spPx(at(Math.max(0,e-.035))),spPx(p),z*.5,z,.05+.25*h(6))}
 }
 function aqMist(){ // mist carried along with the water: rolling off the body, trailing behind; and a stream of mist from behind rushing ahead before it sweeps past
   const t=fin.t,P=AD.pts,D=AQ.D;if(D&&P&&t<AQ.HIT+.1){const N=P.length,big=D.q.big?1:.34,fly=ease(t,AQ.GO,AQ.PASS);for(let i=0;i<(big===1?52:18);i++){const T=.8+.7*aqH(i*2.3),x=t/T+aqH(i*7.1),k=Math.floor(x),e=x-k,h=j=>aqH(i*5.3+k*3.7+j*13),j=(h(0)**1.2*(N-8))|0,a=P[j],b=P[Math.min(N-1,j+6)];if(a[1]<-AQ_G)continue;
       const w=h(1)*6.283,r=big*(.55+.5*h(2)),p=[lerp(a[0],b[0],e)+Math.cos(w)*r,lerp(a[1],b[1],e)+Math.sin(w)*r-.25*big*e,lerp(a[2],b[2],e)+(h(3)-.5)*r];aqPuff(p,big*(.55+.95*h(4))*(.6+.9*e),Math.sin(Math.PI*e)*.24*(big===1?1:.5),.75+.4*h(5),h(6)*9)}}
   const E=aqE(),b=ease(t,AQ.RISE,AQ.RISE+.4)*(1-ease(t,AQ.PASS+.3,AQ.GONEBY+.4));if(b>0)for(let i=0;i<16;i++){const T=1.3+aqH(i),x=t/T+aqH(i*3),k=Math.floor(x),e=x-k,h=j=>aqH(i*9.7+k*2.1+j*7),w=h(0)*6.283,r=.5+1.9*e;aqPuff([E[0]+Math.cos(w)*r,E[1]+.25+.5*e*h(1),E[2]+Math.sin(w)*r],.7+.9*e,Math.sin(Math.PI*e)*.42*b,.8,h(2)*9)} // base of the water column
-  const g=ease(t,AQ.GONEBY-.10,AQ.RUSH)*(1-ease(t,AQ.HIT-.02,AQ.HIT+.15));if(g>0)for(let i=0;i<34;i++){const T=.34+.22*aqH(i),x=t/T+aqH(i*4),k=Math.floor(x),e=x-k,h=j=>aqH(i*6.1+k*1.9+j*11),w=h(0)*6.283,m=1-e,r=.35+1.15*h(1),v=ease(t,AQ.RUSH,AQ.BY);aqPuff([Math.cos(w)*r*(.45+.55*m)*(1+.3*m),Math.sin(w)*r*(.4+.6*m)*.8+AQ_Y*e,lerp(4.3,.5-1.2*(1-v),e)],.35+.55*h(2),Math.min(1,e*4)*m**.7*g*(.10+.10*v),.95,h(3)*9)}
+  const g=ease(t,AQ.GONEBY-.10,AQ.RUSH)*(1-ease(t,AQ.HIT-.02,AQ.HIT+.15));if(g>0)for(let i=0;i<34;i++){const T=.34+.22*aqH(i),x=t/T+aqH(i*4),k=Math.floor(x),e=x-k,h=j=>aqH(i*6.1+k*1.9+j*11),w=h(0)*6.283,m=1-e,r=.35+1.15*h(1),v=ease(t,AQ.RUSH,AQ.BY);aqPuff([Math.cos(w)*r*(.45+.55*m)*(1+.3*m),Math.sin(w)*r*(.4+.6*m)*.8+AQ_Y*e,lerp(view.cam[2]-.7,.5-1.2*(1-v),e)],.35+.55*h(2),Math.min(1,e*4)*m**.7*g*(.10+.10*v)*(1-.85*ease(t,AQ.BY,AQ.BY+.25)),.95,h(3)*9)}
 }
 function aqCrown(T0,c,n,vu,vr,R,life=1.5){ // water crown: water flung up around a point on the lake surface then falling back
   const q=fin.t-T0;if(q<=0||q>life)return;for(let i=0;i<n;i++){const h=j=>aqH(i*4.3+T0*9+j*23),a=h(0)*6.283,v=vu*(.35+.75*h(1)),w=vr*(.3+.9*h(2)),at=s=>[c[0]+Math.cos(a)*(R*(.5+.5*h(3))+w*s),c[1]+v*s-5.2*s*s,c[2]+Math.sin(a)*(R*(.5+.5*h(3))+w*s)],p=at(q);if(p[1]<c[1]-.05)continue;const z=(.018+.070*h(4)**3)*(1-.35*q/life)*(R>.5?1.25:.7);aqBlob(spPx(at(Math.max(0,q-.055))),spPx(p),z*.5,z,.08+.35*h(5))}
@@ -115,7 +117,7 @@ function aqMistLines(){ // tiny water dust: thin bright strokes
   const t=fin.t,pw=aqPow(t);
   if(t<AQ.PART+.25){const k=aqTick(t),i0=aqN(t),q=i0?(t-AQ.at[i0-1])*2:1;if(i0>1&&q<.22){const c=[0,-.46*view.tan*2.12,2.95],P=spPx(c);for(let i=0,n=8+26*pw|0;i<n;i++){const h=j=>aqH(i*3.9+i0*7.7+j*29),a=h(0)*6.283,v=.9+2.1*h(1),at=s=>{const r=.17+v*s*(1-1.6*s);return[P[0]+Math.cos(a)*r*P[2],P[1]+(Math.sin(a)*r*.8-1.1*s*s)*P[2],P[2]]};osSeg(at(Math.max(0,q-.035)),at(q),.0007,.0036+.003*h(2),h(3)<.5?OC.ice:OC.cya,(1-q/.22)*.95,.8,.2)}}} // seal closing: tiny water streaks splash out
   if(t>AQ.PART&&t<AQ.EYES+.2){const C=aqMassAt(),on=ease(t,AQ.PART,AQ.PART+.3)*(1-ease(t,AQ.EYES-.1,AQ.EYES+.2));for(let i=0;i<150;i++){const T=.45+.35*aqH(i),x=(t+aqH(i*3)*5)/T,k=Math.floor(x),e=x-k,h=j=>aqH(i*7.3+k*1.7+j*31),r0=1.0+2.6*h(0),a0=h(1)*6.283,z0=(h(2)-.4)*3.2,at=q=>{const m=Math.pow(1-q,1.3),r=.12+r0*m,a=a0+2.4*q*q;return spPx([C[0]+Math.cos(a)*r,C[1]+Math.sin(a)*r*.8,C[2]+z0*m])};osSeg(at(Math.max(0,e-.07)),at(e),.0006,.0026+.0026*h(3),h(4)<.5?OC.ice:OC.cya,on*Math.min(1,e*3)*(1-ease(e,.9,1))*.55,.6,.3)}}
-  const g=ease(t,AQ.RUSH,AQ.RUSH+.12)*(1-ease(t,AQ.HIT+.05,AQ.HIT+.22));if(g>0){const D=[0,AQ_Y,.3];for(let i=0;i<70;i++){const T=.10+.10*aqH(i),x=(t+aqH(i*5)*3)/T,k=Math.floor(x),e=x-k,h=j=>aqH(i*6.1+k*2.9+j*13),a=h(0)*6.283,r=.55+1.7*h(1),at=q=>{const m=1-q;return[Math.cos(a)*r*(.22+.78*m),D[1]+Math.sin(a)*r*(.22+.78*m)*.8,lerp(4.4,.2,q)]},p=at(e),b=at(Math.max(0,e-.20));if(b[2]>4.5)continue;osSeg(spPx(b),spPx(p),.0006,.0030+.004*h(2),h(3)<.5?OC.ice:OC.cya,g*(1-e)*Math.min(1,r*.8)*.70,.7,.4)}} // water wind hissing from behind to the bag
+  const g=ease(t,AQ.RUSH,AQ.RUSH+.12)*(1-ease(t,AQ.HIT+.05,AQ.HIT+.22));if(g>0){const D=[0,AQ_Y,.3];for(let i=0;i<70;i++){const T=.10+.10*aqH(i),x=(t+aqH(i*5)*3)/T,k=Math.floor(x),e=x-k,h=j=>aqH(i*6.1+k*2.9+j*13),a=h(0)*6.283,r=.55+1.7*h(1),at=q=>{const m=1-q;return[Math.cos(a)*r*(.22+.78*m),D[1]+Math.sin(a)*r*(.22+.78*m)*.8,lerp(view.cam[2]-.6,.2,q)]},p=at(e),b=at(Math.max(0,e-.20));if(b[2]>view.cam[2]-.5)continue;osSeg(spPx(b),spPx(p),.0006,.0030+.004*h(2),h(3)<.5?OC.ice:OC.cya,g*(1-e)*Math.min(1,r*.8)*.70,.7,.4)}} // water wind hissing from behind to the bag
   for(const[T0,n,o,R]of[[AQ.HIT,360,[0,AQ_Y,.5],1],[AQ.BOOM,480,[0,-.1,-.8],1.2]]){const q=t-T0;if(q>0&&q<1.5)for(let i=0;i<n;i++){const h=j=>aqH(i*5.1+T0+j*19),life=.25+1.1*h(0)**1.4;if(q>life)continue;const a=h(1)*6.283,v=(6+20*h(2)**1.5)*R,p=osThrow(o,.020+.02*h(3),q,[Math.cos(a)*v,Math.sin(a)*v*.9+2,(h(4)-.2)*v*.7],3.4,3.0);if(p)osSeg(p[0],p[1],.001,.006+.008*h(5),h(6)<.7?OC.ice:OC.cya,(1-(q/life)**2)*.9,.4,.5)}}
   const rain=ease(t,AQ.BOOM+.45,AQ.BOOM+.9)*(1-ease(t,AQ.OUT-1.3,AQ.OUT-.4));if(rain>0)for(let i=0;i<210*rain;i++){const T=.55+.3*aqH(i*2),x=(t+aqH(i*7)*4)/T,k=Math.floor(x),e=x-k,h=j=>aqH(i*8.3+k*3.1+j*17),z=3.6-9*h(0),X=(h(1)-.5)*(5-z)*view.tan*view.aR*2.3,y=q=>3.4-q*(3.4+AQ_G)*(.6+.4*q),a=spPx([X,y(Math.max(0,e-.05)),z]),b=spPx([X+.01,y(e),z]);osSeg(a,b,.0012,.0042,OC.ice,.5*rain,0,.4)} // water flung high falls back as rain
 }
@@ -158,7 +160,7 @@ addFinisher({id:'serpent',lead:0,hud:false,
   start(){aqHandMesh();adMeshes();osBagMesh();Object.assign(AQ,{ev:0,seed:rnd(1,9),from:null,snd:[],ko:false,D:null,grip:hold('serpent')});AD.pts=null;game.slow=.35;game.kzTo=0;takeHands()},
   skip(){const t=fin.t,to=t<AQ.PART-.1?AQ.PART-.02:t<AQ.RISE-.15?AQ.RISE-.05:t<AQ.GO-.12?AQ.GO-.05:t<AQ.RUSH-.15?AQ.RUSH-.05:0;if(!to)return;aqHush(.06);while(AQ.ev<AQ_EV.length&&AQ_EV[AQ.ev][0]<to)AQ.ev++;fin.t=to;if(to<AQ.PART)aqCue('seals',to)}, // pressing again skips to the next segment
   pose(h){const e=ease(fin.t,0,.16);h.pose.pos=add(h.from.pos,[0,-1.4*e,.1*e])},
-  cam(){game.heat*=1-ease(fin.t,0,.5);const g=aqPull(fin.t);view.cam[2]+=AQ_CAM.back*g;view.pitch-=AQ_CAM.tilt*g},
+  cam(){game.heat*=1-ease(fin.t,0,.5);view.cam[2]+=aqBack(fin.t);view.pitch-=aqTilt(fin.t)},
   step(raw){
     const t=fin.t;while(AQ.ev<AQ_EV.length&&t>=AQ_EV[AQ.ev][0])AQ_EV[AQ.ev++][1]();const q=aqSerpent(t);AQ.D=q?adPose(q):null;
     if(t<AQ.PART-.2&&AQ.snd[0]&&Math.abs(AQ.snd[0].lag(t))>.045){aqHush(.03);aqCue('seals',t)} // if the machine stutters and the picture falls behind the sound, adjust to match each seal
@@ -170,7 +172,7 @@ addFinisher({id:'serpent',lead:0,hud:false,
   sun(){const t=fin.t;return{from:[.38,.42,-.82],c:[.50,1.05,1.25],air:[.075,.170,.220],k:aqShow(t)*aqFade(t)}}, // the moon, behind and to the right
   lamp(){const t=fin.t;if(t>AQ.HIT+.4)return null;const p=aqLight(t),b=t>AQ.RISE;return{at:p?[p[0],p[1],p[2]-1.0,(t<AQ.PART?.10+.35*aqPow(t)*(1+aqTick(t)):.50)]:b?[.8,1.7,-1.4,.75*ease(t,AQ.RISE,AQ.UP)]:[.9,-1.2,-1.6,.9*ease(t,AQ.SINK,AQ.RISE)],c:[.10,.62,.95]}},
   crush(){const f=fin.t-AQ.HIT;if(!AQ.from||f<0||f>.6)return null;const r=Math.exp(-f/.16);return{v:[...AQ.C,.46*(1-Math.exp(-(f+.01)/.012))*r+.03,...AQ.F,.40,.62*r,f*6,.12*Math.exp(-f/.12),r,.4*Math.sin(f*14)*r,.3*r,0,2.4],mesh:osBagMesh()}},
-  get rope(){return aqPull(fin.t)?7:4.6}, // when the camera looks up, the chain must be longer so its top end does not show
+  get rope(){return Math.max(4.6,11*view.tan,8*Math.tan(Math.atan(view.tan)+.18*adTall()))+1.2}, // the chain's end stays above the top edge both when the camera is farthest (11 away) and when it looks up (8 away). One length for the whole move, or the links would crawl
   sand:false,
   covers:()=>aqCovers(fin.t),
   drawBack(){aqScene();aqFluid(()=>aqStreams(false),1,[0,0,0])},
@@ -181,13 +183,13 @@ addFinisher({id:'serpent',lead:0,hud:false,
     if(t>AQ.SINK&&t<AQ.HIT+.5){const X=adX();aqFluid(()=>{aqDrips();aqCrown(AQ.SINK,E,70,3.4,1.0,.25,1.0);aqCrown(AQ.RISE,E,170,8.2,2.6,.9,1.9);aqCrown(AQ.SLAM,[-1.5*X,-AQ_G,-5.7],130,5.6,2.6,1.2,1.5)},1,[0,0,0],-1)}
   },
   draw3D(o){
-    const t=fin.t;if(t<.03||t>AQ.HIT+.31)return;const p=aqLight(t),k=aqPow(t);AQ.H=aqHand(t);const nt=aqShow(t);gl.useProgram(aqHandP.p);gl.uniform3f(aqHandP.u.uDim,.52*nt,.34*nt,.22*nt);gl.useProgram(objP.p);gl.uniform3f(o.uDim,.52*nt,.34*nt,.22*nt);const g=p?[p[0],p[1]+.10,p[2]-.12,(t<AQ.PART?.10+.42*k+.30*aqTick(t)*k:.55)]:[0,1.4,.6,.75*ease(t,AQ.RISE,AQ.UP)];aqDrawHands(o,AQ.H,g,[.02,.42,.72],[.04,.40,.75]);gl.uniform3f(o.uDim,0,0,0);
+    const t=fin.t;if(t<.03||t>AQ.HIT+.31)return;const p=aqLight(t),k=aqPow(t);AQ.H=aqHand(t);const nt=aqShow(t);gl.useProgram(aqHandP.p);gl.uniform3f(aqHandP.u.uDim,.52*nt,.34*nt,.22*nt);gl.useProgram(objP.p);gl.uniform3f(o.uDim,.52*nt,.34*nt,.22*nt);const g=p?[p[0],p[1]+.10,p[2]-.12,(t<AQ.PART?.10+.42*k+.30*aqTick(t)*k:.55)]:[0,1.4,.6+aqBack(t),.75*ease(t,AQ.RISE,AQ.UP)];aqDrawHands(o,AQ.H,g,[.02,.42,.72],[.04,.40,.75]);gl.uniform3f(o.uDim,0,0,0);
   },
   drawFront(){
     const t=fin.t,S=osFrameSize();aqFluid(()=>{aqDroplets();aqSpray()},1,(p=>p?[...spPx(p).slice(0,2),.5]:[0,0,0])(t<AQ.PART+.4?aqLight(t):null));osLines(aqMistLines);
     const h=t-AQ.HIT,b=t-AQ.BOOM,mist=h>0?Math.max(.97*ease(h,.20,.36)*(1-ease(h,.42,.66)),.45*ease(b,.12,.26)*(1-ease(b,.28,.95))):0;if(h>0&&h<.75)aqBurst([0,AQ_Y,.35],2.5,h,AQ.seed+2,{speed:9,flat:.8,thick:20,hole:.95*ease(h,.0,.07)*(1-.35*ease(h,.1,.4)),fade:1-ease(h,.34,.75),cover:mist});if(b>0&&b<2.5)aqBurst([0,-.55,-1.1],3.7,b*.92,AQ.seed+5,{speed:5.5,tall:1.35,floor:-AQ_G,fade:(1-ease(b,1.0,2.0)),cover:mist,thick:28});
-    const hit=spPx(AQ.from?AQ.from.hit:surface(0,AQ_Y)),bl=REDUCED?0:Math.max(.055*ease(t,AQ.PASS-.15,AQ.PASS+.1)*(1-ease(t,AQ.GONEBY-.3,AQ.GONEBY)),.15*ease(t,AQ.RUSH+.02,AQ.HIT)*(h<0?1:0),h>=0?.20*Math.exp(-h/.10):0,b>0?.09*Math.exp(-b/.12):0),r=t-AQ.RISE,s=t-AQ.SLAM,wv=(q,v,m,l)=>q>0&&q<l?[(.06+v*(1-Math.exp(-q*3.2)))*S,m*(1-q/l)*S]:[0,0],A=h>0?wv(h,2.8,.080,.9):s>0?wv(s,2.2,.030,.7):wv(r,2.4,.040,.8),B=b>0?wv(b,2.9,.065,1):[0,0],Ec=h>0?hit:spPx(s>0?[0,-1,-4]:aqE());
-    const wet=h>0?ease(h,.05,.25)*(1-ease(h,1.3,2.9)):.42*ease(t,AQ.PASS-.05,AQ.PASS+.25)*(1-ease(t,AQ.RUSH,AQ.HIT)),fl=h>=0?.92*Math.exp(-h/.045)+(b>0?.45*Math.exp(-b/.06):0):0;if(t>AQ.PART&&(bl>.001||A[1]||B[1]||wet>0||mist>0||fl>.01))aqPost({r1:[Ec[0],Ec[1],...A],r2:[hit[0],hit[1],...B],blur:[hit[0],hit[1],bl],lens:[wet,mist,REDUCED?fl*.4:fl]});
+    const hit=spPx(AQ.from?AQ.from.hit:surface(0,AQ_Y)),bl=REDUCED?0:Math.max(.055*ease(t,AQ.PASS-.15,AQ.PASS+.1)*(1-ease(t,AQ.GONEBY-.3,AQ.GONEBY)),(.05*ease(t,AQ.RUSH+.02,AQ.BY)*(1-ease(t,AQ.BY,AQ.BY+.2))+.15*ease(t,AQ.HIT-.20,AQ.HIT))*(h<0?1:0),h>=0?.20*Math.exp(-h/.10):0,b>0?.09*Math.exp(-b/.12):0),r=t-AQ.RISE,s=t-AQ.SLAM,wv=(q,v,m,l)=>q>0&&q<l?[(.06+v*(1-Math.exp(-q*3.2)))*S,m*(1-q/l)*S]:[0,0],A=h>0?wv(h,2.8,.080,.9):s>0?wv(s,2.2,.030,.7):wv(r,2.4,.040,.8),B=b>0?wv(b,2.9,.065,1):[0,0],Ec=h>0?hit:spPx(s>0?[0,-1,-4]:aqE());
+    const wet=h>0?ease(h,.05,.25)*(1-ease(h,1.3,2.9)):.42*ease(t,AQ.PASS-.05,AQ.PASS+.25)*(1-ease(t,AQ.GONEBY,AQ.BY)),fl=h>=0?.92*Math.exp(-h/.045)+(b>0?.45*Math.exp(-b/.06):0):0;if(t>AQ.PART&&(bl>.001||A[1]||B[1]||wet>0||mist>0||fl>.01))aqPost({r1:[Ec[0],Ec[1],...A],r2:[hit[0],hit[1],...B],blur:[hit[0],hit[1],bl],lens:[wet,mist,REDUCED?fl*.4:fl]});
   },
   progs:[aqHandP,aqLakeP,adP,adEyeP,aqBlobP,aqWetP,aqPuffP,aqBurstP,aqLayP,aqPostP,osLineP],
   warm(){const a=keep(AQ,'seed','from','C','F','D'),b=keep(AQ_HAND,'m'),c=keep(AD,'jaw','head');AQ.seed=1;AQ_HAND.m||=ballMesh;AD.jaw||=ballMesh;AD.head=[0,1,2,3].map(i=>AD.head[i]||ballMesh);fin.t=AQ.HIT+.02;AQ.from={p:[0,0,0],R:[1,0,0,0,1,0,0,0,1],hit:[0,AQ_Y,BR]};AQ.C=[0,AQ_Y,BR];AQ.F=[0,0,-1];AQ.D=adPose({...aqSerpent(AQ.UP),headless:false});return()=>{a();b();c()}} // the dry run only needs to go through the shaders; if the mesh is not built yet, stand in a sphere

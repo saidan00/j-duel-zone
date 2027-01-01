@@ -301,7 +301,7 @@ Contract of the object passed to `addFinisher`. Only `id` and `start` are always
 | `sand:false` | `render` | Bag bursts without sand and dust (`orbital`) |
 | `covers()` | `render`, before `drawBack` | Return true when `drawBack` paints every pixel opaquely this frame: the gym background is then not drawn (`serpent`) |
 | `struck()` | the `finish` listener in `scenes/game.ts` | `finalPunch()` has landed; the finisher takes over and calls `defeat()` itself (`punch`) |
-| `rope` | `render`, chain above the hook | Height the chain reaches, 4.6 by default. Raise it while the camera looks up, or the chain's end shows (`serpent`) |
+| `rope` | `render`, chain above the hook | Height the chain reaches, 4.6 by default. Raise it while the camera looks up or stands far back, or the chain's end shows hanging in the air; `serpent` computes it from the view |
 | `progs` | `isReady`, startup | Array of **every** program the finisher draws with, borrowed ones included (`serpent` lists `osLineP`). Required if it uses any |
 | `ready()` | `isReady` | Optional: returns `false` while non-shader assets are still loading; calling it must start the load. Polled on the loading screen until `true`, and asked again at trigger time (it may turn `false` again, e.g. after a rotation; no second warm-up) |
 | `warm()` | `warmOne`, once, on the loading screen (or while idle if the player skipped it) | Set state so a dry `render()` runs every shader. Return a function that puts back anything changed other than `fin.cur` and `fin.t` |
@@ -676,7 +676,7 @@ World units: the bag hangs at the origin, radius `BR` .42, height `BH` 2.5, fron
 |---|---|
 | `orbital` | Fixed; `cam()` only removes the red background tint (`game.heat`) |
 | `inferno` | Steps back 5 (`IA.BACK`) and down .75 while charging, so the arrow has room to fly, stays almost still during the flight, rushes in with the blast, then holds until the smoke is gone and the torn bag is in plain view (`IA.CLR`) before it returns to its place. The K.O. waits for that move (`IA.LATE` 2.15), so an event gives `game.slow` back early, because `koEnd` would only do it after `late`. `iaBack(t)` is added to `view.cam` in `cam()` **and** to every hand position. `rope:9`, or the end of the chain shows |
-| `serpent` | Fixed in landscape. In portrait (`adTall()` 0 to 1) it steps back 2.6 and tilts up .18 while the big dragon is behind the bag (`aqPull`), otherwise the bag hides it; `aqHand` moves the hands along |
+| `serpent` | Steps back twice (`aqBack` in `timing.bake.ts`): 3 when the big dragon rises, 3 more while it flies past, so its last flight (`AD_RUN`) crosses the picture over the lake; rushes in at the stab. In portrait (`adTall()` 0 to 1) it also tilts up .18 while the dragon is behind the bag (`aqTilt`). `aqHand` moves the hands along. Anything placed near the eye must use `view.cam[2]`, not 5 |
 | `kame`, `purple`, `rush` | No `cam()`, only `kzTo` pushes |
 | `blaze` | Vertical -.26 to +.42, sideways up to .16, roll up to about .11 |
 | `spear` | Leans in up to .34, shifts left up to .17, slight roll |
@@ -969,7 +969,7 @@ The browser tests open several Chrome windows each: run at most two at a time, o
 
 | More on `npm test` | |
 |---|---|
-| `npm test` | Builds `src/` and compares it frame by frame with the original game (commit `2ad4e69`): every finisher, every stance, the duel. The scene lights (`sun()`) are switched off for this, because the original has none. A scene changed on purpose gets a limit in `ALLOW`. Slow |
+| `npm test` | Builds `src/` and compares it frame by frame with the original game (commit `2ad4e69`): every finisher, every stance, the duel. The scene lights (`sun()`) are switched off for this, because the original has none. A scene changed on purpose gets a limit in `ALLOW`, or in `UNTIL` the number of images that must still match; a clip whose length changed goes in `RETIMED` of `tests/sounds.mjs`. Slow |
 | `npm test -- fin-kame stance-knuckle duel` | Only those scenes (matched by name prefix: `fin-` runs all finishers) |
 | `npm run test:look -- fin-kame` | Same, and saves the frames of both sides to `tests/.out/` |
 | `node tests/compare.mjs fin-kame --portrait` | Portrait screen |

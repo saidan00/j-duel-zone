@@ -11,13 +11,15 @@ import {OS_N3} from '../shared/targets.ts';
 import {osHash} from '../orbital/hash.bake.ts';
 import {AQ_Y} from './serpent.ts';
 import {AD_EYE} from './dragon.bake.ts';
+import {AQ,aqBack} from './timing.bake.ts';
 /* Shared by the whole move, placed in the file loaded first: lake surface depth, moon direction, water palette */
 export const AQ_G=1.62,AQ_MOON=norm([.16,.235,-1]);
 export const AQ_COL=`const vec3 DEEP=vec3(.004,.030,.085),NAVY=vec3(.010,.120,.205),BLU=vec3(.022,.355,.530),CYA=vec3(.200,.760,.930),ICE=vec3(.780,.950,.985);`; // do not let any channel be exactly 1, see the note at OS_FX
 export const AD={LEN:33,way:null,run:null,head:[],jaw:null,tex:null,N:150,rows:20,TUA:8,d:null};
 const AD_WAY=[[1.5,-8.5,-6.4],[1.35,-4.6,-5.0],[1.2,-1.9,-4.3],[1.3,.7,-4.2],[.5,2.7,-4.0],[-1.5,3.3,-4.0],[-3.5,2.2,-4.4],[-3.9,.2,-5.2],[-2.0,-.85,-6.0],[1.0,-.6,-6.6],[3.7,.3,-6.2],[4.6,2.0,-5.2],[3.6,2.75,-3.9],[2.0,1.05,-2.3], // rise from the lake, make one large loop behind the bag, head reaching out to the right of the bag
-  [1.35,1.30,.4],[.45,1.50,3.0],[0,1.75,5.6],[0,2.2,9],[0,3.2,18],[0,6,60]], // then fly straight toward the viewer, skimming just overhead and out behind
-  AD_RUN=[[0,4.4,56],[0,2.9,34],[0,1.9,18],[0,1.30,10.5],[-.04,.98,5],[-.30,.60,3.3],[.20,.30,1.9],[0,.13,.55],[.02,.10,-3.0],[.02,.4,-9]]; // from right behind the viewer, shoot straight along the view direction and stab into the bag
+  [1.35,1.30,.4],[.45,1.50,3.0],[0,1.75,5.6],[0,2.2,9],[0,3.2,18],[0,6,60]], // then fly straight toward the viewer, skimming just overhead and out behind. From [.45..] on these are for a camera that has not stepped back, adWay moves them
+  AD_RUN=[[0,4.4,62],[0,2.9,40],[0,1.9,24],[-.25,1.45,16.5],[-.75,1.10,11],[-1.45,.62,8.6],[-.95,-.25,6.7],[.65,-.66,5.3],[2.15,-.22,3.9],[2.35,.72,2.3],[1.05,.66,1.25],[0,.13,.55],[.02,.10,-3.0],[.02,.4,-9]]; // from right behind the viewer (who stands at z=11, see aqBack), past the left shoulder, across the picture low over the lake so its side shows, up on the right and round into the bag
+export const AD_BY=4,AD_HIT=11; // the points of AD_RUN at the viewer and at the bag
 export const adX=()=>clamp(view.tan*view.aR*9/5.6,.40,1); // in portrait the loop narrows, the dragon head rears high above the bag
 export function adCurve(K){ // connect the points with Catmull-Rom then divide into equal distances. mark: which distance each point is at
   const P=[],at=(i,t)=>{const a=K[Math.max(0,i-1)],b=K[i],c=K[i+1],d=K[Math.min(K.length-1,i+2)];return[0,1,2].map(j=>.5*(2*b[j]+(c[j]-a[j])*t+(2*a[j]-5*b[j]+4*c[j]-d[j])*t*t+(3*b[j]-a[j]-3*c[j]+d[j])*t*t*t))};
@@ -26,7 +28,7 @@ export function adCurve(K){ // connect the points with Catmull-Rom then divide i
   const T0=norm(sub(P[0],P[1]));return{L,mark,on:s=>{if(s<0)return add(P[0],mul(T0,-s));const x=clamp(s/L,0,1)*n,i=Math.min(n-1,x|0);return mix3(P[i],P[i+1],x-i)}};
 }
 export const adTall=()=>(1-adX())/.6; // 0: landscape, 1: phone held in portrait
-export const adWay=()=>{const X=adX();if(!AD.way||Math.abs(AD.way.X-X)>.01){const v=adTall(),up=[[.85,3.0,-1.8],[.5,2.5,.6],[.18,1.9,3.0]];AD.way=adCurve(AD_WAY.map((p,i)=>{const q=i>13?p:[p[0]*X,p[1]+(i>2?1.2*v:0),p[2]];return i>12&&i<16?mix3(q,up[i-13],v):q}));AD.way.X=X}return AD.way},adOn=s=>adWay().on(s),adRun=()=>AD.run||(AD.run=adCurve(AD_RUN));
+export const adWay=()=>{const X=adX();if(!AD.way||Math.abs(AD.way.X-X)>.01){const v=adTall(),up=[[.85,3.0,-1.8],[.5,2.5,.6],[.18,1.9,3.0]];const b=aqBack(AQ.PASS);AD.way=adCurve(AD_WAY.map((p,i)=>{if(i>14)p=[p[0],p[1],p[2]+b*(i>15?1:.5)];const q=i>13?p:[p[0]*X,p[1]+(i>2?1.2*v:0),p[2]];return i>12&&i<16?mix3(q,add(up[i-13],[0,0,i>14?b*.5:0]),v):q}));AD.way.X=X}return AD.way},adOn=s=>adWay().on(s),adRun=(X=adX())=>{const k=X.toFixed(2);return(AD.run||(AD.run={}))[k]||(AD.run[k]=adCurve(AD_RUN.map((p,i)=>i>AD_BY&&i<AD_HIT?[p[0]*X,p[1],p[2]]:p)))};
 const adRad=s=>s<0?.30:(.44+.38*ease(s,.2,7)-.20*ease(s,13,24)-.54*ease(s,23,AD.LEN))*(1+.05*Math.sin(s*1.9)); // girth along the body, from neck down to tail
 
 export function adMeshes(i){ // built gradually: four slices of the upper head (overlapping by two grid cells), lower jaw, body tube
@@ -88,7 +90,7 @@ export function adDraw(D,back=false){ // draw the dragon computed in D. Call osG
   const strand=(row,a,dir,Ln,r,w,ph)=>{const A=root(a),d0=norm(add(add(mul(x,dir[0]),mul(u,dir[1])),mul(f,dir[2])));adRow(row,i=>{const e=i/(n-1),s=e*Ln*k,b=at(s*.9/R),c=add(A,mul(d0,s*(1-.45*e))),m=ease(e,.05,1)*.62,z=add(mix3(c,add(b,add(mul(x,dir[0]*.55*k),mul(u,(dir[1]*.6+.1)*k))),m),add(mul(x,w*k*e*Math.sin(e*7-t*6+ph)),mul(u,w*k*e*Math.cos(e*6-t*5+ph*1.7))));return{p:z,r:r*k*Math.pow(1-e,.7)*Math.min(1,.55+e*4),u,s:s*2+ph}},n)};
   strand(1,[.075,.06,.66],[.62,-.18,-.35],1.75,.030,.14,0);strand(2,[-.075,.06,.66],[-.62,-.18,-.35],1.75,.030,.14,2.2);
   [[.16,.20,-.30,.45,.55],[-.16,.20,-.30,-.45,.55],[0,.27,-.30,0,.85],[.25,.02,-.28,.85,.12],[-.25,.02,-.28,-.85,.12],[.20,-.10,-.24,.62,-.40],[-.20,-.10,-.24,-.62,-.40]].forEach((m,i)=>strand(3+i,m.slice(0,3),[m[3],m[4],-1],(1.15+.25*Math.sin(i*2.1))*(q.mane||1),.105,.085,i*1.3));
-  if(q.run)for(let j=0;j<AD.TUA;j++){const h=i=>osHash(j*7.3+i*17),a0=j/AD.TUA*6.283+h(0)*.5,rr=1.15+.75*h(1);adRow(12+j,i=>{const e=i/(n-1)*q.run,z=lerp(4.9,.40,e),a=a0+e*3.4-t*2.6,r=rr*(1-.76*e**1.2);return{p:[Math.cos(a)*r,Math.sin(a)*r*.82+lerp(.08,AQ_Y,e),z],r:(.022+.050*h(2)**2)*(1-.45*e)*Math.min(1,(1-i/(n-1))*4+.02),u:[0,1,0],s:e*7-t*9}},n)} // twisting streams of water rush in from behind, skim around the viewer and all pour into the bag
+  if(q.run)for(let j=0;j<AD.TUA;j++){const h=i=>osHash(j*7.3+i*17),a0=j/AD.TUA*6.283+h(0)*.5,rr=1.15+.75*h(1);adRow(12+j,i=>{const e=i/(n-1)*q.run,z=lerp(view.cam[2]-.1,.40,e),a=a0+e*3.4-t*2.6,r=rr*(1-.76*e**1.2);return{p:[Math.cos(a)*r,Math.sin(a)*r*.82+lerp(.08,AQ_Y,e),z],r:(.022+.050*h(2)**2)*(1-.45*e)*Math.min(1,(1-i/(n-1))*4+.02),u:[0,1,0],s:e*7-t*9}},n)} // twisting streams of water rush in from behind, skim around the viewer and all pour into the bag
   gl.activeTexture(gl.TEXTURE7);if(!AD.tex){AD.tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,AD.tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA32F,N*2,AD.rows,0,gl.RGBA,gl.FLOAT,null);for(const a of[gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,a,gl.NEAREST)}
   gl.bindTexture(gl.TEXTURE_2D,AD.tex);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,N*2,AD.rows,gl.RGBA,gl.FLOAT,AD.d);gl.activeTexture(gl.TEXTURE0);
   const c=adP.u;gl.useProgram(adP.p);gl.enable(gl.DEPTH_TEST);gl.uniformMatrix4fv(c.uVP,false,view.VP);gl.uniform1i(c.uW,7);gl.uniform1i(c.uN,4);gl.uniform1i(c.uSc,6);gl.uniform2f(c.uRes,glc.width,glc.height);gl.uniform3fv(c.uCam,view.cam);gl.uniformMatrix3fv(c.uAx,false,view.axes.flat());gl.uniform1f(c.uTm,t);gl.uniform1f(c.uA,q.a??1);gl.uniform1f(c.uLit,q.lit||0);gl.uniform4f(c.uCl,q.lake??-99,q.cut||0,q.tail??99,0);
