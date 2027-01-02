@@ -43,7 +43,7 @@ const LANG={
     settings:'Cài đặt',tabGeneral:'Chung',tabControls:'Điều khiển',tabDisplay:'Hiển thị',finSlots:'Ba nút kết liễu',punchOpt:'Punch Seriously: chữ và tiếng',finRandom:'Ngẫu nhiên',finTry:'Xem thử',finBusy:'Đợi bao mới xuống đã nhé',finLoading:'Finisher đang tải, đợi chút nhé',
     pads:'Kiểu nút',padsAuto:'Tự động',padsShow:'Cảm ứng',padsHide:'Bàn phím',showPads:'Hiện nút đánh',showUlt:'Hiện nút finisher',ultTouch:'Khi tắt: đầy nộ thì giữ ngón tay trên bao để ra ngẫu nhiên một trong ba finisher.',ultKeys:'Khi tắt: đầy nộ thì bấm {0}.',ultNone:'Khi tắt: cần gán phím kết liễu mới ra được finisher.',sound:'Âm thanh',shake:'Rung màn hình khi đấm',rumble:'Rung điện thoại, tay cầm',words:'Chữ BỐP, BINH, HỰ',aa:'Khử răng cưa',aaNote:'Tắt thì game nhẹ hơn, viền hơi răng cưa. Đổi xong, đóng Cài đặt là game tự tải lại.',
     // profile, src/ui/profile.ts
-    profile:'Hồ sơ',pfName:'Tên của bạn',pfNone:'Người chơi',pfPic:'Hình đại diện',pfWins:'Thành tích',pfEmpty:'Chưa hạ boss nào',pfCombo:'Combo dài nhất',
+    profile:'Tay đấm',pfName:'Tên của bạn',pfNone:'Người chơi',pfPic:'Hình đại diện',pfWins:'Thành tích',pfEmpty:'Chưa hạ boss nào',pfCombo:'Combo dài nhất',
     // account, src/ui/account.ts
     acct:'Lưu tiến trình lên mạng',acNote:'Email Google của bạn sẽ được lưu',acIn:'Đăng nhập bằng Google',acBack:'Đăng nhập lại',acOut:'Đăng xuất',
     acBusy:'Đang đồng bộ…',acOk:'Đã lưu lên mạng',acDue:'Có thay đổi mới, sẽ lưu khi bạn ở menu',acWait:'Chưa kết nối được. Tiến trình vẫn lưu trong máy này.',acAgain:'Phiên đăng nhập đã hết. Tiến trình vẫn lưu trong máy này.',acOld:'Có bản game mới, tải lại trang để đồng bộ.',
