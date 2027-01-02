@@ -146,10 +146,9 @@ Window, from the earliest press before contact to the latest press after it, in 
 **Decided by the project owner on 2027-01-02:**
 
 - In the Vietnamese game the modes are called **Thư Thái** (Pure Leisure) and **Quá Tải** (Overpressure).
+- A new player starts in Pure Leisure and can change it in Settings at any time.
 - Existing players get Overpressure, so nothing changes under their hands.
 - Both modes unlock the same bosses and rewards. Rank and best time are not kept apart; the result shows which mode the fight was won in.
-
-**Still open:** which mode a new player starts in.
 
 ### Pre-fight tutorial
 

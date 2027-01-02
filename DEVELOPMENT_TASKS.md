@@ -130,9 +130,9 @@ Design: [docs/bosses/guardian/](docs/bosses/guardian/README.md), approved on 202
 
 ### D. Difficulty modes *(needs N2; asked for on 2027-01-02, see "Difficulty modes" in the plan. No code yet)*
 - [ ] D1 Refactor: move the parry and dodge windows out of `TUNING` into a table with a row per mode, handed to a fight when it starts. Overpressure is today's numbers, nothing else changes; unit tests and `compare.mjs duel` show the same fight as before
-- [ ] D2 *You:* which mode a new player starts in. The names in Vietnamese, existing players and the rank are decided, see the plan
+- [x] D2 *You:* starting mode, rank and names in Vietnamese: decided on 2027-01-02, see the plan
 - [ ] D3 Pure Leisure numbers, with unit tests for the limits in the plan, and the test bots run in both modes: right answers win, mashing loses
-- [ ] D4 Choice in Settings, General tab, in both languages; saved and synced with the settings of the player (`PLAYER_OPTS`); counts from the next fight. Existing players get Overpressure; the result screen shows the mode
+- [ ] D4 Choice in Settings, General tab, in both languages; saved and synced with the settings of the player (`PLAYER_OPTS`); counts from the next fight. New players start in Pure Leisure, existing players (a save from before this setting) get Overpressure; the result screen shows the mode
 - [ ] D5 Guide text, `AI_IMPLEMENTATION_GUIDE.md`, menu and controller tests
 - [ ] **Milestone check, you play-test:** Pure Leisure is easier to parry in, yet still feels like the same fight
 
