@@ -16,7 +16,7 @@
 - **Fire on the skirt is wild** (chosen by the project owner over a tidier version): thin curling tongues of uneven height, one layer over another, with hooked tips, lumps burned black at the foot and a wavy hem. Orange, never red, because red is the tell of a heavy attack.
 - **Fire on the hat and the scarf ends is only a symbol in the blueprint** (decided by the project owner). In the game it is a real burning effect: moving flames, sparks and a little smoke. Do not copy the drawn shapes.
 - The two scarf ends stream behind it and show which way it is moving.
-- **Sword in its right hand**, on the left of the screen. The left hand is free for a grab. The sheath hangs at its left hip.
+- **Sword in its right hand**, on the left of the screen. It must be a real right hand: thumb on the inner side, toward the body, fingers closing from the outside. The fist mesh is a left hand, so mirror it. The left hand is free for a grab. The sheath hangs at its left hip.
 - On the back: a flame badge and the knot of the sash.
 - 4.75 tall with the hat, about the same as boss 1.
 

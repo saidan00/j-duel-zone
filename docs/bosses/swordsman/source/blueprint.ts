@@ -70,8 +70,9 @@ const body=(g:number):Item[]=>{const o:Item[]=[['torso',mat(X,Y,Z,[0,0,0]),g],['
   for(const s of[-1,1]){const L1=.56,L2=.66,Sh:V=[s*.43,.545,0],F:V=s<0?[-.80,.0,.58]:[.72,-.45,.26],d=sub(F,Sh),l=Math.min(len(d),L1+L2-.01),z=norm(d),c=(L1*L1+l*l-L2*L2)/(2*L1*l);let po:V=[s*.75,-.75,-.60];po=norm(sub(po,mul(z,dot(po,z))));
     const E=add(Sh,add(mul(z,L1*c),mul(po,L1*Math.sqrt(1-c*c)))),U=frame(sub(E,Sh),[0,1,.01]),W=norm(sub(F,E)),S=frame(W,Y);
     o.push(['up',mat(U[0]!,U[1]!,U[2]!,Sh)],['sleeve',mat(S[0]!,S[1]!,S[2]!,E),g]);
-    if(s<0){let t:V=[-.20,1,.10];t=norm(sub(t,mul(W,dot(t,W))));const x=mul(t,-1);o.push(['fore',mat(x,cross(W,x),W,E),g]);
-      let bx:V=[.85,0,-.50];bx=norm(sub(bx,mul(t,dot(bx,t))));o.push(['sword',mat(bx,t,cross(bx,t),add(E,add(mul(W,.715),mul(cross(W,x),-.01)))),g]);}
+    if(s<0){let t:V=[-.20,1,.10];t=norm(sub(t,mul(W,dot(t,W))));const x=mul(t,-1),y=cross(x,W);o.push(['fore',mat(x,y,W,E),g]); // the mesh is a left hand: mirrored here, thumb up, palm to the body
+      
+      let bx:V=[.85,0,-.50];bx=norm(sub(bx,mul(t,dot(bx,t))));o.push(['sword',mat(bx,t,cross(bx,t),add(E,add(mul(W,.715),mul(y,-.01)))),g]);}
     else{let x:V=[.15,.1,-1];x=norm(sub(x,mul(W,dot(x,W))));o.push(['fore',mat(x,cross(W,x),W,E),g]);}}
   const y=norm([.40,-.66,-.58]),x=norm(sub([0,1,0],mul(y,dot([0,1,0],y))));o.push(['sheath',mat(x,y,cross(x,y),[.255,-.36,.10]),g]);return o};
 const face:Item[]=[['head',mat(X,Y,Z,HEAD)],['wrap',mat(X,Y,Z,HEAD)]],ONE=[...body(0),...face,...HATPART,...SCARF];
