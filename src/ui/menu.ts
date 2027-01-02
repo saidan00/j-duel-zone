@@ -49,9 +49,9 @@ function card(b:BossCard){
 function prepare(b:BossCard){audioOn();chosen=b;ending=null;open('prep')}
 $('#prepGo').onclick=()=>{if(chosen&&wanted!==chosen)fight(chosen)};
 /** Start as soon as it can: the boss may still be loading, or the bag may still be falling */
-function fight(b:BossCard,watch=false){
+function fight(b:BossCard,watch=false,after?:()=>void){ // watch: only its cards, then back to the screen they were opened from, where `after` runs
   audioOn();wanted=b;let slow=0;
-  const go=()=>{if(wanted!==b||!home.on)return;const no=startFight(b,watch);if(!no){wanted=null;return}if(no==='duLoading'&&++slow===2)draw();setTimeout(go,120)};go();
+  const go=()=>{if(wanted!==b||!home.on)return;const no=startFight(b,watch);if(!no){wanted=null;if(watch){landing=screen;tried=after??null}return}if(no==='duLoading'){if(++slow===2)draw();if(screen==='home'&&slow%15===2)toast(tr('mLoading'))}setTimeout(go,120)};go();
 }
 
 /* ── The results ── */
@@ -108,7 +108,7 @@ function lesson(){
 }
 function turn(d:number){const l=target.lessons??[];if(page+d>=l.length){closeLesson();return}page=Math.max(0,page+d);target.demo!(l[page]!);lesson()}
 match.learn=on=>{for(const c of['at-menu','learning'])document.body.classList.toggle(c,on);box.hidden=!on;if(on){page=0;open('learn')}else if(box.contains(document.activeElement))(document.activeElement as HTMLElement).blur();measureInset()};
-match.watch=b=>fight(b,true);$('#mapHelp').onclick=()=>fight(ROSTER.filter(b=>stateOf(ROSTER,match.progress,b.key).state==='open').at(-1)!,true); // the cards of the boss the player has come to. The Guide has those of every boss
+match.watch=(b,after)=>fight(b,true,after);$('#mapHelp').onclick=()=>fight(ROSTER.filter(b=>stateOf(ROSTER,match.progress,b.key).state==='open').at(-1)!,true); // the cards of the boss the player has come to. In the Guide the player picks a boss
 $('#learnNext').onclick=()=>turn(1);$('#learnPrev').onclick=()=>turn(-1);$('#learnSkip').onclick=()=>closeLesson();
 steps.push(()=>{const v=target.lesson;if(!match.teaching||!v)return;track.style.transform=`translateX(${(v.k*100).toFixed(1)}%)`;for(const c of chips)c.classList.toggle('on',v.press===c.dataset.k||v.press==='hold'&&c.dataset.k==='guard')});
 addEventListener('resize',()=>{if(match.teaching)measureInset()});

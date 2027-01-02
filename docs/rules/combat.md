@@ -97,7 +97,7 @@ They open by themselves before the first fight against a boss, can be skipped, a
 | `quick` | Two quick punches bounce off the shield, it strikes back | Quick punches do not open a guard, and do little to its armor |
 | `rings` | A heavy punch while the rings are lit is thrown back; one after they went out opens the shield | Wait for the rings, then hit hard |
 
-A boss has cards only for what the bosses before it did not teach. The book shows those of the newest boss the player has reached, the Guide has a button for every open one.
+A boss has cards only for what the bosses before it did not teach. The book shows those of the newest boss the player has reached, the Guide has one button that lets the player pick any open one. ★ Skipping or finishing them leads back to the page they were opened from (2027-01-03).
 
 Each card is a looping clip played by the real boss, one main sentence and one more. Button names match the device in use. With reduced motion it holds still on the key moment.
 

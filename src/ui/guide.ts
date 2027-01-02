@@ -10,6 +10,7 @@ import {padLabel,padName} from './pad-map.ts';
 import {KIND_BTN,actName,movesOf,thumbPads} from './input.ts';
 import {match} from '../scenes/match.ts';
 import {ROSTER} from '../bosses/catalog.ts';
+import {FACE} from '../bosses/faces.ts';
 import {stateOf} from '../bosses/progress.ts';
 {
   const box=$('#guide'),body=$('#guideBody'),tabs=$('#guideTabs'),REPO='https://github.com/saidan00/j-duel-zone';let tab=0;
@@ -20,12 +21,16 @@ import {stateOf} from '../bosses/progress.ts';
   const cell=(span,...k)=>{const d=el('td','',el('div','',...k));d.colSpan=span;return d};
   const names=kind=>[...new Set(Object.values(stance.moves).filter(m=>m[0]===kind).map(m=>m[1]))].join(' / ');
   const HUE={quick:'#2f7bf0',heavy:'#e8352a'},thumbs=()=>thumbPads()==='two'?Object.entries(KIND_BTN).map(([k,b])=>row(icon(b.icon,HUE[k]),tr(k),movesOf(b.type).map(actName).join(', '))):thumbPads()?['fast','heavy'].flatMap(movesOf).map(a=>{const K=KINDS[stance.moves[a.id][0]];const k=K.type==='heavy'?'heavy':'quick';return row(icon(path(K.glyph),HUE[k]),actName(a),tr(k))}):[]; // what each attack button does on a touch screen
-  const learn=()=>ROSTER.filter(c=>stateOf(ROSTER,match.progress,c.key).state==='open').map(c=>{const b=el('button','btn',tr('learnAgain')+': '+tr('bosses')[c.key][0]);b.onclick=()=>{box.close();match.watch(c)};return b}); // the tutorial cards of the bosses, a locked one keeps its name to itself
+  // The tutorial cards: one button, then a page to pick a boss. A locked boss keeps its name to itself; with a single boss open there is nothing to pick
+  const open=()=>ROSTER.filter(c=>stateOf(ROSTER,match.progress,c.key).state==='open'),watch=c=>{box.close();match.watch(c,()=>{openGuide();const l=open();if(l.length>1)pick(l,c);else body.querySelector('button').focus()})},button=(c,run,...k)=>{const b=el('button',c,...k);b.onclick=run;return b};
+  const learn=()=>button('btn',()=>{const l=open();l.length>1?pick(l):watch(l[0])},tr('learnAgain'));
+  const pick=(l,at=l[0])=>{const list=l.map(c=>{const pic=el('img','');pic.src=FACE[c.key]??'';pic.alt='';return button('btn gpick',()=>watch(c),pic,el('span','',tr('bosses')[c.key][0]))});
+    body.replaceChildren(el('h3','',tr('learnAgain')),...list,button('btn gback',()=>{show(0);const b=body.querySelector('button');b.focus();b.scrollIntoView({block:'center'})},tr('back')));body.scrollTop=0;list[l.indexOf(at)].focus()};
   const pages=[
     ()=>[
       el('p','',tr('guideIntro')),
       el('ol','gsteps',...tr('guideSteps').map(([a,b])=>el('li','',el('b','',a),el('span','',b)))),
-      el('h3','',tr('guideBoss')),el('ul','gtips gboss',...tr('guideBossList').map(([a,b,type])=>el('li',type||'',el('b','',a.replace('{0}',thumbPads()?tr('byHeavy'):'')),': '+b))),...learn(),
+      el('h3','',tr('guideBoss')),el('ul','gtips gboss',...tr('guideBossList').map(([a,b,type])=>el('li',type||'',el('b','',a.replace('{0}',thumbPads()?tr('byHeavy'):'')),': '+b))),learn(),
       el('h3','',tr('guideTips')),el('ul','gtips',...tr('guideTipList').map(t=>el('li','',t)))],
     ()=>{
       const touch=how()==='Touch',pad=!$('#padSec').hidden,col=t=>{const h=el('th','',t);h.scope='col';return h},rowOf=(name,...ids)=>el('tr','',head(name),cell(pad?1:2,...ids.map(key)),...pad?[cell(1,...ids.map(btn))]:[]),zones=[[0,0],[1.2,0],[0,.9],[0,-.9]].map(([a,y])=>stance.aim(a,y).kind);
@@ -45,7 +50,8 @@ import {stateOf} from '../bosses/progress.ts';
       link('btn main',REPO,tr('aboutCode')),el('p','note',tr('aboutNote')),el('p','note',link('','privacy.html#'+document.documentElement.lang,tr('privacy')))]
   ];
   const show=i=>{tab=i;[...tabs.children].forEach((b,j)=>b.setAttribute('aria-pressed',j===i));body.replaceChildren(...pages[i]());body.scrollTop=0};
-  $('#goGuide').onclick=()=>{tabs.replaceChildren(...tr('guideTabs').map((t,i)=>{const b=el('button','',t);b.onclick=()=>show(i);return b}));show(tab);box.showModal();body.scrollTop=0};
+  const openGuide=()=>{tabs.replaceChildren(...tr('guideTabs').map((t,i)=>{const b=el('button','',t);b.onclick=()=>show(i);return b}));show(tab);box.showModal();body.scrollTop=0};
+  $('#goGuide').onclick=openGuide;
   $('#guideX').onclick=()=>box.close();
   box.addEventListener('click',e=>{if(e.target===box)box.close()});
 }

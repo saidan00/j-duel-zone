@@ -35,7 +35,7 @@ export const match={
   teaching:false,             // the tutorial cards are open, the fight waits
   get watching(){return only}, // the cards were opened from the menu: no fight comes after them
   learn(_on:boolean){},       // ui/menu.ts: show or hide them
-  watch(_b:BossCard){},       // ui/menu.ts: from the menu, play a boss's cards without fighting
+  watch(_b:BossCard,_after?:()=>void){}, // ui/menu.ts: from the menu, play a boss's cards without fighting, then come back to the same screen and run `after`
 };
 /** The stances that go into the next fight, whatever the save says */
 export const bringing=():string[]=>readBring(opts.bring,STANCE_LIST as {id:string}[],lockedStances(ROSTER,match.progress),opts.stance);
