@@ -85,7 +85,7 @@ void main(){
   c=d.y<-.0605&&(FL-uO.y)/d.y<(-35.-uO.z)/d.z?yard(uO,d):back(uO,d,0.); props(c,uO,d,0.);
   vec2 s=(gl_FragCoord.xy-uRes*.5)/max(uRes.y,uRes.x*.6); c+=mix(PALE,vec3(1.),.35)*uS.w*(rain(s,46.,4.6,3.)*.20+rain(s*1.03+.3,82.,5.4,17.)*.13+rain(s+.7,140.,6.2,41.)*.08);
   float r=length(u*vec2(.85,.75)); c*=1.-.42*smoothstep(.62,1.35,r);
-  c=mix(c,mix(vec3(.10,.03,.05),vec3(.95,.22,.16),dot(c,vec3(.3,.55,.15))*1.5),uFx.z*.75);
+  c*=1.-.55*uFx.z; // a finisher is playing: the yard goes dark and keeps its colors. The gym turns red here, but red would wipe out jade and violet, and leave the boss lit by a light that is not there
   float m=length((gl_FragCoord.xy-uRes*.5)/min(uRes.x,uRes.y)); c=mix(c,vec3(1.,.62,.36),uFx.x*.28*smoothstep(1.,0.,m)); c*=1.-.82*uDark.y;
   if(uFx.y>0.)c=mix(c,vec3(1.),smoothstep(.13,0.,abs(m-uFx.y*1.7))*(1.-uFx.y));
   if(uGray>0.)c=mix(c,vec3(dot(c,vec3(.30,.55,.15))*.80),uGray);

@@ -75,6 +75,7 @@ A target with `arena()` paints its own background over every pixel; without it t
 
 - List its shader in `progs`, build its pictures with `later`, and take the live camera (`view.axes` and the rest) so that it shifts when the player steps aside.
 - It has to answer what the gym shader answers: `stage.dark`, `stage.blink`, `game.flash`, `game.wave`, `game.heat` and `uGray`.
+- ★ **While a finisher plays (`game.heat`) an arena goes dark and keeps its own colors.** Only the gym turns red: red would wipe out the colors of the place, no longer fit the light on the boss, and is the color of a heavy attack.
 - **Give it a `sun()` too,** the light of the arena in the form of a [finisher's](effects.md). Boss and hands are lit by it; a finisher's own light fades in over it. Without it they keep the white lamps of the gym and look pasted onto the picture.
 - ★ **It stays level when the player punches.** A punch pushes the camera aside and shakes it, but the small tilt (`game.lean` in `src/scenes/loop.ts`) is only for targets without an arena: on a roof line and a horizon one degree already shows. The tilt of a dodge, of a heavy shake and of a finisher stays.
 - Put still scenery into pictures and keep the shader for what moves: one pass, no second layer over the screen.
