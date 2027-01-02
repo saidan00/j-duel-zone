@@ -28,7 +28,6 @@ Design: [docs/bosses/guardian/](bosses/guardian/README.md), ★ approved on 2027
 
 Phase 1 can be fought in the Test Lab (`src/bosses/guardian/`). Left to build:
 
-- [ ] N5.1b After the owner has played both bosses and agreed: measure with bots, set health, `par`, `TUNING.punch.beat`, `TUNING.punch.st` and `guard.deflect`, turn `src/combat/bots.test.ts` on again. What quick hits are for on boss 2, now that nothing can be interrupted
 - [ ] N5.3 Phase 2: the drum bursts, its move set, music. `phase2At` of its sheet is 0 until then
 - [ ] N5.4 Tutorial card: a quick punch bounces off, a heavy one opens the guard once its rings are out.
 - [ ] N5.5 Open it to players: avatar and picture for the boss map (★ the owner approves drawings), the arena measured on an integrated card, then move it from `src/lab/drafts.ts` to the catalog and `ROSTER`
@@ -77,7 +76,7 @@ High damage and posture, harder to use. Quick: horizontal cut, diagonal cut, thr
 
 ## Difficulty modes (D)
 
-Two modes, chosen in Settings: **Pure Leisure**, where the parry and dodge windows are wider and parrying is easier, and **Overpressure**. Only the timing windows differ. Boss speed, health, damage and attack patterns stay the same, so both modes teach the same rhythm.
+Two modes, chosen in Settings: **Pure Leisure**, where the parry and dodge windows are wider and parrying is easier, and **Overpressure**. ★ In Pure Leisure the player's punches also do more damage and heavy punches cost less stamina (2027-01-02; `punch.dmg` and `punch.st` in `TUNING`, how much is still to be tuned). Boss speed, health, damage and attack patterns stay the same, so both modes teach the same rhythm.
 
 Window, from the earliest press before contact to the latest press after it, in milliseconds:
 
@@ -93,7 +92,7 @@ Window, from the earliest press before contact to the latest press after it, in 
 
 The refactor comes first and changes nothing for the player:
 
-- The windows move out of `TUNING` into one table with a row per mode. Another mode is another row.
+- The windows, the damage of a punch and the stamina of a heavy one move out of `TUNING` into one table with a row per mode. Another mode is another row.
 - A fight is given its row when it starts and keeps it until it ends. The rules stay pure: they never read Settings themselves.
 - The lesson on the tutorial cards, the test bots and the unit tests get their row the same way.
 
@@ -116,7 +115,7 @@ Limits for the numbers:
 
 Tasks:
 
-- [ ] D1 Refactor: move the parry and dodge windows out of `TUNING` into a table with a row per mode, handed to a fight when it starts. Overpressure is today's numbers, nothing else changes; unit tests and `compare.mjs duel` show the same fight as before
+- [ ] D1 Refactor: move the parry and dodge windows, `punch.dmg` and `punch.st` out of `TUNING` into a table with a row per mode, handed to a fight when it starts. Overpressure is today's numbers, nothing else changes; unit tests and `compare.mjs duel` show the same fight as before
 - [ ] D3 Pure Leisure numbers, with unit tests for the limits in the plan, and the test bots run in both modes: right answers win, mashing loses
 - [ ] D4 Choice in Settings, General tab, in both languages; saved and synced with the settings of the player (`PLAYER_OPTS`); counts from the next fight. New players start in Pure Leisure, existing players (a save from before this setting) get Overpressure; the result screen shows the mode
 - [ ] D5 Guide text in the game, [combat.md](rules/combat.md), menu and controller tests

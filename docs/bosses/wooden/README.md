@@ -51,7 +51,7 @@ At half health it roars, moves 14% faster and uses the longer strings. It guards
 
 ## Rewards and numbers
 
-- Health 420. A good player needs about 40 seconds.
+- Health 420. A good player needs about 55 seconds (`par` in `src/bosses/catalog.ts`).
 - Gives the Spirit Weaving stance today. That moves to boss 2 when boss 2 is built.
 - Tutorial cards: the colors, parry, grab, when not to dodge, posture break and finisher.
 

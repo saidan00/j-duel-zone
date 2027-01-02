@@ -12,7 +12,7 @@ const BOTS=[ // parry: how many seconds before contact [from, to]; read: also op
 function play(c){
   let a=c.seed*2654435761|0;const R=()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296},U=(x,y)=>x+R()*(y-x);
   TT.reset(c.seed);TT.idle();TG.pickStance(c.stance);TT.step(60);const D=TG.duel,G=TG.game,T={fast:{},heavy:{}},types={},seen={},count={};
-  const moves=Object.entries(TG.stance.moves).map(([id,[k]])=>[id,TG.KINDS[k].type||'fast']),pick=t=>{const l=moves.filter(m=>m[1]===t);return l[R()*l.length|0][0]};
+  const moves=Object.entries(TG.stance.moves).map(([id,[k]])=>[id,TG.KINDS[k].type||'fast']),pick=t=>{if(t==='heavy'&&!c.mash&&TG.duel.s.st<10&&TG.duel.state!=='stag')t='fast';const l=moves.filter(m=>m[1]===t);return l[R()*l.length|0][0]};
   TG.opts.fins[0]=c.fin||'none';TG.du.duToggle(c.id);TT.idle();let key='',plan=null,rel=-1,time=0,was='',gray=0;const A=TG.FOES[c.who].attacks;
   while(time<400&&D.state!=='finish'&&D.state!=='lose'){
     const d=c.jitter?U(6,36):1000/60;time+=d/1000;TT.step(1,d);gray=Math.max(gray,D.gray);if(D.state!==was){was=D.state;seen[was]=(seen[was]||0)+1}

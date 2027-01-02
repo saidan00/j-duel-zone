@@ -55,7 +55,22 @@ Every attack is `fast`, `heavy` or `grab`. A player's move is heavy when its `KI
 - **Two phases.** At `phase2At` it roars, gets faster and uses longer strings (`pool2`).
 - **Gradual teaching.** Boss 1 grabs only after some parries or as phase 2 opens (`grab`), chains a grab after a quick punch only in phase 2, and guards only twice, in phase 2 (`guard.at`). Breaking a guard is taught by boss 2, feints by boss 3.
 - **Boss 2 makes the player choose the attack.** It guards all through phase 1, after every one or two strings (`guard.every`). ★ **While the shield is still going up it deflects every punch** (2027-01-02), so hammering on blindly is punished and waiting a moment is rewarded; both rings of the drum are lit that long. After that a heavy hit opens it for the longest rest of the fight, two quick ones bring a counterattack (`guard.counter`), and doing nothing brings a heavy one (`guard.over`). Its armor takes the edge off quick hits everywhere (`quick`).
-- **Balance is open.** The interrupt went away and the beat came on 2027-01-02, both after the last measurement, so health and `par` of both bosses wait for the owner's play-test ([plan.md](../plan.md#boss-2-n5)).
+
+### How hard the bosses are
+
+★ **The owner played both and called the difficulty right** (2027-01-02); health and damage stay. Measured that day with the rules alone, 200 fights each, after the interrupt went away and the beat and the price of heavy punches came:
+
+| Player | Boss 1 | Boss 2 |
+|---|---|---|
+| Right answers | 100%, 32 s | 100%, 54 s |
+| The same with bad timing | 59% | 48% |
+| Right answers, quick punches only | 100%, 40 s | 7% |
+| Right answers, never opens a guard | 100% | 73% |
+| Right answers, hammering punches all the time | 100% | 58%, deflected six times |
+| Only mashing, only blocking or only dodging | 0 to 1% | 0% |
+
+- With real buttons the right answers take 52 to 59 s and 68 to 104 s, which is where `par` comes from.
+- **Bad timing costs more than before** because a quick punch used to stop a red attack for free. The price of heavy punches hardly matters for that, and less health only makes fights shorter. What helps is weaker red attacks: a fifth less damage and stamina gives 70% on boss 1 and 54% on boss 2. Not done: whoever wants it easier gets [a mode for it](../plan.md#difficulty-modes-d).
 - At zero health it waits for a finisher. ★ A finisher is used only then, and every finisher works with every stance on every boss.
 
 ## Words on the screen
@@ -84,7 +99,7 @@ The numbers are `SCORE` in `src/combat/score.ts`. A win gives up to 100 points:
 |---|---|---|
 | Answers | 50 | The average over every boss attack that reached the player: perfect parry 1, parry 0.85, dodge 0.75 (perfect or not), block 0.35, hit 0. |
 | Health | 30 | The share of health left |
-| Time | 20 | Full up to the boss's `par` (40 seconds for boss 1), then falls evenly to nothing at three times `par` |
+| Time | 20 | Full up to the boss's `par` (`src/bosses/catalog.ts`), then falls evenly to nothing at three times `par` |
 
 **S** from 90 points, **A** from 70, **B** from 45, **C** below that.
 
