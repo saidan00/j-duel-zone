@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { TUNING, attackOf, beaten, bothArms, canPunch, countHit, createDuel, finisherGate, guarding, halved, reduce, speedOf, startBeat, trainingRage } from './rules.ts';
+import { TUNING, attackOf, beaten, bothArms, canPunch, countHit, createDuel, finisherGate, guarding, halved, provoked, reduce, speedOf, startBeat, trainingRage } from './rules.ts';
 import { FOES } from './foes.ts';
 import type { BeatDef, Foe } from './foes.ts';
 import type { Action, AttackId, DuelState } from './rules.ts';
@@ -356,6 +356,12 @@ test('halved, for the Test Lab: the next punch brings phase 2, even the weakest'
     for (const o of [{ phase: 2, hp: 300 }, { status: 'drop' as const }, { status: 'lose' as const }]) { const s = shielded({ foe, ...o }); assert.equal(halved(s), s) }
   }
   const one = shielded({ foe: { ...FOES.guardian, phase2At: 0 } }); assert.equal(halved(one), one);
+});
+test('provoked, for the Test Lab: a grab at once, in the phase it is in or in phase 2, and never in the middle of something else', () => {
+  const a = provoked(shielded({ status: 'guard', my: 5 }), 'grab', false, rng)!, b = provoked(shielded({ status: 'idle' }), 'grab', true, rng)!;
+  assert.deepEqual([a.state.status, a.state.seq[0].move, a.state.phase, a.state.my, types(a.events)], ['atk', 'grab', 1, TUNING.my, ['beat-start']]);
+  assert.deepEqual([b.state.phase, b.state.hp], [2, FOES.guardian.hp / 2]);
+  for (const status of ['drop', 'rage', 'throw', 'finish', 'fin', 'lose'] as const) assert.equal(provoked(shielded({ status }), 'grab', true, rng), null);
 });
 test('the drum guard of phase 2: at most twice, deflects every punch while it closes, then a heavy one opens it', () => {
   const g = second({ status: 'guard', wait: GS.time, t: GS.deflect }), up = (o: Partial<DuelState>) => tick(second({ wait: 0, grabs: 1, ...o }), 0.01).state.status;

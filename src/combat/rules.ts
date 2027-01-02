@@ -301,6 +301,16 @@ export function halved(state: DuelState): DuelState {
   return state.foe.phase2At && state.phase === 1 && state.hp > hp && !['drop', 'fin', 'finish', 'lose'].includes(state.status) ? { ...state, hp } : state;
 }
 
+/** Make it start this combo right now, whatever it was doing, against a player with full health. two: in phase 2, without the roar if it was not there yet. null: not at this moment. Only for the Test Lab, see provoke() in target/target.ts */
+export function provoked(state: DuelState, combo: string, two: boolean, rng: Rng): Step | null {
+  const F = state.foe;
+  if (!F.combos[combo] || !['idle', 'atk', 'open', 'guard', 'stag'].includes(state.status)) return null;
+  const s: DuelState = { ...state, my: TUNING.my, hit: null }, events: Out = [];
+  if (two && F.phase2At && s.phase === 1) { s.phase = 2; s.hp = Math.min(s.hp, F.hp * F.phase2At); s.made = s.guards = s.post = 0 }
+  swingInto(s, F.combos[combo], rng, events);
+  return { state: s, events };
+}
+
 /** Its attack out of a guard: the answer to punches, or what it does when nobody opened it */
 const fromGuard = (s: DuelState, what: 'counter' | 'over'): BeatDef | undefined => { const G = s.foe.guard; return s.phase > 1 && G.two ? G.two[what] : G[what] };
 

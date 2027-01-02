@@ -27,7 +27,7 @@ Run `npm install` once. The browser tests need an installed Chrome. They ask for
 | Command | What it does |
 |---|---|
 | `npm run check` | Names, `late.ts` count, import rules, then `tsc`. Seconds |
-| `npm run lab` | Opens the **Test Lab** in the browser (dev server, http://localhost:5182/?lab): play any finisher on any boss or the bag without fighting, or press Fight for a real fight (Fight phase 2: the first punch that does damage starts phase 2), also against a boss players cannot reach yet, slow down, stop, go frame by frame. See `src/lab/` in [core.md](core.md#files) |
+| `npm run lab` | Opens the **Test Lab** in the browser (dev server, http://localhost:5182/?lab): play any finisher on any boss or the bag without fighting, or press Fight for a real fight (Fight phase 2: the first punch that does damage starts phase 2; Grab: the boss grabs at once), also against a boss players cannot reach yet, slow down, stop, go frame by frame. See `src/lab/` in [core.md](core.md#files) |
 | `node tests/beat.mjs` | The player's rhythm in the real game: hammers the buttons with every stance, in a fight and on the bag, about 15 seconds |
 | `node tests/lab.mjs` | Plays every finisher on every boss and the bag in the Test Lab, about a minute and a half. Finisher ids for only some of them, `--who=guardian` for one opponent (scene id), `--look=2` to press one of its `looks` first (phase 2), `--save` for pictures in `tests/.out` |
 | `node tests/looks.mjs <scene id>` | Pictures of a boss's body (`duel` is boss 1) from every row of its `looks`, about half a minute, in `tests/.out`. `--portrait` for a phone, `--phase=1` for only one of its sheets, `--one="Phase=2,Side=Back"` for one large picture, `--docs` to save the sheets in the boss's design folder |

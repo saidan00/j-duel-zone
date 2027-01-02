@@ -10060,6 +10060,32 @@ void main(){
 			hp
 		} : state;
 	}
+	/** Make it start this combo right now, whatever it was doing, against a player with full health. two: in phase 2, without the roar if it was not there yet. null: not at this moment. Only for the Test Lab, see provoke() in target/target.ts */
+	function provoked(state, combo, two, rng) {
+		const F = state.foe;
+		if (!F.combos[combo] || ![
+			"idle",
+			"atk",
+			"open",
+			"guard",
+			"stag"
+		].includes(state.status)) return null;
+		const s = {
+			...state,
+			my: TUNING.my,
+			hit: null
+		}, events = [];
+		if (two && F.phase2At && s.phase === 1) {
+			s.phase = 2;
+			s.hp = Math.min(s.hp, F.hp * F.phase2At);
+			s.made = s.guards = s.post = 0;
+		}
+		swingInto(s, F.combos[combo], rng, events);
+		return {
+			state: s,
+			events
+		};
+	}
 	/** The player's punch hits the boss */
 	function playerHit(s, hit, rng, out) {
 		if (s.status === "rage" || s.status === "throw" || s.status === "finish" || s.status === "drop" || s.status === "lose") return;
@@ -31190,6 +31216,22 @@ void main(){
 			halved() {
 				const s = halved(duel.s);
 				if (s !== duel.s) commit(s);
+			},
+			provoke(combo, two) {
+				if (duel.state === "lose") {
+					duStuck();
+					return false;
+				}
+				const step = provoked(duel.s, combo, two, Math.random);
+				if (!step) return false;
+				if (step.state.phase > duel.phase) {
+					duel.hot = [...duel.who.hot[1]];
+					duel.who.rage?.();
+				}
+				commit(step.state);
+				emitAll(battle, step.events);
+				battle.flush();
+				return true;
 			},
 			noFinisher: () => finisherGate(game$7.rage, duel.s) === "not-finish" ? "duNoFin" : null
 		};

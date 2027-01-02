@@ -100,6 +100,8 @@ export interface Target {
   beaten?(): void;
   /** For the Test Lab: the next punch that does damage brings phase 2. Called again and again, does nothing where it does not fit */
   halved?(): void;
+  /** For the Test Lab: it starts this combo now. two: in phase 2. false: not possible at this moment, ask again */
+  provoke?(combo: string, two: boolean): boolean;
   /** Ways to look at the body in the Test Lab: rows of buttons, by name. The first of each row is how it starts */
   looks?: Record<string, Record<string, () => void>>;
 }
