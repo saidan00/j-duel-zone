@@ -1,7 +1,9 @@
 /* ───── The boss while a finisher plays ─────
-   The rules and the guard pose are paused then (game.busy), so the body belongs to these four layers. Each hears every hit, runs every frame, and may ask for a pose; the first one that does wins */
+   The rules and the guard pose are paused then (game.busy), so the body belongs to these four layers. Each hears every hit, runs every frame, and may ask for a pose; the first one that does wins. While none does it sways, waiting for the blow */
 import {holdBag} from '../../../target/bag.ts';
 import {DU_STAND,duRig,duSet} from '../body.ts';
+import {makeSway} from '../../shared/sway.ts';
+import {duel} from '../state.ts';
 import {crush} from './crush.ts';
 import {fling} from './fling.ts';
 import {pierce} from './pierce.ts';
@@ -18,11 +20,13 @@ export interface Layer {
   reset():void;
 }
 let posed=false;
+const sway=makeSway(1.3,3.1),wave=(s:number,b:number)=>[s*.05,b*.014,0, s*.07,b*.010,-s*.02, 0,-s*.06, 0,b*.016,0, 0,-b*.016,0]; // as in its guard, a little less: the finisher has to hit it
 const layers:Layer[]=[pierce,fling,crush,recoil];
 export const victim={
   take(e:HitResolved){for(const l of layers)l.take?.(e)},
-  step(dt:number){let pose:ReturnType<Layer['step']>=null;for(const l of layers){const p=l.step(dt);pose??=p}if(pose||posed){duRig.w=pose?.stiff??9;duSet(pose??DU_STAND)}posed=!!pose},
-  reset(){posed=false;Object.assign(wrecked,fresh());for(const l of layers)l.reset()},
+  step(dt:number,raw:number){let pose:ReturnType<Layer['step']>=null;for(const l of layers){const p=l.step(dt);pose??=p}const up=duel.state==='fin'; // not while the next one drops in, in its guard
+    if(pose||posed||up){duRig.w=pose?.stiff??9;duSet(pose??DU_STAND)}posed=!!pose;if(up)sway.under(duRig,dt,raw,!!pose,wave);else sway.reset()},
+  reset(){posed=false;sway.reset();Object.assign(wrecked,fresh());for(const l of layers)l.reset()},
   slump(){pierce.slump();return .42},
   /** The pendulum's own control, and what each call means for this body */
   hold(by:string):Hold{

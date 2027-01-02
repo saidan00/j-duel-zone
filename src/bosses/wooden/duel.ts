@@ -103,7 +103,7 @@ function duStep(dt:number,raw:number){
   for(const i of[0,1])if(!mine(i))D.fist[i]*=Math.exp(-raw*9);
   const{state,events}=reduce(was,{type:'tick',dt,raw,busy:game.busy},Math.random);
   if(game.busy){ // a finisher is playing, the bag is bursting or a new opponent is dropping in
-    commit(state);if(D.state!==S)duStand();victim.step(dt);if(D.hold<=0)duHandsBack();duSpring(dt);duHud();return}
+    commit(state);if(D.state!==S)duStand();victim.step(dt,raw);if(D.hold<=0)duHandsBack();duSpring(dt);duHud();return}
   if(b){for(const i of[0,1])if(mine(i))D.fist[i]=Math.max(D.fist[i],ease(bt,b.wind*.15,b.wind))}
   else if(S==='idle'){duRig.w=8;duSet(idle(was.clk+dt))}
   else if(S==='stag'||S==='finish'){const f=S==='stag'?2.6:1.7,a=S==='stag'?.05:.06;duRig.to[0]=Math.sin(t*f)*a;duRig.to[5]=a===.05?.06+Math.sin(t*f)*.05:.05+Math.sin(t*f)*.06}
