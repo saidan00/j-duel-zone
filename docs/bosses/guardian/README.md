@@ -63,7 +63,8 @@ The shield cracks as health drops, so it needs no bar of its own.
 *This blueprint is a draft and waits for the project owner's approval.*
 
 - The drum bursts in two and **the halves lock onto both fists** as gauntlets. The sky turns violet, the core brightens, thunder leaks from cracks in the chest, helmet and skirt, and the drums speed up.
-- **Each half bends round the outside of a fist and is part of the arm armor:** no clamps or straps are shown (decided by the project owner). It is a little smaller than it was on the shield. The broken edge glows and faces inward. Seen from the front **the half covers the outer part of the fist** (asked for by the project owner); the inner part shows, and it is what flashes before a hit.
+- **Each half bends round the outside of a fist and is part of the arm armor:** no clamps or straps are shown (decided by the project owner). It is a little smaller than it was on the shield. The broken edge glows and faces inward. Seen from the front **the half covers the outer part of the fist** (asked for by the project owner).
+- **Before a hit the fist and its half flash together** in the color of the attack (decided by the project owner): one hand for a one-handed attack, both for twin hammers and the grab.
 - **The fists are held upright,** thumb side up and knuckles one above another (asked for by the project owner), not flat as in phase 1.
 - Cracks also run across the back, through the bronze sun. The core grows, the middle of each pauldron lights up, the waist flares.
 - It strikes with both hands. Quick hits in a string come **evenly, like a drum beat**, so a player who finds the rhythm can parry them all; the heavy hit at the end comes later than the beat.
@@ -82,7 +83,7 @@ The shield cracks as health drops, so it needs no bar of its own.
 
 - **Bronze is close to the yellow of a grab.** Dull the bronze while the screen is gray, so that only the two hands glow.
 - **Dark body on a dark arena.** Light its outline.
-- **The glowing edges of the halves sit right beside the fists.** Dim them while an attack is announced, so only the tell is bright. The half hides part of the fist, so check that the flash still reads; let it spill over the broken edge if it does not.
+- **The violet light on the halves must not mix with the tell.** While an attack is announced, the broken edge and the cracks of that half take the color of the tell too, so the whole hand is one color.
 - **Halves near the head.** They are wide: in twin hammers and the grab, turn them outward so they cover neither the eyes nor the pauldrons.
 - **Twin hammers hides the eyes in the sketch.** Keep the fists apart, beside the head.
 - **Height.** It is 3.87 tall on the blueprint and boss 1 is about 4.8, because of its long skirt. Lengthen the skirt or enlarge the whole body.
