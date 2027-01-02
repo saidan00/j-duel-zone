@@ -25,6 +25,16 @@ A first-person boss-fighting game in the browser: WebGL2, TypeScript, no runtime
 - `src/` is ES modules. Core files load in the order of `src/late.ts`. Each finisher, stance and boss is its own package, listed in its folder's `catalog.ts` and never imported by the core. Run `npm run check` before you finish.
 - **English only, except the game's own language text.** Docs, code comments, commit messages, workflow names, and tool and test output are in English. Vietnamese belongs only in what the player reads in the game (`LANG` in `src/core/lang.ts` and the loading screen in `src/index.html`). Older Vietnamese comments are still being converted: when you touch one, translate it.
 
+## One session, one worktree
+
+★ Several sessions work on this project at the same time. **Every session that changes files works in its own worktree on its own branch,** never in the main folder or in the worktree of another session, so nobody's half-finished code ends up in someone else's tests, build or commit.
+
+- **Before the first edit:** `git worktree list`. If you are in the main folder, or another session works in this one, make your own: `git worktree add -b <topic> .claude/worktrees/<topic> main`, then `npm ci` in it. One topic, one branch, for example `boss-3`.
+- Start from `main`. Start from another branch only when you need code that is not merged yet, and say so.
+- Found out too late? Move your own changes to a new worktree, check that they arrived, then take only those out of the old one.
+- Leave the files, branches, stashes and servers of other sessions alone. Never a bare `git stash`: all worktrees share one stack. A dev server gets a port of its own.
+- When branches meet, `index.html` is never merged by hand: merge `src/`, then run `node build.mjs`.
+
 ## Writing documents
 
 - **One fact, one place.** Elsewhere link to it. A new pattern, shared part or hook goes into the document of its area.
