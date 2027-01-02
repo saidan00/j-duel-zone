@@ -50,7 +50,7 @@ Hit sound: low and ringing, a full boom on the shield. Hits dent it and throw sp
 
 ## Shield
 
-After every one or two strings it raises the shield:
+After every one or two strings it raises the shield. ★ Its rim covers the lower part of the chin, never the eyes:
 
 | The player | What happens |
 |---|---|

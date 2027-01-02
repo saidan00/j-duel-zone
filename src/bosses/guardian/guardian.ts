@@ -13,9 +13,9 @@ import type {Pose} from './body.ts';
 const game=shared as unknown as {busy:boolean};
 const self={id:'guardian',progs:[bodyP]};
 /* Poses to look at the joints in, far apart on purpose: shoulder armor, elbows and drum must not sink into anything in any of them. They are not attacks */
-const POSES:Record<string,Pose|null>={
+const POSES:Record<string,Pose&{two?:Pose}|null>={ // two: what differs in phase 2
   'Stand':null,
-  'Shield up':{root:[0,-.05,-.06],turn:[0,.10,0],head:[.10,0],L:[-.20,.12,.66],R:[.50,-.06,.44],shield:[.02,.04]},
+  'Shield up':{root:[0,-.05,-.06],turn:[0,.10,0],head:[.10,0],L:[-.20,.27,.66],R:[.50,-.06,.44],shield:[.02,.04],two:{L:[-.20,.12,.66]}},
   'Arm up':{root:[0,.04,-.14],turn:[.14,-.18,0],head:[-.06,-.10],L:[-.68,-.16,.46],R:[.74,1.02,.16]},
   'Arm back':{root:[.03,-.03,-.10],turn:[.42,0,.04],head:[.04,-.34],L:[-.62,-.02,.56],R:[.98,.16,-.06]},
   'Arms wide':{root:[0,.04,-.16],turn:[0,-.14,0],head:[-.12,0],L:[-1.14,.44,.26],R:[1.14,.44,.26],shield:[-.95,.10]},
@@ -34,6 +34,6 @@ addScene({id:'guardian',target:()=>target,dark:1,ready(){if(isReady(self))return
 steps.push((dt,raw)=>{if(!on||document.querySelector('dialog[open]'))return;
   const t=look.clock,b=Math.sin(t*1.9),p=POSES[pose];
   if(game.busy)setPose({turn:[0,0,0],head:[.20,0]}); // a finisher is playing, or it is dropping in
-  else if(p){rig.w=9;setPose({...p,turn:[p.turn![0]!+yaw,p.turn![1]!,p.turn![2]!]})}
+  else if(p){rig.w=9;const{two,...q}=p;setPose({...q,...look.twoTo>.5?two:{},turn:[p.turn![0]!+yaw,p.turn![1]!,p.turn![2]!]})}
   else{rig.w=7;const s=Math.sin(t*.8),two=look.twoTo>.5;setPose({root:[s*.05,b*.014,0],turn:[s*.06+yaw,.05+b*.010,-s*.02],head:[.04,-s*.06]});rig.to[9]+=b*.014;rig.to[12]-=b*(two?-.014:.014)} // slow and heavy
   stepBody(clamp(dt,0,.05),raw)});
