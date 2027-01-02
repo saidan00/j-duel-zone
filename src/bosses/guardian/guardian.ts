@@ -7,7 +7,7 @@ import {pendulum,weigh} from '../../target/bag.ts';
 import {steps} from '../../target/target.ts';
 import {addScene} from '../../scenes/scene.ts';
 import {game as shared} from '../../scenes/game.ts';
-import {arenaP,drawArena} from './arena.ts';
+import {arenaP,arenaSun,drawArena} from './arena.ts';
 import {bodyP,drawBody,kick,look,placeBody,resetBody,rig,setPose,stepBody} from './body.ts';
 import type {Target} from '../../target/target.ts';
 import type {Pose} from './body.ts';
@@ -23,7 +23,7 @@ const POSES:Record<string,Pose&{two?:Pose}|null>={ // two: what differs in phase
   'Arms up':{root:[0,.05,-.20],turn:[0,-.20,0],head:[-.08,0],L:[-.66,1.02,.20],R:[.66,1.02,.20],shield:[-.45,.40]},
 };
 let on=false,pose='Stand',yaw=0;
-const target:Target={...pendulum,id:'guardian',training:false,pose:placeBody,draw:drawBody,arena:()=>drawArena(look.clock,look.two),heat:()=>0,
+const target:Target={...pendulum,id:'guardian',training:false,pose:placeBody,draw:drawBody,arena:()=>drawArena(look.clock,look.two),sun:()=>arenaSun(look.two),heat:()=>0,
   resolve(hit){return{...weigh(hit),result:'hit',damage:0,posture:0,kill:!!hit.final}},
   react({side:s=0,power:p}){look.white=Math.max(look.white,.25);kick(2,-1.1*p);kick(3,s*.7*p);kick(4,-.9*p,s*.4*p);kick(6,-1.2*p,-s*1.1*p)}, // heavy: it gives way less than boss 1
   looks:{

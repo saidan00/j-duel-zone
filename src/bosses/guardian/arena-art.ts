@@ -85,8 +85,8 @@ function drum(g:C){
   block(.60*R,.62*R,base-4,base+34);block(.55*R,.57*R,base+34,foot-34);block(.64*R,.68*R,foot-34,foot);
   g.strokeStyle='rgba(8,20,28,.55)';g.lineWidth=3;for(let i=-4;i<4;i++){const q=cx+(i+.5)*.125*R;g.beginPath();g.arc(q,base+74,.05*R,0,7);g.stroke();g.beginPath();g.arc(q,base+74,.018*R,0,7);g.stroke()}
   const shape=()=>{g.beginPath();for(let i=0;i<=80;i++)g.lineTo(cx-half(i/80)*R,y(i/80));for(let i=80;i>=0;i--)g.lineTo(cx+half(i/80)*R,y(i/80));g.closePath()};
-  for(const s of[-1,1]){g.lineWidth=15;g.strokeStyle='#24382f';g.beginPath();g.moveTo(cx+s*.53*R,y(.27));g.quadraticCurveTo(cx+s*.66*R,y(.40),cx+s*.42*R,y(.55));g.stroke();g.lineWidth=4;g.strokeStyle='#5c7560';g.stroke()} // handles
-  g.save();shape();g.fillStyle=fade(g,[cx-.56*R,0],[cx+.56*R,0],'#0f1f1e','#3f5245','#7c8a68','#566a55','#1f3430','#10201f');g.fill();g.clip();
+  for(const s of[-1,1]){g.lineWidth=15;g.strokeStyle='#2b2f2e';g.beginPath();g.moveTo(cx+s*.53*R,y(.27));g.quadraticCurveTo(cx+s*.66*R,y(.40),cx+s*.42*R,y(.55));g.stroke();g.lineWidth=4;g.strokeStyle='#7a6a4e';g.stroke()} // handles
+  g.save();shape();g.fillStyle=fade(g,[cx-.56*R,0],[cx+.56*R,0],'#171c22','#4c4a42','#9a7d55','#6a5f4a','#27302f','#151c22');g.fill();g.clip();
   const band=(v:number,c:string,t:number)=>{g.strokeStyle=c;g.lineWidth=t;g.beginPath();g.moveTo(cx-R,y(v));g.quadraticCurveTo(cx,y(v)+9,cx+R,y(v));g.stroke()}; // the eye is a little above it, so bands bow down
   const around=(n:number,v:number,draw:(x:number,y:number,c:number)=>void)=>{for(let i=0;i<=n;i++){const a=(i/n-.5)*Math.PI,c=Math.cos(a);if(c>.12)draw(cx+Math.sin(a)*half(v)*R,y(v)+4.5*c*c,c)}};
   const INK='rgba(10,24,24,.72)',LIT='rgba(170,205,170,.38)';
@@ -97,8 +97,8 @@ function drum(g:C){
   for(let i=0;i<150;i++){const a=cx+(r()-.5)*1.1*R,v=r(),s=3+r()*15;g.fillStyle=r()<.6?'rgba(84,160,142,.20)':'rgba(8,20,20,.20)';g.beginPath();g.ellipse(a,y(v),s,s*.55,0,0,7);g.fill()} // old bronze, green in the rain
   for(let i=0;i<16;i++){const a=cx+(r()-.5)*.9*R,v=.05+r()*.6;g.fillStyle=fade(g,[0,y(v)],[0,y(v+.25)],'rgba(190,232,226,.32)','rgba(190,232,226,0)');g.fillRect(a,y(v),2.5,H*.25)} // water running down
   g.restore();shape();g.lineWidth=3;g.strokeStyle='rgba(150,210,205,.40)';g.stroke();
-  g.fillStyle='#5f7a68';g.beginPath();g.ellipse(cx,y(0),.50*R,5,0,0,7);g.fill();g.strokeStyle='#9cc3b2';g.lineWidth=2;g.stroke();
-  for(const q of[-.43,-.16,.20,.44]){const a=cx+q*R,b=y(0)-1,s=q<0?1:-1;g.fillStyle='#33483b';g.beginPath();g.moveTo(a-24*s,b+3);g.quadraticCurveTo(a-25*s,b-15,a-6*s,b-22);g.quadraticCurveTo(a+4*s,b-33,a+15*s,b-27);g.quadraticCurveTo(a+28*s,b-20,a+17*s,b-13);g.lineTo(a+19*s,b+3);g.lineTo(a+9*s,b+3);g.lineTo(a+5*s,b-7);g.lineTo(a-4*s,b+3);g.closePath();g.fill();g.lineWidth=2;g.strokeStyle='rgba(165,210,185,.6)';g.stroke()} // toads sit on the rim and call the rain
+  g.fillStyle='#7d755a';g.beginPath();g.ellipse(cx,y(0),.50*R,5,0,0,7);g.fill();g.strokeStyle='#9cc3b2';g.lineWidth=2;g.stroke();
+  for(const q of[-.43,-.16,.20,.44]){const a=cx+q*R,b=y(0)-1,s=q<0?1:-1;g.fillStyle='#3b3d36';g.beginPath();g.moveTo(a-24*s,b+3);g.quadraticCurveTo(a-25*s,b-15,a-6*s,b-22);g.quadraticCurveTo(a+4*s,b-33,a+15*s,b-27);g.quadraticCurveTo(a+28*s,b-20,a+17*s,b-13);g.lineTo(a+19*s,b+3);g.lineTo(a+9*s,b+3);g.lineTo(a+5*s,b-7);g.lineTo(a-4*s,b+3);g.closePath();g.fill();g.lineWidth=2;g.strokeStyle='rgba(165,210,185,.6)';g.stroke()} // toads sit on the rim and call the rain
 }
 /* A stone lantern with four posts and a curved roof; its window glows amber, which the shader turns violet in phase 2 */
 function lantern(g:C){

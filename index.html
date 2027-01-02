@@ -6679,7 +6679,7 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 		gl.linkProgram(p);
 	}
 	function finishProg(P) {
-		sunNow = "?";
+		sunNow$1 = "?";
 		if (P.ready || P.failed || gl.isContextLost()) return;
 		const p = P.h;
 		if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
@@ -6718,8 +6718,8 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 			...s.air,
 			s.skin ?? .4
 		] : Array(11).fill(0), id = v.map((x) => x.toFixed(3)).join();
-		if (id === sunNow) return;
-		sunNow = id;
+		if (id === sunNow$1) return;
+		sunNow$1 = id;
 		for (const P of PROGS) if (P.ready && P.u.uSun) {
 			gl.useProgram(P.p);
 			gl.uniform4f(P.u.uSun, ...v.slice(0, 4));
@@ -6782,7 +6782,7 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 			n: I.length
 		};
 	}
-	var AA, glc, gl, BR, BH, HALF, CHAIN, SWIVEL, LIGHT, NOISE, CRUSH, BAG_VS, BAG_FS, SHARD_VS, SAND_VS, SAND_FS, OBJ_VS, OBJ_FS, BG_VS, BG_FS, STAR_VS, STAR_FS, QUAD_VS, PSC, progQ, PROGS, grayNow, sunNow, progT, isReady, hurry, keptMesh, draw$2, grid, bagShape, bagMesh, stumpMesh, shardMesh, SAND, sandMesh, linkMesh, armMesh, ballMesh, gloveMesh, bagP, objP, bgP, starP, shardP, sandP, bgVAO, BURSTS, burstTex, decalTex, aniso;
+	var AA, glc, gl, BR, BH, HALF, CHAIN, SWIVEL, LIGHT, NOISE, CRUSH, BAG_VS, BAG_FS, SHARD_VS, SAND_VS, SAND_FS, OBJ_VS, OBJ_FS, BG_VS, BG_FS, STAR_VS, STAR_FS, QUAD_VS, PSC, progQ, PROGS, grayNow, sunNow$1, progT, isReady, hurry, keptMesh, draw$2, grid, bagShape, bagMesh, stumpMesh, shardMesh, SAND, sandMesh, linkMesh, armMesh, ballMesh, gloveMesh, bagP, objP, bgP, starP, shardP, sandP, bgVAO, BURSTS, burstTex, decalTex, aniso;
 	var init_webgl = __esmMin((() => {
 		init_base();
 		init_actions();
@@ -7039,7 +7039,7 @@ void main(){ vec2 c=vec2(gl_VertexID&1,gl_VertexID>>1); vC=c; vQ=vec2(mix(-uX.x,
   gl_Position=vec4((uQ.xy+(uQ.zw*vQ.x+vec2(-uQ.w,uQ.z)*vQ.y)*uR)/uRes*2.-1.,0,1); }`;
 		PSC = gl.getExtension("KHR_parallel_shader_compile"), progQ = [], PROGS = [];
 		/** Drains the color out of everything lit by LIGHT, and out of the background, without an extra pass over the screen. What must stay colored uses film() instead of tone() */
-		grayNow = 0, sunNow = "?";
+		grayNow = 0, sunNow$1 = "?";
 		progT = 0;
 		isReady = (o) => !o.pack && (o.progs || []).every((P) => P.ready) && !JOBS.some((j) => j.id === o.id) && (!o.ready || o.ready());
 		hurry = (o) => {
@@ -9933,10 +9933,22 @@ void main(){
 		gl.uniform1f(bgP.u.uWave, REDUCED ? 0 : game$6.wave);
 		gl.drawArrays(gl.TRIANGLES, 0, 3);
 	}
+	function sunNow(F) {
+		const a = F.sun && F.sun(), b = target$1.sun && target$1.sun();
+		if (!b || !a) return a || b || null;
+		const t = Math.max(0, Math.min(1, a.k));
+		return {
+			from: mix3(norm(b.from), norm(a.from), t),
+			c: mix3(b.c, a.c, t),
+			air: mix3(b.air, a.air, t),
+			k: b.k + (1 - b.k) * t,
+			skin: (b.skin ?? .4) * (1 - t) + (a.skin ?? .4) * t
+		};
+	}
 	function render() {
 		const F = fin.cur || {};
 		let gym = !fin.cur && !ko.on;
-		setSun(F.sun ? F.sun() : null);
+		setSun(sunNow(F));
 		gl.viewport(0, 0, glc.width, glc.height);
 		const gymNow = () => {
 			if (gym) {

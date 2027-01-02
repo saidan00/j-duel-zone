@@ -1,6 +1,6 @@
 # Boss 2: Thunder-armored Guardian (Lôi Giáp Vệ Binh)
 
-**Status:** the whole design was approved by the project owner on 2027-01-02, with a blueprint for each phase. The body of both phases is built (`src/bosses/guardian/`) and can be looked at in the Test Lab (`npm run lab`, rows Phase, Side and Pose); it does not fight yet, and players cannot reach it. Its arena is built too, first version waiting for the owner's approval.
+**Status:** the whole design was approved by the project owner on 2027-01-02, with a blueprint for each phase. The body of both phases is built (`src/bosses/guardian/`) and can be looked at in the Test Lab (`npm run lab`, rows Phase, Side and Pose); it does not fight yet, and players cannot reach it. Its arena is built too, approved on 2027-01-02.
 
 **Idea:** its shield is a Đông Sơn bronze drum. Hit it quickly and the drum booms and throws you off; hit it hard and the shield swings open. Boss 1 teaches how to answer an attack, this one teaches **which attack to use**.
 
@@ -35,10 +35,11 @@ Hit sound: low and ringing, a full boom on the shield. Hits dent it and throw sp
 
 ## Arena
 
-A temple yard on a rainy night, `src/bosses/guardian/arena.ts` (sky, rain, mist, wet floor) and `arena-art.ts` beside it (the pictures). Waiting for the owner's approval.
+A temple yard on a rainy night, `src/bosses/guardian/arena.ts` (sky, rain, mist, wet floor) and `arena-art.ts` beside it (the pictures). ★ Approved on 2027-01-02. Its cost is measured on an RTX 3060 only, and before the light was added: measure it on an integrated card before players get this boss.
 
-- **From back to front:** storm clouds, a temple with two curved roofs and dragons on the ridge, stone lanterns, banners, two Đông Sơn drums with toads on the rim, and the face of a drum carved into the floor around the boss.
-- **Phase 1 is jade and amber,** to stand apart from the blue-black armor. **In phase 2 everything turns violet,** lamps included, and the temple goes darker and more purple than the armor.
+- **From back to front:** storm clouds, a temple with two curved roofs and dragons on the ridge, stone lanterns, banners, two Đông Sơn drums with toads on the rim, and the face of a drum carved into the floor. ★ The boss stands exactly in its middle.
+- **One plan of light for boss, hands and arena,** written down at `arenaSun` in `arena.ts`. Main light: the cold storm sky from high up. Behind the boss: a cold edge from the clouds, and a warm one on both flanks from the stone lanterns. Its core shines violet on the wet floor. Change the color of the sky or the lamps there too, or the boss looks cut out.
+- **Phase 1 is steel blue and amber,** near the color of the armor but lighter, and the big drums are of the same bronze as the shield. **In phase 2 everything turns violet,** lamps included, and the temple goes darker and more purple than the armor.
 - **No lightning.** Only the three tells may flash, so the thunder crawls inside the clouds and swells slowly.
 - **The lamps are orange, never yellow:** yellow belongs to the grab.
 - **Brighter air right behind the boss** keeps its outline clear. Lanterns and drums stand wide, so nothing bright is behind its fists. Upright phones show only the temple, the sky and the floor.

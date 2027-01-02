@@ -30,9 +30,14 @@ function gymRays(){ // far behind the target: when the player steps aside, its c
   gl.uniform2f(bgP.u.uC,c[0]*sc,(view.H-c[1])*sc);gl.uniform2f(bgP.u.uRes,glc.width,glc.height);gl.uniform1f(bgP.u.uRot,w?game.rot+w.roll:game.rot);gl.uniform1f(bgP.u.uHit,REDUCED?0:game.flash);
   gl.uniform1f(bgP.u.uRage,game.heat);gl.uniform2f(bgP.u.uDark,stage.dark,stage.dark*stage.blink);gl.uniform1f(bgP.u.uWave,REDUCED?0:game.wave);gl.drawArrays(gl.TRIANGLES,0,3);
 }
+/* The arena's own light, and over it that of a finisher, which fades in and out with its k */
+function sunNow(F){
+  const a=F.sun&&F.sun(),b=target.sun&&target.sun();if(!b||!a)return a||b||null;
+  const t=Math.max(0,Math.min(1,a.k));return{from:mix3(norm(b.from),norm(a.from),t),c:mix3(b.c,a.c,t),air:mix3(b.air,a.air,t),k:b.k+(1-b.k)*t,skin:(b.skin??.4)*(1-t)+(a.skin??.4)*t};
+}
 export function render(){
   const F=fin.cur||{};let gym=!fin.cur&&!ko.on; // gym: the background is still owed, must be drawn before the first transparent layer. While a finisher plays or the bag explodes, draw the background first as usual
-  setSun(F.sun?F.sun():null);gl.viewport(0,0,glc.width,glc.height);
+  setSun(sunNow(F));gl.viewport(0,0,glc.width,glc.height);
   const gymNow=()=>{if(gym){gym=false;drawGym(true)}};
   gl.disable(gl.DEPTH_TEST);gl.bindVertexArray(bgVAO);
   if(!gym&&!(F.covers&&F.covers()))drawGym(); // if the move draws its own full-screen background, skip the gym background

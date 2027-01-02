@@ -74,6 +74,7 @@ A target with `arena()` paints its own background over every pixel; without it t
 
 - List its shader in `progs`, build its pictures with `later`, and take the live camera (`view.axes` and the rest) so that it shifts when the player steps aside.
 - It has to answer what the gym shader answers: `stage.dark`, `stage.blink`, `game.flash`, `game.wave`, `game.heat` and `uGray`.
+- **Give it a `sun()` too,** the light of the arena in the form of a [finisher's](effects.md). Boss and hands are lit by it; a finisher's own light fades in over it. Without it they keep the white lamps of the gym and look pasted onto the picture.
 - Put still scenery into pictures and keep the shader for what moves: one pass, no second layer over the screen.
 
 ## While a finisher plays
