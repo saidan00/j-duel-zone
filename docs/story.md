@@ -77,7 +77,7 @@ Closed armor outside, nothing but a storm inside. It hides behind its shield, an
 
 | When | Vietnamese | English |
 |---|---|---|
-| On the map | Ngoài im lìm, trong lòng đang bão | Calm outside, a storm inside |
+| On the map | Ngoài mặt lặng im, trong lòng nổi sóng | Calm outside, a storm inside |
 | Enters | Bạn bảo mình ổn. Nó thì không. | You said you were fine. It is not. |
 | Phase 2, the shield bursts | Còn kìm nén nữa là nó sẽ vỡ. | Hold it in, and it bursts. |
 | Beaten | Sấm tan rồi. Thở đi. | The thunder is gone. Breathe. |
