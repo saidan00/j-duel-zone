@@ -19,7 +19,7 @@ Each entry says what the player sees, what reaches the target and when, and how 
 | Hollow Purple (`purple`) | 10 | Shatters in place | 3.9 | 4.3 | 8.0 | **The simplest complete finisher with bare hands**, swapping hand shapes |
 | Blazing Cyclone (`blaze`) | 10 | Shatters in the air | 2.0 | 2.4 | 6.1 | Posing the stance's hands, lifting the target, camera sway |
 | Thunder Spear (`spear`) | 10 | Stays whole with a hole | 3.7 | 4.0 | 8.3 | Baked hand, piercing, looping sound |
-| Sixty-Four Strikes (`palms`) | 0 | Shatters far away | 6.8 | 7.9 | 9.9 | Two-handed choreography, moving camera, hit scheduling, brush text |
+| Sixty-Four Strikes (`palms`) | 0 | Shatters far away | 7.4 | 8.5 | 10.5 | Two-handed choreography, moving camera, hit scheduling, brush text |
 | Orbital Energy Sphere (`orbital`) | 10 | Shatters very far away | 5.5 | 8.6 | 10.2 | **The most complete one**: crush, launch, environment, particles, pre-rendered stereo sound, skip per phase. Over the budget |
 | Aqua Serpent (`serpent`) | 0 | Vanishes far away | 11.2 | 14.5 | 15.0 | Hands that morph finger by finger, refracting liquid, a creature on a curve, water on the lens. Over the budget |
 | Infernal Arrow (`inferno`) | 10 | Shatters in place | 4.8 | 9.5 | 11.1 | **The model for cost**: fire on moving limbs, fireball to smoke, cut-in with a 3D figure, camera that carries the hands |
@@ -138,17 +138,21 @@ React: must not move while the hand is inside (1.64 to about 3.5). The drawn han
 
 **Seen:** two bare hands take their stance, a teal eight-trigram array lights up on the floor (drums, clappers, bronze bells, wind). Then 64 strikes, left and right, faster and faster, palms and two-finger stabs mixed. Each lights one of the 64 hexagrams and one pressure point. The count and the call-outs (二掌 to 六十四掌) are written in brush strokes. The last is a straight palm push: a shockwave, the target snaps off and explodes in mid-air.
 **Camera:** the largest move, raised to 1.02 and pitched .30 to show the floor, then back.
+**Array:** its center is always right under the target (`PM.base`, at the height `target.foot`) and glides along when the flurry pushes the target back. Nobody is cut by the floor: for a target that reaches lower than the bag (`PM.deep`) the array lies lower and is larger, and the camera steps back far enough to show the feet on it before the flurry.
+**Opening:** ★ the array opens completely, everything holds still for a short beat (half as long as first tried, which felt slow), and only then does the camera close in, slowly (`PM.OPEN`, `PM.NEAR`, `PM.FIRST`).
 
 | Time | What |
 |---|---|
 | 0 | `hold` |
-| 1.18 to 5.03 | 63 hits, hands alternating, gaps shrinking from about .15 to .02. Blunt, scored, with `side`. Palm: dent .085 to .125. Finger: .045 to .065. Push falls from .37 to .17 (palm) and .24 to .11 (finger); strikes 2, 4, 8, 16 and 32 hit 1.5 times harder |
-| until 5.74 | `still`: swing and spin, then angle too after 5.03 |
-| 5.03 to 5.65 | energy drawn back into the right palm |
-| 5.74 | 64th: blunt at (0, .10), dent .19, push 1.2, straight back, `bend(-.26)`. Hit-stop |
-| 5.87 | `bend(null,-3)`, then `fly` every frame: up and far back, tumbling |
-| 6.79 | `defeat()` in mid air |
-| 7.84 | finisher ends |
+| .40 to 1.08 | the array opens, the camera has stepped back by .86 |
+| 1.14 to 1.82 | the camera closes in |
+| 1.77 to 5.62 | 63 hits, hands alternating, gaps shrinking from about .15 to .02. Blunt, scored, with `side`. Palm: dent .085 to .125. Finger: .045 to .065. Push falls from .37 to .17 (palm) and .24 to .11 (finger); strikes 2, 4, 8, 16 and 32 hit 1.5 times harder |
+| until 6.33 | `still`: swing and spin, then angle too after 5.62 |
+| 5.62 to 6.24 | energy drawn back into the right palm |
+| 6.33 | 64th: blunt at (0, .10), dent .19, push 1.2, straight back, `bend(-.26)`. Hit-stop |
+| 6.46 | `bend(null,-3)`, then `fly` every frame: up and far back, tumbling |
+| 7.38 | `defeat()` in mid air |
+| 8.43 | finisher ends |
 
 Light: `sun` green from the floor, `lit` green.
 

@@ -13980,11 +13980,12 @@ void main(){
 		};
 		if (REDUCED) go(.1, .6, 0, .62, 4.6, .15);
 		else {
-			go(.08, .56, 0, 1.02, 4.8, .3);
-			go(PM.FIRST - .36, PM.FIRST + .08, 0, .74, 4.5, .18);
-			go(PM.FIRST, PM.LAST, 0, .7, 4.16, .172);
-			go(PM.LAST, PM.GO - .1, 0, .66, 4.66, .165);
-			go(PM.GO - .02, PM.HIT + .02, 0, .58, 3.92, .14);
+			const d = PM.deep, near = (a, b, y, z, q) => go(a, b, 0, y + .17 * d, z + .25 * d, q + .035 * d);
+			go(.05, PM.FORM + .46, 0, 1.02 + .33 * d, 4.8 + 1.85 * d, .3 - .015 * d);
+			near(PM.NEAR, PM.FIRST + .05, .74, 4.5, .18);
+			near(PM.FIRST, PM.LAST, .7, 4.16, .172);
+			near(PM.LAST, PM.GO - .1, .66, 4.66, .165);
+			near(PM.GO - .02, PM.HIT + .02, .58, 3.92, .14);
 		}
 		go(PM.OFF - .02, PM.OFF + .42, 0, .66, 4.4, -.045);
 		go(PM.BOOM + .5, PM.BOOM + PM.OUT, 0, 0, 5, 0);
@@ -14246,7 +14247,7 @@ void main(){
 			gl.useProgram(pmP.p);
 			gl.uniform2f(u.uRes, glc.width, glc.height);
 			gl.uniform1i(u.uTex, 2);
-			gl.uniform3fv(u.uCam, view.cam);
+			gl.uniform3fv(u.uCam, sub(view.cam, PM.base));
 			gl.uniform3fv(u.uR, [
 				...mul(X, view.tan * view.aR),
 				...mul(Y, k),
@@ -14256,8 +14257,8 @@ void main(){
 			gl.uniform2f(u.uHS, pmAura(-1, t), pmAura(1, t));
 			gl.uniform4f(u.uS, ease$2(t, 0, .24) * .98, 1 - ease$2(t, PM.BOOM + .52, PM.BOOM + PM.OUT), E, pmCount());
 			const boom = t - PM.BOOM, g = t - PM.HIT;
-			gl.uniform4f(u.uG, clamp((t - PM.FORM) / .46, 0, 1) ** .7, REDUCED ? 0 : .16 * t + .05 * Math.max(0, t - PM.FIRST) ** 2 + .7 * pmGather(t) * (t - PM.LAST), pmRadius(), boom >= 0 ? boom + .02 : g >= 0 ? g + .02 : 0);
-			gl.uniform4f(u.uN, t - PM.last, ease$2(t, PM.FORM + .2, PM.FIRST - .1) * 1.02, Math.min(9, t - PM.wave), pmGather(t));
+			gl.uniform4f(u.uG, pmForm(t), REDUCED ? 0 : .16 * t + .05 * Math.max(0, t - PM.FIRST) ** 2 + .7 * pmGather(t) * (t - PM.LAST), pmRadius(), boom >= 0 ? boom + .02 : g >= 0 ? g + .02 : 0);
+			gl.uniform4f(u.uN, t - PM.last, ease$2(t, PM.FORM + .2, PM.OPEN) * 1.02, Math.min(9, t - PM.wave), pmGather(t));
 			gl.uniform4f(u.uW, c[0], c[1], PM.hit ? g : -1, PM.boom ? boom : -1);
 			gl.uniform1f(u.uT, t);
 			gl.uniform1f(u.uIm, REDUCED || im < 0 || im >= .1 ? 0 : im < .05 ? 1 : 2);
@@ -14669,7 +14670,7 @@ void main(){
 		fx.drawImage(N.cv, -W / 2, -H / 2, W, H);
 		fx.globalAlpha = 1;
 	}
-	var PM, PM_FAR, PM_CALL, PM_GRN, PM_RINGS, PM_FS, pmP, PM_SPOT_FS, PM_SKIN, pmSpotP, pmRibP, pmRibVao, pmRibBuf, PM_ARM, PM_OPEN, PM_TIPS, PM_SET, pmTurn, pmMix, pmScale, PM_TIP, pmReach, pmLast64, pmMat, pmHeat, pmCount, pmGather, pmPx, pmRadius, pmAura, pmRibs, pmSpots, pmPoint, pmMark, pmLast, pmCue, PM_EV, PM_BRUSH, PM_HAN, PM_NUM, pmInk, PM_TXT, pmHan;
+	var PM, PM_FAR, PM_CALL, PM_GRN, PM_RINGS, PM_FS, pmP, PM_SPOT_FS, PM_SKIN, pmSpotP, pmRibP, pmRibVao, pmRibBuf, PM_ARM, PM_OPEN, PM_TIPS, PM_SET, pmTurn, pmMix, pmScale, PM_TIP, pmReach, pmLast64, pmMat, pmHeat, pmCount, pmGather, pmPx, pmForm, pmFoot, pmRadius, pmAura, pmRibs, pmSpots, pmPoint, pmMark, pmLast, pmCue, PM_EV, PM_BRUSH, PM_HAN, PM_NUM, pmInk, PM_TXT, pmHan;
 	var init_palms = __esmMin((() => {
 		init_device();
 		init_base();
@@ -14691,10 +14692,17 @@ void main(){
 		init_palms_bake();
 		PM = {
 			FORM: .4,
-			FIRST: 1.18,
+			OPEN: 1.08,
+			NEAR: 1.14,
+			FIRST: 1.77,
 			N: 63,
-			F: -1.52,
 			Y: .1,
+			base: [
+				0,
+				-HALF,
+				0
+			],
+			deep: 0,
 			at: [],
 			n: 0,
 			ev: 0,
@@ -14754,7 +14762,7 @@ void main(){
 		];
 		PM_FS = `#version 300 es
 precision highp float; out vec4 o; uniform vec2 uRes; uniform vec3 uCam,uR[3],uH[8]; uniform vec4 uS,uG,uN,uW; uniform vec2 uHS; uniform sampler2D uTex; uniform float uT,uIm; uniform highp int uPass;
-// uR: view ray of each pixel (per x, per y, origin); uH: four points per hand from fingertips to elbow, with radii (pixels); uHS: how strong the energy around each hand is
+// uCam: camera, measured from the center of the formation, so the floor is y = 0; uR: view ray of each pixel (per x, per y, origin); uH: four points per hand from fingertips to elbow, with radii (pixels); uHS: how strong the energy around each hand is
 // uS: background darkness, how much is left, intensity, how many palm strikes have landed; uG: how far the formation has appeared, rotation angle, formation radius, wave spreading on the floor; uN: seconds since the last palm strike, how much of the formation has unfolded, seconds since the last doubling, charging up
 // uW: where the last palm strike lands (pixels), seconds since contact, seconds since the explosion; uIm: ink frame
 ${NOISE}
@@ -14783,7 +14791,7 @@ void main(){
   if(uPass==0){ // teal-green night, dark floor, eight-trigram formation, a curtain of light rising from the formation ring, glowing motes floating up
     vec2 n=P/uRes*2.-1.,p=(P-uW.xy)/S; vec3 d=uR[0]*n.x+uR[1]*n.y+uR[2]; float l=length(p),form=uG.x;
     vec3 c=mix(vec3(.012,.062,.046),vec3(.003,.014,.016),smoothstep(.0,.95,l))+vec3(.0,.060,.030)*smoothstep(.45,.9,fb(p*2.2+vec2(uT*.10,-uT*.22)))*(.5+E);
-    float k=(${PM.F}-uCam.y)/min(d.y,-.0015); vec2 w=uCam.xz+d.xz*k,s=w/uG.z,dx=dFdx(s),dy=dFdy(s); float fl=smoothstep(.0,-.02,d.y),D=length(w),sr=length(s);
+    float k=-uCam.y/min(d.y,-.0015); vec2 w=uCam.xz+d.xz*k,s=w/uG.z,dx=dFdx(s),dy=dFdy(s); float fl=smoothstep(.0,-.02,d.y),D=length(w),sr=length(s);
     c=mix(c,vec3(.004,.022,.017)+vec3(.0,.085,.040)*exp(-D*.42)*form*(.6+E),fl*exp(-max(D-3.,0.)*.16));
     if(d.y<0.&&k<40.){
       float edge=form*1.16,rev=1.-smoothstep(edge-.10,edge,sr); c*=1.-.45*rev*step(sr,1.02); c*=1.-.45*exp(-D*D*3.2)*rev; vec4 z=seal(s,dx,dy); c+=z.rgb*rev;
@@ -14792,7 +14800,7 @@ void main(){
       if(uG.w>0.){ float a=uG.w,y=(sr-a*3.8)/(.10+.25*a); c+=mix(GRN,vec3(1.),exp(-y*y*4.))*exp(-y*y)*exp(-a*2.6)*2.6; } // blast wave sweeping across the floor
     }
     { float a=dot(d.xz,d.xz),b=dot(uCam.xz,d.xz),q=b*b-a*(dot(uCam.xz,uCam.xz)-uG.z*uG.z); // curtain of light: the back wall of a cylinder standing on the formation ring
-      if(q>0.){ float t=(-b+sqrt(q))/a; vec3 h=uCam+d*t; float y=h.y-(${PM.F}),an=atan(h.x,-h.z)/TAU+uG.y/TAU,st=vn(vec2(an*150.,uT*1.3))*.55+vn(vec2(an*46.,uT*.8+9.))*.6; if(y>0.&&t>0.)c+=GRN*pow(st,2.2)*exp(-y*(3.1-1.7*min(E,1.2)))*(.30+.95*E)*smoothstep(.7,1.,form); } }
+      if(q>0.){ float t=(-b+sqrt(q))/a; vec3 h=uCam+d*t; float y=h.y,an=atan(h.x,-h.z)/TAU+uG.y/TAU,st=vn(vec2(an*150.,uT*1.3))*.55+vn(vec2(an*46.,uT*.8+9.))*.6; if(y>0.&&t>0.)c+=GRN*pow(st,2.2)*exp(-y*(3.1-1.7*min(E,1.2)))*(.30+.95*E)*smoothstep(.7,1.,form); } }
     for(int i=0;i<2;i++){ float f=float(i); vec2 g=vec2(p.x*(8.+5.*f)+f*3.,p.y*(8.+5.*f)-uT*(1.6+1.3*f)*(1.+E)),j=floor(g); float h=h2(j+f*17.),z=length((fract(g)-.5-.3*(vec2(h2(j+3.),h2(j+7.))-.5))*vec2(1.,.45)); c+=mix(GRN,LIT,fract(h*91.))*step(.84-.10*E,h)*smoothstep(.09*fract(h*37.)+.03,.0,z)*form*(.35+.6*E); }
     float bk=(atan(p.y,p.x)/TAU+.5)*96.,j=floor(bk),sd=floor(uT*22.),fly=uW.z<0.?0.:smoothstep(.10,.20,uW.z)*(uW.w<0.?1.:exp(-uW.w*7.)),r0=(.40+.45*h1(j+sd*1.3))*(1.-.72*fly); // speed smears get denser with the flurry of palm strikes
     c=mix(c,mix(GRN,LIT,step(.65,h1(j+3.))),step(1.-.42*clamp(E*1.2-.35,0.,1.)-.34*fly,h1(j+sd*2.1))*smoothstep(r0,r0+.45,l)*(1.-smoothstep(.10,.40,abs(fract(bk)-.5)))*(.60+.35*fly)*(1.-uN.w)*(1.-fl*.65));
@@ -15013,7 +15021,20 @@ void main(){ float d=abs(vS.x),k=vS.y; vec3 c=mix(vec3(.04,.90,.27),vec3(.68,1.,
 				glc.height * view.k / (2 * view.tan * w)
 			];
 		};
-		pmRadius = () => clamp(view.tan * 5 * view.aR * .8, 1.55, 2.55);
+		pmForm = (t) => clamp((t - PM.FORM) / .46, 0, 1) ** .7;
+		pmFoot = () => {
+			const y = target$1.foot ?? -1.25, p = add(target$1.body.pos, m3v(target$1.body.T, [
+				0,
+				y,
+				0
+			]));
+			return [
+				p[0],
+				y,
+				p[2]
+			];
+		};
+		pmRadius = () => clamp(view.tan * 5 * view.aR * .8, 1.55, 2.55) * (1 + .42 * PM.deep);
 		pmAura = (s, t) => ease$2(t, s < 0 ? .3 : .36, .8) * (.42 + .75 * pmHeat(t)) * (1 + (s > 0 ? .75 : .1) * pmGather(t) + (s > 0 && t >= PM.GO ? .55 * (1 - ease$2(t, PM.OFF, PM.BOOM)) : 0)) * (1 - ease$2(t, PM.BOOM + .2, PM.BOOM + PM.OUT - .1));
 		pmRibs = (fn) => {
 			gl.disable(gl.DEPTH_TEST);
@@ -16617,6 +16638,8 @@ void main(){ float d=abs(vS.x),k=vS.y; vec3 c=mix(vec3(.04,.90,.27),vec3(.68,1.,
 					from: null,
 					ring: 0,
 					debris: [],
+					base: pmFoot(),
+					deep: Math.max(0, -HALF - (target$1.foot ?? -1.25)),
 					mote: Array.from({ length: 46 }, (_, i) => ({
 						ring: i % 2,
 						a: rnd(0, 6.28),
@@ -16696,6 +16719,7 @@ void main(){ float d=abs(vS.x),k=vS.y; vec3 c=mix(vec3(.04,.90,.27),vec3(.68,1.,
 			},
 			step(raw) {
 				const t = fin.t;
+				if (!PM.from) PM.base = mix3(PM.base, pmFoot(), 1 - Math.exp(-raw * 12));
 				while (PM.ev < PM_EV.length && t >= PM_EV[PM.ev][0]) PM_EV[PM.ev++][1]();
 				while (PM.n < PM.N && t >= PM.at[PM.n]) pmStrike(PM.n++);
 				PM.pop *= Math.exp(-raw * 14);
@@ -16869,11 +16893,11 @@ void main(){ float d=abs(vS.x),k=vS.y; vec3 c=mix(vec3(.04,.90,.27),vec3(.68,1.,
 					if (t > PM.LAST && t < PM.GO + .02 && !PM.hit) {
 						const to = pmPoint(1, t), R = pmRadius();
 						for (const m of PM.mote) {
-							const src = m.ring ? [
+							const src = m.ring ? add(PM.base, [
 								Math.sin(m.a) * m.r * R,
-								PM.F,
+								0,
 								-Math.cos(m.a) * m.r * R
-							] : PM.marks[m.m] && pmMark(PM.marks[m.m]);
+							]) : PM.marks[m.m] && pmMark(PM.marks[m.m]);
 							if (!src) continue;
 							const T0 = PM.LAST + .06 + m.d, at = (q) => {
 								const e = clamp((q - T0) / .3, 0, 1) ** 2, p = mix3(src, to, e), b = Math.sin(Math.PI * e);
@@ -31685,6 +31709,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			...pendulum,
 			id: "wooden",
 			training: false,
+			foot: -3.02,
 			resolve: duResolveHit,
 			react: duReact,
 			take(e) {

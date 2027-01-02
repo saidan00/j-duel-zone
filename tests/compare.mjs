@@ -4,8 +4,8 @@
      node tests/compare.mjs --a=git:<ref> --b=<folder>   pick the two versions (without --b it builds src/)    --save  save images to tests/.out    --portrait  portrait screen */
 import {mkdir,writeFile} from 'node:fs/promises';import {join} from 'node:path';
 import {ROOT,serve,open,freeze} from './lib.mjs';import {SCENES} from './scenes.mjs';
-const ALLOW={duel:4.5}; // percent of pixels that may differ on purpose. duel: the boss's shoulder armor follows its arms, in the original it was nearly still; and his name, written large as the fight opens, is a new one
-const UNTIL={'fin-serpent':12}; // scenes that play differently on purpose from some image on: only the images before that are compared. fin-serpent: the camera steps back when the big dragon rises, and the last flight is longer
+const ALLOW={duel:4.5,'fin-palms':1}; // percent of pixels that may differ on purpose. fin-palms: the camera steps back more slowly. duel: the boss's shoulder armor follows its arms, in the original it was nearly still; and his name, written large as the fight opens, is a new one
+const UNTIL={'fin-serpent':12,'fin-palms':1}; // scenes that play differently on purpose from some image on: only the images before that are compared. fin-palms: the formation lies right under the target, and the opening is longer. fin-serpent: the camera steps back when the big dragon rises, and the last flight is longer
 /* The original lit every finisher like the gym. Against it, the scene lights (sun() and the lamps that came with them) are switched off, so everything else must still match to the pixel */
 const gymLight=()=>{for(const f of Object.values(TG.FINISHERS))delete f.sun;for(const id of['kame','purple','spear','blaze'])delete TG.FINISHERS[id].lamp};
 const argv=process.argv.slice(2),opt=(k,d)=>argv.find(a=>a.startsWith('--'+k+'='))?.slice(k.length+3)??d,has=k=>argv.includes('--'+k);

@@ -8,7 +8,7 @@ import {REDUCED,clamp,lerp,mixN,rnd} from '../core/base.ts';
 import {opts} from '../ui/actions.ts';
 import {later} from '../engine/bake.ts';
 import {add,cross,dot,m3m,m3v,mix3,mul,norm,rotAxis,sub} from '../core/math.ts';
-import {BG_VS,BR,NOISE,QUAD_VS,aniso,bgVAO,gl,glc,program} from '../engine/webgl.ts';
+import {BG_VS,BR,HALF,NOISE,QUAD_VS,aniso,bgVAO,gl,glc,program} from '../engine/webgl.ts';
 import {fx,project,pxPerUnit,view} from '../engine/view.ts';
 import {hold,surface,target} from '../target/target.ts';
 import {defeat} from '../scenes/battle.ts';
@@ -21,7 +21,7 @@ import {gloveMat} from '../engine/render.ts';
 import {addFinisher,ease,endFinisher,fin,freeHands,keep,overlay,takeHands,soloHit} from './finisher.ts';
 import {JP,rushSpot} from './shared/hud.ts';
 import {PM_SEAL} from './palms.bake.ts';
-const PM={FORM:.40,FIRST:1.18,N:63,F:-1.52,Y:.10,at:[],n:0,ev:0,tap:0,hit:false,boom:false,hits:[],marks:[],flash:[],streak:[],pops:[],mote:[],debris:[],cues:[],hand:[],tex:null,kiss:null,spot:null,from:null,ring:0,pop:0,last:-9,wave:-9}; // seconds: formation appears, first palm strike; N: number of palm strikes in the flurry before the last one; F: floor height; Y: where the last palm strike lands
+const PM={FORM:.40,OPEN:1.08,NEAR:1.14,FIRST:1.77,N:63,Y:.10,base:[0,-HALF,0],deep:0,at:[],n:0,ev:0,tap:0,hit:false,boom:false,hits:[],marks:[],flash:[],streak:[],pops:[],mote:[],debris:[],cues:[],hand:[],tex:null,kiss:null,spot:null,from:null,ring:0,pop:0,last:-9,wave:-9}; // seconds: formation appears, is fully open, the camera starts to close in after holding still for a beat, first palm strike; N: number of palm strikes in the flurry before the last one; base: center of the formation on the floor, right under the target; deep: how much lower than the bag the target's feet are; Y: where the last palm strike lands
 for(let i=0,t=PM.FIRST;i<PM.N;i++){PM.at.push(t);t+=.024+.128*Math.pow(1-Math.min(1,i/61),2.4)} // gap between two moves: from 0.15 seconds shrinking down to 0.02
 PM.LAST=PM.at[PM.N-1];PM.GO=PM.LAST+.62;PM.HIT=PM.GO+.09;PM.OFF=PM.HIT+.13;PM.BOOM=PM.OFF+.92;PM.OUT=1.05; // last flurry move, push of the final palm strike, touches the bag, chain snaps and the bag flies off, explodes in the air, fade out
 const PM_FAR=[.55,2.55,-15.5]; // where the bag explodes
@@ -50,7 +50,7 @@ function pmSeal(){
 
 const PM_FS=`#version 300 es
 precision highp float; out vec4 o; uniform vec2 uRes; uniform vec3 uCam,uR[3],uH[8]; uniform vec4 uS,uG,uN,uW; uniform vec2 uHS; uniform sampler2D uTex; uniform float uT,uIm; uniform highp int uPass;
-// uR: view ray of each pixel (per x, per y, origin); uH: four points per hand from fingertips to elbow, with radii (pixels); uHS: how strong the energy around each hand is
+// uCam: camera, measured from the center of the formation, so the floor is y = 0; uR: view ray of each pixel (per x, per y, origin); uH: four points per hand from fingertips to elbow, with radii (pixels); uHS: how strong the energy around each hand is
 // uS: background darkness, how much is left, intensity, how many palm strikes have landed; uG: how far the formation has appeared, rotation angle, formation radius, wave spreading on the floor; uN: seconds since the last palm strike, how much of the formation has unfolded, seconds since the last doubling, charging up
 // uW: where the last palm strike lands (pixels), seconds since contact, seconds since the explosion; uIm: ink frame
 ${NOISE}
@@ -79,7 +79,7 @@ void main(){
   if(uPass==0){ // teal-green night, dark floor, eight-trigram formation, a curtain of light rising from the formation ring, glowing motes floating up
     vec2 n=P/uRes*2.-1.,p=(P-uW.xy)/S; vec3 d=uR[0]*n.x+uR[1]*n.y+uR[2]; float l=length(p),form=uG.x;
     vec3 c=mix(vec3(.012,.062,.046),vec3(.003,.014,.016),smoothstep(.0,.95,l))+vec3(.0,.060,.030)*smoothstep(.45,.9,fb(p*2.2+vec2(uT*.10,-uT*.22)))*(.5+E);
-    float k=(${PM.F}-uCam.y)/min(d.y,-.0015); vec2 w=uCam.xz+d.xz*k,s=w/uG.z,dx=dFdx(s),dy=dFdy(s); float fl=smoothstep(.0,-.02,d.y),D=length(w),sr=length(s);
+    float k=-uCam.y/min(d.y,-.0015); vec2 w=uCam.xz+d.xz*k,s=w/uG.z,dx=dFdx(s),dy=dFdy(s); float fl=smoothstep(.0,-.02,d.y),D=length(w),sr=length(s);
     c=mix(c,vec3(.004,.022,.017)+vec3(.0,.085,.040)*exp(-D*.42)*form*(.6+E),fl*exp(-max(D-3.,0.)*.16));
     if(d.y<0.&&k<40.){
       float edge=form*1.16,rev=1.-smoothstep(edge-.10,edge,sr); c*=1.-.45*rev*step(sr,1.02); c*=1.-.45*exp(-D*D*3.2)*rev; vec4 z=seal(s,dx,dy); c+=z.rgb*rev;
@@ -88,7 +88,7 @@ void main(){
       if(uG.w>0.){ float a=uG.w,y=(sr-a*3.8)/(.10+.25*a); c+=mix(GRN,vec3(1.),exp(-y*y*4.))*exp(-y*y)*exp(-a*2.6)*2.6; } // blast wave sweeping across the floor
     }
     { float a=dot(d.xz,d.xz),b=dot(uCam.xz,d.xz),q=b*b-a*(dot(uCam.xz,uCam.xz)-uG.z*uG.z); // curtain of light: the back wall of a cylinder standing on the formation ring
-      if(q>0.){ float t=(-b+sqrt(q))/a; vec3 h=uCam+d*t; float y=h.y-(${PM.F}),an=atan(h.x,-h.z)/TAU+uG.y/TAU,st=vn(vec2(an*150.,uT*1.3))*.55+vn(vec2(an*46.,uT*.8+9.))*.6; if(y>0.&&t>0.)c+=GRN*pow(st,2.2)*exp(-y*(3.1-1.7*min(E,1.2)))*(.30+.95*E)*smoothstep(.7,1.,form); } }
+      if(q>0.){ float t=(-b+sqrt(q))/a; vec3 h=uCam+d*t; float y=h.y,an=atan(h.x,-h.z)/TAU+uG.y/TAU,st=vn(vec2(an*150.,uT*1.3))*.55+vn(vec2(an*46.,uT*.8+9.))*.6; if(y>0.&&t>0.)c+=GRN*pow(st,2.2)*exp(-y*(3.1-1.7*min(E,1.2)))*(.30+.95*E)*smoothstep(.7,1.,form); } }
     for(int i=0;i<2;i++){ float f=float(i); vec2 g=vec2(p.x*(8.+5.*f)+f*3.,p.y*(8.+5.*f)-uT*(1.6+1.3*f)*(1.+E)),j=floor(g); float h=h2(j+f*17.),z=length((fract(g)-.5-.3*(vec2(h2(j+3.),h2(j+7.))-.5))*vec2(1.,.45)); c+=mix(GRN,LIT,fract(h*91.))*step(.84-.10*E,h)*smoothstep(.09*fract(h*37.)+.03,.0,z)*form*(.35+.6*E); }
     float bk=(atan(p.y,p.x)/TAU+.5)*96.,j=floor(bk),sd=floor(uT*22.),fly=uW.z<0.?0.:smoothstep(.10,.20,uW.z)*(uW.w<0.?1.:exp(-uW.w*7.)),r0=(.40+.45*h1(j+sd*1.3))*(1.-.72*fly); // speed smears get denser with the flurry of palm strikes
     c=mix(c,mix(GRN,LIT,step(.65,h1(j+3.))),step(1.-.42*clamp(E*1.2-.35,0.,1.)-.34*fly,h1(j+sd*2.1))*smoothstep(r0,r0+.45,l)*(1.-smoothstep(.10,.40,abs(fract(bk)-.5)))*(.60+.35*fly)*(1.-uN.w)*(1.-fl*.65));
@@ -162,10 +162,10 @@ function pmHands(k){
 }
 PM_SET.forEach((_,i)=>later('palms',()=>{pmHands(i)},3));later('palms',()=>{pmSeal()});
 
-/* The camera only looks down at the formation and then dips along with the moves, it is still the player's eyes. The two hands are placed relative to this camera, so they move with the head */
+/* The camera only looks down at the formation and then dips along with the moves, it is still the player's eyes. For a target whose feet are lower than the bag (PM.deep) it first steps back until the feet are in the frame, and stays a little higher and farther (near) so the far half of the formation still shows. The two hands are placed relative to this camera, so they move with the head */
 function pmCam(t){
   const K=[[0,0,5,0]],go=(a,b,...to)=>{const e=ease(t,a,b),p=K[0];K[0]=p.map((v,i)=>lerp(v,to[i],e))};
-  if(REDUCED)go(.10,.60,0,.62,4.6,.15);else{go(.08,.56,0,1.02,4.80,.300);go(PM.FIRST-.36,PM.FIRST+.08,0,.74,4.50,.180);go(PM.FIRST,PM.LAST,0,.70,4.16,.172);go(PM.LAST,PM.GO-.10,0,.66,4.66,.165);go(PM.GO-.02,PM.HIT+.02,0,.58,3.92,.140)}
+  if(REDUCED)go(.10,.60,0,.62,4.6,.15);else{const d=PM.deep,near=(a,b,y,z,q)=>go(a,b,0,y+.17*d,z+.25*d,q+.035*d);go(.05,PM.FORM+.46,0,1.02+.33*d,4.80+1.85*d,.300-.015*d);near(PM.NEAR,PM.FIRST+.05,.74,4.50,.180);near(PM.FIRST,PM.LAST,.70,4.16,.172);near(PM.LAST,PM.GO-.10,.66,4.66,.165);near(PM.GO-.02,PM.HIT+.02,.58,3.92,.140)}
   go(PM.OFF-.02,PM.OFF+.42,0,.66,4.40,-.045);go(PM.BOOM+.50,PM.BOOM+PM.OUT,0,0,5,0); // look up after the bag, then return
   const[x,y,z,q]=K[0],c=Math.cos(q),s=Math.sin(q);return{p:[x,y,z],q,X:[1,0,0],U:[0,c,-s],B:[0,s,c]};
 }
@@ -214,16 +214,19 @@ const pmMat=(s,p)=>{const F=pmFrame(p),h={s,squash:0,pose:{pos:p.pos,f:F.f,u:F.u
 const pmHeat=t=>.10+.90*Math.pow(clamp(PM.n/PM.N,0,1),1.25)*(t<PM.BOOM?1:1-ease(t,PM.BOOM,PM.BOOM+.4)*.6); // intensity rises with the number of palm strikes
 const pmCount=()=>PM.n+(PM.hit?1:0),pmGather=t=>ease(t,PM.LAST+.06,PM.GO-.06)*(1-ease(t,PM.GO,PM.HIT));
 const pmPx=p=>{const m=view.VP,w=Math.max(.2,m[3]*p[0]+m[7]*p[1]+m[11]*p[2]+m[15]);return[((m[0]*p[0]+m[4]*p[1]+m[8]*p[2]+m[12])/w*.5+.5)*glc.width,((m[1]*p[0]+m[5]*p[1]+m[9]*p[2]+m[13])/w*.5+.5)*glc.height,glc.height*view.k/(2*view.tan*w)]}; // pixel on the WebGL canvas, and how many pixels one unit spans there
-const pmRadius=()=>clamp(view.tan*5*view.aR*.80,1.55,2.55); // in portrait the formation shrinks to fit
+const pmForm=t=>clamp((t-PM.FORM)/.46,0,1)**.7; // how far the formation has spread from its center
+/* The formation lies under the target's foot and follows it, because the flurry pushes the target back: the two centers always coincide */
+const pmFoot=()=>{const y=target.foot??-HALF,p=add(target.body.pos,m3v(target.body.T,[0,y,0]));return[p[0],y,p[2]]};
+const pmRadius=()=>clamp(view.tan*5*view.aR*.80,1.55,2.55)*(1+.42*PM.deep); // in portrait the formation shrinks to fit. Farther down it is larger, so its far side still shows while the camera is close
 const pmAura=(s,t)=>ease(t,s<0?.30:.36,.80)*(.42+.75*pmHeat(t))*(1+(s>0?.75:.10)*pmGather(t)+(s>0&&t>=PM.GO?.55*(1-ease(t,PM.OFF,PM.BOOM)):0))*(1-ease(t,PM.BOOM+.2,PM.BOOM+PM.OUT-.1));
 function pmPass(pass){
   const seal=pmSeal();gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,seal);gl.activeTexture(gl.TEXTURE0);
   overlay(()=>{const u=pmP.u,t=fin.t,[X,Y,Z]=view.axes,k=view.tan/view.k,E=pmHeat(t),c=pmPx(pass===0&&PM.hit&&!PM.boom?target.body.pos:PM.spot||surface(0,PM.Y)),im=t-PM.HIT,H=[];
     for(const s of[-1,1]){const p=pmHand(s,t),{M,z}=pmMat(s,p),at=v=>handAt(M,v),e=add(at([0,0,-.12]),mul(p.a,(PM_ARM+.22)*z));for(const[q,r]of[[at([.05*p.m,0,lerp(.30,.46,p.m)]),lerp(.060,.012,p.m)],[at([.02*p.m,0,lerp(.05,.07,p.m)]),lerp(.125,.098,p.m)],[at([0,0,-.12]),.078],[e,.105]]){const a=pmPx(q);H.push(a[0],a[1],r*z*a[2])}}
-    gl.useProgram(pmP.p);gl.uniform2f(u.uRes,glc.width,glc.height);gl.uniform1i(u.uTex,2);gl.uniform3fv(u.uCam,view.cam);gl.uniform3fv(u.uR,[...mul(X,view.tan*view.aR),...mul(Y,k),...sub(mul(Y,-(1-view.k)*k),Z)]);gl.uniform3fv(u.uH,H);gl.uniform2f(u.uHS,pmAura(-1,t),pmAura(1,t));
+    gl.useProgram(pmP.p);gl.uniform2f(u.uRes,glc.width,glc.height);gl.uniform1i(u.uTex,2);gl.uniform3fv(u.uCam,sub(view.cam,PM.base));gl.uniform3fv(u.uR,[...mul(X,view.tan*view.aR),...mul(Y,k),...sub(mul(Y,-(1-view.k)*k),Z)]);gl.uniform3fv(u.uH,H);gl.uniform2f(u.uHS,pmAura(-1,t),pmAura(1,t));
     gl.uniform4f(u.uS,ease(t,0,.24)*.98,1-ease(t,PM.BOOM+.52,PM.BOOM+PM.OUT),E,pmCount());
-    const boom=t-PM.BOOM,g=t-PM.HIT;gl.uniform4f(u.uG,clamp((t-PM.FORM)/.46,0,1)**.7,REDUCED?0:.16*t+.05*Math.max(0,t-PM.FIRST)**2+.7*pmGather(t)*(t-PM.LAST),pmRadius(),boom>=0?boom+.02:g>=0?g+.02:0);
-    gl.uniform4f(u.uN,t-PM.last,ease(t,PM.FORM+.20,PM.FIRST-.10)*1.02,Math.min(9,t-PM.wave),pmGather(t));gl.uniform4f(u.uW,c[0],c[1],PM.hit?g:-1,PM.boom?boom:-1);
+    const boom=t-PM.BOOM,g=t-PM.HIT;gl.uniform4f(u.uG,pmForm(t),REDUCED?0:.16*t+.05*Math.max(0,t-PM.FIRST)**2+.7*pmGather(t)*(t-PM.LAST),pmRadius(),boom>=0?boom+.02:g>=0?g+.02:0);
+    gl.uniform4f(u.uN,t-PM.last,ease(t,PM.FORM+.20,PM.OPEN)*1.02,Math.min(9,t-PM.wave),pmGather(t));gl.uniform4f(u.uW,c[0],c[1],PM.hit?g:-1,PM.boom?boom:-1);
     gl.uniform1f(u.uT,t);gl.uniform1f(u.uIm,REDUCED||im<0||im>=.10?0:im<.05?1:2);gl.uniform1i(u.uPass,pass)});
 }
 function pmRibbon(pts,w,a){ // energy ribbon through points in the world, the first one is the tail
@@ -340,7 +343,7 @@ function pmCall(s,x,y,size,at,fill,j){ // a vertical column of brush text: pops 
 }
 addFinisher({id:'palms',lead:0,hud:false,
   get hands(){return fin.t<.20}, // the current stance's hands slide down, bare hands come up
-  start(){pmHands();pmSeal();Object.assign(PM,{grip:hold('palms'),n:0,ev:0,tap:0,hit:false,boom:false,hits:pmPlan(),marks:[],flash:[],streak:[],pops:[],cues:[],pop:0,last:-9,wave:-9,kiss:null,spot:null,from:null,ring:0,debris:[],
+  start(){pmHands();pmSeal();Object.assign(PM,{grip:hold('palms'),n:0,ev:0,tap:0,hit:false,boom:false,hits:pmPlan(),marks:[],flash:[],streak:[],pops:[],cues:[],pop:0,last:-9,wave:-9,kiss:null,spot:null,from:null,ring:0,debris:[],base:pmFoot(),deep:Math.max(0,-HALF-(target.foot??-HALF)),
     mote:Array.from({length:46},(_,i)=>({ring:i%2,a:rnd(0,6.28),r:rnd(.45,1),d:rnd(0,.24),m:Math.random()*PM.N|0,s:rnd(-1,1)}))});game.slow=.35;game.kzTo=.10;takeHands()},
   skip(){if(fin.t<PM.GO-.16){for(const c of PM.cues)c.fade(.05);PM.cues=[];PM.ev=PM_EV.length-1;for(let i=PM.n;i<PM.N;i++)PM.marks.push({a:PM.hits[i].ang,y:PM.hits[i].y,t:PM.GO-.3,tip:PM.hits[i].tip,seed:rnd(1,9)});PM.n=PM.N;fin.t=PM.GO-.14}},
   pose(h){const e=ease(fin.t,0,.20);h.pose.pos=add(h.from.pos,[0,-1.3*e,.1*e])},
@@ -348,7 +351,8 @@ addFinisher({id:'palms',lead:0,hud:false,
   sun(){const t=fin.t,h=ease(t,PM.FORM,PM.FORM+.5)*(.55+.55*pmHeat(t));return{from:[0,-.80,.35],c:[.06*h,1.05*h,.42*h],air:[.045,.125,.085],k:ease(t,0,.24)*(1-ease(t,PM.BOOM+.52,PM.BOOM+PM.OUT))}}, // the formation on the floor shines upward
   lit(){const t=fin.t;return[.05,.95,.38,ease(t,PM.FORM,PM.FORM+.5)*(.30+.75*pmHeat(t)+.35*pmGather(t)+(PM.boom?2.2*Math.exp(-(t-PM.BOOM)*3):0))*(1-ease(t,PM.BOOM+.5,PM.BOOM+PM.OUT))]},
   step(raw){
-    const t=fin.t;while(PM.ev<PM_EV.length&&t>=PM_EV[PM.ev][0])PM_EV[PM.ev++][1]();
+    const t=fin.t;if(!PM.from)PM.base=mix3(PM.base,pmFoot(),1-Math.exp(-raw*12)); // smoothed, so the formation glides instead of shaking with every strike
+    while(PM.ev<PM_EV.length&&t>=PM_EV[PM.ev][0])PM_EV[PM.ev++][1]();
     while(PM.n<PM.N&&t>=PM.at[PM.n])pmStrike(PM.n++);
     PM.pop*=Math.exp(-raw*14);PM.flash=PM.flash.filter(f=>t-f.t<f.life);PM.pops=PM.pops.filter(q=>t<q.t||pmStar(q.p,q.k,.26));PM.streak=PM.streak.filter(f=>t-f.t<.20);
     if(t<PM.HIT){const k=Math.exp(-raw*(t<PM.FIRST||t>PM.LAST?5:2.6));PM.grip.still({swing:k,spin:k,angle:t>PM.LAST?Math.exp(-raw*4):1}); // hold the bag in front, while charging the bag hangs almost still
@@ -382,7 +386,7 @@ addFinisher({id:'palms',lead:0,hud:false,
       if(PM.from&&!PM.boom){const u=(t-PM.OFF)/(PM.BOOM-PM.OFF);for(let i=0;i<5;i++)pmRibbon(Array.from({length:22},(_,j)=>{const q=Math.max(0,u-.26*(1-j/21)),a=q*13+i*1.2566,d=.62*(.35+.65*j/21);return add(pmFly(q).p,[Math.cos(a)*d,Math.sin(a)*d,0])}),.085,.85*ease(u,0,.10))} // comet tail: five bands of energy twisting around the flight path
       for(const d of PM.debris){const e=t-PM.BOOM,at=q=>add(PM.spot,[d.v[0]*q*(1-.3*q),d.v[1]*q*(1-.3*q)-5*q*q,d.v[2]*q]);if(e>0&&e<d.life)pmRibbon(Array.from({length:9},(_,j)=>at(Math.max(0,e-.16*(1-j/8)))),d.w*1.6,1-(e/d.life)**2)} // fragments of energy flung out, trailing smears
       if(t>PM.LAST&&t<PM.GO+.02&&!PM.hit){const to=pmPoint(1,t),R=pmRadius(); // energy from the formation and from the pressure points on the bag converges into the right palm
-        for(const m of PM.mote){const src=m.ring?[Math.sin(m.a)*m.r*R,PM.F,-Math.cos(m.a)*m.r*R]:PM.marks[m.m]&&pmMark(PM.marks[m.m]);if(!src)continue;const T0=PM.LAST+.06+m.d,at=q=>{const e=clamp((q-T0)/.30,0,1)**2,p=mix3(src,to,e),b=Math.sin(Math.PI*e);return add(p,[m.s*.45*b,(m.ring?.35:.15)*b,.2*b])},k=(t-T0)/.30;if(k<=0||k>=1.1)continue;pmRibbon(Array.from({length:8},(_,j)=>at(t-.075*(1-j/7))),.026,Math.min(1,k*4)*(1-ease(k,.95,1.1)))}}
+        for(const m of PM.mote){const src=m.ring?add(PM.base,[Math.sin(m.a)*m.r*R,0,-Math.cos(m.a)*m.r*R]):PM.marks[m.m]&&pmMark(PM.marks[m.m]);if(!src)continue;const T0=PM.LAST+.06+m.d,at=q=>{const e=clamp((q-T0)/.30,0,1)**2,p=mix3(src,to,e),b=Math.sin(Math.PI*e);return add(p,[m.s*.45*b,(m.ring?.35:.15)*b,.2*b])},k=(t-T0)/.30;if(k<=0||k>=1.1)continue;pmRibbon(Array.from({length:8},(_,j)=>at(t-.075*(1-j/7))),.026,Math.min(1,k*4)*(1-ease(k,.95,1.1)))}}
     });
     pmSpots(spot=>{for(const f of PM.flash){if(t<f.t)continue;const p=f.p||surface(f.a,f.y);spot(f.k,p,f.r,(t-f.t)/f.life,f.seed,1,1.5,f.d&&add(p,mul(f.d,.5)))}});
     pmPass(1);

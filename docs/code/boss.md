@@ -22,7 +22,7 @@
 6. `shatter()` breaks it, `slump()` is called instead for a piercing kill (it returns how much lower the K.O. text must sit), then `leave()` and `renew()`. `renew` must end with `game.busy=false`.
 7. `fin.t` is real seconds. Body physics and layers run on scene time, which slow motion and hit-stop slow down.
 8. Pressing the button again skips ahead: hits and calls in between may never arrive. No reaction may depend on having seen them.
-9. Finishers aim with `surface(ang,y)` and `target.body`, often every frame. Moving the torso moves the hands and effects with it.
+9. Finishers aim with `surface(ang,y)` and `target.body`, often every frame. Moving the torso moves the hands and effects with it. A finisher that draws a floor puts it at `foot`: set it to the real lowest point when the body does not end at the bottom of the bag.
 10. Finishers and stances never know who is in front. React to `effect`, `push`, `spot`, `dir` and the hold calls, never to a name.
 
 Fields of a hit: `spot` is `{ang, y}` (angle 0 faces the player, `y` from mid body), `dir` is the force direction (x right, y up, z toward the player), `dent` is depth, `push` is force, `side` is -1 left hand or 1 right hand (absent for energy).

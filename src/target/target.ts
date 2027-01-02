@@ -47,6 +47,8 @@ export interface Target {
   readonly body: Body;
   /** Point on the body surface: angle around the body (0 is the player's side), height relative to mid body */
   surface(ang: number, y: number): number[];
+  /** The lowest point of the body, as a height relative to mid body: a floor drawn by a finisher goes there. Left out: the bottom of the bag */
+  foot?: number;
   /** Rules: how this blow lands, how much is lost. Only computes, changes nothing yet */
   resolve(hit: Hit): HitResolved;
   /** The body takes the force, dent and mark of every hit, including during finishers */
