@@ -59,6 +59,7 @@
 ## Watch out when building
 
 - **Fire on the hat rim and the scarf ends** (`fire.ts`) follows them as they move. Keep it clear of the eyes in every new pose.
+- ★ **The fire belongs to the scene around it.** Under the light of a finisher its thin outer part takes on the color of that light, the hot core stays, and the darker the scene, the more it lights hat, scarf and shoulders. Anything new that burns uses `FIRELIGHT` in `paint.ts`, or it looks pasted on.
 - **Orange lies between the red and the yellow tell.** The fire burns evenly and never flashes, and the glow of the blade goes dark just before a tell, so that only the tell is bright.
 - **Straw is close to the yellow of a grab.** Dull it while the screen is gray, as with the bronze of boss 2. The gloves are plum for the same reason.
 - **The hat must not hide more of the eyes than their top edge.** The player looks up at it, so how low the rim looks depends on the pose: `hatTip()` in `body.ts` works out the tilt for each one (`LID` is how far down it reaches). Look at the eyes in every new wind-up all the same.

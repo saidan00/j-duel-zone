@@ -6,7 +6,14 @@ import {LIGHT,NOISE} from '../../engine/webgl.ts';
 export const PARTS=['torso','skirt','knot','coal','mask','scarf','hat','tail','collar','chest','up','sleeve','wrist','fist','blade','hilt','sheath'] as const;
 /** The bite the fire took out of the hat: its middle in the hat's own frame, and its radius */
 export const BITE=[.63,.02,.40,.185] as const;
-const PAINT=LIGHT+NOISE+`
+/** How its fire answers to the light of the scene (setSun() in webgl.ts), the same for the fire painted on the body and for the flames of fire.ts. In the gym both are exactly 1.
+    inAir(): the color the scene lays over the fire, linear. The hottest part keeps its own color, see where it is used.
+    flare(): how much more the fire lights the body when the lamps of the arena are out. What counts is how bright the side toward the player is, so a light from behind hardly does */
+export const FIRELIGHT=`float lum(vec3 c){return dot(c,vec3(.30,.55,.15));}
+vec3 inAir(){if(uSun.w<=0.)return vec3(1);vec3 l=uSunC*.45+uAir.rgb*1.6+.03;return mix(vec3(1),clamp(l/lum(l),.40,1.40),.70*uSun.w);}
+float flare(){return mix(1.,clamp(1./(.05+.62*lum(uSunC)*(.35+.65*max(uSun.z,0.))+1.2*lum(uAir.rgb)),1.,3.2),uSun.w);}
+`;
+const PAINT=LIGHT+NOISE+FIRELIGHT+`
 in vec3 vW,vN,vL,vQ; in float vA,vK; uniform vec3 uCam,uLampC; uniform mat4 uB,uL; uniform int uPart; uniform float uThread; uniform vec4 uK,uLamp,uLit,uCore; // uK: how bright the fire is, white flash on a hit, phase 2 (0 to 1), clock; uLamp: the finisher's lamp; uCore: the fire on the hat or the lightning in the hair, and how much light it throws on the body
 #define S(r,g,b) pow(vec3(r,g,b)/255.,vec3(2.2))
 #define PI 3.14159265
@@ -116,13 +123,14 @@ void main(){
   vec3 c=s.a*(diffuse(n)+ambient(n))*ao*(1.-.5*s.m)+env(reflect(-v,n),s.r)*mix(vec3(fr)*(1.-.75*s.c),s.a*1.1+fr*.4,s.m)*ao+sunRim(n,v,s.r)*ao;
   if((uPart==14||uPart==15)&&s.m>.7){c=steel(n,v,s.r,ao)*(uPart==14&&vL.y>.285?s.a/STEEL*.82:s.a/.48);if(uPart==14&&vL.y>.285)c+=s.a*(diffuse(n)+.3)*.26*smoothstep(.12,.34,s.r)*ao;else c+=s.a*(diffuse(n)+ambient(n))*.9*smoothstep(.40,.55,s.r)*ao;s.a*=.12;rim*=uPart==15?.50:.8;c*=1.-min(s.e*1.25,.95);} // metal takes no soft light of its own from here on
   c+=s.a*s.c*pow(rim,2.5)*.55*ambient(n)*ao; // fuzz of the cloth
-  if(uCore.w>0.&&s.e<.6){vec3 l=uCore.xyz-vW;float d=length(l);c+=HOT*(s.a*1.6+.012)*uCore.w*max(dot(n,l/d)*.8+.2,0.)*ao/(.06+2.4*d*d);}
-  c+=HOT*(s.a*1.5+.05*rim*rim)*uK.x*.85*exp(-max(vW.y+2.75,0.)*1.05)*max(.45-.55*n.y,0.)*ao; // the burning hem lights it from below
+  float fl=flare(),big=1.+(fl-1.)*(1.+1.6*two);if(uCore.w>0.&&s.e<.6){vec3 l=uCore.xyz-vW;float d=length(l);c+=HOT*(s.a*1.6+.012)*uCore.w*big*max(dot(n,l/d)*.8+.2,0.)*ao/(.06+2.4*d*d);}
+  if(uPart==7)c+=HOT*s.a*uK.x*.55*(fl-1.)*exp((vL.x-1.)*5.)*(1.-two)*ao; // the burning end lights its own cloth, seen only once the lamps are out
+  c+=HOT*(s.a*1.5+.05*rim*rim)*uK.x*.85*fl*exp(-max(vW.y+2.75,0.)*1.05)*max(.45-.55*n.y,0.)*ao; // the burning hem lights it from below
   if(uLamp.w>0.){vec3 l=uLamp.xyz-vW;float d=length(l);c+=uLampC*uLamp.w*(.25+.75*max(dot(n,l/d),0.))*.5/(.35+2.*d*d);}
   if(uLit.w>0.)c+=uLit.rgb*uLit.w*exp(-max(vW.y+1.25,-.4)*.95)*(.05+.60*rim*rim)*ao;
   c+=vec3(.36,.34,.92)*pow(rim,3.)*(uPart==7?.15:.50)*ao*(1.-.9*uSun.w); // a cold edge, so the dark body stands out from a dark arena
   if(uPart==16&&vL.y<.004)c*=mix(.05,1.,smoothstep(.70,.76,length(vL.xz/vec2(.066,.045)))); // the slot for the blade: a hole, no light comes back
-  float e=s.e*uK.x; c=mix(c,HOT*.16,min(e*1.3,1.)*.85)+HOT*e*1.15+PALE*pow(max(e-.80,0.),1.3)*2.4;
+  float e=s.e*uK.x; vec3 air=inAir(); c=mix(c,HOT*air*.16,min(e*1.3,1.)*.85)+HOT*air*e*1.15+PALE*pow(max(e-.80,0.),1.3)*2.4;
   c=mix(c,vec3(2.4),uK.y*(.08+.92*rim*rim)); o=vec4(tone(c),1.);
 }`;
 /** Parts that share a shader. One shader for all of them took 28 to 36 s to build on Windows, these six together about 3 s **[measured 2027-01-02]**: the time grows much faster than the length. Every part must be in exactly one group */
