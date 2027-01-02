@@ -16,7 +16,7 @@ import {look,rig,setPose,toRig} from './body.ts';
 import {idle2} from './poses-two.ts';
 import type {Ride} from '../shared/duel/types.ts';
 import type {Pose} from './body.ts';
-const CAUGHT=.42,LIFTED=.86,SWUNG=1.22,LANDED=1.80,WAVES=2.10,RISE=3.20,UP=3.72,END=4.50,LET_GO=1.27; // WAVES: it starts to beckon, RISE: the player starts to get up
+const CAUGHT=.42,LIFTED=.86,SWUNG=1.22,LANDED=1.80,WAVES=2.60,RISE=3.70,UP=4.22,END=5,LET_GO=1.27; // WAVES: it starts to beckon, after the player has lain there for a moment, RISE: the player starts to get up
 type View={at:number[];look:number[];roll:number};
 const HOME:View={at:[0,0,5],look:[0,0,0],roll:0},HELD:View={at:[.15,2.20,1.95],look:[.05,.50,.15],roll:0};
 /* Where the eyes are at each of those moments. go: how they get there from the one before, 0 to 1 */
