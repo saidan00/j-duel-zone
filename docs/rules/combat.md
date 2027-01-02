@@ -38,7 +38,7 @@ Every attack is `fast`, `heavy` or `grab`. A player's move is heavy when its `KI
 
 ## The rhythm of punches
 
-★ **Hammering the buttons must not become a hail of punches** (2027-01-02). In a fight there is one punch at a time, whichever hand throws it: `punch.beat.gap` is the time until the next one, ★ the same after quick and heavy punches. A press up to `beat.early` ahead is kept and comes out on the beat, an earlier one is lost. Guard, dodge and being hit drop a kept punch. The time is the scene's, so slow motion slows the beat too. Code: `src/stances/beat.ts`. The punching bag has no beat: there hammering is the point.
+★ **The goal: fighting feels satisfying, the player may hammer the buttons freely, but not too freely** (2027-01-02). Judge every change of the beat and of a boss's health by it: an opening is there to be hammered, and hammering through a whole fight still loses. In a fight there is one punch at a time, whichever hand throws it: `punch.beat.gap` is the time until the next one, ★ the same after quick and heavy punches. A press up to `beat.early` ahead is kept and comes out on the beat, an earlier one is lost. Guard, dodge and being hit drop a kept punch. The time is the scene's, so slow motion slows the beat too. Code: `src/stances/beat.ts`. The punching bag has no beat: there hammering is the point.
 
 ## Dodge
 

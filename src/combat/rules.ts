@@ -32,7 +32,7 @@ export const TUNING = {
   stagger: { at: 100, time: 3, hype: 15 },
   punch: {
     dmg: 2.1, heavy: 1.25, mult: { stag: 2.3, open: 1.35, other: 0.42 }, // heavy: heavy hits hurt this much more
-    beat: { gap: 0.18, early: 0.09 }, // the player's rhythm: seconds from one punch to the next, the same for every kind. early: a press this long before the beat still counts. See stances/beat.ts
+    beat: { gap: 0.15, early: 0.08 }, // the player's rhythm: seconds from one punch to the next, the same for every kind. early: a press this long before the beat still counts. See stances/beat.ts
     post: 2.6, lightPost: 1.1, openPost: 1.5,
     hype: 0.5, stagHype: 1.6, cap: 70, stagCap: 99,
   },

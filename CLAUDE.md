@@ -22,7 +22,7 @@ A first-person boss-fighting game in the browser: WebGL2, TypeScript, no runtime
 - **The code is right** when a document disagrees with it. Fix the document in the same change.
 - **★ in a document is the project owner's decision.** Do not change it, and do not offer again what is listed as turned down, without asking.
 - Edit `src/`, never `index.html`. Run `node build.mjs` and commit both together (Node, plus `npm install` once).
-- `src/` is ES modules. Core files load in the order of `src/late.ts`. Each finisher, stance and boss is its own package, listed in its folder's `catalog.ts` and never imported by the core. Run `npm run check` before you finish.
+- `src/` is ES modules. Core files load in the order of `src/late.ts`. Each finisher, stance and boss is its own package, listed in its folder's `catalog.ts` and never imported by the core. `npm run check` checks the links between files.
 - **English only, except the game's own language text.** Docs, code comments, commit messages, workflow names, and tool and test output are in English. Vietnamese belongs only in what the player reads in the game (`LANG` in `src/core/lang.ts` and the loading screen in `src/index.html`). Older Vietnamese comments are still being converted: when you touch one, translate it.
 
 ## One session, one worktree
@@ -44,7 +44,7 @@ A first-person boss-fighting game in the browser: WebGL2, TypeScript, no runtime
 
 ## Testing
 
-Run only the checks of the part you changed, not every suite. `npm run check` always (seconds). Most browser suites need a fresh test build first: `npx vite build --mode test --outDir tests/.out/build --emptyOutDir --logLevel error`.
+★ **Run tests and checks only when the project owner asks for it** (2027-01-02), `npm run check` included. Otherwise only build, and say that it was not tested. When asked, run only the checks of the part you changed, not every suite, and `npm run check` (seconds). Most browser suites need a fresh test build first: `npx vite build --mode test --outDir tests/.out/build --emptyOutDir --logLevel error`.
 
 | You changed | Run |
 |---|---|
