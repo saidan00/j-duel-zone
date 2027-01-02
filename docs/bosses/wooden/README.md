@@ -1,6 +1,6 @@
 # Boss 1: Woodclad (Mộc Giáp Võ Sĩ)
 
-**Status:** in the game, `src/bosses/wooden/`. Numbers below are from `TUNING` in `src/combat/rules.ts` on 2027-01-02; the code is right if they differ.
+**Status:** in the game, `src/bosses/wooden/`. Numbers below are from its sheet in `src/combat/foes.ts` on 2027-01-02; the code is right if they differ.
 
 **Idea:** the first boss teaches one thing, to watch the color of the flash and press guard as the blow lands.
 

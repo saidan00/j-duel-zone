@@ -1,9 +1,9 @@
 # Rules of a fight
 
 **Read when:** you change how a fight plays: attacks, parry, dodge, stamina, posture, hype, ranking, the boss's behavior.
-**Code:** `src/combat/rules.ts` (numbers in `TUNING`), `src/combat/score.ts` (numbers in `SCORE`), `src/combat/bots.ts`. How a boss shows all this: [boss.md](../code/boss.md#the-fight).
+**Code:** `src/combat/rules.ts` (numbers every fight shares, in `TUNING`), `src/combat/foes.ts` (the numbers of each boss, one sheet each in `FOES`), `src/combat/score.ts` (numbers in `SCORE`), `src/combat/bots.ts`. How a boss shows all this: [boss.md](../code/boss.md#the-fight).
 
-Everything here is in the game. What is only planned (difficulty modes, elements) is in [plan.md](../plan.md). ★ marks a decision of the project owner: do not change it without asking. Numbers are named, not copied: look them up in `TUNING`.
+Everything here is in the game. What is only planned (difficulty modes, elements) is in [plan.md](../plan.md). ★ marks a decision of the project owner: do not change it without asking. Numbers are named, not copied: look them up in `TUNING`, or in the boss's sheet for its health, attacks, combos, guard, grab and speed.
 
 ## The goal
 
@@ -86,7 +86,7 @@ The numbers are `SCORE` in `src/combat/score.ts`. A win gives up to 100 points:
 
 ## Changing a number
 
-1. Change it in `TUNING` or `SCORE`, never in a boss's visuals.
+1. Change it in `TUNING`, in the boss's sheet in `FOES`, or in `SCORE`, never in a boss's visuals. A change in `TUNING` reaches every boss.
 2. `npm run test:unit`. `src/combat/bots.test.ts` plays many fights: right answers must win, mashing one button must lose, and right answers must be faster than only parrying.
 3. Measure before and after with the bots: a good player, a sloppy one, one that only blocks, one that only dodges. Report the table.
 4. `tests/duel-play.mjs` for the real buttons, and the texts that explain the rule: `lessons` and `guideBossList` in `src/core/lang.ts`.

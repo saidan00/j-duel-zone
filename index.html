@@ -9230,6 +9230,109 @@ void main(){
 			from: add(from, mul(f, .1))
 		});
 	}));
+	// src/combat/foes.ts
+	var wooden, FOES;
+	var init_foes = __esmMin((() => {
+		wooden = {
+			hp: 420,
+			phase2At: .5,
+			attacks: {
+				jab: {
+					type: "fast",
+					wind: .52,
+					strike: .11,
+					dmg: 9,
+					st: 6,
+					post: 15
+				},
+				hook: {
+					type: "heavy",
+					wind: .62,
+					strike: .15,
+					dmg: 14,
+					st: 26,
+					post: 20
+				},
+				slam: {
+					type: "heavy",
+					wind: .98,
+					strike: .16,
+					dmg: 24,
+					st: 45,
+					post: 30
+				},
+				grab: {
+					type: "grab",
+					wind: .8,
+					strike: .16,
+					dmg: 22,
+					st: 0,
+					post: 0,
+					tell: .42
+				}
+			},
+			combos: {
+				jab: ["jab"],
+				slam: ["slam"],
+				combo: [
+					"jab",
+					["jab", .31],
+					["hook", .44]
+				],
+				flurry: [
+					"jab",
+					["jab", .25],
+					["jab", .25],
+					["slam", .7]
+				],
+				feint: [["slam", 1.42]],
+				grab: ["grab"],
+				snatch: ["jab", ["grab", .6]]
+			},
+			teach: [
+				"jab",
+				"jab",
+				"slam",
+				"combo"
+			],
+			pool1: [
+				"jab",
+				"slam",
+				"combo",
+				"combo"
+			],
+			pool2: [
+				"combo",
+				"flurry",
+				"slam",
+				"feint",
+				"grab",
+				"snatch",
+				"snatch"
+			],
+			grab: {
+				after: 3,
+				from: 3
+			},
+			repeat: .7,
+			speed: {
+				phase2: 1.14,
+				round: .06,
+				rounds: 5
+			},
+			quick: 1,
+			guard: {
+				at: [2, 7],
+				time: 1.5,
+				chip: .1,
+				patience: 2,
+				counter: ["jab", .36],
+				breakRest: .8,
+				breakPost: 4
+			}
+		};
+		FOES = { wooden };
+	}));
 	// src/combat/rules.ts
 	/** Press the finisher button. duel = null is training mode */
 	function finisherGate(rage, duel) {
@@ -9241,7 +9344,7 @@ void main(){
 		s.t = 0;
 	}
 	function reset(s) {
-		Object.assign(s, fresh$1());
+		Object.assign(s, fresh$1(s.foe));
 	}
 	function restart(s, out) {
 		s.round = 0;
@@ -9254,7 +9357,7 @@ void main(){
 		});
 	}
 	function beat(s, out) {
-		const side = s.side;
+		const side = attackOf(s, s.seq[s.bi].move).arm ?? s.side;
 		s.seq = s.seq.map((b, i) => i === s.bi ? {
 			...b,
 			side
@@ -9278,23 +9381,24 @@ void main(){
 		};
 	}
 	function attack(s, rng, out) {
-		const G = TUNING.grab, pool = s.phase > 1 ? TUNING.pool2 : s.grabs ? [...TUNING.pool1, "grab"] : TUNING.pool1;
+		const F = s.foe, G = F.grab, pool = s.phase > 1 ? F.pool2 : s.grabs ? [...F.pool1, "grab"] : F.pool1;
 		let m;
-		if (s.n < TUNING.teach.length && !s.round) m = TUNING.teach[s.n];
+		if (s.n < F.teach.length && !s.round) m = F.teach[s.n];
 		else if (!s.grabs && (s.phase > 1 || s.parries >= G.after && s.made >= G.from)) m = "grab";
 		else for (let i = 0;; i++) {
 			m = pool[rng() * pool.length | 0];
-			if (i > 7 || !(isGrab(m) && isGrab(s.last)) && !(m === s.last && rng() < TUNING.repeat)) break;
+			if (i > 7 || !(isGrab(s, m) && isGrab(s, s.last)) && !(m === s.last && rng() < F.repeat)) break;
 		}
 		s.n++;
 		s.made++;
+		s.due--;
 		s.last = m;
-		if (isGrab(m)) s.grabs++;
-		swingInto(s, TUNING.combos[m], rng, out);
+		if (isGrab(s, m)) s.grabs++;
+		swingInto(s, F.combos[m], rng, out);
 	}
 	function swingInto(s, combo, rng, out) {
 		s.seq = combo.map((d) => {
-			const [move, wind] = typeof d === "string" ? [d, TUNING.attacks[d].wind] : d;
+			const [move, wind] = typeof d === "string" ? [d, attackOf(s, d).wind] : d;
 			return {
 				move,
 				wind,
@@ -9319,17 +9423,18 @@ void main(){
 			data: { rest }
 		});
 	}
-	/** Nothing to do right now: attack, or in phase 2 guard first */
+	/** Nothing to do right now: attack, or guard first if it is time for that */
 	function decide(s, rng, out) {
-		const at = TUNING.guard.at[s.guards];
-		if (s.phase === 1 || at === void 0 || s.made < at) {
+		const G = s.foe.guard, at = G.at[s.guards], E = s.phase === 1 ? G.every : void 0;
+		if (E ? s.due > 0 : s.phase === 1 || at === void 0 || s.made < at) {
 			attack(s, rng, out);
 			return;
 		}
+		if (E) s.due = E[0] + (rng() * (E[1] - E[0] + 1) | 0);
 		s.guards++;
 		s.poked = 0;
 		go$1(s, "guard");
-		s.wait = TUNING.guard.time;
+		s.wait = G.time;
 		out.push({
 			type: "guard-up",
 			data: {}
@@ -9359,13 +9464,13 @@ void main(){
 		});
 	}
 	/** The boss's attack has landed, becomes HitResolved. at: where the fist touches the player's hand */
-	function bossHit(move, side, r) {
+	function bossHit(s, move, side, r) {
 		return {
 			type: "hit-resolved",
 			data: {
 				move,
 				by: "boss",
-				type: TUNING.attacks[move].type,
+				type: attackOf(s, move).type,
 				at: [
 					side * .15,
 					-.03,
@@ -9385,14 +9490,14 @@ void main(){
 	}
 	function parry(s, move, side, perfect, out) {
 		const P = TUNING.parry;
-		const gain = TUNING.attacks[move].post * (perfect ? P.perfectPost : 1);
+		const gain = attackOf(s, move).post * (perfect ? P.perfectPost : 1);
 		s.parries++;
 		s.hype = Math.min(P.maxHype, s.hype + (perfect ? P.perfectHype : P.hype));
 		s.quiet = 0;
 		s.st = Math.min(TUNING.stMax, s.st + (perfect ? P.perfectSt : P.st));
 		s.post += gain;
 		const broke = s.post >= TUNING.stagger.at;
-		out.push(bossHit(move, side, {
+		out.push(bossHit(s, move, side, {
 			result: "parried",
 			damage: 0,
 			posture: gain,
@@ -9406,11 +9511,11 @@ void main(){
 		else next(s, perfect ? TUNING.rest.perfect : TUNING.rest.parry, out);
 	}
 	function block(s, move, side, out, missed) {
-		const K = TUNING.attacks[move], chip = K.dmg * TUNING.block.chip[K.type];
+		const K = attackOf(s, move), chip = K.dmg * TUNING.block.chip[K.type];
 		s.st -= K.st;
 		s.spent = s.clk;
 		s.my -= chip;
-		out.push(bossHit(move, side, {
+		out.push(bossHit(s, move, side, {
 			result: "blocked",
 			damage: chip,
 			posture: 0,
@@ -9433,11 +9538,11 @@ void main(){
 	}
 	/** The player leaned out of the way. The dodge that just worked is used up: a perfect one lets the player act again at once */
 	function dodged(s, move, side, perfect, out) {
-		const D = TUNING.dodge, grab = TUNING.attacks[move].type === "grab";
+		const D = TUNING.dodge, grab = attackOf(s, move).type === "grab";
 		s.hype = Math.min(TUNING.parry.maxHype, s.hype + (perfect ? D.perfectHype : D.hype));
 		s.quiet = 0;
 		if (perfect) s.dodge = -9;
-		out.push(bossHit(move, side, {
+		out.push(bossHit(s, move, side, {
 			result: "dodged",
 			damage: 0,
 			posture: 0,
@@ -9451,13 +9556,13 @@ void main(){
 	}
 	/** wrong: the player did something, but it is no answer to this attack. 'through': guarded a grab, 'chased': dodged a heavy attack */
 	function hurt$1(s, move, side, out, wrong) {
-		const dmg = TUNING.attacks[move].dmg * (s.stun > 0 ? TUNING.hurt.stunned : 1), post = Math.max(0, s.post - TUNING.hurt.post);
+		const dmg = attackOf(s, move).dmg * (s.stun > 0 ? TUNING.hurt.stunned : 1), post = Math.max(0, s.post - TUNING.hurt.post);
 		const posture = post - s.post;
 		s.my -= dmg;
 		s.hype *= TUNING.hurt.hype;
 		s.quiet = 0;
 		s.post = post;
-		out.push(bossHit(move, side, {
+		out.push(bossHit(s, move, side, {
 			result: "hit",
 			damage: dmg,
 			posture,
@@ -9470,13 +9575,13 @@ void main(){
 	/** Contact: dodge, parry, guard or get hit. over: the grace period for a late press has passed */
 	function resolve(s, over, out) {
 		const { move, side, at } = s.hit, d = at - s.press, D = TUNING.dodge, away = at - s.dodge;
-		const heavy = TUNING.attacks[move].type === "heavy", leaned = away <= D.evade && away >= -TUNING.late;
+		const type = attackOf(s, move).type, heavy = type === "heavy", leaned = away <= D.evade && away >= -TUNING.late;
 		if (leaned && !heavy) {
 			s.hit = null;
 			dodged(s, move, side, Math.abs(away - D.perfectAt) <= D.perfect, out);
 			return;
 		}
-		if (TUNING.attacks[move].type === "grab") {
+		if (type === "grab") {
 			if (over) {
 				s.hit = null;
 				hurt$1(s, move, side, out, (s.guard || s.hold > 0 || d <= TUNING.early) && "through");
@@ -9502,9 +9607,9 @@ void main(){
 		}
 	}
 	function stepAttack(s, dt, out) {
-		const b = s.seq[s.bi], K = TUNING.attacks[b.move], end = b.wind + K.strike, sp = speedOf(s);
+		const b = s.seq[s.bi], K = attackOf(s, b.move), end = b.wind + K.strike, sp = speedOf(s);
 		s.bt += dt * sp;
-		if (!s.told && s.bt >= end - tellOf(b.move) * sp) {
+		if (!s.told && s.bt >= end - tellOf(s, b.move) * sp) {
 			s.told = true;
 			out.push({
 				type: "tell",
@@ -9546,7 +9651,7 @@ void main(){
 	function beaten$1(state) {
 		const s = {
 			...state,
-			phase: 2,
+			phase: state.foe.phase2At ? 2 : 1,
 			stun: 0
 		}, events = [];
 		down$1(s, events);
@@ -9558,14 +9663,14 @@ void main(){
 	/** The player's punch hits the boss */
 	function playerHit(s, hit, rng, out) {
 		if (s.status === "rage" || s.status === "finish" || s.status === "drop" || s.status === "lose") return;
-		const P = TUNING.punch, G = TUNING.guard, I = TUNING.interrupt, heavy = hit.type === "heavy", open = s.status === "open", stag = s.status === "stag", hp0 = s.hp, post0 = s.post;
-		const b = s.seq[s.bi], stopped = s.status === "atk" && !heavy && !s.swung && TUNING.attacks[b.move].type === "heavy" && s.bt >= b.wind - I.window;
+		const P = TUNING.punch, F = s.foe, G = F.guard, I = TUNING.interrupt, heavy = hit.type === "heavy", open = s.status === "open", stag = s.status === "stag", hp0 = s.hp, post0 = s.post;
+		const b = s.seq[s.bi], stopped = s.status === "atk" && !heavy && !s.swung && attackOf(s, b.move).type === "heavy" && s.bt >= b.wind - I.window;
 		const shut = s.status === "guard", bounced = shut && !heavy, pushed = shut && heavy;
-		s.hp -= P.dmg * hit.power * (heavy ? P.heavy : 1) * (bounced ? G.chip : stopped ? I.mult : stag ? P.mult.stag : open ? P.mult.open : P.mult.other);
+		s.hp -= P.dmg * hit.power * (heavy ? P.heavy : 1) * (bounced ? G.chip : stopped ? I.mult : (stag ? P.mult.stag : open ? P.mult.open : P.mult.other) * (heavy ? 1 : F.quick));
 		s.post += bounced ? 0 : stopped ? I.post : pushed ? G.breakPost : (heavy ? P.post : P.lightPost) * (open ? P.openPost : 1) * (stag ? 0 : 1);
 		s.hype = Math.min(stag ? P.stagCap : P.cap, s.hype + (stag ? P.stagHype : P.hype));
 		if (stopped) s.hype = Math.min(P.cap, s.hype + I.hype);
-		const half = TUNING.hp * TUNING.phase2At, phase = s.phase === 1 && s.hp <= half, dead = !phase && s.hp <= 0;
+		const half = F.hp * F.phase2At, phase = half > 0 && s.phase === 1 && s.hp <= half, dead = !phase && s.hp <= 0;
 		if (phase) s.hp = half;
 		const damage = hp0 - Math.max(0, s.hp), posture = s.post - post0;
 		out.push({
@@ -9610,7 +9715,7 @@ void main(){
 				type: "guard-break",
 				data: {}
 			});
-		} else if (bounced && ++s.poked >= G.patience) swingInto(s, [["jab", G.counter]], rng, out);
+		} else if (bounced && ++s.poked >= G.patience) swingInto(s, [G.counter], rng, out);
 	}
 	function tick$2(s, dt, raw, busy, rng, out) {
 		s.clk += dt;
@@ -9631,12 +9736,16 @@ void main(){
 			if (s.t >= s.wait) decide(s, rng, out);
 		} else if (s.status === "guard") {
 			if (s.t >= s.wait / sp) {
-				go$1(s, "idle");
-				s.wait = W.guard;
+				const over = s.foe.guard.over;
 				out.push({
 					type: "guard-down",
 					data: {}
 				});
+				if (over) swingInto(s, [over], rng, out);
+				else {
+					go$1(s, "idle");
+					s.wait = W.guard;
+				}
 			}
 		} else if (s.status === "open") {
 			if (s.t >= s.wait / sp) {
@@ -9748,10 +9857,11 @@ void main(){
 			events: out
 		};
 	}
-	var TUNING, fresh$1, createDuel, speedOf, evading, offBalance, guarding, tellOf, canPunch, clampRage, trainingRage, beatInfo, isGrab;
+	var TUNING, fresh$1, createDuel, speedOf, evading, offBalance, guarding, attackOf, tellOf, canPunch, clampRage, trainingRage, beatInfo, isGrab;
 	var init_rules = __esmMin((() => {
+		init_foes();
+		/** What every fight shares. What one boss does is its sheet in foes.ts */
 		TUNING = {
-			hp: 420,
 			my: 100,
 			stMax: 100,
 			tell: .27,
@@ -9775,90 +9885,6 @@ void main(){
 				perfectRest: .95,
 				grabRest: 1,
 				perfectGrabRest: 1.6
-			},
-			attacks: {
-				jab: {
-					type: "fast",
-					wind: .52,
-					strike: .11,
-					dmg: 9,
-					st: 6,
-					post: 15
-				},
-				hook: {
-					type: "heavy",
-					wind: .62,
-					strike: .15,
-					dmg: 14,
-					st: 26,
-					post: 20
-				},
-				slam: {
-					type: "heavy",
-					wind: .98,
-					strike: .16,
-					dmg: 24,
-					st: 45,
-					post: 30
-				},
-				grab: {
-					type: "grab",
-					wind: .8,
-					strike: .16,
-					dmg: 22,
-					st: 0,
-					post: 0,
-					tell: .42
-				}
-			},
-			combos: {
-				jab: ["jab"],
-				slam: ["slam"],
-				combo: [
-					"jab",
-					["jab", .31],
-					["hook", .44]
-				],
-				flurry: [
-					"jab",
-					["jab", .25],
-					["jab", .25],
-					["slam", .7]
-				],
-				feint: [["slam", 1.42]],
-				grab: ["grab"],
-				snatch: ["jab", ["grab", .6]]
-			},
-			teach: [
-				"jab",
-				"jab",
-				"slam",
-				"combo"
-			],
-			pool1: [
-				"jab",
-				"slam",
-				"combo",
-				"combo"
-			],
-			pool2: [
-				"combo",
-				"flurry",
-				"slam",
-				"feint",
-				"grab",
-				"snatch",
-				"snatch"
-			],
-			grab: {
-				after: 3,
-				from: 3
-			},
-			repeat: .7,
-			speed: {
-				phase2: 1.14,
-				round: .06,
-				rounds: 5
 			},
 			rest: {
 				parry: .95,
@@ -9909,15 +9935,6 @@ void main(){
 				hype: 6,
 				rest: .75
 			},
-			guard: {
-				at: [2, 7],
-				time: 1.5,
-				chip: .1,
-				patience: 2,
-				counter: .36,
-				breakRest: .8,
-				breakPost: 4
-			},
 			punch: {
 				dmg: 2.1,
 				heavy: 1.25,
@@ -9934,7 +9951,6 @@ void main(){
 				cap: 70,
 				stagCap: 99
 			},
-			phase2At: .5,
 			rage: {
 				roarAt: .95,
 				end: 2
@@ -9960,11 +9976,12 @@ void main(){
 				cap: 20
 			}
 		};
-		fresh$1 = () => ({
+		fresh$1 = (foe) => ({
+			foe,
 			status: "drop",
 			t: 0,
 			phase: 1,
-			hp: TUNING.hp,
+			hp: foe.hp,
 			post: 0,
 			my: TUNING.my,
 			st: TUNING.stMax,
@@ -9980,10 +9997,11 @@ void main(){
 			made: 0,
 			grabs: 0,
 			guards: 0,
-			poked: 0
+			poked: 0,
+			due: foe.guard.every?.[1] ?? 0
 		});
-		createDuel = () => ({
-			...fresh$1(),
+		createDuel = (foe = FOES.wooden) => ({
+			...fresh$1(foe),
 			wait: 1,
 			clk: 0,
 			round: 0,
@@ -10001,14 +10019,15 @@ void main(){
 			quiet: 0,
 			parries: 0
 		});
-		speedOf = (s) => (s.phase > 1 ? TUNING.speed.phase2 : 1) * (1 + Math.min(s.round, TUNING.speed.rounds) * TUNING.speed.round);
+		speedOf = (s) => (s.phase > 1 ? s.foe.speed.phase2 : 1) * (1 + Math.min(s.round, s.foe.speed.rounds) * s.foe.speed.round);
 		/** Leaning away right now: nothing reaches the player, and the player cannot punch */
 		evading = (s) => s.clk - s.dodge < TUNING.dodge.evade;
 		/** From the dodge until the player can guard again */
 		offBalance = (s) => s.clk - s.dodge < TUNING.dodge.evade + TUNING.dodge.recover;
 		/** The guard is up and in place, so it stops a quick or heavy attack */
 		guarding = (s) => (s.guard || s.hold > 0) && !offBalance(s) && (s.press > s.punched && !s.spam || s.clk - s.punched >= TUNING.punchDrops);
-		tellOf = (move) => TUNING.attacks[move].tell ?? TUNING.tell;
+		attackOf = (s, move) => s.foe.attacks[move];
+		tellOf = (s, move) => attackOf(s, move).tell ?? TUNING.tell;
 		/** While down, exhausted, dodging, or awaiting the finishing blow you cannot punch */
 		canPunch = (s) => !(s.status === "lose" || s.stun > 0 || s.status === "finish" || evading(s));
 		clampRage = (v) => Math.max(0, Math.min(TUNING.rageFull, v));
@@ -10019,11 +10038,11 @@ void main(){
 			return {
 				index: s.bi,
 				move: b.move,
-				type: TUNING.attacks[b.move].type,
+				type: attackOf(s, b.move).type,
 				side: b.side
 			};
 		};
-		isGrab = (combo) => combo === "grab" || combo === "snatch";
+		isGrab = (s, combo) => !!s.foe.combos[combo]?.some((b) => attackOf(s, typeof b === "string" ? b : b[0]).type === "grab");
 	}));
 	// src/scenes/game.ts
 	function countHit() {
@@ -28647,7 +28666,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 	/** Every frame while it waits for a finisher, after the fight has set its own pose and light */
 	function dress(t) {
 		if (!pose$1) return;
-		const D = duel, k = WIND[pose$1], tell = k && DU_TELL[TUNING.attacks[k].type], p = k ? windUp(k, 1) : HELD[pose$1] ?? idle(t), hurt = pose$1 === "Stagger" || pose$1 === "Beaten";
+		const D = duel, k = WIND[pose$1], tell = k && DU_TELL[attackOf(D.s, k).type], p = k ? windUp(k, 1) : HELD[pose$1] ?? idle(t), hurt = pose$1 === "Stagger" || pose$1 === "Beaten";
 		duRig.w = 9;
 		duSet({
 			...p,
@@ -29742,7 +29761,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 				duEl[k].style.transform = `scaleX(${v})`;
 			}
 		};
-		const hp = D.hp / TUNING.hp;
+		const hp = D.hp / D.s.foe.hp;
 		duLagV = hp > duLagV ? hp : duLagV + (hp - duLagV) * (1 - Math.exp(-D.raw * 3.5));
 		set("hp", hp);
 		set("lag", duLagV);
@@ -31789,7 +31808,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		let clip = null, at = 0, wait = 0, freeze = 0, told = -1, done = -1, held = false, base = null, slips = 0;
 		const end = () => {
 			const b = duel.s.seq[duel.s.bi];
-			return b.wind + TUNING.attacks[b.move].strike;
+			return b.wind + attackOf(duel.s, b.move).strike;
 		};
 		const view = {
 			k: 0,
@@ -31812,7 +31831,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 				clk: duel.s.clk,
 				n,
 				phase: 1,
-				hp: TUNING.hp,
+				hp: base.foe.hp,
 				post: 0,
 				my: TUNING.my,
 				st: TUNING.stMax,
@@ -32105,10 +32124,10 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		emitAll(battle, events.slice(1));
 	}
 	function duArm(b, bt) {
-		const D = duel, k = b.move, grab = k === "grab", p = clamp((bt - b.wind) / TUNING.attacks[k].strike, 0, 1), e = Math.pow(p, 1.9), u = 1 - e;
+		const D = duel, k = b.move, grab = k === "grab", p = clamp((bt - b.wind) / attackOf(D.s, k).strike, 0, 1), e = Math.pow(p, 1.9), u = 1 - e;
 		for (const s of grab ? [-1, 1] : [b.side]) {
 			const i = s < 0 ? 0 : 1, T = m3tv(bag.M, sub([
-				s * (grab ? .3 : DU_AT[0]) + (TUNING.attacks[k].type === "heavy" ? duel.lean * SLIDE : 0),
+				s * (grab ? .3 : DU_AT[0]) + (attackOf(D.s, k).type === "heavy" ? duel.lean * SLIDE : 0),
 				DU_AT[1],
 				DU_AT[2]
 			], bag.pos)), A = D.from.slice(i * 3, i * 3 + 3), c = grab ? [

@@ -1,7 +1,9 @@
 /* ───── Bots ─────
    Play a whole round on the rules alone, to check the balance: see bots.test.ts. Not part of the game.
    A bot sees what a player sees (the tell, the wind-up, the guard) and presses buttons with human-like errors; its punches take as long as the real ones */
-import { TUNING, canPunch, createDuel, reduce, tellOf } from './rules.ts';
+import { FOES } from './foes.ts';
+import { TUNING, attackOf, canPunch, createDuel, reduce, tellOf } from './rules.ts';
+import type { Foe } from './foes.ts';
 import type { Action, DuelState } from './rules.ts';
 import type { AttackType, HitResolved } from './events.ts';
 
@@ -24,9 +26,9 @@ export function random(seed: number): () => number {
 const FAST = { out: 0.11, gap: 0.14 }, HEAVY = { out: 0.16, gap: 0.15 }; // from the press to the hit, and until the next press: about as fast as fingers go, the hands could do more
 
 /** One round, until one side is down or secs have passed */
-export function play(bot: Bot, seed: number, secs = 240): Report {
+export function play(bot: Bot, seed: number, foe: Foe = FOES.wooden, secs = 240): Report {
   const R = random(seed), dt = 1 / 60, results: Record<string, number> = {}, events: Record<string, number> = {};
-  let s: DuelState = createDuel(), key = '', plan: { what: 'guard' | 'dodge'; at: number } | null = null, ready = 0, off = -1, time = 0;
+  let s: DuelState = createDuel(foe), key = '', plan: { what: 'guard' | 'dodge'; at: number } | null = null, ready = 0, off = -1, time = 0;
   let flying: { at: number; type: 'fast' | 'heavy' }[] = [];
   const act = (a: Action) => {
     const r = reduce(s, a, R); s = r.state;
@@ -46,10 +48,10 @@ export function play(bot: Bot, seed: number, secs = 240): Report {
     if (bot.hold && !s.guard) act({ type: 'guard', down: true });
     if (bot.spam && R() < 0.12) { act(bot.spam === 'guard' ? { type: 'guard', down: true } : { type: 'dodge' }); if (bot.spam === 'guard') off = time + 0.05 }
     if (s.status === 'atk') {
-      const b = s.seq[s.bi], K = TUNING.attacks[b.move], id = s.n + ':' + s.bi + ':' + s.made;
+      const b = s.seq[s.bi], K = attackOf(s, b.move), id = s.n + ':' + s.bi + ':' + s.made;
       if (s.told && id !== key) { // the tell: decide now, press when it is about to land
         key = id; const what = bot.dodge?.includes(K.type) ? 'dodge' : bot.parry?.includes(K.type) ? 'guard' : null;
-        plan = what && R() >= (bot.miss ?? 0) ? { what, at: time + tellOf(b.move) - 0.03 + (R() * 2 - 1) * (bot.error ?? 0) } : null;
+        plan = what && R() >= (bot.miss ?? 0) ? { what, at: time + tellOf(s, b.move) - 0.03 + (R() * 2 - 1) * (bot.error ?? 0) } : null;
       }
     }
     if (plan && time >= plan.at) { act({ type: plan.what, down: true } as Action); if (plan.what === 'guard') off = time + 0.08; plan = null }
@@ -64,7 +66,7 @@ export function play(bot: Bot, seed: number, secs = 240): Report {
       if (s.status === 'guard' && s.t > 0.25) throwIt('heavy');
       else if (s.status === 'atk' && !s.swung) {
         const b = s.seq[s.bi];
-        if (TUNING.attacks[b.move].type === 'heavy' && s.bt >= b.wind - TUNING.interrupt.window + 0.08 && !flying.length) { throwIt('fast'); plan = null }
+        if (attackOf(s, b.move).type === 'heavy' && s.bt >= b.wind - TUNING.interrupt.window + 0.08 && !flying.length) { throwIt('fast'); plan = null }
       }
     }
   }

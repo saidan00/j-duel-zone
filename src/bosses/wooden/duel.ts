@@ -13,7 +13,7 @@ import {hands} from '../../stances/hands.ts';
 import {swap} from '../../stances/stance.ts';
 import {addScene} from '../../scenes/scene.ts';
 import {emitAll} from '../../combat/events.ts';
-import {TUNING,beaten,canPunch,createDuel,finisherGate,reduce,speedOf} from '../../combat/rules.ts';
+import {TUNING,attackOf,beaten,canPunch,createDuel,finisherGate,reduce,speedOf} from '../../combat/rules.ts';
 import {battle} from '../../scenes/battle.ts';
 import {game,setRage} from '../../scenes/game.ts';
 import {duDraw,duKick,duP,duPoseBag,duQuadP,duRig,duSet,duSpring} from './body.ts';
@@ -83,8 +83,8 @@ function duReact({effect,at:w,power:p,result,side:s=0}:Omit<HitResolved,'side'>&
 
 /* ── Every frame ── */
 function duArm(b:SeqBeat,bt:number){ // bring the fist being thrown to where my hand is; a grab brings both, from the sides. It goes for the place where the player stood, so whoever stepped aside sees it pass by. A heavy attack follows the player instead
-  const D=duel,k=b.move,grab=k==='grab',p=clamp((bt-b.wind)/TUNING.attacks[k].strike,0,1),e=Math.pow(p,1.9),u=1-e;
-  for(const s of grab?[-1,1]:[b.side]){const i=s<0?0:1,T=m3tv(bag.M,sub([s*(grab?.30:DU_AT[0])+(TUNING.attacks[k].type==='heavy'?duel.lean*SLIDE:0),DU_AT[1],DU_AT[2]],bag.pos)),A=D.from!.slice(i*3,i*3+3),c=grab?[s*1.55,.20,1.25]:k==='hook'?[s*1.25,.10,1.35]:k==='slam'?[s*.20,1.55,1.15]:add(mix3(A,T,.5),[s*.10,-.02,0]);
+  const D=duel,k=b.move,grab=k==='grab',p=clamp((bt-b.wind)/attackOf(D.s,k).strike,0,1),e=Math.pow(p,1.9),u=1-e;
+  for(const s of grab?[-1,1]:[b.side]){const i=s<0?0:1,T=m3tv(bag.M,sub([s*(grab?.30:DU_AT[0])+(attackOf(D.s,k).type==='heavy'?duel.lean*SLIDE:0),DU_AT[1],DU_AT[2]],bag.pos)),A=D.from!.slice(i*3,i*3+3),c=grab?[s*1.55,.20,1.25]:k==='hook'?[s*1.25,.10,1.35]:k==='slam'?[s*.20,1.55,1.15]:add(mix3(A,T,.5),[s*.10,-.02,0]);
   for(let j=0;j<3;j++){duRig.x[8+i*3+j]=u*u*A[j]+2*u*e*c[j]+e*e*T[j];duRig.v[8+i*3+j]=0}}
 }
 function duStep(dt:number,raw:number){

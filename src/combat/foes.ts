@@ -1,0 +1,51 @@
+/* ───── The numbers of each boss ─────
+   What one boss does and how much it takes. What every fight shares (the player's own numbers, the parry and dodge windows, what a punch is worth) is TUNING in rules.ts.
+   A fight is given its sheet when it starts (createDuel) and keeps it to the end: the rules never ask which boss it is. Plain data only, the state of a fight is copied as it is. */
+import type { AttackType, Side } from './events.ts';
+
+/** st: stamina lost when guarding it, post: posture the boss loses when it is parried, tell: how long its tell comes before impact, TUNING.tell if left out. arm: always thrown by this arm, otherwise they take turns */
+export interface AttackDef { type: AttackType; wind: number; strike: number; dmg: number; st: number; post: number; tell?: number; arm?: Side }
+export type AttackId = string;
+export type BeatDef = AttackId | readonly [AttackId, number]; // [attack, its own wind-up]
+
+export interface Foe {
+  hp: number;
+  phase2At: number; // the share of its health where phase 2 starts. 0: it has no second phase
+  attacks: Readonly<Record<AttackId, AttackDef>>;
+  combos: Readonly<Record<string, readonly BeatDef[]>>;
+  teach: readonly string[]; pool1: readonly string[]; pool2: readonly string[]; // names of combos. teach: the first ones of the first round, in this order
+  grab: { after: number; from: number }; // phase 1 has no grab until the player has parried `after` times; then the first one comes as attack number `from` (counted from 0) or later. Phase 2 opens with one if it has not been seen yet
+  repeat: number; // if it repeats the combo just used, redraw with this probability
+  speed: { phase2: number; round: number; rounds: number };
+  quick: number; // how much of a quick hit gets through its armor, 1 is all. Interrupting a heavy attack is never weakened
+  guard: {
+    at: readonly number[];              // in phase 2 it guards once it has made this many attacks, one guard for each number
+    every?: readonly [number, number];  // in phase 1 it guards after this many combos, at least and at most. Left out: never
+    time: number; chip: number; patience: number; // chip: part of a quick hit that gets through. patience: quick hits it takes before the counterattack
+    counter: BeatDef;                   // that counterattack
+    over?: BeatDef;                     // the attack it makes when nobody opened its guard in time. Left out: it just lowers it
+    breakRest: number; breakPost: number; // pushed open by a heavy hit
+  };
+}
+
+const wooden: Foe = {
+  hp: 420, phase2At: 0.5,
+  attacks: {
+    jab: { type: 'fast', wind: 0.52, strike: 0.11, dmg: 9, st: 6, post: 15 },
+    hook: { type: 'heavy', wind: 0.62, strike: 0.15, dmg: 14, st: 26, post: 20 },
+    slam: { type: 'heavy', wind: 0.98, strike: 0.16, dmg: 24, st: 45, post: 30 },
+    grab: { type: 'grab', wind: 0.80, strike: 0.16, dmg: 22, st: 0, post: 0, tell: 0.42 },
+  },
+  combos: {
+    jab: ['jab'], slam: ['slam'], combo: ['jab', ['jab', 0.31], ['hook', 0.44]],
+    flurry: ['jab', ['jab', 0.25], ['jab', 0.25], ['slam', 0.70]], feint: [['slam', 1.42]],
+    grab: ['grab'], snatch: ['jab', ['grab', 0.60]],
+  },
+  teach: ['jab', 'jab', 'slam', 'combo'], pool1: ['jab', 'slam', 'combo', 'combo'], pool2: ['combo', 'flurry', 'slam', 'feint', 'grab', 'snatch', 'snatch'],
+  grab: { after: 3, from: 3 }, repeat: 0.7,
+  speed: { phase2: 1.14, round: 0.06, rounds: 5 },
+  quick: 1,
+  guard: { at: [2, 7], time: 1.5, chip: 0.1, patience: 2, counter: ['jab', 0.36], breakRest: 0.8, breakPost: 4 },
+};
+
+export const FOES = { wooden } satisfies Record<string, Foe>;

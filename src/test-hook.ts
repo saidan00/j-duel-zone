@@ -1,7 +1,8 @@
 // @ts-nocheck
 // A door for the tests (only in --mode test builds): same shape as tests/hook.js
 import './late.ts';
-import {TUNING,startBeat} from './combat/rules.ts';
+import {FOES} from './combat/foes.ts';
+import {attackOf,startBeat} from './combat/rules.ts';
 import {emitAll} from './combat/events.ts';
 import {battle} from './scenes/battle.ts';
 import {game,unleash,setRage,press,release} from './scenes/game.ts';
@@ -28,11 +29,11 @@ import {render} from './engine/render.ts';
 // The scenarios were written for the original, so they set duel.hp, duel.state... directly and call a move k, K: allowed here, not in the game
 // The old version had one button per hand: act('jab') here is the same punch by the same hand
 const OLD_SLOT={jab:['straight',0],cross:['straight',1],hookL:['hook',0],hookR:['hook',1],upL:['upper',0],upR:['upper',1],bodyL:['body',0],bodyR:['body',1]};
-let duel=null,asked=false;const du={DU_MOVES:TUNING.combos,DU_HIT:TUNING.attacks,duToggle:()=>{audioOn();goTo(scene.now.id==='duel'?'training':'duel')}};
+let duel=null,asked=false;const du={DU_MOVES:FOES.wooden.combos,DU_HIT:FOES.wooden.attacks,duToggle:()=>{audioOn();goTo(scene.now.id==='duel'?'training':'duel')}};
 async function openDuel(){ // the boss is a package: only open it once the game has loaded everything by itself, so the load order stays the same
   const{duGuard,duRig,duel:D}=await import('./bosses/wooden/duel.ts');duel=D;
 for(const k of Object.keys(duel.s)){const n=k==='status'?'state':k,set=v=>{duel.s={...duel.s,[k]:v}};
-  Object.defineProperty(duel,n,k==='seq'?{get:()=>duel.s.seq.map(b=>({...b,k:b.move,K:TUNING.attacks[b.move]})),set:l=>set(l.map(b=>({move:b.k,wind:b.wind,side:1})))}:{get:()=>duel.s[k],set})}
+  Object.defineProperty(duel,n,k==='seq'?{get:()=>duel.s.seq.map(b=>({...b,k:b.move,K:attackOf(duel.s,b.move)})),set:l=>set(l.map(b=>({move:b.k,wind:b.wind,side:1})))}:{get:()=>duel.s[k],set})}
 Object.defineProperty(duel,'seen',{get:()=>({parry:duel.parries})});
 Object.assign(du,{duGuard,duRig,duGo(s){duel.state=s;duel.t=0},duBeat(){const{state,events}=startBeat(duel.s);duel.s=state;emitAll(battle,events);battle.flush()}});
 }

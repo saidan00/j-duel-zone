@@ -2,7 +2,7 @@
    Each card is a short clip played over and over by the real boss: the real rules, poses and sounds, slowed down, holding still when the tell flashes and when the button is pressed.
    A clip is a list of runs, one combo each: the beats with their wind-ups, and what the player does about each one. The words are in LANG (lessons), the panel is in src/ui/menu.ts */
 import {REDUCED} from '../../core/base.ts';
-import {TUNING,startBeat} from '../../combat/rules.ts';
+import {TUNING,attackOf,startBeat} from '../../combat/rules.ts';
 import {duel} from './state.ts';
 import type {AttackId,DuelState,Step} from '../../combat/rules.ts';
 type Answer='guard'|'early'|'dodge'|'hold'|''; // early: guards too soon for a heavy attack. hold: the guard is up from the start. Empty: does nothing
@@ -19,10 +19,10 @@ const SPEED=.55,LEAD=.02,EARLY=.13; // how slow a clip runs, how long before con
 interface Api { commit(s:DuelState):void; play(events:Step['events']):void; press(id:'guard'|'dodge',down:boolean):void; slow(k:number):void; fresh():void }
 export function lessonPlayer(api:Api){
   let clip:Run[]|null=null,at=0,wait=0,freeze=0,told=-1,done=-1,held=false,base:DuelState|null=null,slips=0;
-  const end=()=>{const b=duel.s.seq[duel.s.bi];return b.wind+TUNING.attacks[b.move].strike};
+  const end=()=>{const b=duel.s.seq[duel.s.bi];return b.wind+attackOf(duel.s,b.move).strike};
   const view={k:0,press:'' as Answer},run=()=>{
     view.k=0;view.press='';const r=clip![at]!,n=duel.s.n+1;if(held){held=false;api.press('guard',false)}told=done=-1;wait=r.rest??.8;
-    const s:DuelState={...base!,status:'idle',t:0,wait:99,clk:duel.s.clk,n,phase:1,hp:TUNING.hp,post:0,my:TUNING.my,st:TUNING.stMax,hype:0,stun:0,hit:null,guard:false,hold:0,press:-9,used:-9,spam:false,dodge:-9,punched:-9,...r.set};
+    const s:DuelState={...base!,status:'idle',t:0,wait:99,clk:duel.s.clk,n,phase:1,hp:base!.foe.hp,post:0,my:TUNING.my,st:TUNING.stMax,hype:0,stun:0,hit:null,guard:false,hold:0,press:-9,used:-9,spam:false,dodge:-9,punched:-9,...r.set};
     api.fresh();if(!r.beats){api.commit(s);api.play([{type:'finish-ready',data:{}}]);return}
     const{state,events}=startBeat({...s,status:'atk',side:at%2?-1:1,bi:0,seq:r.beats.map(([move,wind])=>({move,wind,side:1}))});api.commit(state);api.play(events);
   };
