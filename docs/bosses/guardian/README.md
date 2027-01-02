@@ -74,7 +74,7 @@ The shield cracks as health drops, so it needs no bar of its own.
 - **The fists are held upright,** thumb side up and knuckles one above another (asked for by the project owner), not flat as in phase 1.
 - Cracks also run across the back, through the bronze sun. The core grows, the middle of each pauldron lights up, the waist flares.
 - It strikes with both hands. Quick hits in a string come **evenly, like a drum beat**, so a player who finds the rhythm can parry them all; the heavy hit at the end comes later than the beat.
-- It guards less, only once or twice. ★ **It punches its fists together and the halves slam shut into one drum** in front of its chest. To close, each half slides a little along the forearm. The fists are hidden once it is shut, so show them meeting on the way. The blueprint still says it crosses its arms: that line is out of date.
+- It guards less, only once or twice. ★ **It punches its fists together and the halves slam shut into one drum** in front of its chest. To close, each half slides a little along the forearm. The fists are hidden once it is shut, so show them meeting on the way.
 - ★ **In the grab the palms face each other,** in both phases.
 - ★ **A grab that is not dodged, only in this phase:** its right hand lifts the player up and throws them far away, all seen from the player's own eyes. Four steps: caught, lifted, swung back, thrown.
 - ★ **After the throw it does not follow.** It stays on its spot and beckons "come here" with its right hand, palm toward itself, fingers curling in. The player gets up and runs back to it. So the boss never leaves the middle of the drum on the floor, the background stays the same, and finishers keep their aim.
