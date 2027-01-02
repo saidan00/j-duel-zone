@@ -64,7 +64,7 @@ Numbers in this section were measured on the reference machine. Almost all the t
 
 ## Rules for loading
 
-1. **Compile time is a design limit.** What makes a shader slow to compile is noise or an SDF called many times inside nested loops, because Windows unrolls and inlines all of it. Prefer a noise texture (`n3`) to computed noise, one SDF call in one loop, and uniforms to several near-identical programs. Reuse existing programs (`osLineP`, `starP`, `aqFluid`) before writing one.
+1. **Compile time is a design limit.** What makes a shader slow to compile is noise or an SDF called many times inside nested loops, because Windows unrolls and inlines all of it. Prefer a noise texture (`n3`) to computed noise, one SDF call in one loop, and uniforms to several near-identical programs. The exception is one shader that paints many parts through a long `if` chain: build time grows much faster than length, so give each group of parts its own (`GROUPS`, `paintOf()` in `src/bosses/swordsman/paint.ts`, which has the numbers). Reuse existing programs (`osLineP`, `starP`, `aqFluid`) before writing one.
 2. Everything slow in JavaScript is a bake (a `*.bake.ts` builder, read with `kept`) queued with `later`, with the finisher's id. Never build on the first frame of a scene, and never leave it to the player's first press.
 3. Keep `*.bake.ts` files small and free of game state, so that a later tuning change does not rebuild the player's whole store.
 4. List every program in `progs` and make `warm()` reach every shader, or the first use stutters.

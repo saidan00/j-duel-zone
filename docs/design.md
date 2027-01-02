@@ -35,7 +35,7 @@ These mean the same thing on every boss.
 - ★ **Only these three colors flash.** An element shows in the body, the arena and the sparks, and glows steadily. It may have any color as long as it does not flash.
 - **Never by color alone.** Each type also has its own pose, sound and size.
 - ★ **Gray means dodge.** Nothing else may gray the screen.
-- ★ **The face stays free.** No bar, hint, word, fist or glow may cover it: the player reads the eyes and the hands. ★ One exception: the raised shield of the Guardian covers part of its chin.
+- ★ **The face stays free.** No bar, hint, word, fist or glow may cover it: the player reads the eyes and the hands. ★ Two exceptions: the raised shield of the Guardian covers part of its chin, and the hat of the Fire Swordsman its forehead and the very top of its eyes.
 - ★ **Left and right are the boss's own.** Its left hand is on the right of the screen. Say "its left" in every document, label and order.
 - ★ **A dodge moves the player, not the boss.**
 - **Every tell has one best answer.** No single button, mashed, may win.

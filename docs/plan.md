@@ -35,9 +35,9 @@ The body of both phases stands in the Test Lab (`src/bosses/guardian/`). Left to
 
 ## Boss 3 (N6)
 
-Design: [docs/bosses/swordsman/](bosses/swordsman/README.md), blueprint waiting for approval, attacks not designed.
+Design: [docs/bosses/swordsman/](bosses/swordsman/README.md), body built, attacks not designed.
 
-- [ ] N6.1 Body, sword, quick move set
+- [ ] N6.1 Quick move set
 - [ ] N6.2 Feints between the three tell colors
 - [ ] N6.3 Phase 2 changes element, arena, music
 - [ ] N6.4 Tutorial card: watch the last color; when the boss changes element, switch stance

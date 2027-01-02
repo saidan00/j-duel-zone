@@ -79,7 +79,7 @@ Closed armor outside, nothing but a storm inside. It hides behind its shield, an
 | Beaten | Sấm tan rồi. Thở đi. | The thunder is gone. Breathe. |
 | You lose | Nặng quá thì đặt xuống đã. Nó vẫn chờ. | Too heavy? Put it down. It will wait. |
 
-### 3. Fire Swordsman (Kiếm khách lửa): anger (cơn giận)
+### 3. Fire Swordsman (Nộ Hỏa Kiếm Khách): anger (cơn giận)
 
 Fast, hot, hard to read. In phase 2 it changes from Fire to Lightning: under the anger is the pressure from the fight before.
 

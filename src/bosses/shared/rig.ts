@@ -65,13 +65,15 @@ export function thrown(q:Shard,K:Float32Array,t:number){const R=rotAxis(q.ax,q.w
   return mat(g(m3v(R,r(0))),g(m3v(R,r(4))),g(m3v(R,r(8))),add(add([K[12],K[13],K[14]],g(q.c)),add(mul(q.v,t),[0,-4.9*t*t*q.k,0])))}
 export const ONE=mat([1,0,0],[0,1,0],[0,0,1],[0,0,0]);
 
-/* uB: the torso in the scene, uL: this block in the torso's frame. Squeezing happens between the two, so it runs across all blocks */
-export const BODY_VS=`#version 300 es
+/* uB: the torso in the scene, uL: this block in the torso's frame. Squeezing happens between the two, so it runs across all blocks.
+   cloth: uniforms and functions, bend: code that moves p and n while they are still on the part itself, for parts that are not rigid */
+export const bodyVS=(cloth='',bend='')=>`#version 300 es
 precision highp float;
 in vec3 aP,aN; in float aA; uniform mat4 uVP,uB,uL; out vec3 vW,vN,vL,vQ; out float vA,vK; // vQ: position in the torso's frame, before squeezing
-${CRUSH_VS}
+${CRUSH_VS}${cloth}
 void main(){
-  vec3 p=(uL*vec4(aP,1)).xyz,n=mat3(uL)*aN; vL=aP; vQ=p; vA=aA; vK=0.;
+  vec3 p=aP,n=aN; ${bend}p=(uL*vec4(p,1)).xyz; n=mat3(uL)*n; vL=aP; vQ=p; vA=aA; vK=0.;
   if(uCr[1].w>0.){ n=normalize(n); vec3 t=cross(vec3(0,1,0),n); t=dot(t,t)<1e-4?vec3(1,0,0):normalize(t); vec3 b=cross(n,t),o=deform(p,n); vK=K; n=cross(deform(p+t*.012,n)-o,deform(p+b*.012,n)-o); p=o; }
   vec4 w=uB*vec4(p,1); vW=w.xyz; vN=mat3(uB)*n; gl_Position=uVP*w;
 }`;
+export const BODY_VS=bodyVS();

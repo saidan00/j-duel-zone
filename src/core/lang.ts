@@ -16,7 +16,7 @@ const LANG={
     straight:'Đấm thẳng',hook:'Hook',upper:'Uppercut',body:'Đấm bụng',rage:'Kết liễu 1',rage2:'Kết liễu 2',rage3:'Kết liễu 3',stance:'Đổi thế đánh',guard:'Đỡ',dodge:'Né',quick:'Đòn nhanh',heavy:'Đòn nặng',byQuick:' (nút xanh)',byHeavy:' (nút đỏ)',
     // menus
     back:'Quay lại',mBoss:'Duel',mTrain:'Xả stress',mSkill:'Kỹ năng',mMap:'Chọn boss',mLoading:'Đang tải…',mLocked:'Hạ {0} để mở khoá',mLockedNext:'Hạ boss trước để mở khoá',mSoon:'Sắp ra mắt',mBest:'Nhanh nhất {0}, đã hạ {1} lần',mGift:'Thưởng: thế {0}',
-    bosses:{wooden:['Mộc Giáp Võ Sĩ','Nhìn chớp sáng, đỡ đúng lúc chạm'],guardian:['Lôi Giáp Vệ Binh',''],swordsman:['Kiếm khách lửa','']},
+    bosses:{wooden:['Mộc Giáp Võ Sĩ','Nhìn chớp sáng, đỡ đúng lúc chạm'],guardian:['Lôi Giáp Vệ Binh',''],swordsman:['Nộ Hỏa Kiếm Khách','']},
     endWin:'Đã hạ {0}!',endRank:'Hạng {0}',endParry:'Parry',endPerfect:'{0} lần chuẩn',endHealth:'Máu còn lại',endTime:'Thời gian',endRecord:'Kỷ lục mới',endGift:'Mở khoá {0}',endGiftNote:'Từ giờ dùng được thế này trong Duel',endNext:'Boss tiếp theo',endAgain:'Đánh lại',endMap:'Chọn boss khác',lostAgain:'Thử lại',lostBack:'Trở về',learnSkip:'Bỏ qua',learnNext:'Tiếp',learnGo:'Bắt đầu',learnDone:'Xong',learnAgain:'Xem hướng dẫn đấu boss',
     lessons:{wooden:{ // title, main sentence, second sentence. {0}: the guard button, {1}: the dodge button
       tells:['Nhìn màu để biết đòn','Xanh là đòn nhanh, đỏ là đòn nặng: hãy đỡ nó. Vàng là đòn vồ: hãy né nó.','Nắm tay boss sáng lên từ lúc lấy đà, rồi loé một cái ngay trước khi đánh.'],

@@ -30,13 +30,13 @@ const tail=(x:number,y:number,z:number)=>{const t=clamp(x/1.12,0,1),cy=.085*Math
 // one lock of fire, 1 tall, standing on 0,0,0
 const flame=(x:number,y:number,z:number)=>{const t=clamp(y,0,1),r=.205*Math.pow(Math.sin(Math.PI*Math.pow(t*.94+.06,.52)),.9)*(1-.25*t)+.004;return Math.max((Math.hypot(x-.20*t*t,z*1.15)-r)*.62,y-1,-y-.02)};
 const up=(x:number,y:number,z:number)=>smin(ell(x,y,z,0,0,0,.155,.150,.150),tube(x,y,z,0,.50,.140,.135),.04);
-const fist=(x:number,y:number,z:number)=>{const k=.86;x/=k;y/=k;z=(z-.69)/k+.69;let f=smax(smax(Math.abs(x)-.150,Math.abs(y)-.125,.07),Math.abs(z-.66)-.105,.07);for(let i=0;i<4;i++){const a=-.114+i*.076;f=smin(f,cap(x,y,z,[a,.085,.745],[a,-.060,.790],.047,.043),.014)}return smin(f,cap(x,y,z,[-.145,-.01,.63],[-.05,-.125,.775],.050,.043),.018)*k};
+const fist=(x:number,y:number,z:number)=>{const k=.86;x/=k;y/=k;z=(z-.69)/k+.69;let f=smax(smax(Math.abs(x)-.150,Math.abs(y)-.125,.07),Math.abs(z-.66)-.105,.07);for(let i=0;i<4;i++){const a=-.114+i*.076;f=smin(f,cap(x,y,z,[a,.085,.745],[a,-.060,.790],.047,.043),.014)}return smin(f,cap(x,y,z,[-.145,-.01,.63],[-.077,-.093,.734],.050,.043),.018)*k};
 const fore=(x:number,y:number,z:number)=>Math.min(tube(x,y,z,.20,.62,.090,.078),fist(x,y,z)); // wrapped wrist and fist
 const sleeve=(x:number,y:number,z:number)=>{const t=clamp((z+.08)/.48,0,1);return smax(ell(x,y+.055*t,0,0,0,0,lerp(.145,.185,t),lerp(.145,.245,t),9),Math.abs(z-.16)-.24,.02)};
 const bow=(y:number)=>.11*Math.pow(clamp((y-.2)/1.85,0,1),2);
 const sword=(x:number,y:number,z:number)=>{const c=bow(y),w=.046*clamp((2.05-y)/.16,.05,1);
-  const bl=Math.max((Math.abs(x-c-.5*(.046-w))-w)*.9,Math.abs(z)-.015,.2-y,y-2.05);return Math.min(bl,smax(smax(Math.abs(x)-.115,Math.abs(z)-.060,.03),Math.abs(y-.205)-.020,.01),smax(Math.hypot(x,z*1.25)-.036,Math.abs(y-.01)-.20,.01),smax(Math.hypot(x,z*1.1)-.045,Math.abs(y+.205)-.022,.01))};
-const sheath=(x:number,y:number,z:number)=>{const c=bow(y+.2);let d=smax(Math.hypot(x-c,z*1.5)-.058,Math.abs(y-.90)-.90,.02);d=Math.min(d,smax(Math.hypot(x-c,z*1.45)-.068,Math.abs(y-.035)-.035,.01),smax(Math.hypot(x-c,z*1.45)-.066,Math.abs(y-.34)-.030,.01));return Math.min(d,smax(Math.hypot(x-c,z*1.45)-.068,Math.abs(y-1.74)-.07,.02))};
+  const bl=Math.max((Math.abs(x-c-.5*(.046-w))-w)*.9,Math.abs(z)-.015,.2-y,y-2.05);return Math.min(bl,smax((Math.hypot(x/.118,z/.082)-1)*.082,Math.abs(y-.205)-.020,.008),smax(Math.hypot(x,z*1.25)-.036,Math.abs(y-.01)-.20,.01),smax(Math.hypot(x,z*1.1)-.045,Math.abs(y+.205)-.022,.01))};
+const sheath=(x:number,y:number,z:number)=>{const c=bow(y+.2);let d=smax(Math.hypot(x-c,z*1.5)-.058,Math.abs(y-.90)-.90,.02);d=Math.min(d,smax(Math.hypot(x-c,z*1.45)-.068,Math.abs(y-.035)-.035,.01),smax(Math.hypot(x-c,z*1.45)-.066,Math.abs(y-.16)-.030,.01));return Math.min(d,smax(Math.hypot(x-c,z*1.45)-.068,Math.abs(y-1.74)-.07,.02))};
 // under the hat, phase 2: a head of coal, a smooth plate narrowing to the chin
 // The plate has a keel, the jaw narrows to a V; around the neck what is left of the collar, open in front
 const jaw=(X:number,y:number)=>.775*X-.632*y-.208;
