@@ -64,7 +64,7 @@ function duResolveHit(hit:Hit):HitResolved{
 }
 /* How it reacts depends on the effect label, not on the move name; a label its table does not list counts as blunt */
 function duReact({effect,at:w,power:p,result,side:s=0}:Omit<HitResolved,'side'>&{side?:number}){ // called when a finisher is not playing
-  const D=duel,{kick}=D.who.body,T=D.who.react,{state,events}=blow!;if(!events.length)return;const stag=D.state==='stag',shut=result==='blocked',soft=D.state==='atk'||shut?.25:stag?1.25:1;if(shut)(D.who.bounce??duClink)(w,s);D.white=Math.max(D.white,stag?.55:.32);
+  const D=duel,{kick}=D.who.body,T=D.who.react,{state,events}=blow!;if(!events.length)return;const stag=D.state==='stag',shut=result==='blocked',soft=D.state==='atk'||shut?.25:stag?1.25:1;if(shut)(D.who.bounce??duClink)(w,s);D.white=Math.max(D.white,stag?.55:.32);D.who.struck?.(w,s,{power:p,shut,open:stag});
   const{back:b,twist:q,chip}=T[effect]||T.blunt;kick(2,-1.5*p*soft*b);kick(4,-1.3*p*soft*b,s*.7*p*soft*q);kick(3,s*1.1*p*soft*q);kick(6,-2*p*soft*b,-s*1.6*p*soft*q);if(chip)duSparks(w,4,1.4,chip);if(stag)duSparks(w,7,2.2,[1,.55,.2]);
   commit(state);emitAll(battle,events.slice(1)); // the first event is this very hit, strike() is already emitting it
 }

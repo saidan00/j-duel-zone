@@ -10,7 +10,7 @@ import {DU_AT} from '../shared/duel/state.ts';
 import {duPlay} from '../shared/duel/sound.ts';
 import {DU_REST,DU_STAND,duDraw,duFist,duKick,duP,duPoseBag,duRig,duSet,duSpring} from './body.ts';
 import {CLIPS} from './clips.ts';
-import {victim} from './hurt/victim.ts';
+import {victim} from './hurt.ts';
 import {dress,looks,shown,undress} from './looks.ts';
 import {POSE,idle,slipped,stopped,swing,windUp} from './poses.ts';
 import type {Attack} from './poses.ts';

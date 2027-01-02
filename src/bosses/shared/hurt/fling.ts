@@ -2,21 +2,23 @@
 import {clamp,lerp} from '../../../core/base.ts';
 import {ease} from '../../../core/num.bake.ts';
 import {bag} from '../../../target/bag.ts';
-import {wrecked} from './state.ts';
-import type {Layer} from './victim.ts';
-/* Fist positions in the torso frame, left then right: six numbers */
-const FL={
+import type {Flesh,Layer} from './victim.ts';
+/** Fist positions in the torso frame, left then right: six numbers. flail: how wildly the arms beat, rise: added height per unit of raise(y); the bag frame already adds .5 */
+export interface FlingNumbers { whirl:number[]; blown:number[]; limp:number[]; flail:number; stiff:number; rise:number }
+/** Of boss 1, and the start for any other */
+export const FLING:FlingNumbers={
   whirl:[-1.80,1.30,.30, 1.90,.40,.50],  // thrown out and up by the spin, unevenly
   blown:[-1.75,1.20,1.00, 1.65,-.05,1.20], // just launched: folded around the belly, arms trailing toward the player
   limp:[-2.15,1.50,.15, 2.30,.05,.25],   // far away: wide open
   flail:.32, stiff:18,
-  rise:.65,                              // added height per unit of raise(y); the bag frame already adds .5
+  rise:.65,
 };
 /* held: raise() keeps it above 0. w: turning speed. goal: the full turn it unwinds to. t: seconds whirled. air: seconds flying */
+export function makeFling({wrecked,fling:FL}:Flesh):Layer&{raise(y:number,spin:number):void}{
 let held=0,y=0,want=0,w=0,goal:number|null=null,t=0,air=0;
 const arms=(a:number[],k:number,c:number)=>[0,1].map(i=>{const p=c*(i?14:17)+i*2.4,s=i?1:-1,j=i*3;
   return[a[j]+s*k*.5*Math.cos(p*.7),a[j+1]+k*Math.sin(p),a[j+2]+k*.8*Math.cos(p)]});
-export const fling:Layer&{raise(y:number,spin:number):void}={
+return{
   raise(h,spin){held=2;y=h;want=spin},
   reset(){held=y=want=w=t=air=0;goal=null},
   step(dt){
@@ -38,4 +40,4 @@ export const fling:Layer&{raise(y:number,spin:number):void}={
     const[L,R]=arms(FL.whirl,.16,t);
     return{turn:[0,-.10,.16*Math.sin(t*9)],head:[-.35,.45+.15*Math.sin(t*12)],L,R,stiff:16};
   },
-};
+}}

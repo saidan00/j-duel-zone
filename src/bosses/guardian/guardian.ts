@@ -1,43 +1,48 @@
 /* ───── Boss 2, the Thunder-armored Guardian ─────
-   Only the body so far: it stands there, sways, and flinches when hit. No attacks, no health, no sound, so it is not in the catalog and no build for players contains it; the Test Lab opens it (src/lab/drafts.ts).
+   What it brings to a fight: body, poses, sounds, arena. The fight itself is the same for every boss, see ../shared/duel/fight.ts; its numbers and the rules of its shield are in src/combat/foes.ts.
+   Phase 1 only so far, so it is not in the catalog and no build for players contains it; the Test Lab opens it (src/lab/drafts.ts).
    Design: docs/bosses/guardian/README.md */
-import {clamp} from '../../core/base.ts';
-import {hurry,isReady} from '../../engine/webgl.ts';
-import {pendulum,weigh} from '../../target/bag.ts';
-import {steps} from '../../target/target.ts';
-import {addScene} from '../../scenes/scene.ts';
-import {game as shared} from '../../scenes/game.ts';
+import {FOES} from '../../combat/foes.ts';
+import {tr} from '../../core/lang.ts';
+import {laterSounds,live} from '../../engine/audio.ts';
+import {pendulum} from '../../target/bag.ts';
+import {duel,fighter} from '../shared/duel/fight.ts';
+import {duSparks} from '../shared/duel/show.ts';
+import {duPlay} from '../shared/duel/sound.ts';
 import {arenaP,arenaSun,drawArena} from './arena.ts';
-import {FOOT,bodyP,drawBody,kick,look,placeBody,resetBody,rig,setPose,stepBody} from './body.ts';
-import {makeSway} from '../shared/sway.ts';
-import type {Target} from '../../target/target.ts';
-import type {Pose} from './body.ts';
-const game=shared as unknown as {busy:boolean};
-const self={id:'guardian',progs:[bodyP,arenaP]};
-/* Poses to look at the joints in, far apart on purpose: shoulder armor, elbows and drum must not sink into anything in any of them. They are not attacks */
-const POSES:Record<string,Pose&{two?:Pose}|null>={ // two: what differs in phase 2
-  'Stand':null,
-  'Shield up':{root:[0,-.05,-.06],turn:[0,.10,0],head:[.10,0],L:[-.20,.27,.66],R:[.50,-.06,.44],shield:[.02,.04],two:{L:[-.20,.12,.66]}},
-  'Arm up':{root:[0,.04,-.14],turn:[.14,-.18,0],head:[-.06,-.10],L:[-.68,-.16,.46],R:[.74,1.02,.16]},
-  'Arm back':{root:[.03,-.03,-.10],turn:[.42,0,.04],head:[.04,-.34],L:[-.62,-.02,.56],R:[.98,.16,-.06]},
-  'Arms wide':{root:[0,.04,-.16],turn:[0,-.14,0],head:[-.12,0],L:[-1.14,.44,.26],R:[1.14,.44,.26],shield:[-.95,.10]},
-  'Arms up':{root:[0,.05,-.20],turn:[0,-.20,0],head:[-.08,0],L:[-.66,1.02,.20],R:[.66,1.02,.20],shield:[-.45,.40]},
-};
-let on=false,pose='Stand',yaw=0;const sway=makeSway(.8,1.9); // slow and heavy
-const BRACED:Pose={turn:[0,0,0],head:[.20,0]}; // while a finisher plays, and while it drops in
-const target:Target={...pendulum,id:'guardian',training:false,pose:placeBody,draw:drawBody,arena:()=>drawArena(look.clock,look.two),sun:()=>arenaSun(look.two),heat:()=>0,
-  resolve(hit){return{...weigh(hit),result:'hit',damage:0,posture:0,kill:!!hit.final}},
-  react({side:s=0,power:p}){look.white=Math.max(look.white,.25);kick(2,-1.1*p);kick(3,s*.7*p);kick(4,-.9*p,s*.4*p);kick(6,-1.2*p,-s*1.1*p)}, // heavy: it gives way less than boss 1
-  foot:FOOT,
-  looks:{
-    Phase:{'1':()=>{look.twoTo=0},'2':()=>{look.twoTo=1}},
-    Side:{Front:()=>{yaw=0},'Its left':()=>{yaw=-Math.PI/2},Back:()=>{yaw=Math.PI},'Its right':()=>{yaw=Math.PI/2}},
-    Pose:Object.fromEntries(Object.keys(POSES).map(k=>[k,()=>{pose=k}])),
-  }};
-addScene({id:'guardian',target:()=>target,dark:1,ready(){if(isReady(self))return null;hurry(self);return'duLoading'},enter(){on=true;pose='Stand';yaw=0;resetBody();sway.reset()},exit(){on=false}});
-steps.push((dt,raw)=>{if(!on||document.querySelector('dialog[open]'))return;
-  const{own,s,b}=sway.step(clamp(dt,0,.05),raw),p=POSES[pose];
-  if(p&&!game.busy){rig.w=9;const{two,...q}=p;setPose({...q,...look.twoTo>.5?two:{},turn:[p.turn![0]!+yaw,p.turn![1]!,p.turn![2]!]})}
-  else{rig.w=7;setPose(game.busy?BRACED:{turn:[yaw,.05,0]}); // the sway is added to the pose, whichever it is
-    const o=rig.to;o[0]+=s*.05;o[1]+=b*.014;o[3]+=s*.06;o[4]+=b*.010;o[5]-=s*.02;o[7]-=s*.06;o[9]+=b*.014;o[12]-=b*(look.twoTo>.5?-.014:.014)}
-  stepBody(clamp(dt,0,.05),raw,own)});
+import {FOOT,bodyP,breakShield,drawBody,fistAt,kick,look,mendShield,placeBody,resetBody,rig,setPose,shieldFace,spring,stepBody,toRig} from './body.ts';
+import {victim} from './hurt.ts';
+import {dress,looks,shown,undress} from './looks.ts';
+import {POSE,SWING,idle,slipped,stopped,windUp} from './poses.ts';
+import {reach} from './reach.ts';
+import {GUARD_LEN} from './sound.bake.ts';
+import type {Attack} from './poses.ts';
+import type {Song} from '../shared/duel/types.ts';
+(laterSounds as (id:string,l:string[],w?:number)=>void)('guardian',Object.keys(GUARD_LEN).map(k=>'guardiansnd:'+k));
+/* Nearly only drums: slow and heavy, where boss 1 is quick */
+const SONG:Song={bpm:104,vol:.15,bass:[1,1,.891,1],drums:{
+  low:{gain:1.1,on:['x.......x.......','x.......x.x.....','x..x....x.x.....','x..x..x.x.x.x...']},
+  'guardiansnd:skin':{gain:.80,on:['....x.......x...','....x..x....x.x.','..x.x..x..x.x.x.','x.xxx.xxx.xxx.xx']},
+  'guardiansnd:edge':{gain:.26,on:['................','x...x...x...x...','x.x.x.x.x.x.x.x.','x.xxx.xxx.xxx.xx']},
+  'guardiansnd:gong':{gain:.30,note:true,on:['................','................','x...............','x...............']}}};
+const SHIELD=['sweep','ram'];
+let lit=0; // how long the rings of the drum stay lit after the last punch that bounced off
+fighter({id:'guardian',progs:[bodyP,arenaP]},{
+  foe:FOES.guardian,name:()=>(tr('bosses') as unknown as Record<string,string[]>).guardian![0]!,
+  body:{rig,kick,set:setPose,spring,fist:fistAt,local:toRig,fresh(){resetBody();lit=0},flash:(i,k)=>SHIELD.includes(k)?shieldFace():fistAt(i)}, // the whole shield is the tell
+  pose:{...POSE,idle,stopped,slipped,windUp:k=>windUp(k as Attack),swing:k=>SWING[k as Attack]},
+  heft:{punch:13,sweep:11.5,ram:10.5,hammer:8,grab:12},big:['hammer','ram'],reach,
+  wind(k,s){if(SHIELD.includes(k))duPlay('guardiansnd:clank',.45,s*.4,k==='ram'?.72:1);else duPlay(k==='hammer'?'heave':'creak',k==='hammer'?.8:.35,s*.4,k==='hammer'?.9:.8)},
+  whoosh:k=>({punch:[.75,1],sweep:[.95,.80],ram:[1,.64],hammer:[1,.72],grab:[1,.80]} as Record<string,[number,number]>)[k]!,
+  react:{blunt:{back:.7,twist:.7},slash:{back:.5,twist:1.05,chip:[1,.74,.38]},burn:{back:.75,twist:.5,chip:[1,.45,.10]},crush:{back:-.4,twist:.55}}, // heavy: it gives way less than boss 1
+  bounce(at,s){lit=.9;kick(10,-3.2);kick(14,s*1.1,.5);duSparks(at,9,2.3,[1,.74,.36],s);if(live())duPlay('clink',.95,s*.2,duel.s.poked?1.12:1)}, // the drum booms, higher the second time
+  struck(at,s,{power,shut,open}){if(!shut&&live())duPlay('guardiansnd:bell',Math.min(.75,.20+.20*power)*(open?1.2:1),s*.3,open?.84:1);if(!shut&&power>1)duSparks(at,5,1.8,[1,.74,.38],s)},
+  cue:{clink:'guardiansnd:gong',opened:'guardiansnd:gongopen',down:'guardiansnd:gongburst'},song:SONG,
+  hot:[[.45,.25,1],[.45,.25,1]],heat:()=>0, // the arena keeps its own colors
+  step(dt,raw){const S=duel.state,whole=S==='finish'?shown():S!=='fin';if(whole&&!look.whole)mendShield();else if(!whole)breakShield(); // gone before any finisher, so it is never in the way of one
+    if(!shown()){lit-=raw;if(S==='guard')look.ringsTo=duel.s.poked;else if(lit<=0)look.ringsTo=0;else if(duel.s.poked)look.ringsTo=Math.max(look.ringsTo,duel.s.poked)}
+    stepBody(dt,raw)},
+  dress,undress,victim,
+  target:{id:'guardian',foot:FOOT,pose:placeBody,draw:drawBody,arena:()=>drawArena(look.clock,look.two),sun:()=>arenaSun(look.two),looks,
+    surface(ang,y){const p=pendulum.surface(ang,y);if(duel.state!=='guard')return p;const f=shieldFace(),r=Math.hypot(p[0]!-f[0]!,p[1]!-f[1]!);return r<.64?[p[0]!,p[1]!,Math.max(p[2]!,f[2]!-.04)]:p}}, // punches stop at the raised shield
+});

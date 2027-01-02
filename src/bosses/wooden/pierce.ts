@@ -1,21 +1,20 @@
 /* Run through: the hole, the core going out, the body slumping */
-import {REDUCED,clamp,rnd} from '../../../core/base.ts';
-import {add,m3tv,m3v,mul,norm,sub,dot} from '../../../core/math.ts';
-import {live} from '../../../engine/audio.ts';
-import {FX} from '../../../engine/fx.ts';
-import {project,pxPerUnit} from '../../../engine/view.ts';
-import {BR,gl} from '../../../engine/webgl.ts';
-import {game} from '../../../scenes/game.ts';
-import {bag} from '../../../target/bag.ts';
-import {opts} from '../../../ui/actions.ts';
-import {holeMesh} from '../../shared/hole.ts';
-import {hash as duHash} from '../../shared/rig.ts';
-import {duKick} from '../body.ts';
-import {duTorsoSDF} from '../body.bake.ts';
-import {duPlay} from '../../shared/duel/sound.ts';
-import {wrecked} from './state.ts';
-import type {Layer} from './victim.ts';
-import type {Dot,Mesh} from '../../../target/types.ts';
+import {REDUCED,clamp,rnd} from '../../core/base.ts';
+import {add,m3tv,m3v,mul,norm,sub,dot} from '../../core/math.ts';
+import {live} from '../../engine/audio.ts';
+import {FX} from '../../engine/fx.ts';
+import {project,pxPerUnit} from '../../engine/view.ts';
+import {BR,gl} from '../../engine/webgl.ts';
+import {game} from '../../scenes/game.ts';
+import {bag} from '../../target/bag.ts';
+import {opts} from '../../ui/actions.ts';
+import {holeMesh} from '../shared/hole.ts';
+import {hash as duHash} from '../shared/rig.ts';
+import {duKick,wrecked} from './body.ts';
+import {duTorsoSDF} from './body.bake.ts';
+import {duPlay} from '../shared/duel/sound.ts';
+import type {Layer} from '../shared/hurt/victim.ts';
+import type {Dot,Mesh} from '../../target/types.ts';
 /* Seconds. JOLT: the arms stay flung open after the stab; DIE: the core goes out; after the hand has left, STILL: nothing moves, LAND: the knees hit the floor, BOUNCE: how long the rebound lasts. SINK: how far it drops */
 const K={JOLT:.28,DIE:.6,STILL:.25,LAND:.75,BOUNCE:.22,SINK:.66};
 let mesh:Mesh|null=null,state=0,t=0,n=0,leak=0,tick=0,landed=false; // state: 0 unharmed, 1 held up on the arm, 2 slumping. mesh is kept here too: wrecked is already cleared when reset() runs

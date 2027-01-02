@@ -1,5 +1,5 @@
 /* ───── Test Lab ─────
-   Play any finisher on any boss, or on the bag, without fighting: the boss stands there already beaten, and the next one is beaten again as soon as it lands.
+   Play any finisher on any boss, or on the bag, without fighting: the boss stands there already beaten, and the next one is beaten again as soon as it lands. Fight turns that off: a real fight, also against a boss players cannot reach yet.
    Only on the dev server: npm run lab, or the button it adds to the opening screen. New finishers and bosses appear by themselves, a boss only has to have beaten() (target/target.ts). A boss that cannot fight yet is listed in drafts.ts */
 import {el} from '../core/base.ts';
 import {tr} from '../core/lang.ts';
@@ -17,7 +17,7 @@ import {clock} from './clock.ts';
 import {DRAFTS} from './drafts.ts';
 const opts=saved as unknown as {fins:string[]},now=scene as unknown as {now:{id:string}|null},KEY='lab';
 let where=sessionStorage.getItem(KEY)||ROSTER.find(b=>b.scene)!.scene!; // the page reloads on every change in src/: come back to the same opponent
-let box:HTMLElement|null=null,inside=false,want:string|null=null,timer=0;
+let box:HTMLElement|null=null,inside=false,fight=false,want:string|null=null,timer=0;
 
 document.head.append(el('style','',`#lab{position:fixed;left:8px;top:8px;z-index:60;width:184px;max-height:calc(100% - 16px);overflow:auto;box-sizing:border-box;padding:8px;border-radius:10px;background:#10131dd9;color:#dfe5f5;font:13px/1.2 system-ui;touch-action:manipulation;user-select:none}
 #lab>div{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}#lab>.labHead{margin:0;align-items:center;justify-content:space-between}#lab.shut>:not(.labHead){display:none}#lab.shut{width:auto}
@@ -33,6 +33,7 @@ function beat():string{
   if(now.now?.id===where)inside=true;else if(home.on&&inside){close();return''}
   if(game.busy||fin.cur)return'Playing';
   if(now.now?.id!==where){want=null;goTo(where);return'Loading…'}
+  if(fight&&!want&&target.beaten)return'Fight';
   if(target.noFinisher?.())target.beaten?.();else setRage(100);
   if(!want)return'Ready';
   const f=(FINISHERS as Record<string,{pack?:unknown}>)[want]!;if(!isReady(f)){hurry(f);return'Loading…'}
@@ -45,7 +46,7 @@ function open(){
   fins.append(...CATALOG.map(c=>{const b=button(c.name,()=>{want=c.id});b.dataset.fin=c.id;return b}));
   const names=tr('bosses') as unknown as Record<string,string[]>;
   panel.append(head,choice([...ROSTER.filter(b=>b.scene).map(b=>[names[b.key]![0]!,b.scene!] as [string,string]),...DRAFTS.map(k=>[names[k]![0]!,k] as [string,string]),['Bag','training']],where,v=>{where=v;inside=false;want=null;sessionStorage.setItem(KEY,v)}),
-    looks,fins,choice([['1x',1],['½',.5],['¼',.25],['Stop',0]],1,v=>{clock.speed=v}),button('Next frame',()=>{clock.hop=true}));
+    choice([['Beaten',false],['Fight',true]],fight,v=>{fight=v;want=null;if(v&&target.beaten&&!game.busy){game.busy=true;target.renew()}}),looks,fins,choice([['1x',1],['½',.5],['¼',.25],['Stop',0]],1,v=>{clock.speed=v}),button('Next frame',()=>{clock.hop=true}));
   (panel.lastChild as HTMLElement).style.cssText='width:100%;margin-top:6px';
   for(const t of['pointerdown','pointerup','click'])panel.addEventListener(t,e=>e.stopPropagation()); // not a punch
   panel.addEventListener('click',()=>(document.activeElement as HTMLElement|null)?.blur()); // or Space would press the same button again

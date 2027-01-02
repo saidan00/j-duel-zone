@@ -2,6 +2,7 @@
    Every line must be `kind:functionName`, with the function name imported directly from the bake file: tools/vite-game.ts reads this file to compute a separate stamp per kind (the code of the bake file and every file it imports).
    Bake functions may only return typed arrays (Float32Array...), or objects/arrays containing them */
 import {guardianData} from '../bosses/guardian/body.bake.ts';
+import {guardSound} from '../bosses/guardian/sound.bake.ts';
 import {swordsmanData} from '../bosses/swordsman/body.bake.ts';
 import {duData} from '../bosses/wooden/body.bake.ts';
 import {duSound} from '../bosses/shared/duel/sound.bake.ts';
@@ -41,4 +42,5 @@ export const BAKES={
   aqua:aqPair,
   inferno:iaPair,
   duelsnd:duSound,
+  guardiansnd:guardSound,
 };

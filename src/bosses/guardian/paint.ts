@@ -2,11 +2,12 @@
    Everything on the armor is painted here by position on each part: rims, engraved lines, rivets, the face of the drum, the cracks of phase 2. Measures follow the shapes in body.bake.ts.
    Only the bird is a picture: one drawing, src/data/lac-bird.svg, used by the game and by the blueprint alike */
 import {LIGHT,NOISE,gl} from '../../engine/webgl.ts';
+import {HOLE_FS} from '../shared/hole.ts';
 import LAC from '../../data/lac-bird.svg?raw';
 /** In the order the shader knows them */
-export const PARTS=['torso','helm','crest','pad','up','fore','shield','skirt','liner','inner','core','ball','halfL','halfR'] as const;
-export const PAINT=LIGHT+NOISE+`
-in vec3 vW,vN,vL,vQ; in float vA,vK; uniform vec3 uCam,uLampC,uBack,uSide; uniform int uPart; uniform vec4 uK,uLamp,uLit,uCore; uniform sampler2D uBird; // uK: how bright the storm is, white flash on a hit, phase 2 (0 to 1), clock; uLamp: the finisher's lamp; uCore: where the core is, how much light it throws on the armor
+export const PARTS=['torso','helm','crest','pad','up','fore','shield','skirt','liner','inner','core','ball','halfL','halfR','claw'] as const;
+export const PAINT=LIGHT+NOISE+HOLE_FS+`
+in vec3 vW,vN,vL,vQ; in float vA,vK; uniform vec3 uCam,uLampC,uBack,uSide; uniform int uPart; uniform vec4 uK,uLamp,uLit,uCore; uniform sampler2D uBird; uniform vec4 uTell,uWear; uniform int uPiece; // uTell: color of the tell on this part and how strong; uWear: cracks as its posture is about to break (0 to 1), how worn the shield is (0 to 1), rings of the drum lit by punches that bounced off (0 to 2); uPiece: which piece of the broken shield this is, -1 all of it. uK: how bright the storm is, white flash on a hit, phase 2 (0 to 1), clock; uLamp: the finisher's lamp; uCore: where the core is, how much light it throws on the armor
 #define S(r,g,b) pow(vec3(r,g,b)/255.,vec3(2.2))
 const vec3 VIO=vec3(.25,.115,1.),PALE=vec3(.80,.70,1.);
 vec3 IRON,IRON2,BR,BR2,BR3,PAT; float px=.004; // px: size of a pixel on the part, lines never get thinner
@@ -19,12 +20,18 @@ void tint(inout M s,vec3 c,float k,float h){s.a=mix(s.a,c,k);s.h+=h*k;}
 float star(vec2 q,float n,float A,float B){float w=3.14159265/n,a=abs(mod(atan(q.x,q.y)+w,2.*w)-w),r=length(q);vec2 p=r*vec2(sin(a),cos(a)),u=vec2(0,A),v=B*vec2(sin(w),cos(w)),d=normalize(v-u);return dot(p-u,vec2(-d.y,d.x));} // below zero inside
 float tri(float v){return abs(fract(v)-.5)*2.;}
 float torn(float y){return -.055+.085*tri(y*2.3+.2)+.040*tri(y*6.1);} // the line the drum bursts along, crack() in body.bake.ts
-void leak(inout M s,float k){float w=.011*uK.z;if(w>0.){s.e=max(s.e,smoothstep(w*1.9+px,w*.5,k)*1.25*uK.z+.22*exp(-k*34.)*uK.z);s.h*=smoothstep(w,w*2.,k);}}
+void leak(inout M s,float k){float z=max(uK.z,uWear.x),w=.011*z;if(w>0.){s.e=max(s.e,smoothstep(w*1.9+px,w*.5,k)*1.25*z+.22*exp(-k*34.)*z);s.h*=smoothstep(w,w*2.,k);}}
 void crack(inout M s,vec2 p,vec2 a,vec2 b,vec2 c,vec2 d){leak(s,min(min(seg(p,a,b),seg(p,b,c)),seg(p,c,d)));}
+/* The shield breaks into six pieces around its middle; the same jagged lines open bit by bit as the boss loses health */
+float shard(vec2 p){float r=length(p),a=atan(p.x,p.y)/6.2831853*6.+.34*(tri(r*3.1+.2)-.5)+.16*(tri(r*8.3)-.5);return a;}
+void wear(inout M s,vec2 p){ // p: on the shield, its rim is at .6
+  float r=length(p),a=shard(p),i=floor(a+.5),k=abs(a-i)*r*1.047,t=clamp(uWear.y*7.-1.-mod(i*5.+12.,6.),0.,1.); if(t<=0.||r<.10)return; // one line after the other, each from the rim inward
+  float w=(.004+.007*uWear.y)*smoothstep(.62-.56*t,.66-.50*t,r)*t; if(w<=0.)return;
+  float g=smoothstep(w+px,w*.4,k); s.a=mix(s.a,vec3(.006,.004,.012),g); s.h-=.006*smoothstep(w*3.,w,k); s.e=max(s.e,g*.30); tint(s,BR2,smoothstep(w*2.6+px,w*1.6,k)*(1.-g)*.6,0.);}
 void drum(inout M s,vec2 q){float r=length(q),a=atan(q.x,q.y),keep=px;px*=93.;s.a=BR; // q in the units of the drawing: the rim is at 56
   tint(s,BR3,smoothstep(51.,52.,r),0.);tint(s,BR2,smoothstep(41.5,40.5,r),.001);
   float k=fract(a/6.2831853*36.+r*.06)-.5;px=.05;tint(s,BR3,ln(k,.20)*smoothstep(43.5,44.2,r)*smoothstep(51.,50.3,r),-.005);px=keep*93.;tint(s,PAT,ln(r-42.,1.1),-.006);
-  tint(s,PAT,ln(r-24.,.9)+ln(r-39.5,.7),-.005);tint(s,BR3,ln(r-21.7,.7),-.005);
+  tint(s,PAT,ln(r-24.,.9)+ln(r-39.5,.7),-.005);tint(s,BR3,ln(r-21.7,.7),-.005);if(uWear.z>0.){s.e=max(s.e,max(ln(r-24.,2.6)*min(uWear.z,1.),ln(r-40.8,3.)*clamp(uWear.z-1.,0.,1.))*1.2);}
   float A=mod(a,1.04719755)-.5235988;vec2 p=vec2(A*31.9/30.6,(r-31.9)/11.6);if(abs(p.x)<.5&&abs(p.y)<.5)tint(s,BR3,textureLod(uBird,p+.5,log2(max(px*1200./32.,1.))).r,.006); // six Lac birds along the ring, heads counterclockwise
   px=.05;tint(s,BR3,ln(fract(a/6.2831853*48.)-.5,.22)*smoothstep(1.6,1.,abs(r-19.4)),-.003);px=keep*93.;
   tint(s,BR3,on(-star(q,12.,17.8,7.))*on(r-18.2),-.005);tint(s,BR2,smoothstep(6.6,6.,r),.004);px=keep;}
@@ -60,12 +67,13 @@ M paint(vec3 p,vec3 n){M s=M(IRON,.40,.45,0.,0.);float X=abs(p.x),q;
       float a=atan(p.x,p.y);tint(s,BR3,ln(fract(a/6.2831853*24.)-.5,.18)*step(.245,q)*step(q,.288),-.004);tint(s,PAT,ln(q-.172,.008),-.004);tint(s,BR3,ln(fract(a/6.2831853*12.)-.5,.14)*step(.09,q)*step(q,.158),-.003);tint(s,PAT*1.1,on(q-.068),.002);
       s.e=on(q-.072)*uK.z;}
   }else if(uPart==4){if(p.z>.365)s.a=BR;tint(s,BR2,ln(p.z-.30,.009),.003);tint(s,PAT,ln(p.z-.275,.006),-.003);
-  }else if(uPart==5){float z=p.z;s.a=IRON2;
-    if(z>.545){s.a=mix(BR3,BR,smoothstep(.25,.75,vA));s.r=.38;tint(s,BR3,ln(p.y-.075,.007)*step(z,.70),-.004);tint(s,BR2,smoothstep(.055,.075,p.y)*smoothstep(.72,.76,z)*.7,0.);} // fist
+  }else if(uPart==5||uPart==14){float z=p.z;s.a=IRON2;
+    if(z>.545){s.a=mix(BR3,BR,smoothstep(.25,.75,vA));s.r=.38;if(uPart==5){tint(s,BR3,ln(p.y-.075,.007)*step(z,.70),-.004);tint(s,BR2,smoothstep(.055,.075,p.y)*smoothstep(.72,.76,z)*.7,0.);}} // fist, or the open hand
     else if(z>.455||z<.20)s.a=BR;else if(abs(z-.325)<.026)s.a=BR2;tint(s,PAT,ln(z-.395,.013),-.005);
   }else if(uPart==6){q=length(p.xy);
     if(q<.575&&p.z>.02)drum(s,p.xy*56./.60);else if(q>.55){s.a=BR;tint(s,BR3,ln(fract(atan(p.x,p.y)/6.2831853*60.)-.5,.17)*step(.57,q)*step(0.,p.z),-.004);}
     else{s.a=IRON*.9;if(min(X,abs(p.y))<.036&&p.z<-.03||abs(q-.50)<.022)s.a=BR;tint(s,PAT,ln(q-.30,.008),-.004);}
+    wear(s,p.xy);
   }else if(uPart==7){float t=clamp(-p.y/1.70,0.,1.),A=abs(atan(p.x,p.z/.84)),f=mix(.50,.36,t),c; // skirt
     if(A<f||A>3.14159265-f){c=(A<f?A:3.14159265-A)/f;s.a=BR3;s.r=.5;tint(s,BR,smoothstep(.80,.84,c),.003);float y=mod(-p.y-.20,.88)+.20;
       tint(s,PAT,ln(y-.42,.013)+ln(y-.86,.013),-.005);vec2 u=vec2(c*f*mix(.36,.77,t),0);tint(s,BR,ln(u.x+abs(p.y+.64)*.8-.11,.010),.003);
@@ -79,7 +87,7 @@ M paint(vec3 p,vec3 n){M s=M(IRON,.40,.45,0.,0.);float X=abs(p.x),q;
     else s.e=.48+.34*vn(vec2(atan(p.x,p.y)*1.5,p.z*6.-uK.w*1.3));
     s.e+=.10*uK.z;
   }else half2(s,vec2(atan(p.x,p.z+.50)*.50,p.y),length(vec2(p.x,p.z+.50))-.50);
-  if(uK.z>0.){ // phase 2: thunder leaks through cracks
+  if(uK.z>0.||uWear.x>0.){ // phase 2, or its posture about to break: thunder leaks through cracks
     if(uPart==0&&p.z>0.&&abs(p.y+.05)>.07){crack(s,p.xy,vec2(.14,.21),vec2(.25,.14),vec2(.21,.06),vec2(.30,.01));crack(s,p.xy,vec2(-.13,.20),vec2(-.20,.13),vec2(-.15,.07),vec2(-.22,.02));crack(s,p.xy,vec2(.17,.43),vec2(.28,.47),vec2(.27,.57),vec2(.40,.63));crack(s,p.xy,vec2(-.18,.39),vec2(-.30,.45),vec2(-.36,.39),vec2(-.48,.47));}
     if(uPart==0&&p.z<-.05&&p.y>.03){crack(s,p.xy,vec2(-.12,.58),vec2(-.02,.45),vec2(.06,.44),vec2(.13,.25));crack(s,p.xy,vec2(-.17,.47),vec2(-.28,.52),vec2(-.33,.43),vec2(-.47,.48));crack(s,p.xy,vec2(.19,.36),vec2(.30,.40),vec2(.36,.30),vec2(.48,.33));crack(s,p.xy,vec2(-.13,.26),vec2(-.10,.16),vec2(-.20,.10),vec2(-.16,.04));}
     if(uPart==1&&p.y>.05){if(p.z>0.)crack(s,p.xy,vec2(.07,.33),vec2(.05,.23),vec2(.14,.17),vec2(.10,.08));else crack(s,p.xy,vec2(-.06,.31),vec2(-.13,.20),vec2(-.06,.13),vec2(-.15,.06));}
@@ -87,6 +95,8 @@ M paint(vec3 p,vec3 n){M s=M(IRON,.40,.45,0.,0.);float X=abs(p.x),q;
   if(s.a.r>s.a.b*1.5){s.m=.8;s.r-=.06;s.a=mix(s.a,PAT*.8,.5*smoothstep(.62,.30,vA)*smoothstep(.35,.7,n3(p*17.)));} // bronze; old and green where hands never reach
   s.r+=(n3(p*9.)-.5)*.16;s.h+=(n3(p*26.)-.5)*.0026*s.m;return s;}
 void main(){
+  if(uPiece>=0&&uPart==6&&int(mod(floor(shard(vL.xy))+12.,6.))!=uPiece)discard;
+  float ha,hd=9.;if(uPart==0){hd=holeEdge(vQ,ha);if(hd<0.)discard;}
   IRON=S(50.,56.,86.)*.50;IRON2=S(72.,81.,118.)*.50;BR=S(186.,118.,52.)*.50;BR2=S(226.,164.,92.)*.58;BR3=S(104.,68.,26.)*.50;PAT=S(70.,146.,136.)*.60; // the blueprint's colors, darker because the lamps here are stronger than its paper
   vec3 n=normalize(vN),v=normalize(uCam-vW),dx=dFdx(vW),dy=dFdy(vW); px=clamp(length(fwidth(vL))*.45,.0008,.02); M s=paint(vL,normalize(n));
   vec3 r1=cross(dy,n),r2=cross(n,dx); float det=dot(dx,r1); vec3 g=sign(det)*(dFdx(s.h)*r1+dFdy(s.h)*r2); g*=min(1.,.5*abs(det)/(length(g)+1e-9)); n=normalize(abs(det)*n-g); // the relief, as slopes
@@ -100,7 +110,11 @@ void main(){
     c+=uBack*pow(rim,2.4)*smoothstep(-.25,.80,n.y*.8-n.z*.3)*ao;
     for(int i=0;i<2;i++){float k=max(dot(n,i<1?vec3(-.90,-.12,-.42):vec3(.90,-.12,-.42)),0.);c+=uSide*(k*k*(s.a*2.2+.03)+pow(k,5.)*(s.m*s.a*2.+.10))*exp(-(vW.y+.35)*(vW.y+.35)*.34)*ao;}}
   float e=s.e*uK.x; c=mix(c,VIO*.20,min(e*1.3,1.)*.85)+VIO*e*1.25+PALE*pow(max(e-.78,0.),1.4)*2.6;
-  c=mix(c,vec3(2.4),uK.y*(.08+.92*rim*rim)); o=vec4(tone(c),1.);
+  float lit=uTell.w; if(uPart==5||uPart==14)lit*=smoothstep(.50,.62,vL.z); else if(uPart!=6&&uPart!=12&&uPart!=13)lit=0.; // a hand, the whole shield, or half the drum with its fist
+  if(lit>0.){float l=smoothstep(.04,.75,pow(dot(c,vec3(.3,.6,.1)),.4545)); vec3 t=pow(uTell.rgb,vec3(1.7)); c=mix(c,t*(.16+1.05*l*l)+t*rim*rim*.8+vec3(l*l*l*.10),lit);} // in one color, the engraving still shows
+  if(hd<.5)c=holeBurn(c,hd,ha);
+  if(uGray>0.)c=mix(c,vec3(dot(c,vec3(.30,.55,.15))),min(uGray*1.3,1.)*(1.-lit)); // bronze is close to the yellow of a grab: while the scene is gray only the hands keep any color
+  c=mix(c,vec3(2.4),uK.y*(.08+.92*rim*rim)); o=vec4(tone(c),1.); if(uGray>0.)o.rgb=mix(o.rgb,film(c),lit);
 }`;
 /* The bird as a mask, drawn once. Unit 8 is free, see "Texture units" in the guide */
 let bird:WebGLTexture|null=null;

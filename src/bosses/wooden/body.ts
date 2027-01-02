@@ -9,8 +9,8 @@ import {duel} from '../shared/duel/state.ts';
 import {fin} from '../../finishers/finisher.ts';
 import {HOLE_FS} from '../shared/hole.ts';
 import {BODY_VS,ONE,burst,frame,makeRig,thrown} from '../shared/rig.ts';
-import {squeezeOf} from './hurt/crush.ts';
-import {wrecked} from './hurt/state.ts';
+import {fresh} from '../shared/hurt/state.ts';
+import type {Wrecked} from '../shared/hurt/state.ts';
 import type {DrawHooks,Mesh,Program} from '../../target/types.ts';
 import type {Part,Pose14,Shard} from '../shared/rig.ts';
 export type {Pose14};
@@ -66,8 +66,10 @@ export const duP=program(BODY_VS,DU_FS);
 /* ── Pose ── while throwing an attack the fist follows a preset path instead of its spring, so that it lands on time */
 export const DU_REST=[0,0,0, 0,.06,0, .05,0, -.27,.50,.60, .27,.56,.54];
 const bones=makeRig({rest:DU_REST,w:11,hip:[0,-.90,0],shoulder:s=>[s*.56,.63,-.02],arm:[.66,.92],elbow:s=>[s*.80,-.75,-.25],pad:{follow:.72,back:.25,max:1.45,w:20,damp:1.05}});
+/** What a finisher has done to it, see hurt.ts */
+export const wrecked:Wrecked=fresh();
 export const duRig=bones.rig,duSet=bones.set,duSpring=bones.spring,duKick=bones.kick;
-export const DU_STAND:Pose14={turn:[0,0,0],head:[.35,0],L:[-.56,-.30,.20],R:[.56,-.30,.20]}; // while a finisher plays
+export const DU_STAND={turn:[0,0,0],head:[.35,0],L:[-.56,-.30,.20],R:[.56,-.30,.20]}; // while a finisher plays
 export const duPoseBag=()=>bones.place(wrecked.rise-wrecked.sink,wrecked.spin); // called in poseBag() when no finisher is placing the bag itself; when run through it slumps down
 /* Matrix of each block in the torso frame */
 function duParts(){
@@ -85,7 +87,7 @@ let duDebris:Shard[]|null=null;
 const NO_SQUEEZE=new Float32Array(16),NO_HOLE=new Float32Array(8),NO_LIGHT=[0,0,0,0];
 export function duDraw(F:DrawHooks){
   const u=(duP as unknown as Program).u,B=mat(bag.M.slice(0,3),bag.M.slice(3,6),bag.M.slice(6,9),bag.pos);gl.useProgram(duP.p);gl.uniformMatrix4fv(u.uVP,false,view.VP);gl.uniform3fv(u.uCam,view.cam);
-  const q=ko.on?null:squeezeOf(F),h=ko.on?null:wrecked.hole;gl.uniform4fv(u.uCr,q?q.v:NO_SQUEEZE);gl.uniform1f(u.uSw,q?q.swirl:0);gl.uniform4fv(u.uHo,h?[...h.p,h.r,...h.d,h.glow]:NO_HOLE);gl.uniform3fv(u.uHot,duel.hot);
+  const q=ko.on?null:wrecked.squeeze!(F),h=ko.on?null:wrecked.hole;gl.uniform4fv(u.uCr,q?q.v:NO_SQUEEZE);gl.uniform1f(u.uSw,q?q.swirl:0);gl.uniform4fv(u.uHo,h?[...h.p,h.r,...h.d,h.glow]:NO_HOLE);gl.uniform3fv(u.uHot,duel.hot);
   gl.uniform4fv(u.uLit,F.lit?F.lit():NO_LIGHT);const l=F.lamp&&F.lamp();gl.uniform4fv(u.uLamp,l?l.at:[0,0,0,0]);gl.uniform3fv(u.uLampC,l?l.c:[0,0,0]);
   const put=(part:string,m:Float32Array,arm:number)=>{gl.uniform1i(u.uPart,DU_PARTS.indexOf(part));if(arm)gl.uniform3fv(u.uFist,duel.glow[arm-1]);gl.uniform4f(u.uK,duel.core*wrecked.life,duel.white,duel.crack*wrecked.life,arm?duel.fist[arm-1]:0);gl.uniformMatrix4fv(u.uL,false,m);draw(duMesh[part])};
   gl.uniformMatrix4fv(u.uB,false,ko.on?ONE:B);

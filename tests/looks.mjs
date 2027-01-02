@@ -1,4 +1,4 @@
-/* Takes pictures of a boss's body through the Test Lab, every side and every pose, one sheet for each phase in tests/.out: node tests/looks.mjs [scene id] [--portrait] [--docs] [--one="Phase=2,Side=Back,Pose=Stand"]
+/* Takes pictures of a boss's body through the Test Lab, every side and every pose, one sheet for each phase in tests/.out: node tests/looks.mjs [scene id] [--portrait] [--phase=1] [--docs] [--one="Phase=2,Side=Back,Pose=Stand"]
    --docs: larger sheets, saved as model.webp and model-phase-2.webp in docs/bosses/<scene id>/.
    The buttons come from looks in the boss's file (src/target/target.ts). Look at the sheets: nothing may sink into anything else, and face and hands stay free */
 import {createServer} from 'vite';import {chromium} from 'playwright-core';import {fileURLToPath} from 'node:url';import {existsSync,mkdirSync,writeFileSync} from 'node:fs';
@@ -14,7 +14,7 @@ try{
   const speed=v=>p.evaluate(async v=>{(await import('/src/lab/clock.ts')).clock.speed=v},v),shot=async(picks,name)=>{for(const[r,t]of picks)await press(r,t);await speed(3);await p.waitForTimeout(850);await speed(0);await p.waitForTimeout(60);return p.screenshot(name?{path:out+name}:{type:'jpeg',quality:88})};
   if(!rows.length){await shot([],`looks-${key}-one.png`);console.log('it offers no looks: one picture, tests/.out/looks-'+key+'-one.png')}
   else if(one){await shot(one.split(',').map(s=>{const t=s.split('=')[1];return[rows.findIndex(r=>r.includes(t)),t]}),`looks-${key}-one-${one.replace(/[^\w=]+/g,'-')}.png`);console.log('done')}
-  else for(const phase of rows[0]){const list=[...rows[1].map(s=>[s,rows[2][0]]),...rows[2].slice(1).map(s=>[rows[1][0],s])],pics=[];
+  else for(const phase of rows[0].filter(f=>f===(argv.find(a=>a.startsWith('--phase='))?.slice(8)??f))){const list=[...rows[1].map(s=>[s,rows[2][0]]),...rows[2].slice(1).map(s=>[rows[1][0],s])],pics=[];
     for(const[side,pose]of list)pics.push([side+', '+pose,(await shot([[0,phase],[1,side],[2,pose]])).toString('base64')]);
     const q=await b.newPage({viewport:{width:tall?1180:docs?1920:1460,height:100}});await q.setContent('<body style="margin:0;background:#222;color:#fff;font:14px sans-serif;display:grid;gap:4px;grid-template-columns:repeat('+(tall?5:3)+',1fr)">'+pics.map(([t,d])=>`<div style="position:relative"><img style="width:100%;display:block" src="data:image/jpeg;base64,${d}"><b style="position:absolute;left:8px;top:6px">${t}</b></div>`).join(''));
     if(docs){const png=(await q.screenshot({fullPage:true})).toString('base64'),webp=await q.evaluate(async s=>{const i=new Image();i.src='data:image/png;base64,'+s;await i.decode();const c=document.createElement('canvas');c.width=i.width;c.height=i.height;c.getContext('2d').drawImage(i,0,0);return c.toDataURL('image/webp',.9)},png),f=`model${phase===rows[0][0]?'':'-phase-'+phase}.webp`;writeFileSync(album+f,Buffer.from(webp.split(',')[1],'base64'));await q.close();console.log('docs/bosses/'+key+'/'+f);continue}

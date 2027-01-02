@@ -29,7 +29,9 @@ import {render} from './engine/render.ts';
 // The scenarios were written for the original, so they set duel.hp, duel.state... directly and call a move k, K: allowed here, not in the game
 // The old version had one button per hand: act('jab') here is the same punch by the same hand
 const OLD_SLOT={jab:['straight',0],cross:['straight',1],hookL:['hook',0],hookR:['hook',1],upL:['upper',0],upR:['upper',1],bodyL:['body',0],bodyR:['body',1]};
-let duel=null,asked=false;const du={DU_MOVES:FOES.wooden.combos,DU_HIT:FOES.wooden.attacks,duToggle:()=>{audioOn();goTo(scene.now.id==='duel'?'training':'duel')}};
+let duel=null,asked=false,drafts=null; // drafts: bosses still being built, loaded only when a test asks for one, so nothing changes for the others
+async function draft(id){drafts??=import('./lab/drafts.ts');await drafts;while(goTo(id)==='duLoading')await new Promise(ok=>setTimeout(ok,50))} // ends in the scene of that boss
+const du={DU_MOVES:FOES.wooden.combos,DU_HIT:FOES.wooden.attacks,duToggle:(id='duel')=>{audioOn();goTo(scene.now.id===id?'training':id)}};
 async function openDuel(){ // the boss is a package: only open it once the game has loaded everything by itself, so the load order stays the same
   const{duGuard,duRig,duel:D}=await import('./bosses/wooden/duel.ts');duel=D;
 for(const k of Object.keys(duel.s)){const n=k==='status'?'state':k,set=v=>{duel.s={...duel.s,[k]:v}};
@@ -39,7 +41,7 @@ Object.assign(du,{duGuard,duRig,duGo(s){duel.state=s;duel.t=0},duBeat(){const{st
 }
 home.skip=!/[?&]menu\b/.test(location.search); // the scenarios start in training, like the original; only ?menu opens the menus
 window.TG={
-  home,match,startFight,  get duel(){return duel},get stance(){return stance},get target(){return target},setTarget,bagTarget,scene,goTo,stage,binds,store,FX,steps,game,fin,opts,hands,bag,view,perf,boot,KINDS,STANCES,FINISHERS,ACTIONS,glc,fxc,gl,tick,render,resize,isReady,hurry,unleash,setRage,requestPunch,press,release,pickStance,padBinds,device,
+  draft,FOES,home,match,startFight,  get duel(){return duel},get stance(){return stance},get target(){return target},setTarget,bagTarget,scene,goTo,stage,binds,store,FX,steps,game,fin,opts,hands,bag,view,perf,boot,KINDS,STANCES,FINISHERS,ACTIONS,glc,fxc,gl,tick,render,resize,isReady,hurry,unleash,setRage,requestPunch,press,release,pickStance,padBinds,device,
   act(id){const k=OLD_SLOT[id];press(k?k[0]:id,k?{hand:k[1]}:{})},
   ready(){if(boot.on||JOBS.length||packsLeft()||![...STANCE_LIST,...Object.values(FINISHERS)].every(isReady))return false;if(!asked){asked=true;openDuel()}return!!duel&&isReady(duel)},
   calm:loopTest.calm,clock:loopTest.clock,du,

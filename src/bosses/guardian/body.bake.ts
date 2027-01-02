@@ -35,6 +35,11 @@ const fore=(x:number,y:number,z:number)=>{ // elbow at z 0, middle of the fist a
   const d=Math.min(tube(x,y,z,.15,.52,.105,.135),tube(x,y,z,.14,.20,.122,.122),tube(x,y,z,.30,.35,.140,.143),tube(x,y,z,.46,.54,.150,.158));
   let f=smax(smax(Math.abs(x)-.150,Math.abs(y)-.125,.07),Math.abs(z-.66)-.105,.07);for(let i=0;i<4;i++){const a=-.114+i*.076;f=smin(f,cap(x,y,z,[a,.085,.745],[a,-.060,.790],.047,.043),.014)}
   return Math.min(d,smin(f,cap(x,y,z,[-.145,-.01,.63],[-.05,-.125,.775],.050,.043),.018))};
+// The open hand of a grab, on the same forearm: the palm faces down (-y), the thumb is where the one of the fist is. From docs/bosses/guardian/source/body.bake.ts
+const claw=(x:number,y:number,z:number)=>{const d=Math.min(tube(x,y,z,.15,.52,.105,.135),tube(x,y,z,.14,.20,.122,.122),tube(x,y,z,.30,.35,.140,.143),tube(x,y,z,.46,.54,.150,.158));
+  let f=smax(smax(Math.abs(x)-.150,Math.abs(y)-.070,.06),Math.abs(z-.65)-.115,.06);const finger=(a:number[],b:number[],c:number[],r:number)=>{f=smin(f,Math.min(cap(x,y,z,a,b,r,r*.94),cap(x,y,z,b,c,r*.94,r*.66)),.022)};
+  for(let i=0;i<4;i++){const u=-.114+i*.076,l=i===0||i===3?-.03:0;finger([u,.005,.74],[u*1.75,.015,.93+l],[u*2.15,-.075,1.07+l],.046)}
+  finger([-.12,-.02,.60],[-.25,-.035,.72],[-.285,-.095,.84],.050);return Math.min(d,f)};
 const shield=(x:number,y:number,z:number)=>{const q=root(x,y);let d=smax(smax(q-.60,z-.055-.075*(1-q*q*2.6),.02),-.035-z,.02);
   d=smax(d,-smax(q-.50,z+.005,.02),.01);d=Math.min(d,root(q-.600,z)-.042,smax(Math.abs(q-.50)-.018,Math.abs(z+.05)-.05,.01)); // hollow behind, rim, wall of the drum
   d=smin(d,ell(x,y,z,0,0,.128,.075,.075,.035),.01);return Math.min(d,cap(x,y,z,[-.50,0,-.045],[.50,0,-.045],.035,.035),cap(x,y,z,[0,-.48,-.03],[0,.48,-.03],.030,.030))}; // boss of the drum, cross to hold it by
@@ -64,7 +69,7 @@ const inner=(x:number,y:number,z:number)=>Math.min(smax(ring(x,z,.275,.215),Math
 /* Box of each part, and the size of a cell: the finest one that still shows in the game */
 const NETS:Record<string,[(x:number,y:number,z:number)=>number,V3,V3,number]>={
   torso:[torso,[-.72,-.24,-.54],[.72,.80,.56],.0160],helm:[helm,[-.42,-.48,-.50],[.42,.48,.42],.0145],crest:[crest,[-.60,.22,-.36],[.60,.92,.14],.0130],pad:[pad,[-.40,-.40,-.34],[.40,.40,.22],.0200],
-  up:[up,[-.16,-.16,-.06],[.16,.16,.50],.0190],fore:[fore,[-.23,-.21,.10],[.23,.17,.86],.0145],shield:[shield,[-.67,-.67,-.14],[.67,.67,.19],.0180],
+  up:[up,[-.16,-.16,-.06],[.16,.16,.50],.0190],fore:[fore,[-.23,-.21,.10],[.23,.17,.86],.0145],claw:[claw,[-.40,-.22,.10],[.36,.17,1.16],.0145],shield:[shield,[-.67,-.67,-.14],[.67,.67,.19],.0180],
   halfL:[half(-1),[-.56,-.67,-.52],[.24,.67,.19],.0180],halfR:[half(1),[-.24,-.67,-.52],[.56,.67,.19],.0180],
   liner:[liner,[-.92,-SKIRT,-.80],[.92,.06,.80],.045],inner:[inner,[-.32,-.52,-.28],[.32,.90,.28],.030],
   core:[(x,y,z)=>cap(x,y,z,[0,0,0],[0,0,1],.066,.066),[-.1,-.1,-.1],[.1,.1,1.1],.025],ball:[(x,y,z)=>ell(x,y,z,0,0,0,.080,.080,.080),[-.12,-.12,-.12],[.12,.12,.12],.020]};
