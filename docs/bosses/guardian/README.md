@@ -64,6 +64,7 @@ The shield cracks as health drops, so it needs no bar of its own.
 
 - The drum bursts in two and **the halves lock onto both fists** as gauntlets. The sky turns violet, the core brightens, thunder leaks from cracks in the chest, helmet and skirt, and the drums speed up.
 - **Each half bends round the outside of a forearm,** held by two clamps, a little smaller than it was on the shield. The broken edge glows and faces inward. The fist stays free in front of it: the fist is what hits and what flashes.
+- **The fists are held upright,** thumb side up and knuckles one above another (asked for by the project owner), not flat as in phase 1.
 - Cracks also run across the back, through the bronze sun. The core grows, the middle of each pauldron lights up, the waist flares.
 - It strikes with both hands. Quick hits in a string come **evenly, like a drum beat**, so a player who finds the rhythm can parry them all; the heavy hit at the end comes later than the beat.
 - It guards less, only crossing its arms once or twice.

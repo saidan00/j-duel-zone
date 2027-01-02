@@ -102,7 +102,7 @@ const quad=gl.createVertexArray()!;gl.bindVertexArray(quad);gl.bindBuffer(gl.ARR
 const SECOND=document.body.dataset.phase==='2',X:V=[1,0,0],Y:V=[0,1,0],Z:V=[0,0,1],items:[string,Float32Array][]=[['torso',mat(X,Y,Z,[0,0,0])],['inner',mat(X,Y,Z,[0,0,0])],['helm',mat(X,Y,Z,[0,1.07,.03])],['crest',mat(X,Y,Z,[0,1.07,.03])],['skirt',mat(X,Y,Z,[0,-.36,0])],['liner',mat(X,Y,Z,[0,-.36,0])]];
 const L1=.56,L2=.66;for(const s of[-1,1]){const Sh=[s*.60,.50,-.01],F=SECOND?[s*.60,.10,.54]:s<0?[-.70,-.10,.50]:[.58,.10,.56],d=sub(F,Sh),l=Math.min(len(d),(L1+L2)*.995),z=norm(d),c=(L1*L1+l*l-L2*L2)/(2*L1*l);let po=[s*.85,-.60,-.45];po=norm(sub(po,mul(z,dot(po,z))));
   const E=add(Sh,add(mul(z,L1*c),mul(po,L1*Math.sqrt(1-c*c)))),U=frame(sub(E,Sh),[0,1,.01]),W=frame(sub(F,E),norm(sub(Y,mul(po,.45))));
-  items.push(['up',mat(mul(U[0],s),U[1],U[2],Sh)],['fore',mat(mul(W[0],s),W[1],W[2],E)],['core',mat(U[0],U[1],mul(U[2],L1),Sh)],['core',mat(W[0],W[1],mul(W[2],.5),E)],['ball',mat(X,Y,Z,E)]);
+  items.push(['up',mat(mul(U[0],s),U[1],U[2],Sh)],['fore',SECOND?mat(mul(W[1],-1),mul(W[0],s),W[2],E):mat(mul(W[0],s),W[1],W[2],E)],['core',mat(U[0],U[1],mul(U[2],L1),Sh)],['core',mat(W[0],W[1],mul(W[2],.5),E)],['ball',mat(X,Y,Z,E)]);
   const D=frame([s*.60,.64,.48],Y),pk=.66;items.push(['pad',mat(mul(D[0],s*pk),mul(D[1],pk),mul(D[2],pk),[s*.620,.655,.0])]);
   if(SECOND){const Q=frame([s*.42,.04,1],Y),k=.84;items.push([s<0?'halfL':'halfR',mat(mul(Q[0],k),mul(Q[1],k),mul(Q[2],k),add(F,[s*.155,0,-.02]))])}
   else if(s<0){const Q=frame([-.30,.06,1],Y);items.push(['shield',mat(Q[0],Q[1],Q[2],add(F,[-.07,-.02,.26]))])}}
