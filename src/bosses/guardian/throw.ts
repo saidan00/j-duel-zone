@@ -1,5 +1,5 @@
 /* ───── Phase 2: caught, the player is thrown away ─────
-   From the approved sheet moves-phase-2, docs/bosses/guardian/source/moves.ts: pulled in, lifted over its head, swung back, thrown across the yard; lying there they watch it wave them back, and only then get up and run to it. Only what is seen and heard, no rule: how long it takes is `throws` in src/combat/foes.ts, and every time here is a share of END seconds of it.
+   From the approved sheet moves-phase-2, docs/bosses/guardian/source/moves.ts: pulled in, lifted over its head and held there for a beat, swung back, thrown across the yard; lying there they watch it wave them back, and only then get up and run to it. Only what is seen and heard, no rule: how long it takes is `throws` in src/combat/foes.ts, and every time here is a share of END seconds of it.
    The boss holds the player by the front of the armor, so while it holds them its right hand follows the camera and not its pose */
 import {REDUCED,clamp,lerp} from '../../core/base.ts';
 import {ease} from '../../core/num.bake.ts';
@@ -16,15 +16,16 @@ import {look,rig,setPose,toRig} from './body.ts';
 import {idle2} from './poses-two.ts';
 import type {Ride} from '../shared/duel/types.ts';
 import type {Pose} from './body.ts';
-const CAUGHT=.42,LIFTED=.86,SWUNG=1.22,LANDED=1.80,WAVES=2.60,RISE=3.70,UP=4.22,END=5,LET_GO=1.27; // WAVES: it starts to beckon, after the player has lain there for a moment, RISE: the player starts to get up
+const CAUGHT=.42,LIFTED=.86,HELD=1.36,SWUNG=1.72,LET_GO=1.77,LANDED=2.30,WAVES=3.10,RISE=4.20,UP=4.72,END=5.50; // HELD: until then it holds the player up in the air without moving, WAVES: it starts to beckon, after the player has lain there for a moment, RISE: the player starts to get up
 type View={at:number[];look:number[];roll:number};
-const HOME:View={at:[0,0,5],look:[0,0,0],roll:0},HELD:View={at:[.15,2.20,1.95],look:[.05,.50,.15],roll:0};
+const HOME:View={at:[0,0,5],look:[0,0,0],roll:0},HIGH:View={at:[.15,2.20,1.95],look:[.05,.50,.15],roll:0};
 /* Where the eyes are at each of those moments. go: how they get there from the one before, 0 to 1 */
 const soft=(p:number)=>p*p*(3-2*p),KEYS:(View&{t:number;go(p:number):number})[]=[
   {t:0,...HOME,go:soft},
   {t:CAUGHT,at:[.22,.15,3.70],look:[.12,.30,0],roll:0,go:p=>1-(1-p)**3}, // yanked forward
-  {t:LIFTED,...HELD,go:soft},
-  {t:SWUNG,...REDUCED?HELD:{at:[-1.55,1.45,1.90],look:[.10,.75,.05],roll:-.42},go:soft},
+  {t:LIFTED,...HIGH,go:soft},
+  {t:HELD,...HIGH,at:[.15,2.15,2.00],go:soft}, // sinks a little in its grip, so the picture does not freeze
+  {t:SWUNG,...REDUCED?HIGH:{at:[-1.55,1.45,1.90],look:[.10,.75,.05],roll:-.42},go:soft},
   {t:LANDED,at:[.90,-1.95,7.40],look:[0,-.10,0],roll:.50,go:REDUCED?soft:p=>p*(1.45-.45*p)}, // the view only tilts, from one side to the other, and never turns over
   {t:RISE,at:[.90,-1.95,7.40],look:[0,-.10,0],roll:.50,go:soft},
   {t:UP,at:[.60,-.12,6.90],look:[-.06,-.05,0],roll:0,go:soft},
@@ -53,14 +54,15 @@ export const ride:Ride={
   step(t,time){
     const u=t*END/time,now=(m:number)=>was<m&&u>=m,sound=live();
     if(u<was){was=-1;from=rig.x.slice(8,11)}
-    rig.w=u<LIFTED?10:u<LET_GO?12:u<1.9?16:9;
-    setPose(u<CAUGHT?caught:u<LIFTED?lifted:u<1.20?swung:u<1.95?threw:u<WAVES?waits:u<RISE+.10?beckon(u):idle2(duel.s.clk));
+    rig.w=u<LIFTED?10:u<LET_GO?12:u<LANDED+.10?16:9;
+    setPose(u<CAUGHT?caught:u<HELD?lifted:u<SWUNG-.02?swung:u<LANDED+.15?threw:u<WAVES?waits:u<RISE+.10?beckon(u):idle2(duel.s.clk));
     if(u<LET_GO){
-      const v=eyes(u),z=norm(sub(v.at,v.look)),x=norm(cross([0,1,0],z)),y=cross(z,x),h=mix3(mix3(GRIP[0]!,GRIP[1]!,ease(u,CAUGHT,LIFTED)),GRIP[2]!,ease(u,LIFTED,SWUNG));
+      const v=eyes(u),z=norm(sub(v.at,v.look)),x=norm(cross([0,1,0],z)),y=cross(z,x),h=mix3(mix3(GRIP[0]!,GRIP[1]!,ease(u,CAUGHT,LIFTED)),GRIP[2]!,ease(u,HELD,SWUNG));
       const T=mix3(from,toRig(add(v.at,add(add(mul(x,h[0]!),mul(y,h[1]!)),mul(z,-h[2]!)))),ease(u,0,.2));
       for(let j=0;j<3;j++){rig.x[8+j]=rig.to[8+j]=T[j]!;rig.v[8+j]=0}
       look.palmTo=m3tv(bag.M,add(mul(y,-1),mul(z,-.35)))} // the back of that hand is below, its fingers hold on from under
     if(now(CAUGHT)&&sound)duPlay('heave',.9,0,.8);
+    if(now(LIFTED)&&sound)duPlay('creak',.55,-.2,.7);
     if(now(SWUNG)){if(!REDUCED)duel.lines=1.2;if(sound){duPlay('swing',1.15,0,.58);duPlay('guardiansnd:clank',.5,-.3,.7)}}
     if(now(LANDED)){duSparks([.55,-1.95,5.6],22,2.4,[.80,.66,.46]);buzz(3,70);if(opts.shake)quake(.85,9);if(sound){duPlay('fall',1);duPlay('hurt',.55,0,.8)}}
     if(now(WAVES)&&sound)duPlay('guardiansnd:clank',.35,-.3,1.15);
