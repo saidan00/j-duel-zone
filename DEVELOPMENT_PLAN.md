@@ -93,6 +93,23 @@ Player and boss follow the same rules, so learning once covers both sides.
 
 Parry sits outside the counter cycle because it is the most hyped moment: the reward for timing must always be greater than the reward for pressing the right button.
 
+### How a fight is ranked
+
+The numbers are `SCORE` in `src/combat/score.ts`. A win gives up to 100 points:
+
+| Part | Points | How |
+|---|---|---|
+| Answers | 50 | The average over every boss attack that reached the player: perfect parry 1, parry 0.85, dodge 0.75 (perfect or not), block 0.35, hit 0. An attack the player interrupted is not counted |
+| Health | 30 | The share of health left |
+| Time | 20 | Full up to the boss's `par` (40 seconds for boss 1), then falls evenly to nothing at three times `par` |
+
+**S** from 90 points, **A** from 70, **B** from 45, **C** below that.
+
+Decided by the project owner on 2027-01-02:
+
+- **Winning and ranking are two different things.** A strong parrier may win without ever dodging, so the grab of boss 1 stays at 22 damage. The rank is what asks for clean play. Measured with bots, 400 fights each: parrying well and dodging grabs gets S in 75% of the fights; never dodging gets no S at all, even with very precise timing.
+- **No separate rule for perfect parries.** S needs only its 90 points. It can be reached without a perfect parry, but hardly: no damage, red attacks interrupted, and a fast win.
+
 ### Dodge and grab
 
 The goal is that every tell has one right answer, and no button can be mashed to survive.
