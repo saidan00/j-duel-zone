@@ -44,7 +44,7 @@ A first-person boss-fighting game in the browser: WebGL2, TypeScript, no runtime
 
 ## Testing
 
-★ **Run tests and checks only when the project owner asks for it** (2027-01-02), `npm run check` included. Otherwise only build, and say that it was not tested. When asked, run only the checks of the part you changed, not every suite, and `npm run check` (seconds). Most browser suites need a fresh test build first: `npx vite build --mode test --outDir tests/.out/build --emptyOutDir --logLevel error`.
+★ **Run tests and checks only when the project owner asks for it** (2027-01-02), `npm run check` included. ★ The one exception is the type check: **always run `npx tsc -p .`** (seconds, opens nothing) before you build or hand over a version to play. Otherwise only build, and say that it was not tested. When asked, run only the checks of the part you changed, not every suite, and `npm run check` (seconds). Most browser suites need a fresh test build first: `npx vite build --mode test --outDir tests/.out/build --emptyOutDir --logLevel error`.
 
 | You changed | Run |
 |---|---|
