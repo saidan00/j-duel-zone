@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { TUNING, beaten, canPunch, countHit, createDuel, finisherGate, guarding, reduce, speedOf, trainingRage } from './rules.ts';
+import { TUNING, beaten, canPunch, countHit, createDuel, finisherGate, guarding, reduce, speedOf, startBeat, trainingRage } from './rules.ts';
 import { FOES } from './foes.ts';
+import type { BeatDef, Foe } from './foes.ts';
 import type { Action, AttackId, DuelState } from './rules.ts';
 import type { CombatEvent, Hit, HitResolved } from './events.ts';
 
@@ -286,4 +287,52 @@ test('beaten: straight to waiting for the finishing blow, with a full bar', () =
   assert.equal(state.status, 'finish'); assert.equal(state.hp, 0);
   assert.equal(finisherGate(state.hype, state), 'ok');
   assert.ok(events.some(e => e.type === 'finish-ready'));
+});
+
+const shielded = (o: Partial<DuelState> = {}) => duel({ foe: FOES.guardian, hp: FOES.guardian.hp, n: 9, ...o }), GS = FOES.guardian.guard;
+test('boss 2 raises its shield after every one or two combos, already in phase 1', () => {
+  const up = (o: Partial<DuelState>, r = rng) => run(shielded({ wait: 0, ...o }), { type: 'tick', dt: 0.01, raw: 0.01 }, r).state;
+  assert.equal(up({ due: 1 }).status, 'atk'); assert.equal(up({ due: 1 }).due, 0);
+  assert.equal(up({ due: 0 }).status, 'guard');
+  assert.deepEqual([up({ due: 0 }, () => 0).due, up({ due: 0 }, () => 0.99).due], [...GS.every!]);
+  assert.equal(createDuel(FOES.guardian).due, GS.every![1]); // not before the first attacks were seen
+});
+test('the shield: a heavy hit opens it, quick hits bounce off until it sweeps, doing nothing gets a ram', () => {
+  const g = shielded({ status: 'guard', wait: GS.time });
+  const open = hitBoss(g, 1, 'heavy');
+  assert.deepEqual([open.state.status, open.state.wait, types(open.events).includes('guard-break')], ['open', GS.breakRest, true]);
+  let r = hitBoss(g); assert.deepEqual([r.state.status, r.state.poked], ['guard', 1]);
+  r = hitBoss(r.state); assert.deepEqual([r.state.status, r.state.seq[0].move, r.state.poked], ['atk', 'sweep', 2]);
+  const end = tick({ ...g, t: GS.time }, 0.01);
+  assert.deepEqual([end.state.status, end.state.seq[0].move, types(end.events)], ['atk', 'ram', ['guard-down', 'beat-start']]);
+});
+test('the ram can be interrupted by a quick hit, or parried perfectly', () => {
+  const s = shielded({ status: 'atk', seq: [{ move: 'ram', wind: 0.66, side: -1 }], bt: 0.5 });
+  assert.equal(hitBoss(s).state.status, 'open');
+  const hit = { ...pending({}, 'ram'), foe: FOES.guardian, seq: [{ move: 'ram', wind: 0.66, side: -1 as const }] };
+  assert.equal(resolved(guardAt(hit, 10).events)!.result, 'parried');
+  assert.equal(resolved(guardAt(hit, 10 - TUNING.early + 0.001).events)!.result, 'blocked');
+});
+test('its shield arm throws the sweep and the ram, the other one the punch and the hammer, whatever came before', () => {
+  for (const [move, side] of [['punch', 1], ['hammer', 1], ['sweep', -1], ['ram', -1]] as const) for (const last of [1, -1] as const)
+    assert.equal(startBeat(shielded({ status: 'atk', side: last, seq: [{ move, wind: 1, side: 1 }] })).state.seq[0].side, side);
+});
+test('quick hits lose most of their force on its armor, an interruption does not', () => {
+  const lost = (o: Partial<DuelState>, type: 'fast' | 'heavy') => { const s = shielded(o); return s.hp - hitBoss(s, 1, type).state.hp }, P = TUNING.punch;
+  assert.ok(Math.abs(lost({ status: 'open' }, 'fast') - P.dmg * P.mult.open * FOES.guardian.quick) < 1e-9);
+  assert.ok(Math.abs(lost({ status: 'open' }, 'heavy') - P.dmg * P.mult.open * P.heavy) < 1e-9);
+  assert.ok(Math.abs(lost({ status: 'atk', seq: [{ move: 'hammer', wind: 1, side: 1 }], bt: 0.9 }, 'fast') - P.dmg * TUNING.interrupt.mult) < 1e-9);
+});
+test('a boss without a second phase goes straight to the finishing blow', () => {
+  const a = hitBoss(shielded({ status: 'open', hp: 1 }), 10);
+  assert.deepEqual([a.state.status, a.state.phase, a.state.hp], ['finish', 1, 0]);
+  assert.equal(beaten(shielded()).state.phase, 1);
+});
+test('every sheet fits together: combos, pools and counterattacks name attacks that exist', () => {
+  for (const F of Object.values(FOES) as Foe[]) {
+    const name = (b: BeatDef) => typeof b === 'string' ? b : b[0];
+    for (const b of [...Object.values(F.combos).flat(), F.guard.counter, ...F.guard.over ? [F.guard.over] : []]) assert.ok(F.attacks[name(b)], name(b));
+    for (const c of [...F.teach, ...F.pool1, ...F.pool2, 'grab']) assert.ok(F.combos[c], c);
+    for (const [id, a] of Object.entries(F.attacks)) assert.ok(a.wind + a.strike > (a.tell ?? TUNING.tell), id);
+  }
 });

@@ -48,4 +48,26 @@ const wooden: Foe = {
   guard: { at: [2, 7], time: 1.5, chip: 0.1, patience: 2, counter: ['jab', 0.36], breakRest: 0.8, breakPost: 4 },
 };
 
-export const FOES = { wooden } satisfies Record<string, Foe>;
+/* Boss 2. Its shield is on its right arm (arm -1), so every attack but the grab belongs to one arm. Phase 2 is not built yet, hence phase2At 0.
+   quick and guard are what it teaches: quick punches alone take so long that only a nearly perfect player survives them, a heavy hit on the shield opens the longest rest of the fight (bots.test.ts) */
+const guardian: Foe = {
+  hp: 720, phase2At: 0,
+  attacks: {
+    punch: { type: 'fast', wind: 0.60, strike: 0.12, dmg: 10, st: 7, post: 10, arm: 1 },
+    sweep: { type: 'fast', wind: 0.70, strike: 0.15, dmg: 12, st: 9, post: 11, arm: -1 },
+    ram: { type: 'heavy', wind: 0.80, strike: 0.17, dmg: 20, st: 36, post: 17, arm: -1 },
+    hammer: { type: 'heavy', wind: 1.15, strike: 0.16, dmg: 27, st: 48, post: 21, arm: 1 },
+    grab: { type: 'grab', wind: 0.88, strike: 0.17, dmg: 22, st: 0, post: 0, tell: 0.42 },
+  },
+  combos: {
+    punch: ['punch'], hammer: ['hammer'], pair: ['punch', ['sweep', 0.44]], roll: ['sweep', ['punch', 0.40], ['hammer', 0.86]],
+    grab: ['grab'], reach: ['sweep', ['grab', 0.70]],
+  },
+  teach: ['punch', 'pair', 'hammer'], pool1: ['punch', 'hammer', 'pair', 'pair', 'roll', 'roll'], pool2: ['pair', 'roll', 'hammer', 'reach'],
+  grab: { after: 2, from: 3 }, repeat: 0.7,
+  speed: { phase2: 1.1, round: 0.06, rounds: 5 },
+  quick: 0.45,
+  guard: { at: [2, 7], every: [1, 2], time: 1.7, chip: 0.05, patience: 2, counter: ['sweep', 0.42], over: ['ram', 0.66], breakRest: 1.15, breakPost: 12 },
+};
+
+export const FOES = { wooden, guardian } satisfies Record<string, Foe>;

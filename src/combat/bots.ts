@@ -14,8 +14,8 @@ export interface Bot {
   miss?: number;                  // chance not to react at all
   hold?: boolean;                 // keeps the guard up
   spam?: 'guard' | 'dodge';       // presses this over and over instead of watching
-  /** Which punches and when. mash: all the time, any kind. open: only when the boss cannot answer. read: as open, but also interrupts heavy attacks and opens guards with the right punch */
-  punch?: 'mash' | 'quick' | 'open' | 'read';
+  /** Which punches and when. mash: all the time, any kind. open: only when the boss cannot answer. read: as open, but also interrupts heavy attacks and opens guards with the right punch. onlyquick, onlyheavy: as read, but with one kind of punch for everything */
+  punch?: 'mash' | 'quick' | 'heavy' | 'open' | 'read' | 'onlyquick' | 'onlyheavy';
 }
 export interface Report { win: boolean; time: number; health: number; results: Record<string, number>; events: Record<string, number> }
 
@@ -61,12 +61,13 @@ export function play(bot: Bot, seed: number, foe: Foe = FOES.wooden, secs = 240)
     const open = s.status === 'open' || s.status === 'stag';
     if (bot.punch === 'mash') throwIt(R() < 0.5 ? 'heavy' : 'fast');
     else if (bot.punch === 'quick') throwIt('fast');
-    else if (open) throwIt('heavy');
-    else if (bot.punch === 'read') {
-      if (s.status === 'guard' && s.t > 0.25) throwIt('heavy');
+    else if (bot.punch === 'heavy') throwIt('heavy');
+    else if (open) throwIt(bot.punch === 'onlyquick' ? 'fast' : 'heavy');
+    else if (bot.punch !== 'open') {
+      if (s.status === 'guard' && s.t > 0.25) throwIt(bot.punch === 'onlyquick' ? 'fast' : 'heavy');
       else if (s.status === 'atk' && !s.swung) {
         const b = s.seq[s.bi];
-        if (attackOf(s, b.move).type === 'heavy' && s.bt >= b.wind - TUNING.interrupt.window + 0.08 && !flying.length) { throwIt('fast'); plan = null }
+        if (attackOf(s, b.move).type === 'heavy' && s.bt >= b.wind - TUNING.interrupt.window + 0.08 && !flying.length) { if (bot.punch === 'onlyheavy') throwIt('heavy'); else { throwIt('fast'); plan = null } }
       }
     }
   }
