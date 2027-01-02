@@ -1,7 +1,6 @@
 /* ───── Boss 2, the Thunder-armored Guardian ─────
    What it brings to a fight: body, poses, sounds, arena. The fight itself is the same for every boss, see ../shared/duel/fight.ts; its numbers and the rules of its shield are in src/combat/foes.ts.
    Phase 2 begins when the drum bursts: rage() below changes the body (look.twoTo in body.ts), and poses, paths, sounds and music follow it by themselves.
-   It is not in the catalog yet, so no build for players contains it; the Test Lab opens it (src/lab/drafts.ts).
    Design: docs/bosses/guardian/README.md */
 import {FOES} from '../../combat/foes.ts';
 import {REDUCED} from '../../core/base.ts';
@@ -15,6 +14,7 @@ import {arenaP,arenaSun,drawArena} from './arena.ts';
 import {CORE_Y,FOOT,bodyP,breakShield,drawBody,fistAt,handLight,kick,look,mendShield,placeBody,resetBody,rig,setForm,setPose,shieldFace,spring,stepBody,toRig} from './body.ts';
 import {victim} from './hurt.ts';
 import {dress,form,looks,shown,undress} from './looks.ts';
+import {CLIPS} from './clips.ts';
 import {held,idle,slipped,swing,windUp} from './poses.ts';
 import {reach} from './reach.ts';
 import {SONG,SONG2} from './song.ts';
@@ -35,7 +35,7 @@ function pickForm(){const S=duel.state;
   else if(S==='finish'&&!fought&&!!form()!==two()){setForm(form());setPose(held('beaten'))}
   else if(!['finish','fin','drop','rage'].includes(S)&&duel.phase>1)setForm(1)}
 fighter({id:'guardian',progs:[bodyP,arenaP]},{
-  foe:FOES.guardian,name:()=>(tr('bosses') as unknown as Record<string,string[]>).guardian![0]!,
+  foe:FOES.guardian,clips:CLIPS,name:()=>(tr('bosses') as unknown as Record<string,string[]>).guardian![0]!,
   body:{rig,kick,set:setPose,spring,fist:fistAt,local:toRig,fresh(){resetBody();calm();lit=0;slam=out=fought=false},flash:(i,k)=>SHIELD.includes(k)?shieldFace():fistAt(i)}, // the whole shield is the tell
   pose:{idle,slipped,windUp:(k,s)=>windUp(k as Attack,s),swing:(k,s)=>swing(k as Attack,s),
     get open(){return held('open')},get shield(){return held('shield')},get opened(){return held('opened')},get broken(){return held('broken')},get beaten(){return held('beaten')},get lost(){return held('lost')},get stand(){return held('stand')},get charge(){return held('charge')},get roar(){return held('roar')}},

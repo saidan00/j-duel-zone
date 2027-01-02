@@ -117,7 +117,7 @@ function duBlock({move,side:s,missed}:BossHit){
   const slam=big(move),at=[pair(move)?0:s*DU_AT[0],DU_AT[1],DU_AT[2]+.05];duKnock(slam?0:s,[.05,-.12,.20]);duFlash(at,{k:2,r:.34,life:.10,c:[1,.62,.30]});duSparks(at,9,1.7,[1,.7,.4],s);
   game.stop=Math.max(game.stop,.03);if(opts.shake)game.quake=Math.max(game.quake,slam?.4:.2);game.kv+=slam?1.6:.8;duKick(2,-1);buzz(1,20);if(live())duPlay('block',slam?1.1:.8,s*.3,slam?.82:1);
 }
-function handsOff(){for(const h of hands as unknown as Hand[])if(h.phase==='out'||h.phase==='hold'){h.cmd??={K:(KINDS as Record<string,Move>).straight};h.from=clonePose(h.pose);h.phase='back';h.t=0;h.queue=null}dropPunch()} // hit or deflected while punching: both hands come back
+export function handsOff(){for(const h of hands as unknown as Hand[])if(h.phase==='out'||h.phase==='hold'){h.cmd??={K:(KINDS as Record<string,Move>).straight};h.from=clonePose(h.pose);h.phase='back';h.t=0;h.queue=null}dropPunch()} // hit or deflected while punching: both hands come back
 function duTired(){duKnock(0,[.5,-.35,.3]);duWord(tr('duTired'),0,.2,.85,'#cfcdf3');if(live())duPlay('hurt',.8,0,.8)}
 function duHurt({move,side:s,type,through,chased}:BossHit){
   const D=duel,slam=big(move);D.grayTo=0;D.grayK=2.2;if(type==='grab'){duKnock(0,[.5,-.4,.3]);game.kzTo=0;game.kv-=6}if(through||chased)duTip(tr(through?'duNoGuard':'duNoDodge'),2.4);if(chased)D.leanT=0; // grabbed: yanked forward. Caught while dodging: thrown back to the middle

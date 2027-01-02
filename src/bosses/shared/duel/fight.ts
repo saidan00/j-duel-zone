@@ -8,8 +8,8 @@ import {hurry,isReady,setGray} from '../../../engine/webgl.ts';
 import {measureInset} from '../../../engine/view.ts';
 import {bag,pendulum,weigh} from '../../../target/bag.ts';
 import {stage,steps} from '../../../target/target.ts';
-import {hands} from '../../../stances/hands.ts';
-import {swap} from '../../../stances/stance.ts';
+import {hands,nextHand,requestPunch} from '../../../stances/hands.ts';
+import {KINDS,stance,swap} from '../../../stances/stance.ts';
 import {addScene} from '../../../scenes/scene.ts';
 import {emitAll} from '../../../combat/events.ts';
 import {TUNING,attackOf,beaten,bothArms,canPunch,createDuel,finisherGate,halved,provoked,reduce,speedOf} from '../../../combat/rules.ts';
@@ -18,7 +18,7 @@ import {game,setRage} from '../../../scenes/game.ts';
 import {duQuadP} from './quad.ts';
 import {SLIDE,duel} from './state.ts';
 import {duHand,duHandsBack,duRaise} from './guard.ts';
-import {duCam,duClink,duDrawFx,duEl,duFresh,duGreet,duGuardUp,duHeat,duHud,duSparks,duStand,duTip,duWarm} from './show.ts';
+import {duCam,duClink,duDrawFx,duEl,duFresh,duGreet,duGuardUp,duHeat,duHud,duSparks,duStand,duTip,duWarm,handsOff} from './show.ts';
 import {osLineP} from '../../../engine/lines.ts';
 import {prev} from '../../../scenes/loop.ts';
 import {lessonPlayer} from './lesson.ts';
@@ -55,7 +55,8 @@ const duStuck=(kind?:'fast'|'heavy')=>{const no=!canPunch(duel.s,kind);again(act
 
 /* ── Tutorial cards ── */
 const demo=lessonPlayer({commit,play(events){emitAll(battle,events);battle.flush()},slow(k){game.slow=k},fresh:duFresh,
-  press(id,down){if(id==='dodge')act({type:'dodge'});else if(down)act({type:'guard',down},duGuardUp);else act({type:'guard',down})}});
+  press(id,down){if(id==='dodge')act({type:'dodge'});else if(down)act({type:'guard',down},duGuardUp);else act({type:'guard',down})},
+  drop:handsOff,punch(type){const k=Object.values((stance as unknown as {moves:Record<string,string[]>}).moves).map(m=>m[0]!).find(k=>((KINDS as Record<string,{type?:string}>)[k]!.type??'fast')===type);if(k)(requestPunch as (i:number,kind:string)=>void)((nextHand as ()=>number)(),k)}}); // thrown with whatever stance is in hand
 
 /* ── My punch hits it ── */
 let blow:Step|null=null; // the hit being handled: the rules already computed it in resolve, it is applied only in react

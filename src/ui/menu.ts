@@ -17,7 +17,7 @@ import {storyLine} from '../scenes/story.ts';
 import {ROSTER} from '../bosses/catalog.ts';
 import {beaten,stateOf} from '../bosses/progress.ts';
 import {device,how,label} from './device.ts';
-import {dlg,toast} from './input.ts';
+import {dlg,movesOf,toast} from './input.ts';
 import {steerMenu} from './gamepad.ts';
 import {finSlot,renderLoadout} from './loadout.ts';
 import {clock,renderProfile,showMe} from './profile.ts';
@@ -101,14 +101,14 @@ LOST[0]!.onclick=()=>rematch();LOST[1]!.onclick=()=>goHome();
 /* ── Tutorial cards ── the boss plays the clip behind the panel */
 let page=0;const track=$('.track i'),chips=[...document.querySelectorAll<HTMLElement>('#learnKeys span')];
 function lesson(){
-  const l=target.lessons??[],id=l[page]!,[t,a,b]=tr<Record<string,Record<string,string[]>>>('lessons')[match.boss!.key]![id]!,name=(k:string)=>how()==='Touch'?tr<string>(k):label(k)||tr<string>(k),put=(s:string)=>s.replaceAll('{0}',name('guard')).replaceAll('{1}',name('dodge'));
+  const l=target.lessons??[],id=l[page]!,[t,a,b]=tr<Record<string,Record<string,string[]>>>('lessons')[match.boss!.key]![id]!,name=(k:string)=>how()==='Touch'?tr<string>(k):label(k)||tr<string>(k),keys=(movesOf('heavy') as {id:string}[]).map(m=>label(m.id)).filter(Boolean).join(', '),hard=how()==='Touch'?tr<string>('byHeavy'):keys&&` (${keys})`,put=(s:string)=>s.replaceAll('{0}',name('guard')).replaceAll('{1}',name('dodge')).replaceAll('{2}',hard);
   $('#learnStep').textContent=page+1+' / '+l.length;$('#learnT').textContent=t!;$('#learnMain').textContent=put(a!);$('#learnMore').textContent=put(b!);
-  for(const c of chips){const k=c.dataset.k!,key=how()==='Touch'?'':label(k);c.replaceChildren(...key?[el('kbd','',key)]:[],tr(k))}
+  for(const c of chips){const k=c.dataset.k!,key=how()==='Touch'||k==='quick'||k==='heavy'?'':label(k);c.hidden=!target.lesson!.keys.includes(k);c.replaceChildren(...key?[el('kbd','',key)]:[],tr(k))}
   ($('#learnPrev') as HTMLButtonElement).disabled=!page;$('#learnNext').textContent=tr(page<l.length-1?'learnNext':match.watching?'learnDone':'learnGo');measureInset();
 }
 function turn(d:number){const l=target.lessons??[];if(page+d>=l.length){closeLesson();return}page=Math.max(0,page+d);target.demo!(l[page]!);lesson()}
 match.learn=on=>{for(const c of['at-menu','learning'])document.body.classList.toggle(c,on);box.hidden=!on;if(on){page=0;open('learn')}else if(box.contains(document.activeElement))(document.activeElement as HTMLElement).blur();measureInset()};
-match.watch=b=>fight(b,true);$('#mapHelp').onclick=()=>fight(ROSTER[0]!,true); // the first boss teaches the basics
+match.watch=b=>fight(b,true);$('#mapHelp').onclick=()=>fight(ROSTER.filter(b=>stateOf(ROSTER,match.progress,b.key).state==='open').at(-1)!,true); // the cards of the boss the player has come to. The Guide has those of every boss
 $('#learnNext').onclick=()=>turn(1);$('#learnPrev').onclick=()=>turn(-1);$('#learnSkip').onclick=()=>closeLesson();
 steps.push(()=>{const v=target.lesson;if(!match.teaching||!v)return;track.style.transform=`translateX(${(v.k*100).toFixed(1)}%)`;for(const c of chips)c.classList.toggle('on',v.press===c.dataset.k||v.press==='hold'&&c.dataset.k==='guard')});
 addEventListener('resize',()=>{if(match.teaching)measureInset()});

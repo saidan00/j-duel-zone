@@ -67,7 +67,8 @@ export interface Fighter {
   target: Pick<Target, 'id' | 'foot' | 'pose' | 'draw'> & Partial<Pick<Target, 'looks' | 'arena' | 'sun' | 'handLight' | 'surface' | 'pierceAt'>>; // surface: if a raised shield takes the punches further out
 }
 export type Answer = 'guard' | 'early' | 'dodge' | 'hold' | ''; // early: guards too soon for a heavy attack. hold: the guard is up from the start. Empty: does nothing
-export interface Run { beats?: [string, number][]; answer?: Answer[]; set?: Partial<DuelState>; rest?: number } // no beats: only set the state, for example ready to be finished. rest: real seconds before the next run
+/** punch: instead of an attack it raises its guard, and the player throws these at it, [real seconds after that, quick or heavy]. lit: that guard keeps deflecting until the first one lands, however long it takes */
+export interface Run { beats?: [string, number][]; punch?: [number, 'fast' | 'heavy'][]; lit?: true; answer?: Answer[]; set?: Partial<DuelState>; rest?: number } // no beats: only set the state, for example ready to be finished. rest: real seconds before the next run
 
 /** An effect running in duel.fx. k: 0 flash, 1 shockwave ring, 2 contact flash, 9 spark burst */
 export interface DuFx {

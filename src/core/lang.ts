@@ -16,15 +16,18 @@ const LANG={
     straight:'Đấm thẳng',hook:'Hook',upper:'Uppercut',body:'Đấm bụng',rage:'Kết liễu 1',rage2:'Kết liễu 2',rage3:'Kết liễu 3',stance:'Đổi thế đánh',guard:'Đỡ',dodge:'Né',quick:'Đòn nhanh',heavy:'Đòn nặng',byHeavy:' (nút đỏ)',
     // menus
     back:'Quay lại',mBoss:'Duel',mTrain:'Xả stress',mSkill:'Kỹ năng',mMap:'Chọn boss',mLoading:'Đang tải…',mLocked:'Hạ {0} để mở khoá',mLockedNext:'Hạ boss trước để mở khoá',mSoon:'Sắp ra mắt',mBest:'Nhanh nhất {0}, đã hạ {1} lần',mGift:'Thưởng: thế {0}',
-    bosses:{wooden:['Mộc Giáp Võ Sĩ','Nhìn chớp sáng, đỡ đúng lúc chạm'],guardian:['Lôi Giáp Vệ Binh',''],swordsman:['Nộ Hỏa Kiếm Khách','']},
-    story:{wooden:{enter:'Ngày nào cũng như ngày nào. Nó đứng đó lâu rồi.',two:'Nó không muốn bạn thay đổi.',beaten:'Gỗ nứt rồi. Mai thử đi đường khác nhé.',lost:'Đứng dậy được là đã khác hôm qua.'}}, // four lines per boss, docs/story.md
+    bosses:{wooden:['Mộc Giáp Võ Sĩ','Nhìn chớp sáng, đỡ đúng lúc chạm'],guardian:['Lôi Giáp Vệ Binh','Vòng sáng trên khiên tắt thì đấm nặng'],swordsman:['Nộ Hỏa Kiếm Khách','']},
+    story:{wooden:{enter:'Ngày nào cũng như ngày nào. Nó đứng đó lâu rồi.',two:'Nó không muốn bạn thay đổi.',beaten:'Gỗ nứt rồi. Mai thử đi đường khác nhé.',lost:'Đứng dậy được là đã khác hôm qua.'},guardian:{enter:'Bạn bảo mình ổn. Nó thì không.',two:'Còn kìm nén nữa là nó sẽ vỡ.',beaten:'Sấm tan rồi. Thở đi.',lost:'Nặng quá thì đặt xuống. Nó vẫn chờ bạn.'}}, // four lines per boss, docs/story.md
     endWin:'Đã hạ {0}!',endRank:'Hạng {0}',endParry:'Parry',endPerfect:'{0} lần chuẩn',endHealth:'Máu còn lại',endTime:'Thời gian',endRecord:'Kỷ lục mới',endGift:'Mở khoá {0}',endGiftNote:'Từ giờ dùng được thế này trong Duel',endNext:'Boss tiếp theo',endAgain:'Đánh lại',endMap:'Chọn boss khác',lostAgain:'Thử lại',lostBack:'Trở về',learnSkip:'Bỏ qua',learnNext:'Tiếp',learnGo:'Bắt đầu',learnDone:'Xong',learnAgain:'Xem hướng dẫn đấu boss',
-    lessons:{wooden:{ // title, main sentence, second sentence. {0}: the guard button, {1}: the dodge button
+    lessons:{wooden:{ // title, main sentence, second sentence. {0}: the guard button, {1}: the dodge button, {2}: the heavy punches, in brackets
       tells:['Nhìn màu để biết đòn','Xanh là đòn nhanh, đỏ là đòn nặng: hãy đỡ nó. Vàng là đòn vồ: hãy né nó.','Nắm tay boss sáng lên từ lúc lấy đà, rồi loé một cái ngay trước khi đánh.'],
       parry:['Đỡ đúng lúc chạm','Bấm {0} ngay khi nắm tay chạm tới để parry: không mất máu, boss lung lay.','Đòn đỏ phải bấm thật chuẩn: sớm hay trễ một chút là chỉ đỡ được, rất tốn sức.'],
       grab:['Đòn vồ phải né','Màn hình xám đi, hai tay dang rộng: đỡ hay parry đều bị tóm.','Chờ tay vồ tới mới bấm {1}. Né sát nút thì boss hụt đà, hở sườn lâu.'],
       dodge:['Đừng né mọi thứ','Đòn đỏ không né được: phải đỡ hoặc parry.','Né còn tốn sức và chưa kịp thủ lại ngay. Gặp chuỗi đòn thì parry từng cú.'],
       finish:['Phá thế rồi kết liễu','Parry làm đầy thanh vàng dưới máu boss: đầy thì boss vỡ thế, cứ đấm thoải mái.','Boss hết máu thì tung finisher.'],
+    },guardian:{
+      quick:['Đấm nhanh không mở được khiên','Khiên đã khép thì đấm nhanh chỉ dội ra. Đến cú thứ hai là nó phản đòn.','Giáp nó dày: ngoài lúc khiên khép, đấm nhanh cũng chỉ ăn được ít máu.'],
+      rings:['Vòng sáng tắt thì đấm nặng','Khiên vừa giơ, hai vòng còn sáng: cú nào cũng bị gạt, kể cả đòn nặng.','Đợi vòng tắt rồi đấm nặng{2}: khiên bật ra, boss hở sườn rất lâu.'],
     }},
     paused:'Tạm dừng',playOn:'Đánh tiếp',playQuit:'Bỏ cuộc',playLeave:'Về menu',
     // fight
@@ -70,8 +73,8 @@ const LANG={
     straight:'Straight',hook:'Hook',upper:'Uppercut',body:'Body shot',rage:'Unleash 1',rage2:'Unleash 2',rage3:'Unleash 3',stance:'Switch stance',guard:'Guard',dodge:'Dodge',quick:'Quick attack',heavy:'Heavy attack',byHeavy:' (red button)',
     // menus
     back:'Back',mBoss:'Duel',mTrain:'Mayhem',mSkill:'Skills',mMap:'Choose a boss',mLoading:'Loading…',mLocked:'Beat {0} to unlock',mLockedNext:'Beat the previous boss to unlock',mSoon:'Coming soon',mBest:'Best time {0}, beaten {1}×',mGift:'Reward: {0} stance',
-    bosses:{wooden:['Woodclad','Watch the glint, guard as it lands'],guardian:['Thunder-armored Guardian',''],swordsman:['Fire Swordsman','']},
-    story:{wooden:{enter:'Every day the same. It has stood here a while.',two:'It does not want you to change.',beaten:'The wood cracked. Take another road tomorrow.',lost:'Getting up already beats yesterday.'}},
+    bosses:{wooden:['Woodclad','Watch the glint, guard as it lands'],guardian:['Thunder-armored Guardian','When its rings go out, hit hard'],swordsman:['Fire Swordsman','']},
+    story:{wooden:{enter:'Every day the same. It has stood here a while.',two:'It does not want you to change.',beaten:'The wood cracked. Take another road tomorrow.',lost:'Getting up already beats yesterday.'},guardian:{enter:'You said you were fine. It is not.',two:'Hold it in, and it bursts.',beaten:'The thunder is gone. Breathe.',lost:'Too heavy? Put it down. It will wait.'}},
     endWin:'{0} is down!',endRank:'Rank {0}',endParry:'Parries',endPerfect:'{0} perfect',endHealth:'Health left',endTime:'Time',endRecord:'New record',endGift:'{0} unlocked',endGiftNote:'You can now use this stance against bosses',endNext:'Next boss',endAgain:'Fight again',endMap:'Other bosses',lostAgain:'Try again',lostBack:'Go back',learnSkip:'Skip',learnNext:'Next',learnGo:'Start',learnDone:'Done',learnAgain:'Watch the boss tutorial',
     lessons:{wooden:{
       tells:['The color tells the attack','Blue is quick, red is heavy: block it. Yellow is a grab: dodge it.','Its fist glows from the wind-up, then flashes right before it strikes.'],
@@ -79,6 +82,9 @@ const LANG={
       grab:['A grab must be dodged','The screen turns gray and its arms spread wide: guarding or parrying gets you caught.','Wait for the hands to come, then press {1}. Cut it close and it stumbles, open for longer.'],
       dodge:['Do not dodge everything','A red attack cannot be dodged: block or parry it.','A dodge also costs stamina and leaves you unguarded for a moment. Parry every hit of a combo.'],
       finish:['Break it, then finish it','Parries fill the yellow bar of the boss. When full, it breaks: hit it freely.','Out of health? Unleash a finisher.'],
+    },guardian:{
+      quick:['Quick punches cannot open a shield','Once it is shut, quick punches just bounce off. After the second one it strikes back.','Its armor is thick: even with the shield down, quick punches do little.'],
+      rings:['Rings out, then hit hard','As the shield goes up both rings are lit: every punch is thrown back, heavy ones too.','Wait until they go out, then punch hard{2}: the shield flies open and it stays open for long.'],
     }},
     paused:'Paused',playOn:'Keep fighting',playQuit:'Give up',playLeave:'Main menu',
     // fight

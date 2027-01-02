@@ -10,6 +10,7 @@ import {padLabel,padName} from './pad-map.ts';
 import {KIND_BTN,actName,movesOf,thumbPads} from './input.ts';
 import {match} from '../scenes/match.ts';
 import {ROSTER} from '../bosses/catalog.ts';
+import {stateOf} from '../bosses/progress.ts';
 {
   const box=$('#guide'),body=$('#guideBody'),tabs=$('#guideTabs'),REPO='https://github.com/saidan00/j-duel-zone';let tab=0;
   const icon=(d,tint)=>{const s=el('span','gicon');s.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;if(tint)s.style.color=tint;return s},path=d=>`<path d="${d}"/>`;
@@ -19,12 +20,12 @@ import {ROSTER} from '../bosses/catalog.ts';
   const cell=(span,...k)=>{const d=el('td','',el('div','',...k));d.colSpan=span;return d};
   const names=kind=>[...new Set(Object.values(stance.moves).filter(m=>m[0]===kind).map(m=>m[1]))].join(' / ');
   const HUE={quick:'#2f7bf0',heavy:'#e8352a'},thumbs=()=>thumbPads()==='two'?Object.entries(KIND_BTN).map(([k,b])=>row(icon(b.icon,HUE[k]),tr(k),movesOf(b.type).map(actName).join(', '))):thumbPads()?['fast','heavy'].flatMap(movesOf).map(a=>{const K=KINDS[stance.moves[a.id][0]];const k=K.type==='heavy'?'heavy':'quick';return row(icon(path(K.glyph),HUE[k]),actName(a),tr(k))}):[]; // what each attack button does on a touch screen
-  const learn=()=>{const b=el('button','btn',tr('learnAgain'));b.onclick=()=>{box.close();match.watch(ROSTER[0])};return b}; // the tutorial cards of the bosses
+  const learn=()=>ROSTER.filter(c=>stateOf(ROSTER,match.progress,c.key).state==='open').map(c=>{const b=el('button','btn',tr('learnAgain')+': '+tr('bosses')[c.key][0]);b.onclick=()=>{box.close();match.watch(c)};return b}); // the tutorial cards of the bosses, a locked one keeps its name to itself
   const pages=[
     ()=>[
       el('p','',tr('guideIntro')),
       el('ol','gsteps',...tr('guideSteps').map(([a,b])=>el('li','',el('b','',a),el('span','',b)))),
-      el('h3','',tr('guideBoss')),el('ul','gtips gboss',...tr('guideBossList').map(([a,b,type])=>el('li',type||'',el('b','',a.replace('{0}',thumbPads()?tr('byHeavy'):'')),': '+b))),learn(),
+      el('h3','',tr('guideBoss')),el('ul','gtips gboss',...tr('guideBossList').map(([a,b,type])=>el('li',type||'',el('b','',a.replace('{0}',thumbPads()?tr('byHeavy'):'')),': '+b))),...learn(),
       el('h3','',tr('guideTips')),el('ul','gtips',...tr('guideTipList').map(t=>el('li','',t)))],
     ()=>{
       const touch=how()==='Touch',pad=!$('#padSec').hidden,col=t=>{const h=el('th','',t);h.scope='col';return h},rowOf=(name,...ids)=>el('tr','',head(name),cell(pad?1:2,...ids.map(key)),...pad?[cell(1,...ids.map(btn))]:[]),zones=[[0,0],[1.2,0],[0,.9],[0,-.9]].map(([a,y])=>stance.aim(a,y).kind);
