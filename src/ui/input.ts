@@ -14,14 +14,14 @@ import {target} from '../target/target.ts';
 import {audioOn,hitSound} from '../engine/audio.ts';
 import {CTRL,photo,savePhotoCfg,toggleSheet} from '../target/photo.ts';
 export const padEl={stance:$('#btnStance')};
-/* An upright phone is played with two thumbs, so a stance gets two attack buttons there: quick and heavy. Each goes through the stance's moves of its kind in turn (see turn.ts) and ends in the same press(). Which buttons show is up to style.css (.right) */
+/* A touch screen is played with two thumbs, so a stance gets two attack buttons there: quick and heavy. Each goes through the stance's moves of its kind in turn (see turn.ts) and ends in the same press(). Which buttons show is up to style.css (.right) */
 export const KIND_BTN={quick:{type:'fast',icon:'<path d="M2.500 8h8M1.500 12h6.500M2.500 16h8M13 4.500l8 7.500-8 7.500"/>'},
   heavy:{type:'heavy',icon:'<path fill="currentColor" d="M12 1.500l2.300 5.100 5.200-2.100-2.100 5.200 5.100 2.300-5.100 2.300 2.100 5.200-5.200-2.100-2.300 5.100-2.300-5.100-5.200 2.100 2.100-5.200-5.100-2.300 5.100-2.300-2.100-5.200 5.200 2.100z"/>'}};
 export const movesOf=type=>ACTIONS.filter(a=>a.move&&stance.moves[a.id]&&(KINDS[stance.moves[a.id][0]].type||'fast')===type);
 const kindTurn={quick:{n:0,at:-9},heavy:{n:0,at:-9}},tall=matchMedia('(orientation:portrait)');
 function pressKind(k){const l=movesOf(KIND_BTN[k].type);if(l.length)press(l[takeMove(kindTurn[k],l.length,performance.now()/1000)].id,{by:k})}
-/** An upright phone: 'two' attack buttons, or 'four' along the sweep of the thumb. Empty everywhere else */
-export const thumbPads=()=>how()==='Touch'&&tall.matches?stance.four?'four':'two':'';
+/** By touch: 'two' attack buttons, or 'four' along the sweep of the thumb. Empty with keys or a controller */
+export const thumbPads=()=>how()==='Touch'?stance.four?'four':'two':'';
 (()=>{
   // Left thumb: change stance, the finishers, or guard during a fight. Right thumb: the four moves. The middle stays free for the hands
   const box=$('#pads'),mk=c=>{const d=document.createElement('div');d.className='cluster '+c;return d},left=mk('left'),right=mk('right'),pic=(d='')=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
@@ -100,12 +100,12 @@ addEventListener('keydown',e=>{
     }
     waiting=null;renderKeys();$('#keys').children[i].querySelector('button').focus();return;
   }
-  if(e.code==='Escape'&&e.repeat){e.preventDefault();return} // held down: do not open and close Settings over and over
-  if(e.ctrlKey||e.metaKey||e.altKey||$('dialog[open]')||document.body.classList.contains('at-menu'))return; // with Settings, the Guide or a menu (ui/menu.ts) open, keys do not punch
+  if(e.code==='Escape'&&e.repeat){e.preventDefault();return} // held down: do not open and close it over and over
+  if(e.ctrlKey||e.metaKey||e.altKey||$('dialog[open]')||document.body.classList.contains('at-menu'))return; // with Settings, the pause menu or another menu (ui/menu.ts) open, keys do not punch
   if(e.code==='Escape'&&tools.classList.contains('fan')){toggleFan(false);more.focus();return}
   if(e.code==='Escape'&&!stanceMenu.hidden){toggleStances(false);stanceBtn.focus();return}
   if(e.code==='Escape'&&!$('#sheet').hidden){toggleSheet(false);return}
-  if(e.code==='Escape'){e.preventDefault();$('#btnSet').click();return} // without preventDefault the same press would close it again
+  if(e.code==='Escape'){e.preventDefault();openMenu();return} // without preventDefault the same press would close it again
   const f=document.activeElement;
   if(f&&f!==document.body&&f.matches(':focus-visible')&&(/^(Space|Enter)$/.test(e.code)&&f.matches('button')||/^Arrow/.test(e.code)&&f.matches('input')))return;
   const a=ACTIONS.find(a=>binds[a.id]===e.code);if(!a)return;
@@ -144,6 +144,8 @@ document.addEventListener('pointerdown',noteHand,true);
 export const saveOpts=()=>store.set('opts',opts),dlg=$('#settings');
 export const syncSound=()=>{$('#optSound').checked=opts.sound};
 $('#optSound').onchange=e=>{opts.sound=e.target.checked;saveOpts();syncSound();if(opts.sound){audioOn();setTimeout(()=>hitSound('straight',.8,0),60)}}; // switched back on: one punch to hear it
+/** Esc, or Menu on a controller: pause a fight, otherwise Settings */
+export const openMenu=()=>{const c=document.body.classList;$(c.contains('dueling')&&!c.contains('at-menu')?'#btnPause':'#btnSet').click()};
 $('#btnSet').onclick=()=>{waiting=null;renderKeys();dlg.showModal()};
 $('#setX').onclick=()=>dlg.close();
 dlg.addEventListener('cancel',e=>{if(waiting)e.preventDefault()});

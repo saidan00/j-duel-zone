@@ -92,6 +92,6 @@ steps.push((dt:number)=>{
   if(waiting&&!game.busy&&!fin.cur){const fn=waiting;waiting=null;fn()}
 });
 /* Looking away is not losing: stop the fight when the page is hidden or the controller is gone */
-const pause=()=>{if(match.boss&&!match.lost&&!match.teaching&&!document.querySelector('dialog[open]'))document.querySelector<HTMLElement>('#btnSet')!.click()};
+const pause=()=>{if(match.boss&&!match.lost&&!match.teaching&&!document.querySelector('dialog[open]'))document.querySelector<HTMLElement>('#btnPause')!.click()};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 addEventListener('gamepaddisconnected',pause);

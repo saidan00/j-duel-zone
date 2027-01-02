@@ -1,6 +1,6 @@
 /* ───── Controller ─────
    Browsers do not announce a button press, they only let us look once per frame. pollPads() runs at the top of every frame (scenes/loop.ts), finds what changed and turns it into the same press(id) and release(id) as every other device.
-   Menus: the D-pad or left stick moves between items, the bottom button selects, the right one goes back, the right stick scrolls, LB and RB change tabs. Menu opens Settings, View opens the Guide, the D-pad during play goes up to the buttons in the corner */
+   Menus: the D-pad or left stick moves between items, the bottom button selects, the right one goes back, the right stick scrolls, LB and RB change tabs. Menu opens Settings or pauses a fight, View opens the Guide from the menus, the D-pad during play goes up to the buttons in the corner */
 import {$,store} from '../core/base.ts';
 import {ACTIONS,opts,padBinds,padDefaults} from './actions.ts';
 import {tr} from '../core/lang.ts';
@@ -9,7 +9,8 @@ import {press,release} from '../scenes/game.ts';
 import {audioOn,live} from '../engine/audio.ts';
 import {B,bindable,nearest,padAction,padName,rebindPad} from './pad-map.ts';
 import {device,using} from './device.ts';
-import {actName,dlg,toast} from './input.ts';
+import {actName,dlg,openMenu,toast} from './input.ts';
+import {home} from '../scenes/home.ts';
 import type {Dir,PadBinds} from './pad-map.ts';
 const binds=padBinds as PadBinds,was=new Map<number,boolean[]>();let any=false; // was: buttons of each controller in the last frame. any: one is plugged in, otherwise do not even look
 const sections=()=>{$('#padSec').hidden=!any};
@@ -46,7 +47,7 @@ function choose(s:HTMLElement){
 function back(s:HTMLElement){if(s instanceof HTMLDialogElement)s.close();else if(s.id==='sheet')$('#sheetX').click();else if(s.id==='stances')$('#btnStance').click();else if(s.classList.contains('fan'))$('#btnMore').click();else if(s.id==='menu'){s.querySelector<HTMLElement>('section:not([hidden]) [data-back]')?.click();return}browse(false)}
 /** The arrow keys in ui/menu.ts move like the D-pad */
 export const steerMenu=(d:Dir)=>{const s=scope();if(s)move(s,d)};
-for(const d of document.querySelectorAll('dialog'))d.addEventListener('close',()=>{waitFor(null);if(device.now==='pad'&&!browsing&&$('#menu').hidden)browse(false)}); // browsing: this event comes late, the D-pad may already have moved on. The browser puts the focus back on the button that opened it: the next press is a punch again
+for(const d of document.querySelectorAll('dialog'))d.addEventListener('close',()=>{waitFor(null);if(device.now==='pad'&&!browsing&&$('#menu').hidden&&!$('dialog[open]'))browse(false)}); // browsing: this event comes late, the D-pad may already have moved on. The browser puts the focus back on the button that opened it: the next press is a punch again
 
 /* ── Changing buttons ── */
 let waiting:string|null=null;const ROWS=[...ACTIONS.filter(a=>a.pad!=null).map(a=>a.id),'burst'],rowName=(id:string)=>id==='burst'?tr('burst'):actName(ACTIONS.find(a=>a.id===id));
@@ -71,7 +72,7 @@ function down(b:number,held:(b:number)=>boolean,at:number){
   if(waiting)return bind(b);
   const s=scope(),tabs=s&&(b===B.l1||b===B.r1)?[...s.querySelectorAll<HTMLElement>('.tabs>button')]:[];
   if(tabs.length){const t=tabs[tabs.findIndex(t=>t.getAttribute('aria-pressed')==='true')+(b===B.r1?1:-1)];if(t){t.click();focus(t)}return}
-  if(b===B.menu||b===B.view){if(s&&s.id!=='menu')back(s);else $(b===B.menu?'#btnSet':'#btnGuide').click();return}
+  if(b===B.menu||b===B.view){if(s&&s.id!=='menu')back(s);else if(b===B.menu)openMenu();else if(home.on)$('#goGuide').click();return}
   if(b>=B.up&&b<=B.right)return; // see steer()
   if(s){if(b===B.ok)choose(s);else if(b===B.back)back(s);return}
   const id=padAction(binds,b,held);if(id)press(id,{at});

@@ -18,6 +18,8 @@ function read(){
 }
 const image=(id:string)=>{const i=new Image();i.src=SHOWN[id]!;i.alt='';i.draggable=false;return i},name=$<HTMLInputElement>('#pfName');
 export const profile={account(){}};
+/** The player's side of the bars in a fight */
+export const showMe=()=>{const p=read();$<HTMLImageElement>('#duMe').src=SHOWN[p.pic]!;$('#duMyName').textContent=p.name||tr('pfNone')};
 export function renderProfile(){
   const p=read(),held=(document.activeElement as HTMLElement|null)?.dataset.pic;if(document.activeElement!==name)name.value=p.name;name.placeholder=tr('pfNone');
   $('#pfPic').replaceChildren(image(p.pic));

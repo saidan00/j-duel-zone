@@ -42,11 +42,11 @@ body.loading>:not(#load,canvas){visibility:hidden}
 .cap,#btnMore{display:none}
 @media (orientation:portrait){ /* training: one button, the others fan out around it from left to down. Changing stance is not among them: it has its own button beside the finishers */
   body:not(.dueling) #btnMore{display:inline-flex;z-index:1}body:not(.dueling) .tools{width:44px;height:44px}
-  body:not(.dueling) .tools:not(.fan)>.tool:not(#btnMore),body:not(.dueling) #btnStance{display:none}body[data-input=touch].no-pads:not(.dueling) .pad.swap{display:flex} /* stays even with the attack buttons turned off, or there would be no way to change */
+  body:not(.dueling) .tools:not(.fan)>.tool:not(#btnMore),body:not(.dueling) #btnStance{display:none}body[data-input=touch].no-pads .pad.swap{display:flex} /* stays even with the attack buttons turned off, or there would be no way to change */
   body:not(.dueling) .tools.fan{z-index:2}.tools.fan::before{content:"";position:fixed;inset:0;background:rgba(16,10,34,.62)}
   .tools.fan .tool{position:absolute;right:0;top:0}.tools.fan #btnMore{background:var(--red)}
   .tools.fan>.tool:not(#btnMore){--r:180px;right:calc(var(--r)*var(--x));top:calc(var(--r)*var(--y));background:#fff;color:var(--ink);border-radius:50%;animation:fan .24s cubic-bezier(.2,1.3,.5,1) backwards}
-  .tools.fan #btnGuide{--x:1;--y:0}.tools.fan #btnHome{--x:.924;--y:.383;animation-delay:.02s}.tools.fan #btnSkill{--x:.707;--y:.707;animation-delay:.04s}.tools.fan #btnPhoto{--x:.383;--y:.924;animation-delay:.06s}.tools.fan #btnSet{--x:0;--y:1;animation-delay:.08s}
+  .tools.fan #btnHome{--x:1;--y:0}.tools.fan #btnSkill{--x:.866;--y:.5;animation-delay:.02s}.tools.fan #btnPhoto{--x:.5;--y:.866;animation-delay:.04s}.tools.fan #btnSet{--x:0;--y:1;animation-delay:.06s}
   .tools.fan .cap{display:block;position:absolute;top:100%;left:50%;transform:translateX(-50%);padding-top:2px;color:#fff;font-size:11.5px;line-height:14px;white-space:nowrap}
 }
 @keyframes fan{from{transform:translate(calc(var(--r)*var(--x)),calc(var(--r)*var(--y)*-1)) scale(.4);opacity:0}}
@@ -85,21 +85,19 @@ svg{fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-l
 #pads.full .ult{box-shadow:0 0 0 2.5px #fff,0 0 9px 3px rgba(207,31,43,.75);animation:pulse-soft .7s infinite alternate}
 #pads.full .ult span{filter:none;opacity:1}
 #pads.full .ult::after{display:none}
-/* Touch on an upright screen: one button for quick moves and one for heavy ones (KIND_BTN in ui/input.ts). A stance with .four keeps its four, along the sweep of the thumb: quick pair low, heavy pair high.
-   The box stays two rows high and the top button sticks out of it: measureInset() goes by the box, so the boss keeps its size. --lift moves the player's bars and the hint above that button. --r, --b: from the right and bottom edge, --d: size, all in button widths */
+/* Touch: one button for quick moves and one for heavy ones (KIND_BTN in ui/input.ts). A stance with .four keeps its four, along the sweep of the thumb: quick pair low, heavy pair high.
+   The box stays two rows high and the top button sticks out of it: measureInset() goes by the box, so the boss keeps its size. --lift moves the hint of an upright phone above that button. --r, --b: from the right and bottom edge, --d: size, all in button widths */
 .pad.kind{display:none}
-@media (orientation:portrait){
-  body[data-input=touch]:not([data-pad]){--lift:calc(var(--pad)*1.13)}
-  body[data-input=touch]:not([data-pad]) .right{display:block;position:relative;flex:none;width:calc(var(--pad)*2.6);height:calc(var(--pad)*2 + 8px)}
-  body[data-input=touch]:not([data-pad]) .right .pad{position:absolute;right:calc(var(--pad)*var(--r));bottom:calc(var(--pad)*var(--b));width:calc(var(--pad)*var(--d));height:calc(var(--pad)*var(--d));border-radius:50%}
-  body[data-input=touch]:not([data-pad]) .right:not(.four) .pad:not(.kind){display:none}
-  body[data-input=touch]:not([data-pad]) .right:not(.four) .kind{display:flex}.kind svg{width:58%;height:58%}
-  .kind.quick{--d:1.55;--r:.68;--b:.10}.kind.heavy{--d:1.36;--r:.39;--b:1.77}
-  body[data-input=touch]:not([data-pad]) .four .pad{--d:1.07;--rim:#3d8bff}body[data-input=touch]:not([data-pad]) .four .pad[data-type=heavy]{--rim:#ff3b2e}
-  body[data-input=touch]:not([data-pad]) .four .pad.hit{background:var(--rim)}
-  body[data-input=touch]:not([data-pad]) .four .pad span,body[data-input=touch]:not([data-pad]) .right .pad::after{display:none}body[data-input=touch]:not([data-pad]) .four .pad svg{width:50%;height:50%}
-  .four .pad.q1{--r:1.50;--b:.21}.four .pad.q2{--r:.11;--b:.73}.four .pad.h1{--r:1.19;--b:1.36}.four .pad.h2{--r:.34;--b:2.18}
-}
+body[data-input=touch]:not([data-pad]){--lift:calc(var(--pad)*1.13)}
+body[data-input=touch]:not([data-pad]) .right{display:block;position:relative;flex:none;width:calc(var(--pad)*2.6);height:calc(var(--pad)*2 + 8px)}
+body[data-input=touch]:not([data-pad]) .right .pad{position:absolute;right:calc(var(--pad)*var(--r));bottom:calc(var(--pad)*var(--b));width:calc(var(--pad)*var(--d));height:calc(var(--pad)*var(--d));border-radius:50%}
+body[data-input=touch]:not([data-pad]) .right:not(.four) .pad:not(.kind){display:none}
+body[data-input=touch]:not([data-pad]) .right:not(.four) .kind{display:flex}.kind svg{width:58%;height:58%}
+.kind.quick{--d:1.55;--r:.68;--b:.10}.kind.heavy{--d:1.36;--r:.39;--b:1.77}
+body[data-input=touch]:not([data-pad]) .four .pad{--d:1.07;--rim:#3d8bff}body[data-input=touch]:not([data-pad]) .four .pad[data-type=heavy]{--rim:#ff3b2e}
+body[data-input=touch]:not([data-pad]) .four .pad.hit{background:var(--rim)}
+body[data-input=touch]:not([data-pad]) .four .pad span,body[data-input=touch]:not([data-pad]) .right .pad::after{display:none}body[data-input=touch]:not([data-pad]) .four .pad svg{width:50%;height:50%}
+.four .pad.q1{--r:1.50;--b:.21}.four .pad.q2{--r:.11;--b:.73}.four .pad.h1{--r:1.19;--b:1.36}.four .pad.h2{--r:.34;--b:2.18}
 body.no-pads .pad,body.no-ult .ult{display:none}body.no-pads .right .pad{display:none!important}
 @keyframes pulse-soft{to{transform:scale(1.04)}}
 
@@ -123,7 +121,7 @@ body[data-input=keys] .swap{display:none}
   body[data-input=keys] .cluster .ult{grid-column:1/-1}
 }
 @media (orientation:landscape) and (max-height:520px){
-  body[data-input=touch]{--pad:clamp(54px,21vh,84px)}
+  body[data-input=touch]{--pad:clamp(54px,17vh,84px)}
 }
 @media (max-width:480px){#best{display:block;margin:0}}
 @media (max-width:400px){.score b{font-size:34px}}
@@ -135,11 +133,10 @@ body.dueling .pad.guard{display:flex;background:#56627a}body.dueling .pad.dodge{
 body[data-input=touch].dueling:not(.finishing) .left{grid-template-rows:calc(var(--pad)*.7) calc(var(--pad)*1.3)}
 body[data-input=touch].dueling:not(.finishing) .left .pad{height:auto}body[data-input=touch].dueling:not(.finishing) .left :is(.guard,.dodge){grid-row:2} /* the tall row, also with one stance and no button above */
 body[data-input=touch] .pad:is(.guard,.dodge) span{display:none}body[data-input=touch] .pad:is(.guard,.dodge) svg{width:62%;height:auto} /* a picture and no words, as on the attack buttons */
-@media (orientation:portrait){ /* along the sweep of the left thumb, like the attacks on the right: guard low and largest, dodge above it, stance out of the way at the top. --l: from the left edge */
-  body[data-input=touch]:not([data-pad]).dueling:not(.finishing) .left{display:block;position:relative;flex:none;width:calc(var(--pad)*2.3);height:calc(var(--pad)*2 + 8px)}
-  body[data-input=touch]:not([data-pad]).dueling:not(.finishing) .left .pad{position:absolute;left:calc(var(--pad)*var(--l));bottom:calc(var(--pad)*var(--b));width:calc(var(--pad)*var(--d));height:calc(var(--pad)*var(--d));border-radius:50%}
-  .left .guard{--d:1.42;--l:.87;--b:.07}.left .dodge{--d:1.16;--l:.68;--b:1.58}.left .swap{--d:.87;--l:.02;--b:2.5}
-}
+/* along the sweep of the left thumb, like the attacks on the right: guard low and largest, dodge above it, stance out of the way at the top. --l: from the left edge */
+body[data-input=touch]:not([data-pad]).dueling:not(.finishing) .left{display:block;position:relative;flex:none;width:calc(var(--pad)*2.3);height:calc(var(--pad)*2 + 8px)}
+body[data-input=touch]:not([data-pad]).dueling:not(.finishing) .left .pad{position:absolute;left:calc(var(--pad)*var(--l));bottom:calc(var(--pad)*var(--b));width:calc(var(--pad)*var(--d));height:calc(var(--pad)*var(--d));border-radius:50%}
+.left .guard{--d:1.42;--l:.87;--b:.07}.left .dodge{--d:1.16;--l:.68;--b:1.58}.left .swap{--d:.87;--l:.02;--b:2.5}
 body[data-input=touch].dueling:not(.finishing) .left .swap{grid-column:1/-1;justify-self:start;width:var(--pad)}
 body[data-input=touch].dueling:not(.finishing) .ult,body[data-input=touch].finishing .pad:is(.guard,.dodge){display:none}
 body.dueling .pad.guard.hit{background:#aab8d0}body.dueling .pad.dodge.hit{background:#ffd21a}
@@ -152,23 +149,26 @@ body[data-input=touch] .pad svg{filter:drop-shadow(0 1px 2px rgb(20 16 40/.75))}
 body[data-input=touch] .kind.quick{--c:47 123 240;--a:.5;--rim:#4b93ff}body[data-input=touch] .kind.heavy{--c:232 53 42;--a:.5;--rim:#ff4b3e}
 body[data-input=touch].dueling .pad.guard{--c:86 98 122;--a:.5;--rim:#93a1bb;background:rgb(var(--c)/var(--a))}body[data-input=touch].dueling .pad.dodge{--c:122 90 0;--a:.5;--rim:#b98a0a;background:rgb(var(--c)/var(--a))}
 body[data-input=touch] .pad.hit,body[data-input=touch].dueling .pad:is(.guard,.dodge).hit{background:var(--rim,var(--red))}
-#duel.short .wind{animation:du-short .32s}@keyframes du-short{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+#duel.short .wind{animation:du-short .32s}@keyframes du-short{20%,60%{transform:skewX(var(--k)) translateX(-7px)}40%,80%{transform:skewX(var(--k)) translateX(7px)}}
 .tool[aria-pressed=true]{background:var(--red)}
-#duel .foe{position:fixed;left:50%;top:calc(16px + var(--st));transform:translateX(-50%);width:min(40vw,520px);pointer-events:none;text-align:center;color:#fff}
-#duel .foe b{font-size:15px;font-weight:900;letter-spacing:.01em}
-#duFace{position:absolute;right:calc(100% + 12px);top:0;width:48px;height:48px;border-radius:50%;box-shadow:0 0 0 2px #fff}
-#duel .bar{position:relative;overflow:hidden;background:rgba(27,23,48,.82);border-radius:4px}
-#duel .bar i{position:absolute;inset:0;transform-origin:0 50%}
-#duel .life{height:13px;margin-top:4px;box-shadow:0 0 0 2px var(--ink)}
-#duel .poise{height:7px;margin:6px auto 0;width:72%}
-#duel .poise i{transform-origin:50% 50%;background:#ffb02e}
+/* Both fighters face each other across the top, like in a fighting game: picture, name, health, then stamina or posture. Each bar empties towards its owner's picture.
+   --w: one side, --out: room kept at the outer edge for the pause button (the same on both sides, so they stay in the middle), --f: picture */
+#duel{--g:8px;--out:82px;--f:48px;--h:15px;--w:min(520px,calc(50vw - var(--g) - var(--out) - max(var(--sl),var(--sr))))}
+#duel :is(.mine,.foe){position:fixed;top:calc(12px + var(--st));width:var(--w);display:grid;grid-template-columns:var(--f) minmax(0,1fr);column-gap:10px;align-items:center;pointer-events:none;color:#fff}
+#duel .mine{right:calc(50% + var(--g));--e:#3fbf6f;--k:-22deg}#duel .foe{left:calc(50% + var(--g));grid-template-columns:minmax(0,1fr) var(--f);text-align:right;--e:var(--red);--k:22deg}
+#duel :is(.mine,.foe) img{grid-area:1/1/4/2;width:var(--f);height:var(--f);object-fit:cover;border-radius:28%;box-shadow:0 0 0 2.5px var(--e),0 2px 8px rgba(0,0,0,.5)}#duel .foe img{grid-column:2}
+#duel :is(.mine,.foe)>:not(img){grid-column:2}#duel .foe>:not(img){grid-column:1}
+#duel :is(.mine,.foe) b{grid-row:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:15px;line-height:1.25;font-weight:900;letter-spacing:.01em;padding:0 2px;text-shadow:0 0 3px #15112a,0 1px 4px #15112a}
+#duel .bar{position:relative;overflow:hidden;background:rgba(27,23,48,.82);border-radius:2px;transform:skewX(var(--k));box-shadow:0 0 0 1.5px #15112a}
+#duel .bar i{position:absolute;inset:0;transform-origin:0 50%}#duel .foe .bar i{transform-origin:100% 50%}
+#duel .life{height:var(--h)}#duel :is(.poise,.wind){height:calc(var(--h)*.45);width:72%;margin-top:4px}#duel .poise{justify-self:end}
+#duel .poise i{background:#ffb02e}
 #duel.near .poise i{background:#ff5a2e}
 #duHp{background:var(--red)}#duLag{background:#ffd9a0}
 #duel .life u{position:absolute;left:50%;top:0;bottom:0;width:2px;background:rgba(255,255,255,.75)}
 #duel.two .life u{display:none}
-#duel .mine{position:fixed;left:50%;bottom:calc(76px + var(--sb));transform:translateX(-50%);width:min(36vw,330px);pointer-events:none}
 #duMy{background:#3fbf6f}#duel.low #duMy{background:#ff5a4d}
-#duel .wind{height:6px;margin-top:5px}#duSt{background:#7fb0ff}#duel.tired #duSt{background:#cfcdf3}
+#duSt{background:#7fb0ff}#duel.tired #duSt{background:#cfcdf3}
 #duTip{position:fixed;left:50%;top:calc(78px + var(--st));transform:translateX(-50%);width:max-content;max-width:min(560px,calc(100vw - 32px));padding:8px 14px;border-radius:12px;background:rgba(27,23,48,.86);color:#fff;font-size:14px;font-weight:600;line-height:1.4;text-align:center;text-wrap:balance;pointer-events:none}
 #duTip.hot{top:auto;bottom:40%;background:var(--red);font-size:clamp(20px,4.4vmin,34px);font-weight:900;padding:12px 24px;animation:pulse-mid .45s infinite alternate}
 @keyframes pulse-mid{to{transform:translateX(-50%) scale(1.07)}}
@@ -182,21 +182,19 @@ body[data-input=touch] .pad.hit,body[data-input=touch].dueling .pad:is(.guard,.d
 @keyframes du-ouch{from{opacity:1}to{opacity:0}}
 body.cut #duel{opacity:0}
 body.dueling{background:#15112a}body.dueling .score,body.dueling .score span{color:#fff}
-body.dueling .score #best{display:none}
-@media (orientation:landscape){body[data-input=touch] #duel .mine{bottom:calc(22px + var(--sb))!important;left:calc(50% - var(--pad)/2);width:min(36vw,330px,calc(100vw - var(--pad)*5 - 80px))}}
-@media (orientation:landscape) and (max-width:700px){#duel .foe{left:39%;width:38vw}}
-@media (max-height:500px) and (orientation:landscape){ /* a phone on its side: the boss reaches the top edge, so its bars and the hint go to the free place on its left, the combo under the buttons on the right. 24vh: half its head and a raised fist */
-  #duel .foe{--w:calc(50vw - 24vh - 16px - var(--sl));left:calc(16px + var(--sl));top:calc(13px + var(--st));width:min(340px,var(--w));transform:none;text-align:left}#duel .foe b{display:block;line-height:18px;text-shadow:0 0 3px #15112a,0 1px 4px #15112a}#duel .foe .life{height:12px}#duel .foe .poise{width:auto;margin-top:5px}
-  #duel .foe{padding-left:52px;box-sizing:border-box}#duFace{right:auto;left:2px;top:1px;width:40px;height:40px}
+body.dueling .score #best{display:none}body.dueling .score{top:calc(84px + var(--st))}
+@media (max-height:500px) and (orientation:landscape){ /* a phone on its side: the boss reaches the top edge, so the hint goes to the free place on its left, under the player's bars, and the combo under the pause button. 24vh: half its head and a raised fist */
+  #duel{--f:44px;--h:14px}#duel :is(.mine,.foe) b{font-size:14px}
   #duTip:not(.hot){left:calc(16px + var(--sl));top:calc(68px + var(--st));transform:none;max-width:min(340px,calc(50vw - 32vh - 16px - var(--sl)));padding:6px 10px;font-size:13px;text-align:left}
-  body.dueling .score{left:auto;right:calc(16px + var(--sr));top:calc(56px + var(--st))}body.dueling .score :is(b,span){display:none}body.dueling #combo{transform-origin:100% 50%;color:#fff;text-shadow:0 1px 4px #15112a}
+  body.dueling .score{left:auto;right:calc(16px + var(--sr));top:calc(66px + var(--st))}body.dueling .score :is(b,span){display:none}body.dueling #combo{transform-origin:100% 50%;color:#fff;text-shadow:0 1px 4px #15112a}
 }
-@media (max-width:760px) and (orientation:portrait){ /* a tall, narrow screen: the boss's bars share the top row with the two buttons and the hint sits above the player's bars, so nothing covers the boss's face */
-  #duel .foe{left:calc(16px + var(--sl));right:calc(124px + var(--sr));top:calc(13px + var(--st));width:auto;transform:none;text-align:left}#duel .foe b{display:block;line-height:18px;text-shadow:0 0 3px #15112a,0 1px 4px #15112a}#duel .foe .life{height:12px}#duel .foe .poise{width:auto;margin-top:5px}
-  #duel .foe{padding-left:52px;box-sizing:border-box}#duFace{right:auto;left:2px;top:1px;width:40px;height:40px}
-  body[data-input=touch].dueling #btnStance{display:none}body[data-input=keys]:has(#btnStance:not([hidden])) #duel .foe{right:calc(206px + var(--sr))} /* with two stances: by touch there is a button for it at the thumb already, with keys the bars make room */
-  #duTip{top:auto;bottom:calc(var(--mine,76px + var(--sb)) + 42px)}#duel .mine{width:min(70vw,300px)}
-  body.dueling .score{top:calc(56px + var(--st))}body.dueling .score :is(b,span){display:none}body.dueling #combo{color:#fff;text-shadow:0 1px 4px #15112a}
+@media (max-height:340px) and (orientation:landscape){#duel{--f:36px;--h:11px}#duel :is(.mine,.foe){top:calc(6px + var(--st))}#duel :is(.mine,.foe) b{font-size:12px}#duTip:not(.hot){top:calc(62px + var(--st));padding:4px 10px;font-size:12px;line-height:1.3}} /* three lines end above the stance button */
+@media (max-width:760px) and (orientation:portrait){ /* a tall, narrow screen: picture and name in one row and the bars below at full width, or they would be too short to read. The hint sits above the buttons, so nothing covers the boss's face */
+  #duel{--g:3px;--out:51px;--f:28px;--h:12px}#duel :is(.mine,.foe){top:calc(8px + var(--st));column-gap:6px}#duel :is(.mine,.foe) b{font-size:clamp(11px,3vw,15px);padding:0 1px}
+  #duel :is(.mine,.foe) img{grid-row:1/2;box-shadow:0 0 0 2px var(--e)}#duel :is(.mine,.foe) .bar{grid-column:1/-1}#duel .life{margin-top:7px}
+  #duTip{top:auto;bottom:calc(var(--above,108px + var(--sb)) + 10px)}
+  body.dueling .tools{right:calc(6px + var(--sr));top:calc(8px + var(--st))}#btnPause{width:41px;height:41px}body.dueling #btnStance{margin-top:8px}
+  body.dueling .score{top:calc(72px + var(--st))}body.dueling .score :is(b,span){display:none}body.dueling #combo{color:#fff;text-shadow:0 1px 4px #15112a}
 }
 
 /* Menus over the live scene. Wide: on the left, the bag stands on the right. Tall: at the bottom, the bag above */
@@ -305,10 +303,8 @@ body.quiet #mTry::before{content:"";position:fixed;inset:0;background:#15112a;an
 .track{position:relative;height:10px;border-radius:5px;background:#4a4076;margin:4px 14px 2px 0}.track u{position:absolute;right:-7px;top:-4px;width:18px;height:18px;border-radius:50%;box-shadow:inset 0 0 0 3px #ffe15a}.track i{position:absolute;inset:0;right:2px}.track i::after{content:"";position:absolute;left:-5px;top:0;width:10px;height:10px;border-radius:50%;background:#fff}
 #learnKeys{display:flex;gap:8px}#learnKeys span{display:flex;align-items:center;gap:8px;padding:6px 12px 6px 8px;border-radius:12px;background:#56627a;font-weight:700;font-size:14px;opacity:.55}#learnKeys span:last-child{background:#7a5a00}#learnKeys span:not(:has(kbd)){padding-left:12px}
 #learnKeys kbd{display:grid;place-items:center;min-width:26px;height:26px;padding:0 6px;border-radius:7px;background:#fff;color:var(--ink);font:800 13px/1 ui-rounded,system-ui,sans-serif}#learnKeys span.on{opacity:1;transform:scale(1.08)}#learnKeys span.on:first-child{background:#aab8d0;color:var(--ink)}#learnKeys span.on:last-child{background:#ffd21a;color:var(--ink)}
-@media (max-width:359px) and (orientation:portrait),(max-width:600px) and (max-height:500px) and (orientation:landscape){#duel .foe{padding-left:0}#duFace{display:none}} /* too narrow: the bars need the room */
-body.learning #duTip{display:none}body.learning #duel :is(.foe,.mine){left:calc(50% + var(--sx,0px))!important}
-@media (max-width:760px) and (orientation:portrait){body.learning #duel .foe{left:16px!important;right:16px}} /* the buttons are hidden here */
-@media (max-height:500px) and (orientation:landscape){body.learning #duel .foe{top:calc(5px + var(--st));width:min(34vw,300px);transform:translateX(-50%)}body.learning #duel .foe b,body.learning #duFace{display:none}body.learning #duel .foe{padding-left:0}body.learning #duel .foe .life{height:8px;margin-top:0}body.learning #duel .foe .poise{height:5px;margin-top:4px}} /* the cards take the left side: two thin bars along the top edge, over the horns only */
+@media (max-width:339px){#duel{--f:0px}#duel img{display:none}#duel :is(.mine,.foe){column-gap:0}} /* too narrow: the name needs the room */
+body.learning #duel :is(.mine,.foe,#duTip){display:none} /* only the boss and the card */
 @media (max-aspect-ratio:1/1){#menu #mLearn{margin:auto auto 0;max-width:560px;gap:8px}body.learning #menu{padding:12px 12px calc(12px + var(--sb))}}
 @media (max-width:360px) and (max-aspect-ratio:1/1){#menu #mLearn{gap:5px;padding:10px 12px}#mLearn h2{font-size:18px}#learnMain{font-size:14px;line-height:1.35}#learnMore{font-size:13px;line-height:1.3}#mLearn header .btn{min-height:34px}#mLearn .row .btn{min-height:40px}#learnKeys span{padding-block:2px}}
 @media (max-height:420px){#menu #mLearn{max-width:300px;gap:6px;padding:10px 14px 12px}#mLearn h2{font-size:18px}#learnMain{font-size:14px;line-height:1.35}#learnMore{font-size:13px;line-height:1.35}#mLearn .btn{min-height:38px}#learnKeys span{padding-block:3px}}
@@ -325,7 +321,12 @@ body.learning #duTip{display:none}body.learning #duel :is(.foe,.mine){left:calc(
 #mEnd .btn{min-height:50px}:is(#mEnd,#mLost) .btn{background:#4a4076;color:#fff}:is(#mEnd,#mLost) .btn.main{background:var(--red)}
 @media (max-width:400px){.endBody{gap:16px}.rank.big{width:104px;height:104px;font-size:74px;border-radius:26px}#mEnd .row{flex-wrap:wrap}}
 @media (max-height:420px){#menu{padding-top:calc(10px + var(--st));padding-bottom:calc(10px + var(--sb))}#menu #mEnd{gap:8px;max-width:560px}.rank.big{width:96px;height:96px;font-size:68px}#endList li{padding:5px 0}#endGift{padding:7px 14px}}
-body.dueling :is(#btnHome,#btnSkill,#btnPhoto){display:none}
+/* A fight shows one button in the corner. With keys the stance button joins it, by touch there is one for that at the thumb */
+body.dueling :is(#btnHome,#btnSkill,#btnPhoto,#btnSet),body[data-input=touch].dueling #btnStance,body:not(.dueling) #btnPause{display:none}body.dueling .tools{flex-direction:column;align-items:flex-end}
+#btnPause{width:44px;padding:0;border-radius:28%;background:rgba(27,23,48,.65);box-shadow:inset 0 0 0 2px rgba(255,255,255,.4)}#btnPause svg{width:60%;height:60%;stroke-width:2}#btnPause:hover{background:#322b56}
+#pause{width:min(300px,calc(100vw - 48px));padding:0 4px 4px;background:none;color:#fff;overflow:visible}#pause[open]{display:grid;gap:12px}#pause::backdrop{background:rgba(13,10,31,.74)}#pause h2{text-align:center;font-size:30px;margin-bottom:6px}
+#pause .btn{min-height:54px;border-radius:16px;font-size:18px;font-weight:800;background:#3a3160;color:#fff;box-shadow:inset 0 0 0 2px rgba(255,255,255,.12)}#pause .btn:hover{background:#4a4076}#pause .btn.main{background:var(--red)}#pause #playQuit{background:none;box-shadow:inset 0 0 0 2px rgba(255,255,255,.28)}body[data-pad] #pause :focus,#pause :focus-visible{outline:3px solid #fff;outline-offset:3px}
+@media (max-height:380px){#pause[open]{gap:8px}#pause h2{font-size:24px;margin:0}#pause .btn{min-height:46px}}
 
 #playRow{margin-top:0}#playRow .btn{min-width:0}
 

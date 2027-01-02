@@ -28,7 +28,7 @@ import type {Beat,CombatEvents,HitResolved,Side} from '../../combat/events.ts';
 import type {Dot,Hand,Move,Program} from '../../target/types.ts';
 import type {DuFx} from './types.ts';
 type BossHit=HitResolved&{side:Side};
-export const duEl={box:$('#duel'),hp:$('#duHp'),lag:$('#duLag'),post:$('#duPost'),my:$('#duMy'),st:$('#duSt'),mine:$('#duMine'),tip:$('#duTip'),end:$('#duEnd')};$<HTMLImageElement>('#duFace').src=FACE.wooden!;
+export const duEl={box:$('#duel'),hp:$('#duHp'),lag:$('#duLag'),post:$('#duPost'),my:$('#duMy'),st:$('#duSt'),tip:$('#duTip'),end:$('#duEnd')};$<HTMLImageElement>('#duFace').src=FACE.wooden!;
 export const duTip=(s:string,secs=0)=>{duEl.tip.textContent=s;duEl.tip.hidden=!s;duel.tipT=secs}; // secs: goes away by itself after this long
 
 /* Graphics cards only really build a shader on its first draw (a hitch of up to .4 seconds on AMD), so warm up every effect off screen while the opponent is still falling; don't let it land on the first parry */
@@ -173,4 +173,4 @@ const duSeen:Record<string,number|string>={};let duLagV=1;
 export function duHud(){const D=duel,set=(k:keyof typeof duEl,v:number)=>{v=Math.round(clamp(v,0,1)*400)/400;if(duSeen[k]!==v){duSeen[k]=v;duEl[k].style.transform=`scaleX(${v})`}};
   const hp=D.hp/TUNING.hp;duLagV=hp>duLagV?hp:duLagV+(hp-duLagV)*(1-Math.exp(-D.raw*3.5));set('hp',hp);set('lag',duLagV);set('post',D.state==='stag'?1:D.post/100);set('my',D.my/TUNING.my);set('st',D.st/100);
   const c=(D.post>70||D.state==='stag'?'near ':'')+(D.my<30?'low ':'')+(D.st<35?'tired ':'')+(D.phase>1?'two ':'');if(duSeen.c!==c){duSeen.c=c;for(const k of['near','low','tired','two'])duEl.box.classList.toggle(k,c.includes(k+' '))}
-  const y=Math.round(view.insetTo);if(duSeen.y!==y){duSeen.y=y;const at=`calc(${y+10}px + var(--lift,0px))`;duEl.mine.style.bottom=y?at:'';duEl.box.style.setProperty('--mine',y?at:null)}}
+  const y=Math.round(view.insetTo);if(duSeen.y!==y){duSeen.y=y;duEl.box.style.setProperty('--above',y?`calc(${y}px + var(--lift,0px))`:null)}} // the hint sits above the touch buttons

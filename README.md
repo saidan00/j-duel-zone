@@ -10,7 +10,7 @@ Or open `index.html` in Chrome, Edge, Firefox or Safari and play, with no networ
 
 ## How to play
 
-The opening screen has two modes, **Duel** and **Mayhem**, and **Skills**, where you choose your stance and three finishers. `Esc` (Menu on a controller, the Settings button on a phone) pauses; from there you can leave or start the fight again.
+The opening screen has two modes, **Duel** and **Mayhem**, and **Skills**, where you choose your stance and three finishers. In a fight `Esc` (Menu on a controller, the button at the top right on a phone) pauses: go on, start again, Settings or give up.
 
 ### Mayhem
 
@@ -35,7 +35,7 @@ Parries fill the boss's posture bar until it breaks. When its health is gone, un
 
 Each win is ranked S, A, B or C from how well you answered its attacks, the health you have left and the time. Beating a boss unlocks the next one, and the first win gives a reward: Woodclad gives the Spirit Weaving stance for duels. Mayhem has every stance from the start. The second and third boss are not in the game yet. Progress is kept in your browser.
 
-In the game, the book button at the top right opens the Guide panel: how to play, the current key bindings, what each setting means and an introduction to the project.
+**Guide** on the opening screen opens a panel with how to play, the current key bindings, what each setting means and an introduction to the project.
 
 Finishers contain fast flashes. If they bother you, choose Straight Punch (no scene) and turn off **Screen shake on hit** in Settings.
 
@@ -55,10 +55,10 @@ Finishers contain fast flashes. If they bother you, choose Straight Punch (no sc
 
 One button per move. Press again and again and your hands take turns: left, right, left. If one hand is still busy, the other one punches.
 
-**Controller:** plug it in and press any button; the buttons on screen change to the names on your controller. In menus the D-pad or left stick moves, A / ✕ selects, B / ○ goes back, LB and RB / L1 and R1 change tabs. Menu / Options opens Settings, View / Create opens the Guide, and during play the D-pad reaches the buttons at the top. Its buttons can be changed in Settings once it is connected, where vibration can be turned off too. Some browsers only allow sound after one key press, click or tap.
+**Controller:** plug it in and press any button; the buttons on screen change to the names on your controller. In menus the D-pad or left stick moves, A / ✕ selects, B / ○ goes back, LB and RB / L1 and R1 change tabs. Menu / Options pauses a fight and opens Settings elsewhere, View / Create opens the Guide from the menus, and during play the D-pad reaches the buttons at the top. Its buttons can be changed in Settings once it is connected, where vibration can be turned off too. Some browsers only allow sound after one key press, click or tap.
 
 The three unleash buttons play one finisher each. All three share one rage bar: until it is full the pictures are dim and gray, once full they light up in full color and any of them can be pressed. After a finisher comes the K.O., the bag bursts (except with Thunder Spear, where the bag stays whole and only gets a hole) and a new bag drops in. Press one of the three buttons again to skip the scene. Change keys with the Settings button at the top right.
-Clicking or tapping the bag itself hits that exact spot: the middle alternates your hands, the sides use the hand on that side. Phones have touch buttons ready: moves under the right thumb, finishers and stance under the left. Held upright there are just two attack buttons, blue for quick moves and red for heavy ones, and the moves and hands change by themselves as you keep pressing; Spirit Weaving keeps a button for each spell. Held sideways you get all four moves, placed like the keys `J K L` with `I` above `K`.
+Clicking or tapping the bag itself hits that exact spot: the middle alternates your hands, the sides use the hand on that side. Phones have touch buttons ready: moves under the right thumb, finishers and stance under the left. There are just two attack buttons, blue for quick moves and red for heavy ones, and the moves and hands change by themselves as you keep pressing; Spirit Weaving keeps a button for each spell. It is the same held upright or sideways. With keys all four moves are on screen, placed like `J K L` with `I` above `K`.
 
 For a clean screen, turn off **Show attack buttons** and **Show finisher buttons** in Settings. The keys still work as usual. On a phone, tap the bag to punch, and once rage is full, hold your finger on the bag to unleash one of the three assigned finishers at random.
 

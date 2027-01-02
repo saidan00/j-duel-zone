@@ -19,7 +19,7 @@ import {device,how,label} from './device.ts';
 import {dlg,thumbPads,toast} from './input.ts';
 import {steerMenu} from './gamepad.ts';
 import {finSlot,renderLoadout} from './loadout.ts';
-import {clock,renderProfile} from './profile.ts';
+import {clock,renderProfile,showMe} from './profile.ts';
 import type {BossCard} from '../bosses/progress.ts';
 import type {Ending} from '../scenes/match.ts';
 type Screen='home'|'profile'|'skill'|'try'|'map'|'prep'|'end'|'lost'|'learn';
@@ -76,12 +76,12 @@ function draw(){
 function open(s:Screen){
   if(s==='skill')$('#mSkill').append($('#loadout'));if(s==='prep')$('#prepGo').before($('#loadout'));screen=s;wanted=null;home.dark=s!=='home';draw();box.scrollTop=0;$('#loadout').scrollTop=0;if(!device.touch||device.now==='pad')main()?.focus({preventScroll:true})}
 const back=()=>{if(screen==='try')stopPreview();else if(screen==='skill'&&kept!==null)toTraining();else if(screen!=='home')open(screen==='end'||screen==='prep'?'map':'home')};
-home.show=on=>{document.body.classList.toggle('at-menu',on);box.hidden=!on;measureInset();if(on){if(!$('#sheet').hidden)toggleSheet(false);open(ending?'end':landing??(home.dark?'map':'home'));landing=null;tried?.();tried=null}else{wanted=null;ending=null;if(box.contains(document.activeElement))(document.activeElement as HTMLElement).blur()}};
+home.show=on=>{if(!on)showMe();document.body.classList.toggle('at-menu',on);box.hidden=!on;measureInset();if(on){if(!$('#sheet').hidden)toggleSheet(false);open(ending?'end':landing??(home.dark?'map':'home'));landing=null;tried?.();tried=null}else{wanted=null;ending=null;if(box.contains(document.activeElement))(document.activeElement as HTMLElement).blur()}};
 match.ended=e=>{ending=e};
 $('#goBoss').onclick=()=>{audioOn();open('map')};
 $('#goTrain').onclick=()=>{audioOn();const no=goTo('training');if(no)toast(tr(no))};
 $('#goProfile').onclick=()=>{audioOn();open('profile')};
-$('#goGuide').onclick=()=>$('#btnGuide').click();$('#goSet').onclick=()=>$('#btnSet').click();
+$('#goSet').onclick=()=>$('#btnSet').click();
 for(const b of box.querySelectorAll<HTMLElement>('[data-back]'))b.onclick=()=>{ending=null;back()};
 /* ── The Skill and preparation screens ── Skill opens from the opening screen, or from training and then back to it */
 let kept:number|null=null; // rage to give back on returning to training, null: opened from the opening screen
@@ -116,14 +116,16 @@ addEventListener('keydown',e=>{ // ui/input.ts leaves every key alone while a me
   if(e.code==='Escape'){if(!e.repeat)box.querySelector<HTMLElement>('section:not([hidden]) [data-back]')?.click();return}
   const d=({ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right'} as const)[e.code as 'ArrowUp'];if(d&&!(/Left|Right/.test(e.code)&&(e.target as Element).matches('input[type=text]'))){e.preventDefault();steerMenu(d)} // left and right move the cursor while writing a name
 });
-{const redraw=device.changed;device.changed=()=>{redraw();if(home.on||match.teaching)draw()}} // also after a language change
+{const redraw=device.changed;device.changed=()=>{redraw();showMe();if(home.on||match.teaching)draw()}} // also after a language change
 
-/* ── Pause: the top of Settings ── */
+/* ── Pause ── the fight stands still while a dialog is open. Settings opens on top of it and closing it comes back here */
 $('#btnHome').onclick=()=>goHome();
-$('#btnSet').addEventListener('click',()=>{
-  const fighting=!!match.boss&&!match.lost;$('#playRow').hidden=!box.hidden;$('#playOn').hidden=$('#playAgain').hidden=!fighting;$('#setT').textContent=tr(fighting?'paused':'settings');
-  ($('#playOn') as HTMLButtonElement).autofocus=fighting;$('#playLeave').textContent=tr(fighting?'playQuit':'playLeave');
-},true);
-const settings=dlg as unknown as HTMLDialogElement;$('#playOn').onclick=()=>settings.close();
-$('#playAgain').onclick=()=>{settings.close();retryFight()};
+const pause=$('#pause') as unknown as HTMLDialogElement,settings=dlg as unknown as HTMLDialogElement;
+$('#btnPause').onclick=()=>{$('#playAgain').hidden=!match.boss;pause.showModal()};
+$('#playOn').onclick=()=>pause.close();
+$('#playAgain').onclick=()=>{pause.close();retryFight()};
+$('#pauseSet').onclick=()=>$('#btnSet').click();
+$('#playQuit').onclick=()=>{pause.close();goHome()};
+/* In training the way out is at the top of Settings */
+$('#btnSet').addEventListener('click',()=>{$('#playRow').hidden=!box.hidden||pause.open},true);
 $('#playLeave').onclick=()=>{settings.close();goHome()};

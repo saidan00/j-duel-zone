@@ -128,17 +128,24 @@ Design: [docs/bosses/guardian/](docs/bosses/guardian/README.md), approved on 202
 - [ ] N6.4 Feint and element change tutorial card
 - [ ] **Milestone check:** the final fight forces the use of both stances
 
-### T. Two attack buttons on an upright phone *(needs N2; see "Two attack buttons on an upright phone" in the plan)*
+### T. Two attack buttons by touch *(needs N2; see "Two attack buttons by touch" in the plan)*
 - [x] T1 *You:* color of the guard button: steel, with its shield picture, decided on 2027-01-02
 - [x] T1b *You:* layout in [docs/phone-buttons.svg](docs/phone-buttons.svg) approved, with a picture on the two buttons
 - [x] T2 Choosing the move and the hand: quick and heavy each alternate between the stance's two moves of that kind and start over after a rest; the same hand throws 1 to 3 in a row at random, a busy hand passes to the other; pure, with unit tests, in `src/stances/turn.ts`
 - [x] T3 The two buttons: touch in portrait only, blue and red, no words, bigger than today, in training and in a fight; swaps at once when the phone is turned or a controller is picked up
+- [x] T3d The same round buttons in landscape: two attacks (four for Spirit Weaving), guard, dodge and stance along the left thumb
 - [x] T3a Spirit Weaving keeps four round buttons along the sweep of the thumb: quick pair low, heavy pair high
 - [x] T3b Guard button in steel instead of blue, in every layout, pressed state too
 - [x] T3c Guard, dodge and stance switch along the sweep of the left thumb, larger pictures and no words; guard and dodge no longer shrink with a single stance
 - [x] T4 Tutorial cards, Guide and hints show the blue or red button in this layout, in both languages
-- [x] T5 `tests/input.mjs`: layout at every portrait size, both buttons alternate, four buttons everywhere else; `AI_IMPLEMENTATION_GUIDE.md`
-- [ ] **Milestone check, you play-test:** on a real phone with two thumbs, a whole fight without hitting the wrong button
+- [x] T5 `tests/input.mjs`: layout at every size, both buttons alternate, four buttons with keys and controller; `AI_IMPLEMENTATION_GUIDE.md`
+- [ ] **Milestone check, you play-test:** on a real phone with two thumbs, a whole fight without hitting the wrong button, upright and sideways
+
+### U. Bars and pause *(needs T; see "Bars and pause" in the plan)*
+- [x] U1 *You:* layout and pause icon chosen from pictures
+- [x] U2 Bars facing each other at the top with picture and name of both, every screen shape; hidden while the tutorial cards are open
+- [x] U3 Pause button and pause menu with Settings inside, by keys, controller and touch; the Guide only on the opening screen
+- [x] U4 `tests/menu.mjs`, `tests/input.mjs`, guide and design guideline
 
 ### D. Difficulty modes *(needs N2; asked for on 2027-01-02, see "Difficulty modes" in the plan. No code yet)*
 - [ ] D1 Refactor: move the parry and dodge windows out of `TUNING` into a table with a row per mode, handed to a fight when it starts. Overpressure is today's numbers, nothing else changes; unit tests and `compare.mjs duel` show the same fight as before

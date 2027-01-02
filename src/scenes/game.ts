@@ -57,7 +57,7 @@ export function unleash(slot){ // slot: which finisher button, counted from 0. R
 export function quake(v,px){ // a heavy shake: the scene, the score, the buttons and the controller
   rumble(v>=.8?5:v>=.5?4:3,v*520);
   if(!opts.shake)return;game.quake=Math.max(game.quake,v);
-  for(const e of document.querySelectorAll('.score,.tools,#pads'))e.animate(Array.from({length:14},(_,i)=>{const k=px*Math.pow(1-i/13,1.6);return{transform:`translate(${rnd(-k,k)}px,${rnd(-k,k)}px)`}}),{duration:v*620});
+  for(const e of document.querySelectorAll('.score,body:not(.dueling) .tools,#pads'))e.animate(Array.from({length:14},(_,i)=>{const k=px*Math.pow(1-i/13,1.6);return{transform:`translate(${rnd(-k,k)}px,${rnd(-k,k)}px)`}}),{duration:v*620}); // the pause button keeps still, or it would run into the bars
 }
 function knockOut(c={}){ // c: see Finish in combat/events.ts. finishing blow: the bag bursts apart, the K.O text slams down, then a new bag drops. c.pierce: the bag stays whole, only a hole is punched through, so wait longer to show the hole. c.late: how many seconds later the K.O text slams down. c.mute: the move makes its own burst sound. A bag in flight (bag.fly) bursts where it is flying to
   if(c.pierce){const low=target.slump?target.slump():0;game.slow=1;setRage(game.keep);game.keep=0;koEnd(.52,-.62-low);return}

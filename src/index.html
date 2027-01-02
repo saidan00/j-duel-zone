@@ -43,8 +43,8 @@
 </div>
 
 <div class="tools">
+  <button class="tool" id="btnPause" data-ta="paused"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.2" y="4.5" width="5" height="15" rx="1.9"/><rect x="13.8" y="4.5" width="5" height="15" rx="1.9"/></svg></button>
   <button class="tool" id="btnMore" data-ta="more" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg></button>
-  <button class="tool" id="btnGuide" data-ta="guide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10 4.9 7 4.3 3 4.5v13.3c4-.2 7 .4 9 2 2-1.6 5-2.2 9-2V4.5c-4-.2-7 .4-9 2zM12 6.5v13.3"/></svg><span class="cap" data-t="guide" aria-hidden="true"></span></button>
   <button class="tool" id="btnHome" data-ta="playLeave"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5L12 4.5l8 7M6.5 10v9h11v-9"/></svg><span class="cap" data-t="playLeave" aria-hidden="true"></span></button>
   <button class="tool" id="btnSkill" data-ta="mSkill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2.5L4.5 13.5h6.2L9.5 21.5l9.5-12h-6.4z"/></svg><span class="cap" data-t="mSkill" aria-hidden="true"></span></button>
   <button class="tool" id="btnStance" aria-haspopup="menu" aria-expanded="false" aria-controls="stances"><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg><kbd></kbd><span class="cap" data-t="skStance" aria-hidden="true"></span></button>
@@ -55,7 +55,7 @@
 
 <div id="duel" hidden>
   <div class="foe"><img id="duFace" alt="" draggable="false"><b data-t="duName"></b><div class="bar life"><i id="duLag"></i><i id="duHp"></i><u></u></div><div class="bar poise"><i id="duPost"></i></div></div>
-  <div class="mine" id="duMine"><div class="bar life"><i id="duMy"></i></div><div class="bar wind"><i id="duSt"></i></div></div>
+  <div class="mine"><img id="duMe" alt="" draggable="false"><b id="duMyName"></b><div class="bar life"><i id="duMy"></i></div><div class="bar wind"><i id="duSt"></i></div></div>
   <p id="duTip" role="status"></p>
   <div id="duEnd" hidden></div>
 </div>
@@ -140,7 +140,7 @@
 
 <dialog id="settings" aria-labelledby="setT">
   <header><h2 id="setT" data-t="settings"></h2><button class="x" id="setX" data-ta="close"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button></header>
-  <section id="playRow" class="row"><button class="btn main" id="playOn" data-t="playOn"></button><button class="btn" id="playAgain" data-t="endAgain"></button><button class="btn" id="playLeave"></button></section>
+  <section id="playRow" class="row"><button class="btn" id="playLeave" data-t="playLeave"></button></section>
   <div class="seg tabs" id="setTabs" role="group" aria-labelledby="setT"><button data-t="tabGeneral"></button><button data-t="tabControls"></button><button data-t="tabDisplay"></button></div>
   <div id="setBody">
   <div><section>
@@ -164,6 +164,9 @@
   </section></div>
   </div>
 </dialog>
+
+<!-- After #settings: with both open, the first open dialog in the page is the one on top (ui/gamepad.ts) -->
+<dialog id="pause" aria-labelledby="pauseT"><h2 id="pauseT" data-t="paused"></h2><button class="btn main" id="playOn" data-t="playOn" autofocus></button><button class="btn" id="playAgain" data-t="endAgain"></button><button class="btn" id="pauseSet" data-t="settings"></button><button class="btn" id="playQuit" data-t="playQuit"></button></dialog>
 
 <dialog id="goneDlg" aria-labelledby="goneT"><h2 id="goneT" data-t="acDelT"></h2><p data-t="acDelNote"></p><div class="row"><button class="btn main" id="goneNo" data-t="acDelNo" autofocus></button><button class="btn" id="goneYes" data-t="acDel"></button></div></dialog>
 

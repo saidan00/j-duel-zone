@@ -13,7 +13,7 @@ Drawn up on 01/01/2027, based on the `thu/parry` branch (`8de4c87`). This docume
 | Weapons | Called **stances**; the word "weapon" is not used. Bring up to 2 stances into a fight, one button switches between them. Bare Knuckle is a look of Boxing, not a stance of its own: whoever owns only Boxing brings one stance |
 | Attack type counters | Quick → Heavy → Guard → Quick (the arrow means "beats") |
 | Dodge | There is a separate dodge button. Some boss attacks cannot be blocked or parried, only dodged, so that parry spam cannot win |
-| Attack buttons | Drop the left-hand and right-hand button pairs. One button per attack kind, the hands alternate by themselves. Touch on an upright screen gets only two, quick and heavy; see "Two attack buttons on an upright phone" |
+| Attack buttons | Drop the left-hand and right-hand button pairs. One button per attack kind, the hands alternate by themselves. Touch gets only two, quick and heavy; see "Two attack buttons by touch" |
 | Controller | Game controller support both in the duel and in menus |
 | Element counters | Water → Fire → Wind → Lightning → Earth → Water. **Earth is not in the first release**, added later. Few elements, easy to remember; replacing or adding an element only edits one table |
 | Attaching elements | Stances have no built-in element; the player attaches one before the fight. Spirit Weaving alone has an element per spell, in exchange for weaker attacks |
@@ -61,7 +61,8 @@ Settings has grown into a mix of three things: what you fight with, what belongs
 | Language, sound | Settings, **General** tab |
 | Keys, controller buttons, button style, show attack buttons, show finisher buttons, vibration | Settings, **Controls** tab |
 | Screen shake, hit words, smooth edges | Settings, **Display** tab |
-| Keep fighting, Fight again, Give up / Leave (while paused) | Stays on top of Settings, above the tabs |
+| Keep fighting, Fight again, Settings, Give up | Their own pause menu in a fight, see "Bars and pause". In training, Main menu stays on top of Settings |
+| Guide | Opening screen only, not in training or a fight |
 
 **Skill menu.** A full page like the boss map, opened from the opening screen and from a corner button in Training. Two parts:
 
@@ -167,7 +168,7 @@ Every rule worth knowing is taught with illustrated cards **before the fight**, 
 - **Pictures come from the game itself:** each card is a looping clip of a few seconds, performed with the real boss, moves and effects, slowed down and pausing at the key moment. This adds no image files, and changing a move automatically updates the picture. Players with reduced motion turned on see a still frame of that moment.
 - **Buttons match the device** in hand: keys, controller buttons or touch buttons, even after keys have been rebound.
 - **When it appears:** by itself the first time you fight each boss, flipping through cards, with a skip button. It does not appear again on rematches.
-- **Replaying:** a book button on the boss map (opens the cards directly, not the whole Guide), later also on the preparation screen, and a section in the Guide panel (the book button, during a fight too) collecting every unlocked card. Not in Settings: one place is enough.
+- **Replaying:** a book button on the boss map (opens the cards directly, not the whole Guide), later also on the preparation screen, and a section in the Guide panel (from the opening screen) collecting every unlocked card. Not in Settings: one place is enough.
 - **Adding a boss adds cards:** each boss declares its own cards in data, consisting of the clip and two lines of text in Vietnamese and English.
 
 ### Controls
@@ -176,12 +177,12 @@ Each stance has **four attack kinds, four buttons**. Pressing repeatedly, the ha
 
 | Action | Keyboard | Controller (Xbox / PlayStation) | Phone |
 |---|---|---|---|
-| Straight, Hook, Uppercut, Body shot | `J` `K` `I` `L` | X Y B A / □ △ ○ ✕ | Four buttons on the right thumb side |
+| Straight, Hook, Uppercut, Body shot | `J` `K` `I` `L` | X Y B A / □ △ ○ ✕ | Two buttons on the right thumb side, quick and heavy; Spirit Weaving four |
 | Guard, parry | `S`, right click | LB / L1 | Large button on the left thumb side |
 | Dodge | `A` | RB / R1 | Next to the guard button |
 | Switch stance | `Q` | LT / L2 | Small button above the guard button |
 | Three finishers | `Space` `G` `H` | Hold RT / R2 then press X, Y, B / □, △, ○ | Three pictures, in boss fights shown only at finishing time |
-| Pause: Settings, with Keep fighting, Fight again and Give up on top | `Esc` | Start / Options | Top corner |
+| Pause: Keep fighting, Fight again, Settings, Give up | `Esc` | Start / Options | Top right corner |
 
 - **Keyboard:** left hand defends, right hand attacks. Every key can still be changed in Settings.
 - **On-screen placement:** the four moves are laid out like the keys: `J K L` in a row, `I` above `K`. While a controller is in use they follow its four face buttons.
@@ -191,11 +192,11 @@ Each stance has **four attack kinds, four buttons**. Pressing repeatedly, the ha
 - **Every device goes through one common layer:** keys, mouse, touch and controller are all turned into the same list of actions. The duel rules do not know what the player is holding, so adding a device later does not touch the duel.
 - **Players' old keys:** for anyone who rebound keys, the left-hand key becomes the key for that attack kind, and the right-hand key is dropped.
 
-#### Two attack buttons on an upright phone
+#### Two attack buttons by touch
 
 *Asked for and approved by the project owner on 2027-01-02, and built. Tasks: group T in [DEVELOPMENT_TASKS.md](DEVELOPMENT_TASKS.md).*
 
-Held upright, a phone is played with two thumbs only, and four attack buttons beside the others were too many for them. So with **touch in portrait** the four attack buttons become two, in training and in a fight. **Spirit Weaving alone keeps its four** (decided by the project owner), because each spell has its own element and the player has to be able to pick it.
+A phone is played with two thumbs only, and four attack buttons beside the others were too many for them. So with **touch** the four attack buttons become two (first only in portrait, since 2027-01-02 in landscape too, asked for by the project owner), in training and in a fight. **Spirit Weaving alone keeps its four** (decided by the project owner), because each spell has its own element and the player has to be able to pick it.
 
 ![The buttons today, with Boxing and with Spirit Weaving](docs/phone-buttons.svg)
 
@@ -211,16 +212,26 @@ Held upright, a phone is played with two thumbs only, and four attack buttons be
 - **The stance decides the moves:** the button takes the stance's moves of that kind from the table that exists (`type` in `KINDS`), so a new stance needs no extra work. A stance can ask to keep four buttons.
 - **The space that is freed** goes to bigger buttons, not to new ones.
 - **The left thumb mirrors the right one in a fight** (asked for by the project owner): guard low and largest, dodge above it, stance switch small at the top, where it is not hit by mistake. Pictures only, no words. They stay in place when there is no second stance to switch to. In training and when it is time to finish, the finisher pictures keep their square block.
-- **Nothing else changes:** landscape, keyboard and controller keep four attacks, tapping the bag or the boss still works, turning the phone swaps the buttons at once. The choice of move is made in the button layer and ends in the same `press(id)`, so the fight rules know nothing about it.
+- **Nothing else changes:** keyboard and controller keep four attacks, tapping the bag or the boss still works, picking up a controller swaps the buttons at once. The choice of move is made in the button layer and ends in the same `press(id)`, so the fight rules know nothing about it.
 
 **Watch out when building:**
 
 - **A hand needs time to come back:** about 0.18 seconds after a Straight, 0.26 after an Uppercut. When the drawn hand is still busy the other one punches, as `takeHand` does now, so fast mashing never gets slower or loses a punch; the run of the same hand is just cut short.
 - **Random, but repeatable in tests:** the function that picks the hand gets its random numbers from outside, like the fight rules do.
-- **The top button reaches higher than before,** about 215 instead of 146 pixels from the bottom edge. The player's bars and the hint move up above it; the boss keeps its size.
+- **The top button reaches higher than before,** about 215 instead of 146 pixels from the bottom edge. The hint moves up above it; the boss keeps its size.
 - The tutorial cards, the Guide and the hints name single attack buttons. In this layout they must show the blue or the red button instead.
 
 **The guard button turns steel-colored** and keeps its shield picture (decided by the project owner on 2027-01-02). It was blue, so there would have been two blue buttons: a blue flash of the boss means "parry", and a player in a hurry might hit the blue attack button instead. Blue and red are for attacks only. The button looks the same in every layout, so it is one button to learn.
+
+#### Bars and pause
+
+*Asked for and approved by the project owner from pictures, and built. Tasks: group U.*
+
+- **The bars face each other at the top,** the player left and the boss right, as in a fighting game, so nothing lies over the hands and the boss. Each side has its picture, name, health, and stamina or posture. The player's come from the profile; without a name it says "Player".
+- **Equal room on both sides,** the pause button alone in the top right corner: a rounded square, outlined like the other icons. Upright, picture and name stand above the bars so the bars stay long enough to read; sideways the picture stands beside them.
+- **Hidden while the tutorial cards are open** (asked for by the project owner): only the boss and the card.
+- **Pause menu:** Keep fighting, Fight again, Settings, Give up. Settings opens over it and comes back to it.
+- **No Guide while playing,** only on the opening screen.
 
 ### Element counters
 
@@ -409,7 +420,7 @@ Today the public site serves `index.html` from `main` directly. With many chunks
 | **N4. Sword stance** | Held sword, slash paths, deflect, sound; sheathing the sword when a finisher needs bare hands | N2 | All four attack kinds for both sides, 11 finishers work from this stance |
 | **N5. Boss 2** | Guard break tutorial card, shared body framework extracted from boss 1, shield, guarding, its own arena and music | N2 | Beatable with heavy attacks, very hard with quick punches only |
 | **N6. Boss 3** | Element change tutorial card, feints, quick strings, changing element mid-fight | N3, N5 | The final fight forces the use of both stances |
-| **T. Two attack buttons** | Touch in portrait: one blue button for quick attacks, one red for heavy, each alternating between its two moves | N2 | Training and a whole fight are comfortable with two thumbs; landscape, keyboard and controller are unchanged |
+| **T. Two attack buttons** | Touch: one blue button for quick attacks, one red for heavy, each alternating between its two moves | N2 | Training and a whole fight are comfortable with two thumbs; keyboard and controller are unchanged |
 | **D. Difficulty modes** | Timing windows out of `TUNING` into a table with a row per mode, then Pure Leisure and Overpressure in Settings | N2 | After the refactor the fight is identical; then right answers win in both modes, mashing loses in both, and Pure Leisure is clearly more forgiving |
 | **N7. Polish** | Balance difficulty, ranking, test on real devices, Firefox, Safari, loading on a slow network | Everything | Meets the list in section 5, merged into `main` |
 
