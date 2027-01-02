@@ -13,7 +13,7 @@ Drawn up on 01/01/2027, based on the `thu/parry` branch (`8de4c87`). This docume
 | Weapons | Called **stances**; the word "weapon" is not used. Bring up to 2 stances into a fight, one button switches between them. Bare Knuckle is a look of Boxing, not a stance of its own: whoever owns only Boxing brings one stance |
 | Attack type counters | Quick → Heavy → Guard → Quick (the arrow means "beats") |
 | Dodge | There is a separate dodge button. Some boss attacks cannot be blocked or parried, only dodged, so that parry spam cannot win |
-| Attack buttons | Drop the left-hand and right-hand button pairs. One button per attack kind, the hands alternate by themselves |
+| Attack buttons | Drop the left-hand and right-hand button pairs. One button per attack kind, the hands alternate by themselves. Touch on an upright screen gets only two, quick and heavy. Planned, not built; see "Two attack buttons on an upright phone" |
 | Controller | Game controller support both in the duel and in menus |
 | Element counters | Water → Fire → Wind → Lightning → Earth → Water. **Earth is not in the first release**, added later. Few elements, easy to remember; replacing or adding an element only edits one table |
 | Attaching elements | Stances have no built-in element; the player attaches one before the fight. Spirit Weaving alone has an element per spell, in exchange for weaker attacks |
@@ -190,6 +190,31 @@ Each stance has **four attack kinds, four buttons**. Pressing repeatedly, the ha
 - **Controller:** recognized as soon as it is plugged in, the on-screen button prompts change by themselves to match the type of the last controller pressed, rumble follows the hype tier, rumble can be turned off, buttons can be remapped, and all menus can be navigated without a mouse. Browsers only allow reading the controller frame by frame and do not report the moment of a press, so the parry window on a controller is compensated by half a frame.
 - **Every device goes through one common layer:** keys, mouse, touch and controller are all turned into the same list of actions. The duel rules do not know what the player is holding, so adding a device later does not touch the duel.
 - **Players' old keys:** for anyone who rebound keys, the left-hand key becomes the key for that attack kind, and the right-hand key is dropped.
+
+#### Two attack buttons on an upright phone
+
+*Asked for by the project owner on 2027-01-02. Not in code yet; building it starts when the owner says so. Tasks: group T in [DEVELOPMENT_TASKS.md](DEVELOPMENT_TASKS.md).*
+
+Held upright, a phone is played with two thumbs only, and today there are too many buttons for them. So with **touch in portrait** the four attack buttons become two, in training and in a fight:
+
+| Button | Color | Boxing | Spirit Weaving |
+|---|---|---|---|
+| Quick | Blue | Straight, Body | Wind, Water |
+| Heavy | Red | Hook, Uppercut | Fire, Wire |
+
+- **No words on them,** the color says it all: the same blue and red as the two kinds of attacks everywhere else. Each keeps its place, so it can be found without telling the colors apart, and has a name for screen readers.
+- **Pressing again and again alternates** between the two moves of that kind. After about a second of rest it starts from the first again, like the hands do.
+- **The stance decides the moves:** the button takes the stance's moves of that kind from the table that exists (`type` in `KINDS`), so a new stance needs no extra work.
+- **The space that is freed** goes to bigger buttons, not to new ones. Guard, dodge, stance switch and finishers stay with the left thumb.
+- **Nothing else changes:** landscape, keyboard and controller keep four attacks, tapping the bag or the boss still works, turning the phone swaps the buttons at once. The choice of move is made in the button layer and ends in the same `press(id)`, so the fight rules know nothing about it.
+
+**Watch out when building:**
+
+- **Each move would always come from the same hand,** because moves and hands both alternate in twos: Straight always left, Body always right. If that looks dull, play the pairs as Straight, Body, Body, Straight: all four combinations appear and the hands still take turns.
+- **The element of a spell can no longer be picked** in Spirit Weaving: the two quick spells have different elements, and so do the heavy ones. Settle this with N3.5, before a boss's weakness depends on it.
+- The tutorial cards, the Guide and the hints name single attack buttons. In this layout they must show the blue or the red button instead.
+
+**Open, for the project owner:** the guard button is blue today, so there would be two blue buttons. A blue flash of the boss means "parry", and a player in a hurry may hit the blue attack button instead. Suggested: guard becomes a neutral steel color with its shield picture, and blue and red stay for attacks only.
 
 ### Element counters
 
@@ -378,6 +403,7 @@ Today the public site serves `index.html` from `main` directly. With many chunks
 | **N4. Sword stance** | Held sword, slash paths, deflect, sound; sheathing the sword when a finisher needs bare hands | N2 | All four attack kinds for both sides, 11 finishers work from this stance |
 | **N5. Boss 2** | Guard break tutorial card, shared body framework extracted from boss 1, shield, guarding, its own arena and music | N2 | Beatable with heavy attacks, very hard with quick punches only |
 | **N6. Boss 3** | Element change tutorial card, feints, quick strings, changing element mid-fight | N3, N5 | The final fight forces the use of both stances |
+| **T. Two attack buttons** | Touch in portrait: one blue button for quick attacks, one red for heavy, each alternating between its two moves | N2 | Training and a whole fight are comfortable with two thumbs; landscape, keyboard and controller are unchanged |
 | **D. Difficulty modes** | Timing windows out of `TUNING` into a table with a row per mode, then Pure Leisure and Overpressure in Settings | N2 | After the refactor the fight is identical; then right answers win in both modes, mashing loses in both, and Pure Leisure is clearly more forgiving |
 | **N7. Polish** | Balance difficulty, ranking, test on real devices, Firefox, Safari, loading on a slow network | Everything | Meets the list in section 5, merged into `main` |
 

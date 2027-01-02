@@ -102,7 +102,7 @@ Broken down from [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md). The reasons and des
 - [ ] N3.2b Together with boss 2: element slots that open (can be left empty, locked against boss 1), the boss's element and what it fears, elements counting in the fight, Spirit Weaving as the reward of boss 2
 - [x] N3.3 In a duel, the switch button (already there: `Q`, LT / L2, the corner button, the one above Guard on phones) goes between the two stances brought, instead of every unlocked one; hidden with one stance
 - [ ] N3.4 Sparks, text, sound for the four elements, without any flash
-- [ ] N3.5 Per-spell elements for Spirit Weaving
+- [ ] N3.5 Per-spell elements for Spirit Weaving; decide how touch in portrait picks the element once it has only two attack buttons (group T)
 - [ ] **Milestone check:** reordering or adding a fake element needs only a table edit
 
 ### N4. Sword stance *(needs N2, runs in parallel with N5)*
@@ -127,6 +127,14 @@ Design: [docs/bosses/guardian/](docs/bosses/guardian/README.md), approved on 202
 - [ ] N6.3 Phase 2 changes element, arena, music
 - [ ] N6.4 Feint and element change tutorial card
 - [ ] **Milestone check:** the final fight forces the use of both stances
+
+### T. Two attack buttons on an upright phone *(needs N2; asked for on 2027-01-02, see "Two attack buttons on an upright phone" in the plan. No code yet)*
+- [ ] T1 *You:* color of the guard button, which is blue today like the new quick button
+- [ ] T2 Choosing the move: quick and heavy each alternate between the stance's two moves of that kind and start over after a rest; pure, with unit tests, next to `src/stances/turn.ts`
+- [ ] T3 The two buttons: touch in portrait only, blue and red, no words, bigger than today, in training and in a fight; swaps at once when the phone is turned or a controller is picked up
+- [ ] T4 Tutorial cards, Guide and hints show the blue or red button in this layout, in both languages
+- [ ] T5 `tests/input.mjs`: layout at every portrait size, both buttons alternate, four buttons everywhere else; `AI_IMPLEMENTATION_GUIDE.md`
+- [ ] **Milestone check, you play-test:** on a real phone with two thumbs, a whole fight without hitting the wrong button
 
 ### D. Difficulty modes *(needs N2; asked for on 2027-01-02, see "Difficulty modes" in the plan. No code yet)*
 - [ ] D1 Refactor: move the parry and dodge windows out of `TUNING` into a table with a row per mode, handed to a fight when it starts. Overpressure is today's numbers, nothing else changes; unit tests and `compare.mjs duel` show the same fight as before
