@@ -84,7 +84,7 @@ A target with `arena()` paints its own background over every pixel; without it t
 
 `game.busy` pauses its rules, its guard and `react`, so `src/bosses/wooden/hurt/victim.ts` takes over: `take` and every call on the hold go to four layers, `pierce`, `fling`, `crush`, `recoil`. Each runs every frame and may return a pose for the springs; the first one that does wins. They write plain data into `hurt/state.ts`, which `body.ts` reads to draw. Blocks are placed by `uL` in the torso's frame and squeezed there, before `uB` puts the torso in the scene, so a dent runs across all blocks. A new finisher needs nothing for this as long as it goes through `strike` and `hold`; a new boss should answer the same calls. Timelines and advice per move: [finishers.md](../skills/finishers.md).
 
-★ **A boss never stands like a statue while it lives.** It sways through a finisher as it does while waiting, and freezes where it is with the deciding blow (`'last-blow'`). `makeSway()` gives two waves to **add to whatever pose it is in**, so a beaten pose sways too. They run on real time, because nearly every finisher slows the scene to a third or less. `src/bosses/guardian/guardian.ts` is the example; boss 1 does not use it yet.
+★ **A boss never stands like a statue while it lives.** It sways through a finisher as it does while waiting, and freezes where it is with the deciding blow (`'last-blow'`). `makeSway()` gives two waves to **add to whatever pose it is in**, so a beaten pose sways too. They run on real time, because nearly every finisher slows the scene to a third or less. `src/bosses/guardian/guardian.ts` is the example. ★ Boss 1 does not use it: it has reactions of its own, the layers above.
 
 | Layer in `src/bosses/wooden/hurt/` | Purpose |
 |---|---|
