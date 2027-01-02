@@ -37,6 +37,11 @@ const fore=(x:number,y:number,z:number)=>{let d=tube(x,y,z,.15,.52,.105,.135);d=
 const shield=(x:number,y:number,z:number)=>{const q=Math.hypot(x,y);let d=smax(smax(q-.60,z-.055-.075*(1-q*q*2.6),.02),-.035-z,.02);
   d=smax(d,-smax(q-.50,z+.005,.02),.01);d=Math.min(d,Math.hypot(q-.600,z)-.042);d=Math.min(d,smax(Math.abs(q-.50)-.018,Math.abs(z+.05)-.05,.01)); // drum wall behind the face
   d=smin(d,ell(x,y,z,0,0,.128,.075,.075,.035),.01);return Math.min(d,cap(x,y,z,[-.50,.0,-.045],[.50,.0,-.045],.035,.035),cap(x,y,z,[0,-.48,-.03],[0,.48,-.03],.030,.030))};
+// Phase 2: the drum bursts along this line, and each half bends round the outside of a fist
+export const BEND=.50,edge=(y:number)=>{const t=(v:number)=>Math.abs(v-Math.floor(v)-.5)*2;return -.055+.085*t(y*2.3+.2)+.040*t(y*6.1)};
+const half=(s:number)=>(x:number,y:number,z:number)=>{const u=Math.atan2(x,z+BEND)*BEND,w=Math.hypot(x,z+BEND)-BEND;let d=Math.max(shield(u,y,w),(edge(y)-u)*s*.8)*.9;
+  for(const k of[-.20,.20])d=Math.min(d,smax(smax(Math.abs(y-k)-.045,Math.abs(w+.055)-.022,.01),Math.abs(u-s*.02)-.19,.01));return d}; // two clamps hold it on the arm
+const split=(x:number,y:number,z:number)=>Math.min(Math.max(shield(x-.06,y,z),(edge(y)-x+.06)*.8),Math.max(shield(x+.06,y,z),(x+.06-edge(y))*.8));
 export const PANEL=(a:number,t:number)=>{const A=Math.abs(a),f=lerp(.50,.36,t),w=(Math.PI-2*f)/3;if(A<f)return[0,A/f,(f-A)];if(A>Math.PI-f)return[4,(Math.PI-A)/f,A-Math.PI+f];const k=Math.floor((A-f)/w),r=(A-f)-k*w;return[1+k,Math.abs(r/w-.5)*2,Math.min(r,w-r)]};
 const SK=1.56;
 const skirt=(x:number,y:number,z:number)=>{const zz=z/.84,q=Math.hypot(x,zz),t=clamp(-y/SK,0,1),a=Math.atan2(x,zz),[i,c,e]=PANEL(a,t),R=lerp(.36,.74,Math.pow(t,.88))+(i%4===0?.035:i===2?.018:0)+.02*(1-c*c);
@@ -44,6 +49,7 @@ const skirt=(x:number,y:number,z:number)=>{const zz=z/.84,q=Math.hypot(x,zz),t=c
 const liner=(x:number,y:number,z:number)=>{const t=clamp(-y/SK,0,1);return Math.max((Math.hypot(x,z/.84)-lerp(.31,.66,Math.pow(t,.88)))*.8,y,-y-SK+.16)};
 const inner=(x:number,y:number,z:number)=>Math.min(smax(ring(x,z,.275,.215),Math.abs(y+.25)-.22,.03),smax(Math.hypot(x,z)-.17,Math.abs(y-.70)-.16,.03));
 export const PARTS:Record<string,()=>ReturnType<typeof netData>>={
+  halfL:()=>netData(half(-1),[-.56,-.67,-.52],[.24,.67,.19],.0125),halfR:()=>netData(half(1),[-.24,-.67,-.52],[.56,.67,.19],.0125),split:()=>netData(split,[-.73,-.67,-.14],[.73,.67,.19],.0125),
   torso:()=>netData(torso,[-.72,-.24,-.54],[.72,.80,.56],.0115),helm:()=>netData(helm,[-.42,-.48,-.50],[.42,.48,.42],.0095),crest:()=>netData(crest,[-.60,.22,-.36],[.60,.92,.14],.0115),
   pad:()=>netData(pad,[-.40,-.40,-.34],[.40,.40,.22],.014),up:()=>netData(up,[-.16,-.16,-.06],[.16,.16,.50],.013),fore:()=>netData(fore,[-.23,-.21,.10],[.23,.17,.86],.0115),
   shield:()=>netData(shield,[-.67,-.67,-.14],[.67,.67,.19],.0125),skirt:()=>netData(skirt,[-.92,-1.62,-.78],[.92,.04,.78],.0125),liner:()=>netData(liner,[-.75,-1.6,-.64],[.75,.05,.64],.05),inner:()=>netData(inner,[-.32,-.52,-.28],[.32,.90,.28],.025),
