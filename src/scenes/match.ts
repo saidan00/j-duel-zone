@@ -29,6 +29,7 @@ export const match={
   progress:readProgress(store.get<unknown>('progress',null)),
   tally:createTally(),live:false, // live: from the moment the boss lands until it is ready to be finished
   lost:false,                 // knocked down, choosing between trying again and leaving
+  greet:false,                // the boss about to land was chosen in the menu, so it may say its line (story.ts)
   ended(_e:Ending){},         // ui/menu.ts
   lose(_on:boolean){},        // ui/menu.ts: show or hide the two buttons
   teaching:false,             // the tutorial cards are open, the fight waits
@@ -48,7 +49,7 @@ export function startFight(b:BossCard,watch=false):string|null{ // watch: only t
   let ids=bringing();for(const id of ids)if(!isReady(all[id]!))hurry(all[id]!);
   if(!watch){const late=ids.filter(id=>!isReady(all[id]!));if(late.some(id=>!all[id]!.pack?.bad))return'duLoading';if(late.length)ids=ids.filter(id=>!late.includes(id))} // no network: go in with what is here
   const no=goTo(b.scene!);if(no)return no;
-  again=false;lose(false);wanted=watch||!taught().includes(b.key);only=watch;match.boss=b;match.live=false;match.tally=createTally();
+  again=false;lose(false);wanted=watch||!taught().includes(b.key);only=watch;match.boss=b;match.greet=!watch;match.live=false;match.tally=createTally();
   brought.ids=ids.length?ids:['boxing'];first();return null;
 }
 /** Every try starts with the stance in the first slot */
@@ -66,13 +67,13 @@ export function closeLesson(){
   if(!taught().includes(b.key))store.set('taught',[...taught(),b.key]);if(only)goHome();
 }
 /** From the beginning, same boss */
-export const retryFight=()=>whenFree(()=>{const b=match.boss;if(b)startFight(b)});
+export const retryFight=()=>whenFree(()=>{const b=match.boss;if(b&&!startFight(b))match.greet=false});
 /** After losing: get up where you are, so the next try starts at once */
 let again=false;
 export function rematch(){if(!match.lost)return;lose(false);first();if(target.stuck)again=true;else retryFight()}
 /** Back to the menu, from training or out of a fight. first: run right before leaving */
 export const goHome=(first?:()=>void)=>whenFree(()=>{first?.();const dark=!!match.boss;home.dark=dark;if(!goTo('home'))close()});
-function close(){again=match.lost=wanted=only=false;if(match.teaching){match.teaching=false;match.learn(false)}match.boss=null;match.live=false;brought.ids=null;wear(opts.stance);renderPads()} // back to the stance chosen for training
+function close(){again=match.lost=wanted=only=false;if(match.teaching){match.teaching=false;match.learn(false)}match.boss=null;match.live=match.greet=false;brought.ids=null;wear(opts.stance);renderPads()} // back to the stance chosen for training
 afterKO.run=()=>{ // the boss is gone and the next one would drop in now
   const b=match.boss;if(!b)return false;
   if(fin.cur){game.script.push({t:.05,fn:()=>{afterKO.run!()}});return true} // let the finisher's own scene end first

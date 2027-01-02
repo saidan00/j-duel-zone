@@ -1,7 +1,8 @@
 # Story: The ring in your head (Võ đài trong đầu)
 
 **Read when:** you write or place a line of story, or start a new boss.
-**Status:** direction chosen by the project owner on 2027-01-02. The lines below are a first draft waiting for the owner's review. Nothing is in the game yet.
+**Code:** `src/scenes/story.ts`, the lines in `LANG.story` (`src/core/lang.ts`).
+**Status:** direction chosen by the project owner on 2027-01-02. In the game: the four lines of boss 1. Not yet: the opening, bosses 2 and 3, the end of the chapter ([plan.md](plan.md#story-s)).
 
 **In one sentence:** after a bad day you go home and punch the bag; punch hard enough and it opens the Duel Zone, where everything you have bottled up stands waiting in armor.
 
@@ -28,22 +29,22 @@
 
 ## Where the lines appear
 
-Agreed with the project owner on 2027-01-02, not in the game yet. Every line uses a pause the game already has: no new screen, no extra press.
+★ Agreed with the project owner on 2027-01-02. Every line uses a pause the game already has: no new screen, no extra press.
 
 | Moment | Where | How |
 |---|---|---|
-| Opening | The bag in the dark, before the menu | Three lines one after another, about 6 seconds. Only the first time the game is opened; one tap or key skips it |
-| Boss enters | The small line low on the screen where hints are shown (`#duTip`) | It lands, its name shows large as today, the line follows and fades |
+| Opening *(planned)* | The bag in the dark, before the menu | Three lines one after another, about 6 seconds. Only the first time the game is opened; one tap or key skips it |
+| Boss enters | A small line low on the screen (`#duLine`), on phones just above or between the buttons | It lands, its name shows large, the line follows and fades |
 | Phase 2 | The same line | During the roar, about 2 seconds in which it does not attack |
 | Beaten | Result screen, right under "… is down!" | Stays |
 | You lose | The screen with the two buttons, above them | Stays |
-| End of a chapter | After the result screen of its last boss | Like the opening |
+| End of a chapter *(planned)* | After the result screen of its last boss | Like the opening |
 
 - **Low on the screen,** never over the boss's face or fists.
-- **The entering line only when the fight is started from the menu.** Trying again at once skips it.
-- **One text at a time.** If the player still needs the hint about the guard button, the story line comes first and the hint after it.
+- **The entering line only when the fight is started from the menu.** Trying again at once skips it, Fight again on the results counts as from the menu.
+- **One text at a time.** If the player still needs the hint about the guard button, the story line comes first and the hint after it. A hint about the attack coming right now ends the story line, and the tutorial cards and the pause menu hold it back.
 - **Text only,** no voice. It follows the language of the game.
-- **Each boss brings its own four lines,** in its own package or in `LANG` next to its name, so a new boss needs no change to the screens.
+- **Each boss brings its own four lines** in `LANG.story`, by its key and in both languages: `enter`, `two`, `beaten`, `lost`. Nothing else to do: `story.ts` listens to the events of the fight, and a boss without lines shows none.
 
 ## Opening, shown once, can be skipped
 

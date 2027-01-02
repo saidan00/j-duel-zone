@@ -32,6 +32,7 @@ export * from './scenes/home.ts';
 export * from './finishers/straight.ts';
 export * from './ui/settings.ts';
 export * from './scenes/match.ts';
+export * from './scenes/story.ts';
 export * from './scenes/preview.ts';
 export * from './ui/loadout.ts';
 export * from './ui/guide.ts';
