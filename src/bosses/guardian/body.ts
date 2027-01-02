@@ -9,6 +9,7 @@ import {view} from '../../engine/view.ts';
 import {bag,ko} from '../../target/bag.ts';
 import {stage} from '../../target/target.ts';
 import {fin} from '../../finishers/finisher.ts';
+import {game as shared} from '../../scenes/game.ts';
 import {BODY_VS,ONE,burst,frame,hash,makeRig,thrown} from '../shared/rig.ts';
 import {fresh} from '../shared/hurt/state.ts';
 import {DU_TELL,duel} from '../shared/duel/state.ts';
@@ -18,6 +19,8 @@ import {PAINT,PARTS,birdOn} from './paint.ts';
 import type {DrawHooks,Mesh,Program} from '../../target/types.ts';
 import type {Part,Pose14,Shard} from '../shared/rig.ts';
 import type {Wrecked} from '../shared/hurt/state.ts';
+import type {HandLight} from '../../target/target.ts';
+const game=shared as unknown as {heat:number};
 const meshes={} as Record<string,Mesh>;for(const k of PARTS)later('guardian',()=>{meshes[k]=keptMesh('guardian',[k])});
 export const bodyP=program(BODY_VS,PAINT);
 
@@ -83,11 +86,17 @@ export function breakShield(){if(!look.whole)return;look.whole=false;const{Q,at}
 export const mendShield=()=>{look.whole=true;pieces.t=9};
 const flying=()=>pieces.t>pieces.life?[]:pieces.m.map(q=>{const t=pieces.t,V=rotAxis(q.ax,q.w*t),r=(i:number)=>m3v(V,pieces.R.slice(i,i+3)),X=r(0),U=r(3),Z=r(6),p=add(add(q.c,mul(q.v,t)),[0,-4.9*t*t,0]);return mat(X,U,Z,sub(p,add(mul(X,q.o[0]!),mul(U,q.o[1]!))))});
 let debris:Shard[]|null=null;const FLAT=new Float32Array(16),NO_HOLE=new Float32Array(8);
+const coreAt=()=>add(bag.pos,m3v(bag.M,sized([0,.33,.62]))),stormNow=()=>look.storm*lerp(1,duel.core,.5)*wrecked.life; // the light inside goes out with its life
+/** The same lights from behind and the same core on the player's hands, and the dark of the yard while a finisher plays */
+export function handLight():HandLight{
+  const e=arenaEdges(look.two),c=coreAt(),d=stage.dark;
+  return{back:mul(e.back,3.4*d),side:mul(e.side,2.2*d),core:[c[0]!,c[1]!,c[2]!,ko.on?0:(1.8*stormNow()+.8*look.two*wrecked.life)*d],coreC:[.25,.115,1],dim:.5*game.heat*d};
+}
 export function drawBody(F:DrawHooks){
-  const u=(bodyP as unknown as Program).u,core=add(bag.pos,m3v(bag.M,sized([0,.33,.62])));gl.useProgram(bodyP.p);gl.uniformMatrix4fv(u.uVP!,false,view.VP);gl.uniform3fv(u.uCam!,view.cam);birdOn(u.uBird!);
+  const u=(bodyP as unknown as Program).u,core=coreAt();gl.useProgram(bodyP.p);gl.uniformMatrix4fv(u.uVP!,false,view.VP);gl.uniform3fv(u.uCam!,view.cam);birdOn(u.uBird!);
   const q=ko.on?null:wrecked.squeeze?.(F),h=ko.on?null:wrecked.hole,D=duel,life=wrecked.life;gl.uniform4fv(u.uCr!,q?q.v:FLAT);gl.uniform1f(u.uSw!,q?q.swirl:0);gl.uniform4fv(u.uHo!,h?[...h.p,h.r,...h.d,h.glow]:NO_HOLE);
   const e=arenaEdges(look.two),s=F.sun&&F.sun(),left=stage.dark*(1-(s?clamp(s.k,0,1):0));gl.uniform3fv(u.uBack!,mul(e.back,left));gl.uniform3fv(u.uSide!,mul(e.side,left)); // a finisher with a light of its own puts these out
-  const storm=look.storm*lerp(1,D.core,.5)*life;gl.uniform4f(u.uK!,storm,D.white,look.two,look.clock);const next=bag.move<0;gl.uniform4f(u.uWear!,next?0:D.crack*life*.9,next?0:1-D.hp/D.s.foe.hp,look.rings,0);gl.uniform1i(u.uPiece!,-1);gl.uniform4f(u.uCore!,core[0],core[1],core[2],ko.on?0:.35*storm+.35*look.two);
+  const storm=stormNow();gl.uniform4f(u.uK!,storm,D.white,look.two,look.clock);const next=bag.move<0;gl.uniform4f(u.uWear!,next?0:D.crack*life*.9,next?0:1-D.hp/D.s.foe.hp,look.rings,0);gl.uniform1i(u.uPiece!,-1);gl.uniform4f(u.uCore!,core[0],core[1],core[2],ko.on?0:.35*storm+.35*look.two);
   gl.uniform4fv(u.uLit!,F.lit?F.lit():[0,0,0,0]);const l=F.lamp&&F.lamp();gl.uniform4fv(u.uLamp!,l?l.at:[0,0,0,0]);gl.uniform3fv(u.uLampC!,l?l.c:[0,0,0]);
   const put=(part:string,m:Float32Array,arm=0)=>{const on=arm&&(part==='shield'?D.glow[0]!==DU_TELL.grab:part!=='fore'||arm===2||look.two>.5)?D.fist[arm-1]!:0;gl.uniform4f(u.uTell!,...(on?D.glow[arm-1]!:[0,0,0]) as [number,number,number],on);gl.uniform1i(u.uPart!,PARTS.indexOf(part as typeof PARTS[number]));gl.uniformMatrix4fv(u.uL!,false,m);draw(meshes[part])};
   gl.uniformMatrix4fv(u.uB!,false,ko.on?ONE:mat(bag.M.slice(0,3),bag.M.slice(3,6),bag.M.slice(6,9),bag.pos));

@@ -69,6 +69,7 @@ A `pierce` kill has `late` .52, puts the text low so the hole stays visible, and
 - **Graying the scene** is `setGray(0..1)` (`src/engine/webgl.ts`), a uniform in the background and lit shaders, not an extra pass. Only the wind-up of a grab uses it. Output that must keep its color goes through `film()` instead of `tone()`. Bronze is close to the yellow of a grab, so `src/bosses/guardian/paint.ts` takes the color out of everything but the hands.
 - **Tutorial cards.** They open by themselves before the first fight with a boss (save key `taught`). The target gives `lessons` (ids), `demo(id)` and `lesson`; the words are in `LANG` under `lessons.<boss>`; `src/bosses/shared/duel/lesson.ts` shows how to write a clip: real beats, and what the player answers. While they are open `body.learning` is set, nothing counts, and the fight continues from where it was afterwards.
 - **A tell may sit on something else than the fist:** `body.flash` says where it flashes, and the boss's shader colors what strikes (`duel.fist`, `duel.glow`), on the Guardian the whole shield.
+- **The story:** four lines in `LANG.story` by the key of the boss. `src/scenes/story.ts` shows them on `round-start` and `phase-change`, the menu after the fight; nothing to do in the boss. Words and rules: [story.md](../story.md).
 - **The ranking** (`src/combat/score.ts`) needs only the rules' events: `round-start` when the boss is in place, `hit-resolved` with `by:'boss'` for its attacks, `finish-ready` when its health is gone (`src/scenes/match.ts`). Without `round-start` nothing is counted and every win is an S.
 - **Losing:** emit `lose`. The menu then offers Try again and Go back. Try again calls the target's `stuck()` every frame until the next `round-start`; a boss without `stuck` drops in anew.
 - **After the K.O.** a fight started from the map goes to the results; one opened with `goTo()` drops in the next round, which is what the tests use.
@@ -81,6 +82,12 @@ A target with `arena()` paints its own background over every pixel; without it t
 - It has to answer what the gym shader answers: `stage.dark`, `stage.blink`, `game.flash`, `game.wave`, `game.heat` and `uGray`.
 - ★ **While a finisher plays (`game.heat`) an arena goes dark and keeps its own colors.** Only the gym turns red: red would wipe out the colors of the place, no longer fit the light on the boss, and is the color of a heavy attack.
 - **Give it a `sun()` too,** the light of the arena in the form of a [finisher's](effects.md). Boss and hands are lit by it; a finisher's own light fades in over it. Without it they keep the white lamps of the gym and look pasted onto the picture.
+- ★ **Every new arena lights the player's hands too,** in all three ways. Judge it on gloves and on bare hands, in every phase, with pictures before and after:
+  1. **Bare skin follows the arena,** not only the gloves: `skin` in `sun()` is multiplied by `k`, and the default leaves skin almost in gym light. Aim for about 70% together. At 100% a strongly colored arena dyes the skin.
+  2. **The lights in the picture catch the edges of the hands:** `handLight()` of the target (`HandLight` in `src/target/target.ts`) gives the sky behind, the lamps on both sides, and a light on the boss. Take the colors from the same place as the boss's own edges.
+  3. **The hands go dark with the arena during a finisher:** `dim` in `handLight()`, tied to `game.heat`. A finisher with its own `sun()` fades all of `handLight()` out, `render()` does that.
+
+  `handLight()` in `src/bosses/guardian/body.ts` is the example.
 - ★ **It stays level when the player punches.** A punch pushes the camera aside and shakes it, but the small tilt (`game.lean` in `src/scenes/loop.ts`) is only for targets without an arena: on a roof line and a horizon one degree already shows. The tilt of a dodge, of a heavy shake and of a finisher stays.
 - Put still scenery into pictures and keep the shader for what moves: one pass, no second layer over the screen.
 

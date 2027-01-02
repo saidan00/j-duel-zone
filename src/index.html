@@ -72,6 +72,7 @@
   <div class="foe"><img id="duFace" alt="" draggable="false"><b></b><div class="bar life"><i id="duLag"></i><i id="duHp"></i><u></u></div><div class="bar poise"><i id="duPost"></i></div></div>
   <div class="mine"><img id="duMe" alt="" draggable="false"><b id="duMyName"></b><div class="bar life"><i id="duMy"></i></div><div class="bar wind"><i id="duSt"></i></div></div>
   <p id="duTip" role="status"></p>
+  <p id="duLine" role="status"></p>
   <div id="duEnd" hidden></div>
 </div>
 
@@ -122,7 +123,7 @@
     <div id="bosses"></div>
   </section>
   <section id="mEnd" hidden>
-    <h2 id="endTitle"></h2>
+    <div><h2 id="endTitle"></h2><p class="tale" id="endLine"></p></div>
     <div class="endBody"><i class="rank big" id="endRank" role="img"></i><ul id="endList"></ul></div>
     <div id="endGift" hidden></div>
     <div class="row"><button class="btn main" id="endNext" data-t="endNext"></button><button class="btn main" id="endAgain" data-t="endAgain"></button><button class="btn" data-back data-t="endMap"></button></div>
@@ -135,6 +136,7 @@
     <div class="row"><button class="btn" id="learnPrev" data-t="back"></button><button class="btn main" id="learnNext"></button></div>
   </section>
   <section id="mLost" hidden>
+    <p class="tale" id="lostLine"></p>
     <div class="row"><button class="btn main" id="lostAgain" data-t="lostAgain"></button><button class="btn" id="lostBack" data-back data-t="lostBack"></button></div>
   </section>
 </main>

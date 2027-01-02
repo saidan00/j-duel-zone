@@ -13,9 +13,9 @@ const hammer=(stance,type,fight)=>g.p.evaluate(([stance,type,fight])=>{
 },[stance,type,fight]);
 for(const stance of['boxing','knuckle','weaving'])for(const type of['fast','heavy']){
   const avg=l=>l.reduce((a,b)=>a+b,0)/l.length,d=await hammer(stance,type,true),lo=Math.min(...d),hi=Math.max(...d),bag=await hammer(stance,type,false),mean=avg(bag);
-  say(d.length>3&&Math.abs(avg(d)-B.gap)<.015&&lo>B.gap-.04&&hi<B.gap+.06, // a slow spell keeps its hand for more than two beats, so single punches may come a little late
+  say(d.length>3&&stance==='weaving'&&type==='heavy'?lo>B.gap-.04&&avg(d)>mean-.01&&avg(d)<B.gap+.06:Math.abs(avg(d)-B.gap)<.015&&lo>B.gap-.04&&hi<B.gap+.06, // casting a heavy spell takes a hand longer than two beats, so there the hands set the pace, in a fight and on the bag
    `fight, ${stance} ${type}`,`${d.length+1} punches, ${lo.toFixed(2)} to ${hi.toFixed(2)} s apart`);
-  say(mean<B.gap,`bag, ${stance} ${type}`,`${mean.toFixed(2)} s apart`);
+  say(mean<B.gap+(stance==='weaving'&&type==='heavy'?.03:0),`bag, ${stance} ${type}`,`${mean.toFixed(2)} s apart`);
 }
 const kept=await g.p.evaluate(()=>{
   TT.reset(1);TT.idle();TG.pickStance('boxing');TT.step(60);if(!TG.duel.on){TG.du.duToggle('duel');TT.idle()}

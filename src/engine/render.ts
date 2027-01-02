@@ -35,6 +35,13 @@ function sunNow(F){
   const a=F.sun&&F.sun(),b=target.sun&&target.sun();if(!b||!a)return a||b||null;
   const t=Math.max(0,Math.min(1,a.k));return{from:mix3(norm(b.from),norm(a.from),t),c:mix3(b.c,a.c,t),air:mix3(b.air,a.air,t),k:b.k+(1-b.k)*t,skin:(b.skin??.4)*(1-t)+(a.skin??.4)*t};
 }
+/* The light an arena throws on the hands from behind the boss, and how dark it is there. w: how far the player has stepped aside. Hands only, so it is taken back after them */
+function lightHands(o,F,w){
+  const l=target.handLight&&target.handLight();if(!l)return()=>{};
+  const s=F.sun&&F.sun(),k=s?1-Math.max(0,Math.min(1,s.k)):1,d=l.dim*k,c=l.core;
+  gl.uniform3fv(o.uBack,mul(l.back,k));gl.uniform3fv(o.uSide,mul(l.side,k));gl.uniform4f(o.uCore,c[0]-(w?w.x:0),c[1]-(w?w.y:0),c[2],c[3]*k);gl.uniform3fv(o.uCoreC,l.coreC);gl.uniform3f(o.uDim,d,d,d);
+  return()=>{for(const u of[o.uBack,o.uSide,o.uDim])gl.uniform3f(u,0,0,0)};
+}
 export function render(){
   const F=fin.cur||{};let gym=!fin.cur&&!ko.on; // gym: the background is still owed, must be drawn before the first transparent layer. While a finisher plays or the bag explodes, draw the background first as usual
   setSun(sunNow(F));gl.viewport(0,0,glc.width,glc.height);
@@ -61,7 +68,7 @@ export function render(){
   for(const s of STANCE_LIST)if(s.drawFx&&s.busy()){s.drawFx();gl.useProgram(objP.p)} // magic in flight: behind the hands, in front of the bag
   if(F.hands!==false&&stage.hands){ // hands, drawn by the current stance. They belong to the player's body, so they step aside together with the camera
     const w=view.sway;if(w){gl.uniformMatrix4fv(o.uVP,false,view.handVP);gl.uniform3fv(o.uCam,[view.cam[0]-w.x,view.cam[1]-w.y,view.cam[2]])}
-    for(const h of hands)stance.draw(o,h,ball);
+    const undo=lightHands(o,F,w);for(const h of hands)stance.draw(o,h,ball);undo();
   }
   gymNow();
   if(target.drawFx)target.drawFx(F);

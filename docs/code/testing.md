@@ -49,7 +49,7 @@ The browser tests open several Chrome windows each: run at most two at a time, o
 
 | More on `npm test` | |
 |---|---|
-| `npm test` | Builds `src/` and compares it frame by frame with the original game (commit `2ad4e69`): every finisher, every stance, the duel. The scene lights (`sun()`) are switched off for this, because the original has none. A scene changed on purpose gets a limit in `ALLOW`, or in `UNTIL` the number of images that must still match; a clip whose length changed goes in `RETIMED` of `tests/sounds.mjs`. Slow |
+| `npm test` | Builds `src/` and compares it frame by frame with the original game (commit `2ad4e69`): every finisher, every stance, the duel. The scene lights (`sun()`) are switched off for this, because the original has none. ★ A scene changed on purpose is never skipped or given a looser limit: it goes in `CHANGED` of `tests/compare.mjs` and is compared, every image and with its scene lights, with the newer commit in `SINCE`, which the test builds by itself once. How to move `SINCE` is written there; a clip whose length changed goes in `RETIMED` of `tests/sounds.mjs`. Slow |
 | `npm test -- fin-kame stance-knuckle duel` | Only those scenes (matched by name prefix: `fin-` runs all finishers) |
 | `npm run test:look -- fin-kame` | Same, and saves the frames of both sides to `tests/.out/` |
 | `node tests/compare.mjs fin-kame --portrait` | Portrait screen |
