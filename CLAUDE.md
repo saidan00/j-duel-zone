@@ -29,8 +29,8 @@ A first-person boss-fighting game in the browser: WebGL2, TypeScript, no runtime
 
 ★ Several sessions work on this project at the same time. **Every session that changes files works in its own worktree on its own branch,** never in the main folder or in the worktree of another session, so nobody's half-finished code ends up in someone else's tests, build or commit.
 
-- **Before the first edit:** `git worktree list`. If you are in the main folder, or another session works in this one, make your own: `git worktree add -b <topic> .claude/worktrees/<topic> main`, then `npm ci` in it. One topic, one branch, for example `boss-3`.
-- Start from `main`. Start from another branch only when you need code that is not merged yet, and say so.
+- **Before the first edit:** `git worktree list`. If you are in the main folder, or another session works in this one, make your own: `git fetch origin`, then `git worktree add --no-track -b <topic> .claude/worktrees/<topic> origin/main`, then `npm ci` in it. One topic, one branch, for example `boss-3`.
+- ★ **Always start from the newest `main`:** fetch first and branch off `origin/main`, because the local `main` may be behind. Start from another branch only when you need code that is not merged yet, and say so.
 - Found out too late? Move your own changes to a new worktree, check that they arrived, then take only those out of the old one.
 - Leave the files, branches, stashes and servers of other sessions alone. Never a bare `git stash`: all worktrees share one stack. A dev server gets a port of its own.
 - When branches meet, `index.html` is never merged by hand: merge `src/`, then run `node build.mjs`.
