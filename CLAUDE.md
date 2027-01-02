@@ -50,6 +50,7 @@ Run only the checks of the part you changed, not every suite. `npm run check` al
 |---|---|
 | Menus, Settings, texts, layout (`src/ui`, `src/index.html`, `src/style.css`) | `tests/menu.mjs`; also `tests/input.mjs` for keys, touch or controller |
 | One finisher or stance | `node tests/compare.mjs fin-<id>` or `stance-<id>`; `tests/sounds.mjs` if its sound or timing changed |
+| How punches follow each other (`src/stances/beat.ts`, `src/stances/turn.ts`) | `npm run test:unit`, `tests/beat.mjs` |
 | A boss or the duel rules | `npm run test:unit`, `tests/duel-play.mjs` (`--who=guardian` for boss 2), `node tests/compare.mjs duel` |
 | Bag, damage, `src/target` | `tests/targets.mjs` |
 | Scene switching | `tests/scene-leak.mjs`, `tests/menu.mjs` |

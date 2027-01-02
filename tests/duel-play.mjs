@@ -3,7 +3,7 @@
 import {serve,open,freeze} from './lib.mjs';
 const WHO=process.argv.find(a=>a.startsWith('--who='))?.slice(6)||'wooden',ID=WHO==='wooden'?'duel':WHO; // the scene of a boss is its key, except for boss 1
 const s=await serve(process.argv.slice(2).find(a=>!a.startsWith('--'))||'tests/.out/build'),t0=Date.now();let bad=0;
-const BOTS=[ // parry: how many seconds before contact [from, to]; read: also interrupts heavy attacks and opens guards
+const BOTS=[ // parry: how many seconds before contact [from, to]; read: also opens guards
   {name:'right answers, Boxing',seed:1,win:true,parry:[-.02,.10],dodge:true,read:true,stance:'boxing',fin:'kame'},
   {name:'right answers, Spirit Weaving',seed:2,win:true,parry:[-.02,.10],dodge:true,read:true,stance:'weaving',fin:'none'},
   {name:'right answers, uneven frames',seed:3,win:true,parry:[0,.08],dodge:true,read:true,stance:'knuckle',fin:'punch',jitter:true},
@@ -14,7 +14,7 @@ function play(c){
   TT.reset(c.seed);TT.idle();TG.pickStance(c.stance);TT.step(60);const D=TG.duel,G=TG.game,T={fast:{},heavy:{}},types={},seen={},count={};
   const moves=Object.entries(TG.stance.moves).map(([id,[k]])=>[id,TG.KINDS[k].type||'fast']),pick=t=>{const l=moves.filter(m=>m[1]===t);return l[R()*l.length|0][0]};
   TG.opts.fins[0]=c.fin||'none';TG.du.duToggle(c.id);TT.idle();let key='',plan=null,rel=-1,time=0,was='',gray=0;const A=TG.FOES[c.who].attacks;
-  while(time<150&&D.state!=='finish'&&D.state!=='lose'){
+  while(time<400&&D.state!=='finish'&&D.state!=='lose'){
     const d=c.jitter?U(6,36):1000/60;time+=d/1000;TT.step(1,d);gray=Math.max(gray,D.gray);if(D.state!==was){was=D.state;seen[was]=(seen[was]||0)+1}
     if(rel>=0&&rel--===0)TG.release('guard');
     if(c.spam&&R()<.12){TG.press(c.spam);rel=2}if(c.hold&&!D.guard)TG.press('guard');
@@ -23,7 +23,6 @@ function play(c){
     if(c.mash){if(R()<.13)TG.press(pick(R()<.5?'fast':'heavy'))}
     else if(D.state==='open'||D.state==='stag'){if((c.read||c.hit)&&R()<.13)TG.press(pick('heavy'))}
     else if(c.read&&D.state==='guard'&&R()<.1)TG.press(pick('heavy'));
-    else if(c.read&&D.state==='atk'&&!D.swung&&A[D.seq[D.bi].k].type==='heavy'&&D.bt>D.seq[D.bi].wind-.45&&R()<.15)TG.press(pick('fast'));
   }
   const r={state:D.state,time:Math.round(time),my:Math.round(D.my),parries:D.parries,slips:D.slips,types,seen,gray:+gray.toFixed(2)};TG.release('guard');
   if(D.state==='finish'){TT.step(60);TG.unleash(0);let n=0;while(G.busy&&n++<2500)TT.step();r.round=D.round}

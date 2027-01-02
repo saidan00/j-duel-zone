@@ -34,7 +34,7 @@ Each stance has **four attack kinds, four buttons**. Pressing repeatedly, the ha
 
 - ★ **A picture and no words,** here and on guard and dodge. The name is there for screen readers.
 - **Pressing again alternates** the two moves of that kind, and starts over after about a second of rest.
-- ★ **The hands change at random:** the same hand throws one, two or three in a row, then the other takes over, so mashing looks like a real combination. A hand that is still busy passes to the other, so fast mashing never loses a punch. The random numbers come from outside, so tests repeat.
+- ★ **The hands change at random:** the same hand throws one, two or three in a row, then the other takes over, so mashing looks like a real combination. A hand that is still busy passes to the other, so on the punching bag fast mashing never loses a punch. In a fight punches keep [a beat](combat.md#the-rhythm-of-punches). The random numbers come from outside, so tests repeat.
 - **The four spells** lie along the sweep of the thumb: quick pair low with a blue rim, heavy pair high with a red one, so blue and red keep their places when the stance changes.
 - ★ **The left thumb mirrors the right one** in a fight. The buttons stay in place when there is no second stance.
 - ★ **Blue and red are for attacks only.** Guard is steel, dodge dark yellow, in every layout: a blue guard beside a blue attack button would be pressed by mistake.

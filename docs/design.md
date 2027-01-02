@@ -29,7 +29,7 @@ These mean the same thing on every boss.
 | Signal | Means | Answer |
 |---|---|---|
 | ★ **Blue** flash, `rgb(.16, .52, 1)` | Quick attack | Parry or guard |
-| ★ **Red** flash, `rgb(1, .10, .05)`, bigger, lower warning sound | Heavy attack | Perfect parry, or a quick hit late in the wind-up. Guard at a high cost. ★ Never a dodge: it follows the player |
+| ★ **Red** flash, `rgb(1, .10, .05)`, bigger, lower warning sound | Heavy attack | Perfect parry. Guard at a high cost. ★ Never a dodge: it follows the player |
 | ★ **Yellow** flash, `rgb(1, .80, .06)`, with an exclamation mark and a **gray screen** | Grab | Dodge only |
 
 - ★ **Only these three colors flash.** An element shows in the body, the arena and the sparks, and glows steadily. It may have any color as long as it does not flash.

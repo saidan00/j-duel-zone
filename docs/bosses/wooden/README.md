@@ -39,7 +39,7 @@ Shown beside its health bar, in the list of wins, and as a picture the player ca
 | Attack | Type | Wind-up | Damage | Answer |
 |---|---|---|---|---|
 | Jab | Quick, blue | 0.52 s | 9 | Parry or guard |
-| Hook | Heavy, red | 0.62 s | 14 | Perfect parry, or a quick hit late in the wind-up. Cannot be dodged |
+| Hook | Heavy, red | 0.62 s | 14 | Perfect parry. Cannot be dodged |
 | Slam | Heavy, red | 0.98 s | 24 | The same |
 | Grab | Grab, yellow, gray screen | 0.80 s | 22 | Dodge |
 

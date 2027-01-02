@@ -28,8 +28,6 @@ export const SWING:Record<Attack,Pose>={
   hammer:{root:[0,-.14,1.00],turn:[-.18,.32,0],head:[-.26,.14],L:[-.82,-.10,.32]},
   grab:{root:[0,-.10,.95],turn:[0,.18,0],head:[-.16,0],open:true},
 };
-/** A quick hit interrupted this arm */
-export const stopped=(s:number):Pose=>({root:[s*.05,-.02,-.14],turn:[s*.38,-.12,s*.07],head:[-.10,s*.26],L:[-.80,.10,.40],R:[.76,.20,.40],shield:[-.60,.12]});
 /** After a perfect dodge it falls forward through the empty spot. lean: which way the player went */
 export const slipped=(grab:boolean,lean:number):Pose=>grab?{root:[0,-.18,.50],turn:[lean*.18,.44,0],head:[.34,.10],L:[-.52,-.10,.66],R:[.46,-.10,.66],open:true}:
   {root:[0,-.12,.30],turn:[lean*.14,.30,0],head:[.24,0],L:[-.70,-.12,.50],R:[.52,0,.56],shield:[-.50,.16]};

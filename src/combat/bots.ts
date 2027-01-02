@@ -14,8 +14,8 @@ export interface Bot {
   miss?: number;                  // chance not to react at all
   hold?: boolean;                 // keeps the guard up
   spam?: 'guard' | 'dodge';       // presses this over and over instead of watching
-  /** Which punches and when. mash: all the time, any kind. open: only when the boss cannot answer. read: as open, but also interrupts heavy attacks and opens guards with the right punch. onlyquick, onlyheavy: as read, but with one kind of punch for everything */
-  punch?: 'mash' | 'quick' | 'heavy' | 'open' | 'read' | 'onlyquick' | 'onlyheavy';
+  /** Which punches and when. mash: all the time, any kind. open: only when the boss cannot answer. read: as open, but also opens guards with a heavy punch. onlyquick: as read, but with quick punches for everything */
+  punch?: 'mash' | 'quick' | 'heavy' | 'open' | 'read' | 'onlyquick';
 }
 export interface Report { win: boolean; time: number; health: number; results: Record<string, number>; events: Record<string, number> }
 
@@ -23,7 +23,7 @@ export function random(seed: number): () => number {
   let a = seed * 2654435761 | 0;
   return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 };
 }
-const FAST = { out: 0.11, gap: 0.14 }, HEAVY = { out: 0.16, gap: 0.15 }; // from the press to the hit, and until the next press: about as fast as fingers go, the hands could do more
+const FAST = { out: 0.11, gap: TUNING.punch.beat.gap }, HEAVY = { out: 0.16, gap: TUNING.punch.beat.gap }; // from the press to the hit, and until the next punch
 
 /** One round, until one side is down or secs have passed */
 export function play(bot: Bot, seed: number, foe: Foe = FOES.wooden, secs = 240): Report {
@@ -63,13 +63,7 @@ export function play(bot: Bot, seed: number, foe: Foe = FOES.wooden, secs = 240)
     else if (bot.punch === 'quick') throwIt('fast');
     else if (bot.punch === 'heavy') throwIt('heavy');
     else if (open) throwIt(bot.punch === 'onlyquick' ? 'fast' : 'heavy');
-    else if (bot.punch !== 'open') {
-      if (s.status === 'guard' && s.t > 0.25) throwIt(bot.punch === 'onlyquick' ? 'fast' : 'heavy');
-      else if (s.status === 'atk' && !s.swung) {
-        const b = s.seq[s.bi];
-        if (attackOf(s, b.move).type === 'heavy' && s.bt >= b.wind - TUNING.interrupt.window + 0.08 && !flying.length) { if (bot.punch === 'onlyheavy') throwIt('heavy'); else { throwIt('fast'); plan = null } }
-      }
-    }
+    else if (bot.punch !== 'open' && s.status === 'guard' && s.t > 0.25) throwIt(bot.punch === 'onlyquick' ? 'fast' : 'heavy');
   }
   return { win: s.status === 'finish', time, health: Math.max(0, s.my) / TUNING.my, results, events };
 }

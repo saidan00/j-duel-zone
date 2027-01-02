@@ -245,15 +245,11 @@ test('grab: its tell comes earlier; in phase 1 it only comes after some parries'
   assert.notEqual(first({ parries: 9, made: 0 }), 'grab');
   assert.equal(first({ phase: 2, made: 0 }), 'grab'); // phase 2 opens with one if there was none yet
 });
-test('a quick hit late in a heavy wind-up interrupts it, nothing else does', () => {
-  const s = (move: AttackId, left: number) => duel({ status: 'atk', seq: [{ move, wind: 1, side: 1 }], bt: 1 - left }), w = TUNING.interrupt.window;
-  const a = hitBoss(s('slam', w - 0.01));
-  assert.deepEqual([resolved(a.events)!.result, a.state.status, a.state.post, types(a.events).includes('interrupt')], ['countered', 'open', TUNING.interrupt.post, true]);
-  assert.equal(hitBoss(s('slam', w + 0.01)).state.status, 'atk');
-  assert.equal(hitBoss(s('slam', w - 0.01), 1, 'heavy').state.status, 'atk');
-  assert.equal(hitBoss(s('jab', 0.1)).state.status, 'atk');
-  assert.equal(hitBoss(s('grab', 0.1)).state.status, 'atk');
-  assert.equal(hitBoss({ ...s('slam', -0.01), swung: true }).state.status, 'atk');
+test('no punch stops an attack that has begun, quick or heavy, early or late', () => {
+  for (const foe of Object.values(FOES)) for (const move of Object.keys(foe.attacks)) for (const left of [0.6, 0.1, -0.01]) for (const type of ['fast', 'heavy'] as const) {
+    const r = hitBoss(duel({ foe, hp: foe.hp, status: 'atk', seq: [{ move, wind: 1, side: 1 }], bt: 1 - left, swung: left < 0 }), 1, type);
+    assert.deepEqual([r.state.status, resolved(r.events)!.result], ['atk', 'hit'], `${move} ${left} ${type}`);
+  }
 });
 test('the boss guards: heavy opens it, quick hits bounce off and get a counterattack', () => {
   const g = duel({ status: 'guard', phase: 2, hp: 200, wait: 1.5, guards: 1 });
@@ -311,9 +307,7 @@ test('every attack of boss 2 comes in its normal strings, also for a player who 
   assert.deepEqual([...used].sort(), Object.keys(F.attacks).sort());
   assert.ok(F.teach.includes('ram'));
 });
-test('the ram can be interrupted by a quick hit, or parried perfectly', () => {
-  const s = shielded({ status: 'atk', seq: [{ move: 'ram', wind: 0.66, side: -1 }], bt: 0.5 });
-  assert.equal(hitBoss(s).state.status, 'open');
+test('the ram needs a perfect parry', () => {
   const hit = { ...pending({}, 'ram'), foe: FOES.guardian, seq: [{ move: 'ram', wind: 0.66, side: -1 as const }] };
   assert.equal(resolved(guardAt(hit, 10).events)!.result, 'parried');
   assert.equal(resolved(guardAt(hit, 10 - TUNING.early + 0.001).events)!.result, 'blocked');
@@ -322,11 +316,10 @@ test('its shield arm throws the sweep and the ram, the other one the punch and t
   for (const [move, side] of [['punch', 1], ['hammer', 1], ['sweep', -1], ['ram', -1]] as const) for (const last of [1, -1] as const)
     assert.equal(startBeat(shielded({ status: 'atk', side: last, seq: [{ move, wind: 1, side: 1 }] })).state.seq[0].side, side);
 });
-test('quick hits lose most of their force on its armor, an interruption does not', () => {
+test('quick hits lose most of their force on its armor', () => {
   const lost = (o: Partial<DuelState>, type: 'fast' | 'heavy') => { const s = shielded(o); return s.hp - hitBoss(s, 1, type).state.hp }, P = TUNING.punch;
   assert.ok(Math.abs(lost({ status: 'open' }, 'fast') - P.dmg * P.mult.open * FOES.guardian.quick) < 1e-9);
   assert.ok(Math.abs(lost({ status: 'open' }, 'heavy') - P.dmg * P.mult.open * P.heavy) < 1e-9);
-  assert.ok(Math.abs(lost({ status: 'atk', seq: [{ move: 'hammer', wind: 1, side: 1 }], bt: 0.9 }, 'fast') - P.dmg * TUNING.interrupt.mult) < 1e-9);
 });
 test('a boss without a second phase goes straight to the finishing blow', () => {
   const a = hitBoss(shielded({ status: 'open', hp: 1 }), 10);

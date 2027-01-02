@@ -13,7 +13,7 @@ import {arenaP,arenaSun,drawArena} from './arena.ts';
 import {FOOT,bodyP,breakShield,drawBody,fistAt,kick,look,mendShield,placeBody,resetBody,rig,setPose,shieldFace,spring,stepBody,toRig} from './body.ts';
 import {victim} from './hurt.ts';
 import {dress,looks,shown,undress} from './looks.ts';
-import {POSE,SWING,idle,slipped,stopped,windUp} from './poses.ts';
+import {POSE,SWING,idle,slipped,windUp} from './poses.ts';
 import {reach} from './reach.ts';
 import {GUARD_LEN} from './sound.bake.ts';
 import type {Attack} from './poses.ts';
@@ -30,7 +30,7 @@ let lit=0; // how long the rings of the drum stay lit after the last punch that 
 fighter({id:'guardian',progs:[bodyP,arenaP]},{
   foe:FOES.guardian,name:()=>(tr('bosses') as unknown as Record<string,string[]>).guardian![0]!,
   body:{rig,kick,set:setPose,spring,fist:fistAt,local:toRig,fresh(){resetBody();lit=0},flash:(i,k)=>SHIELD.includes(k)?shieldFace():fistAt(i)}, // the whole shield is the tell
-  pose:{...POSE,idle,stopped,slipped,windUp:k=>windUp(k as Attack),swing:k=>SWING[k as Attack]},
+  pose:{...POSE,idle,slipped,windUp:k=>windUp(k as Attack),swing:k=>SWING[k as Attack]},
   heft:{punch:13,sweep:11.5,ram:10.5,hammer:8,grab:12},big:['hammer','ram'],reach,
   wind(k,s){if(SHIELD.includes(k))duPlay('guardiansnd:clank',.45,s*.4,k==='ram'?.72:1);else duPlay(k==='hammer'?'heave':'creak',k==='hammer'?.8:.35,s*.4,k==='hammer'?.9:.8)},
   whoosh:k=>({punch:[.75,1],sweep:[.95,.80],ram:[1,.64],hammer:[1,.72],grab:[1,.80]} as Record<string,[number,number]>)[k]!,

@@ -11,7 +11,7 @@ import {bag,ko,poseBag,stepBag,stepLift} from '../target/bag.ts';
 import {hurtBag,hurtClear,hurtP,stepHurt} from '../target/damage.ts';
 import {hands,idlePose,stepHand} from '../stances/hands.ts';
 import {STANCES,STANCE_LIST,pickStance,setStance,stance,stepSwap,swap} from '../stances/stance.ts';
-import {elCombo,game} from './game.ts';
+import {elCombo,game,stepPunch} from './game.ts';
 import {steps,target} from '../target/target.ts';
 import {drawFx,stars} from '../engine/fx.ts';
 import {queueKit} from '../engine/audio.ts';
@@ -83,7 +83,7 @@ export function tick(now){
   if(fin.cur&&fin.cur.cam)fin.cur.cam();
   updateView(raw);
   stepSwap(raw);for(const s of STANCE_LIST)if(s.step&&s.busy())s.step(dt,raw);
-  for(const h of hands)stepHand(h,dt,game.time);
+  stepPunch();for(const h of hands)stepHand(h,dt,game.time);
   if(game.combo&&now-game.last>1400){game.combo=0;elCombo.classList.remove('on');store.set('best',game.best)}
   if(photo.dirty)buildDecal();
   for(let i=stars.length-1;i>=0;i--)if((stars[i].t+=raw)>stars[i].life)stars.splice(i,1);

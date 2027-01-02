@@ -2,7 +2,7 @@
    Pure: no drawing, no sound, no clock reads. reduce(state, action, rng) returns the new state and the events.
    Every attack is quick ('fast'), heavy or a grab, and each has a right answer:
      boss attacks   quick: parry, or guard at a small price. Heavy: only a perfect parry, a press a little off is just a guard, which costs a lot of stamina; a dodge does not help, it follows the player. Grab: only a dodge works. A dodge takes no posture and leaves the player open for a moment
-     boss winds up  a quick hit late in a heavy wind-up interrupts it
+     boss attacks   a punch never stops an attack that has begun
      boss guards    heavy pushes the guard open; quick hits bounce off, and too many of them get a fast counterattack. A boss may attack by itself when nobody opened it in time
    Not done yet: elements. That field is only carried along. */
 import { FOES } from './foes.ts';
@@ -30,9 +30,9 @@ export const TUNING = {
   block: { chip: { fast: 0.06, heavy: 0.2, grab: 1 } as Record<AttackType, number>, stun: 1, tiredHype: 0.6 }, // chip: part of the damage that still gets through a guard
   hurt: { stunned: 1.3, hype: 0.45, post: 12 },
   stagger: { at: 100, time: 3, hype: 15 },
-  interrupt: { window: 0.5, mult: 1.35, post: 8, hype: 6, rest: 0.75 }, // window: how long before the swing of a heavy attack a quick hit stops it
   punch: {
     dmg: 2.1, heavy: 1.25, mult: { stag: 2.3, open: 1.35, other: 0.42 }, // heavy: heavy hits hurt this much more
+    beat: { gap: 0.18, early: 0.09 }, // the player's rhythm: seconds from one punch to the next, the same for every kind. early: a press this long before the beat still counts. See stances/beat.ts
     post: 2.6, lightPost: 1.1, openPost: 1.5,
     hype: 0.5, stagHype: 1.6, cap: 70, stagCap: 99,
   },
@@ -286,24 +286,21 @@ export function beaten(state: DuelState): Step { const s: DuelState = { ...state
 /** The player's punch hits the boss */
 function playerHit(s: DuelState, hit: Hit, rng: Rng, out: Out) {
   if (s.status === 'rage' || s.status === 'finish' || s.status === 'drop' || s.status === 'lose') return;
-  const P = TUNING.punch, F = s.foe, G = F.guard, I = TUNING.interrupt, heavy = hit.type === 'heavy', open = s.status === 'open', stag = s.status === 'stag', hp0 = s.hp, post0 = s.post;
-  const b = s.seq[s.bi], stopped = s.status === 'atk' && !heavy && !s.swung && attackOf(s, b.move).type === 'heavy' && s.bt >= b.wind - I.window;
+  const P = TUNING.punch, F = s.foe, G = F.guard, heavy = hit.type === 'heavy', open = s.status === 'open', stag = s.status === 'stag', hp0 = s.hp, post0 = s.post;
   const shut = s.status === 'guard', bounced = shut && !heavy, pushed = shut && heavy;
-  s.hp -= P.dmg * hit.power * (heavy ? P.heavy : 1) * (bounced ? G.chip : stopped ? I.mult : (stag ? P.mult.stag : open ? P.mult.open : P.mult.other) * (heavy ? 1 : F.quick));
-  s.post += bounced ? 0 : stopped ? I.post : pushed ? G.breakPost : (heavy ? P.post : P.lightPost) * (open ? P.openPost : 1) * (stag ? 0 : 1);
+  s.hp -= P.dmg * hit.power * (heavy ? P.heavy : 1) * (bounced ? G.chip : (stag ? P.mult.stag : open ? P.mult.open : P.mult.other) * (heavy ? 1 : F.quick));
+  s.post += bounced ? 0 : pushed ? G.breakPost : (heavy ? P.post : P.lightPost) * (open ? P.openPost : 1) * (stag ? 0 : 1);
   s.hype = Math.min(stag ? P.stagCap : P.cap, s.hype + (stag ? P.stagHype : P.hype)); // as in the trial version: above 70, a normal punch drops it back to 70
-  if (stopped) s.hype = Math.min(P.cap, s.hype + I.hype);
   const half = F.hp * F.phase2At, phase = half > 0 && s.phase === 1 && s.hp <= half, dead = !phase && s.hp <= 0;
   if (phase) s.hp = half;
   const damage = hp0 - Math.max(0, s.hp), posture = s.post - post0;
-  out.push({ type: 'hit-resolved', data: { ...hit, result: bounced ? 'blocked' : stopped || pushed ? 'countered' : 'hit', damage, posture, kill: dead } }, { type: 'hype', data: { level: 1 } });
+  out.push({ type: 'hit-resolved', data: { ...hit, result: bounced ? 'blocked' : pushed ? 'countered' : 'hit', damage, posture, kill: dead } }, { type: 'hype', data: { level: 1 } });
   if (phase) {
     s.phase = 2; s.made = 0; s.post = 0; s.hit = null; go(s, 'rage');
     out.push({ type: 'phase-change', data: { phase: 2 } }, { type: 'hype', data: { level: 4 } });
   } else if (dead) {
     down(s, out);
   } else if (s.post >= TUNING.stagger.at && !stag) breakPosture(s, out);
-  else if (stopped) { go(s, 'open'); s.wait = I.rest; out.push({ type: 'interrupt', data: beatInfo(s) }) }
   else if (pushed) { go(s, 'open'); s.wait = G.breakRest; out.push({ type: 'guard-break', data: {} }) }
   else if (bounced && ++s.poked >= G.patience) swingInto(s, [G.counter], rng, out);
 }

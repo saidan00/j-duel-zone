@@ -16,12 +16,12 @@ Every attack is `fast`, `heavy` or `grab`. A player's move is heavy when its `KI
 | Boss attack | Tell | Parry | Guard | Dodge | Best answer |
 |---|---|---|---|---|---|
 | Quick | ★ blue | Yes, normal or perfect | Costs almost nothing | Works, but the next hit of a string lands | Parry |
-| Heavy | ★ red, bigger, lower sound | Only a **perfect** one (`perfectHeavy`). A little off counts as a guard: `blocked` with `missed: 'early'` or `'late'` | Costs a lot of stamina | ★ **Never works**, the fist follows the player: `hit` with `chased` | Perfect parry, or interrupt it |
+| Heavy | ★ red, bigger, lower sound | Only a **perfect** one (`perfectHeavy`). A little off counts as a guard: `blocked` with `missed: 'early'` or `'late'` | Costs a lot of stamina | ★ **Never works**, the fist follows the player: `hit` with `chased` | Perfect parry |
 | Grab | ★ yellow, "!", gray screen, comes earlier because the player has to change buttons | Never | Never: `hit` with `through` | The only answer | Dodge |
 
 | The player hits | While the boss | Result |
 |---|---|---|
-| Quick | is late in winding up a heavy attack (`interrupt.window`) | Interrupts it |
+| Any | is attacking | An ordinary hit. ★ **Nothing interrupts an attack,** on any boss (2027-01-02) |
 | Heavy | is guarding | Opens the guard, posture rises |
 | Quick | is guarding | Bounces off; after `guard.patience` of them it counterattacks |
 
@@ -36,6 +36,10 @@ Every attack is `fast`, `heavy` or `grab`. A player's move is heavy when its `KI
   **Why the pause** (★ 2027-01-02): the bar used to be full again before the next attack. Measured with bots, blocking every blue and red attack won 93% of the fights and never ran out; now about half, exhausted three times a fight. Good players notice nothing, because parries pay.
 - **Hype** is the rage bar of a fight. It rises with parries, dodges and hits, falls after a quiet moment, and drops when the player is hit or exhausted. It drives the layers of the music and how hot the boss glows; it decides nothing else. When the boss's health is gone it jumps to full, which lights up the finishers.
 
+## The rhythm of punches
+
+★ **Hammering the buttons must not become a hail of punches** (2027-01-02). In a fight there is one punch at a time, whichever hand throws it: `punch.beat.gap` is the time until the next one, ★ the same after quick and heavy punches. A press up to `beat.early` ahead is kept and comes out on the beat, an earlier one is lost. Guard, dodge and being hit drop a kept punch. The time is the scene's, so slow motion slows the beat too. Code: `src/stances/beat.ts`. The punching bag has no beat: there hammering is the point.
+
 ## Dodge
 
 - The body slips aside and is out of reach for `dodge.evade`, then cannot guard for `dodge.recover`. So dodging the first hit of a string gets the player hit by the second.
@@ -45,10 +49,11 @@ Every attack is `fast`, `heavy` or `grab`. A player's move is heavy when its `KI
 
 ## The boss
 
-- **Posture** fills with parries, interrupts and hits, and drains when nothing happens. Full, it breaks: the boss is helpless for `stagger.time` and takes much more damage. Its bar runs out to show the time left.
+- **Posture** fills with parries and hits, and drains when nothing happens. Full, it breaks: the boss is helpless for `stagger.time` and takes much more damage. Its bar runs out to show the time left.
 - **Two phases.** At `phase2At` it roars, gets faster and uses longer strings (`pool2`).
 - **Gradual teaching.** Boss 1 grabs only after some parries or as phase 2 opens (`grab`), chains a grab after a quick punch only in phase 2, and guards only twice, in phase 2 (`guard.at`). Breaking a guard is taught by boss 2, feints by boss 3.
-- **Boss 2 makes the player choose the attack.** It guards all through phase 1, after every one or two strings (`guard.every`): a heavy hit opens it for the longest rest of the fight, two quick ones bring a counterattack (`guard.counter`), and doing nothing brings a heavy one (`guard.over`). Its armor takes the edge off quick hits everywhere (`quick`), except that interrupting a heavy attack always works. Measured with bots on 2027-01-02, 400 fights each: right answers win all in about 50 seconds; quick hits only win 62%, in more than two minutes, and almost none when played sloppily; heavy hits only win all, 72% when played sloppily; only blocking, only dodging and every kind of mashing win none.
+- **Boss 2 makes the player choose the attack.** It guards all through phase 1, after every one or two strings (`guard.every`): a heavy hit opens it for the longest rest of the fight, two quick ones bring a counterattack (`guard.counter`), and doing nothing brings a heavy one (`guard.over`). Its armor takes the edge off quick hits everywhere (`quick`).
+- **Balance is open.** The interrupt went away and the beat came on 2027-01-02, both after the last measurement, so health and `par` of both bosses wait for the owner's play-test ([plan.md](../plan.md#boss-2-n5)).
 - At zero health it waits for a finisher. ★ A finisher is used only then, and every finisher works with every stance on every boss.
 
 ## Words on the screen
@@ -75,7 +80,7 @@ The numbers are `SCORE` in `src/combat/score.ts`. A win gives up to 100 points:
 
 | Part | Points | How |
 |---|---|---|
-| Answers | 50 | The average over every boss attack that reached the player: perfect parry 1, parry 0.85, dodge 0.75 (perfect or not), block 0.35, hit 0. An attack the player interrupted is not counted |
+| Answers | 50 | The average over every boss attack that reached the player: perfect parry 1, parry 0.85, dodge 0.75 (perfect or not), block 0.35, hit 0. |
 | Health | 30 | The share of health left |
 | Time | 20 | Full up to the boss's `par` (40 seconds for boss 1), then falls evenly to nothing at three times `par` |
 

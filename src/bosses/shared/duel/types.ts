@@ -29,7 +29,6 @@ export interface Fighter {
     windUp(move: string, side: Side): Pose14;
     swing(move: string, side: Side): Pose14;
     open: Pose14; shield: Pose14; opened: Pose14; broken: Pose14; beaten: Pose14; lost: Pose14; stand: Pose14; // stand: while a finisher plays
-    stopped(side: Side): Pose14;                 // a quick hit interrupted this arm
     slipped(grab: boolean, lean: number): Pose14; // it fell through the empty spot after a perfect dodge
     charge?: Pose14; roar?: Pose14;              // phase 2 begins
   };

@@ -30,7 +30,7 @@ export interface Hit {
 }
 /** The rules' answer */
 export interface HitResolved extends Hit {
-  result: 'hit' | 'blocked' | 'parried' | 'dodged' | 'countered'; // countered: the player's hit interrupted an attack or pushed a guard open
+  result: 'hit' | 'blocked' | 'parried' | 'dodged' | 'countered'; // countered: the player's hit pushed a guard open
   damage: number;   // health the defender loses
   posture: number;  // how much the boss's posture changes (negative: decrease)
   kill: boolean;
@@ -58,7 +58,6 @@ export interface CombatEvents {
   'swing': Beat;           // the boss swings
   'combo-end': { rest: number }; // combo over, the boss's flank is open
   'dodge': { side: Side; ok: boolean }; // the player dodges to that side; ok false: not enough stamina, nothing happens
-  'interrupt': Beat;       // a quick hit stopped this heavy attack
   'guard-up': {};          // the boss guards
   'guard-down': {};        // the boss stops guarding by itself
   'guard-break': {};       // pushed open by a heavy hit

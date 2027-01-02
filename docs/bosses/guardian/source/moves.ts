@@ -70,7 +70,7 @@ function picture(o:Pose,two:boolean,type?:Tell){
 
 /* ── The sheets ── */
 type Card={wide?:boolean;n:string;t?:Tell;a:string;p:[string,string,Pose][]};
-const KIND:Record<Tell,string>={fast:'Quick',heavy:'Heavy',grab:'Grab'},PARRY='Parry',BREAK='Perfect parry, or a quick hit to interrupt';
+const KIND:Record<Tell,string>={fast:'Quick',heavy:'Heavy',grab:'Grab'},PARRY='Parry',BREAK='Perfect parry';
 const FISTS={R:[[1.55,.45,-.2],[1.5,.2,1.0]]},DOWN={R:[[.95,1.35,.1],[1.15,1.25,1.0]]},BOTH={L:[[-.95,1.35,.1],[-1.2,1.25,1.0]],R:DOWN.R},CLOSE={L:[[-1.7,.25,.2],[-1.6,.15,1.1]],R:[[1.7,.25,.2],[1.6,.15,1.1]]};
 const ONE:Card[]=[
   {n:'Straight punch',t:'fast',a:PARRY,p:[

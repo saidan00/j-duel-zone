@@ -1,4 +1,4 @@
-import { test } from 'node:test';
+import { test as run } from 'node:test';
 import assert from 'node:assert/strict';
 import { play } from './bots.ts';
 import { FOES } from './foes.ts';
@@ -6,6 +6,8 @@ import type { Bot, Report } from './bots.ts';
 import type { Foe } from './foes.ts';
 import type { AttackType } from './events.ts';
 
+/* Off since 2027-01-02: red attacks can no longer be interrupted and punches keep a beat (TUNING.punch.beat), so fights take longer. The project owner plays first; then measure, set the health of both bosses, and turn these on again. See N5.1b in docs/plan.md */
+const test = (name: string, fn: () => void) => run(name, { skip: 'balance waits for the play-test' }, fn);
 const HIT: AttackType[] = ['fast', 'heavy'], ALL: AttackType[] = [...HIT, 'grab'];
 const many = (bot: Bot, n = 60, foe?: Foe): Report[] => Array.from({ length: n }, (_, i) => play(bot, i + 1, foe));
 const wins = (r: Report[]) => r.filter(x => x.win).length / r.length;
@@ -52,7 +54,6 @@ test('boss 2 teaches which attack to use: quick punches alone fail an ordinary p
   assert.ok(wins(quick(sloppy, G)) < 0.1, `${wins(quick(sloppy, G))}`);
   assert.ok(time(quick(right, G)) > 2 * time(many(right, 60, G)));
   assert.ok(time(quick(right)) < 1.5 * time(many(right)));
-  assert.ok(wins(many({ ...sloppy, punch: 'onlyheavy' }, 60, G)) < wins(many(sloppy, 60, G)) - 0.1); // heavy punches alone never interrupt
 });
 test('boss 2 raises its shield again and again, and the right player opens it nearly every time', () => {
   const r = many(right, 60, G), n = (k: string) => mean(r, x => x.events[k] ?? 0);

@@ -15,6 +15,7 @@ A stance maps the 4 fixed move slots to moves (`KINDS`) and draws the player's h
 | Path | Role |
 |---|---|
 | `src/stances/turn.ts` | Pure, unit tested: which hand throws the next punch (`takeHand`, with random runs for the two touch buttons) and which move of a shared button comes now (`takeMove`) |
+| `src/stances/beat.ts` | Pure, unit tested: when the next punch may start in a fight ([why](../rules/combat.md#the-rhythm-of-punches)). Used by `press()` and `punchAt()` in `src/scenes/game.ts` |
 | `src/stances/barehand.ts` | Bare-hand rig: `makeHand`, `drawHand`, `bakedHand`, `bareArm` |
 | `src/stances/bare-fist.ts` | The bare fist (`bareFist`, `wvFist`, `wvArm`, `wvReach`, `wvSmear`), shared by Bare Knuckle, Spirit Weaving and the duel |
 | `src/stances/hands.ts` | Hand state machine, `throwPunch`, `land` |

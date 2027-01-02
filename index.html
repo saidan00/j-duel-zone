@@ -1201,7 +1201,6 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 				dodge: "Né",
 				quick: "Đòn nhanh",
 				heavy: "Đòn nặng",
-				byQuick: " (nút xanh)",
 				byHeavy: " (nút đỏ)",
 				back: "Quay lại",
 				mBoss: "Duel",
@@ -1262,7 +1261,7 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 					finish: [
 						"Phá thế rồi kết liễu",
 						"Parry làm đầy thanh vàng dưới máu boss: đầy thì boss vỡ thế, cứ đấm thoải mái.",
-						"Đòn đấm nhanh{2} chặn được đòn đỏ boss đang lấy đà. Boss hết máu thì tung finisher."
+						"Boss hết máu thì tung finisher."
 					]
 				} },
 				paused: "Tạm dừng",
@@ -1283,7 +1282,6 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 				duNoFin: "Đánh cạn máu đối thủ rồi mới kết liễu được",
 				duDodge: "NÉ!",
 				duDodgePerfect: "NÉ ĐẸP!",
-				duStopped: "CHẶN ĐÒN!",
 				duOpened: "PHÁ ĐỠ!",
 				duNoGuard: "Đòn này không đỡ được, hãy né nó!",
 				duNoDodge: "Đòn đỏ không né được, hãy đỡ nó!",
@@ -1447,8 +1445,8 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 					],
 					["Parry", "bấm Đỡ đúng lúc đòn chạm tới"],
 					["Đỡ", "giữ nút Đỡ, tốn thể lực"],
-					["Đấm nhanh{0}", "cắt đà đòn đỏ"],
-					["Đấm nặng{1}", "mở thế đỡ của boss"],
+					["Nhịp đấm", "từng cú một, bấm dồn dập không nhanh hơn"],
+					["Đấm nặng{0}", "mở thế đỡ của boss"],
 					["Phá thế", "parry liên tiếp, rồi đánh mạnh tay"],
 					["Kết liễu", "boss hết máu thì bấm một finisher"],
 					["Hạng S", "parry nhiều, giữ máu, thắng nhanh"]
@@ -1564,7 +1562,6 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 				dodge: "Dodge",
 				quick: "Quick attack",
 				heavy: "Heavy attack",
-				byQuick: " (blue button)",
 				byHeavy: " (red button)",
 				back: "Back",
 				mBoss: "Duel",
@@ -1625,7 +1622,7 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 					finish: [
 						"Break it, then finish it",
 						"Parries fill the yellow bar of the boss. When full, it breaks: hit it freely.",
-						"A quick punch{2} stops a red attack during its wind-up. Out of health? Unleash a finisher."
+						"Out of health? Unleash a finisher."
 					]
 				} },
 				paused: "Paused",
@@ -1646,7 +1643,6 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 				duNoFin: "Drain its health first, then finish it",
 				duDodge: "DODGED!",
 				duDodgePerfect: "SLIPPED IT!",
-				duStopped: "STOPPED!",
 				duOpened: "OPENED UP!",
 				duNoGuard: "You can’t block that one, dodge it!",
 				duNoDodge: "You can’t dodge a red one, guard it!",
@@ -1810,8 +1806,8 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 					],
 					["Parry", "press Guard just as the hit lands"],
 					["Guard", "hold the button, costs stamina"],
-					["Quick punch{0}", "interrupts red"],
-					["Heavy punch{1}", "opens its guard"],
+					["Rhythm", "one punch at a time, mashing is no faster"],
+					["Heavy punch{0}", "opens its guard"],
 					["Posture break", "keep parrying, then hit hard"],
 					["Finish", "at zero health, press a finisher"],
 					["Rank S", "parry often, stay healthy, win fast"]
@@ -9938,13 +9934,11 @@ void main(){
 	/** The player's punch hits the boss */
 	function playerHit(s, hit, rng, out) {
 		if (s.status === "rage" || s.status === "finish" || s.status === "drop" || s.status === "lose") return;
-		const P = TUNING.punch, F = s.foe, G = F.guard, I = TUNING.interrupt, heavy = hit.type === "heavy", open = s.status === "open", stag = s.status === "stag", hp0 = s.hp, post0 = s.post;
-		const b = s.seq[s.bi], stopped = s.status === "atk" && !heavy && !s.swung && attackOf(s, b.move).type === "heavy" && s.bt >= b.wind - I.window;
+		const P = TUNING.punch, F = s.foe, G = F.guard, heavy = hit.type === "heavy", open = s.status === "open", stag = s.status === "stag", hp0 = s.hp, post0 = s.post;
 		const shut = s.status === "guard", bounced = shut && !heavy, pushed = shut && heavy;
-		s.hp -= P.dmg * hit.power * (heavy ? P.heavy : 1) * (bounced ? G.chip : stopped ? I.mult : (stag ? P.mult.stag : open ? P.mult.open : P.mult.other) * (heavy ? 1 : F.quick));
-		s.post += bounced ? 0 : stopped ? I.post : pushed ? G.breakPost : (heavy ? P.post : P.lightPost) * (open ? P.openPost : 1) * (stag ? 0 : 1);
+		s.hp -= P.dmg * hit.power * (heavy ? P.heavy : 1) * (bounced ? G.chip : (stag ? P.mult.stag : open ? P.mult.open : P.mult.other) * (heavy ? 1 : F.quick));
+		s.post += bounced ? 0 : pushed ? G.breakPost : (heavy ? P.post : P.lightPost) * (open ? P.openPost : 1) * (stag ? 0 : 1);
 		s.hype = Math.min(stag ? P.stagCap : P.cap, s.hype + (stag ? P.stagHype : P.hype));
-		if (stopped) s.hype = Math.min(P.cap, s.hype + I.hype);
 		const half = F.hp * F.phase2At, phase = half > 0 && s.phase === 1 && s.hp <= half, dead = !phase && s.hp <= 0;
 		if (phase) s.hp = half;
 		const damage = hp0 - Math.max(0, s.hp), posture = s.post - post0;
@@ -9952,7 +9946,7 @@ void main(){
 			type: "hit-resolved",
 			data: {
 				...hit,
-				result: bounced ? "blocked" : stopped || pushed ? "countered" : "hit",
+				result: bounced ? "blocked" : pushed ? "countered" : "hit",
 				damage,
 				posture,
 				kill: dead
@@ -9976,14 +9970,7 @@ void main(){
 			});
 		} else if (dead) down$1(s, out);
 		else if (s.post >= TUNING.stagger.at && !stag) breakPosture(s, out);
-		else if (stopped) {
-			go$1(s, "open");
-			s.wait = I.rest;
-			out.push({
-				type: "interrupt",
-				data: beatInfo(s)
-			});
-		} else if (pushed) {
+		else if (pushed) {
 			go$1(s, "open");
 			s.wait = G.breakRest;
 			out.push({
@@ -10203,13 +10190,6 @@ void main(){
 				time: 3,
 				hype: 15
 			},
-			interrupt: {
-				window: .5,
-				mult: 1.35,
-				post: 8,
-				hype: 6,
-				rest: .75
-			},
 			punch: {
 				dmg: 2.1,
 				heavy: 1.25,
@@ -10217,6 +10197,10 @@ void main(){
 					stag: 2.3,
 					open: 1.35,
 					other: .42
+				},
+				beat: {
+					gap: .18,
+					early: .09
 				},
 				post: 2.6,
 				lightPost: 1.1,
@@ -10318,6 +10302,33 @@ void main(){
 			};
 		};
 		isGrab = (s, combo) => !!s.foe.combos[combo]?.some((b) => attackOf(s, typeof b === "string" ? b : b[0]).type === "grab");
+	}));
+	// src/stances/beat.ts
+	/** A punch button was pressed. now: seconds of the scene, so slow motion slows the beat too */
+	function pressPunch(p, now, go) {
+		const s = left(p, now);
+		if (s <= 0) start(p, now, go);
+		else if (s <= TUNING.punch.beat.early) p.kept = go;
+	}
+	/** Every frame: throws the punch that was kept */
+	function stepPace(p, now) {
+		if (p.kept && left(p, now) <= 0) start(p, now, p.kept);
+	}
+	function start(p, now, go) {
+		p.kept = null;
+		if (go()) p.free = now + TUNING.punch.beat.gap;
+	}
+	var createPace, left;
+	var init_beat = __esmMin((() => {
+		init_rules();
+		createPace = () => ({
+			free: 0,
+			kept: null
+		});
+		left = (p, now) => {
+			const s = p.free - now;
+			return s > 1 ? 0 : s;
+		};
 	}));
 	// src/scenes/game.ts
 	function countHit() {
@@ -10461,6 +10472,7 @@ void main(){
 		const a = ACT[id];
 		audioOn();
 		flashPad(o.by || id);
+		if (a.guard || a.dodge) dropPunch();
 		if (a.guard) {
 			if (target$1.guard) target$1.guard(true, o.at);
 			return;
@@ -10478,23 +10490,30 @@ void main(){
 			else if (fin.t > .2 && fin.cur.skip) fin.cur.skip();
 			return;
 		}
-		if (target$1.stuck && target$1.stuck()) return;
-		if (!game$7.busy && !swap$1.to && stance.moves[id]) requestPunch(nextHand(o.hand, !!o.by), stance.moves[id][0]);
+		punch(() => {
+			const k = canThrow() && stance.moves[id]?.[0];
+			if (!k) return false;
+			requestPunch(nextHand(o.hand, !!o.by), k);
+			return true;
+		});
 	}
 	function release(id) {
 		if (ACT[id].guard && target$1.guard) target$1.guard(false);
 	}
 	function punchAt(x, y) {
 		audioOn();
-		if (game$7.busy || swap$1.to || target$1.stuck && target$1.stuck()) return;
-		const c = project(target$1.body.pos), k = pxPerUnit(BR), lx = (x - c[0]) / k, ly = clamp((c[1] - y) / k, -1.05, 1.05), ang = Math.asin(clamp(lx / BR, -.95, .95));
-		const m = stance.aim(ang, ly);
-		requestPunch(nextHand(Math.abs(lx) > .12 ? lx < 0 ? 0 : 1 : void 0), m.kind, { aim: {
-			ang: m.ang,
-			y: ly
-		} });
+		punch(() => {
+			if (!canThrow()) return false;
+			const c = project(target$1.body.pos), k = pxPerUnit(BR), lx = (x - c[0]) / k, ly = clamp((c[1] - y) / k, -1.05, 1.05), ang = Math.asin(clamp(lx / BR, -.95, .95));
+			const m = stance.aim(ang, ly);
+			requestPunch(nextHand(Math.abs(lx) > .12 ? lx < 0 ? 0 : 1 : void 0), m.kind, { aim: {
+				ang: m.ang,
+				y: ly
+			} });
+			return true;
+		});
 	}
-	var game$7, elHits, elCombo, elBest, showBest, mine, full, afterKO$2;
+	var game$7, elHits, elCombo, elBest, showBest, mine, full, afterKO$2, pace, punch, dropPunch, stepPunch, canThrow;
 	var init_game = __esmMin((() => {
 		init_base();
 		init_actions();
@@ -10506,6 +10525,7 @@ void main(){
 		init_events();
 		init_rules();
 		init_battle();
+		init_beat();
 		init_hands$1();
 		init_stance();
 		init_late();
@@ -10575,6 +10595,17 @@ void main(){
 		}), PRIORITY.finish);
 		battle.on("finish", (f) => knockOut(f));
 		afterKO$2 = { run: null };
+		pace = createPace(), punch = (go) => {
+			if (target$1.training) go();
+			else pressPunch(pace, game$7.time, go);
+		};
+		dropPunch = () => {
+			pace.kept = null;
+		}, stepPunch = () => {
+			if (target$1.training) dropPunch();
+			else stepPace(pace, game$7.time);
+		};
+		canThrow = () => !game$7.busy && !swap$1.to && !(target$1.stuck && target$1.stuck());
 	}));
 	// src/engine/fx.ts
 	function spawnFx(w, p, c, gp) {
@@ -28112,30 +28143,6 @@ void main(){
 		});
 		if (live()) duPlay("clink", .7, s * .3, 1.45);
 	}
-	function duStopped({ side: s }) {
-		const D = duel, i = s < 0 ? 0 : 1;
-		D.fist = [0, 0];
-		stiff(12);
-		duSet$1(D.who.pose.stopped(s));
-		duKick$1(8 + i * 3, s * 5, 3, -6);
-		duKick$1(4, -3);
-		duFlash(duFist$1(i), {
-			k: 0,
-			r: 1.1,
-			life: .2,
-			a: .4,
-			c: DU_TELL.fast
-		});
-		duSparks(duFist$1(i), 22, 3.4, [
-			.55,
-			.78,
-			1
-		], s);
-		game$7.stop = Math.max(game$7.stop, .07);
-		duWord(tr("duStopped"), -s * .9, .45, .72, "#9fd0ff");
-		buzz(2, 28);
-		if (live()) duPlay("parry", .9, s * .3, .84);
-	}
 	function duParry({ move, side: s, perfect }) {
 		const D = duel, i = s < 0 ? 0 : 1, at = [
 			s * DU_AT[0],
@@ -28357,6 +28364,7 @@ void main(){
 			h.t = 0;
 			h.queue = null;
 		}
+		dropPunch();
 		duEl.box.classList.remove("ouch");
 		duEl.box.offsetWidth;
 		duEl.box.classList.add("ouch");
@@ -28691,7 +28699,6 @@ void main(){
 			})[e.result](e);
 		});
 		on$1("dodge", duDodge$1);
-		on$1("interrupt", duStopped);
 		on$1("guard-up", duShield);
 		on$1("guard-break", duOpened);
 		on$1("tired", duTired);
@@ -30088,6 +30095,7 @@ void main(){
 		updateView(raw);
 		stepSwap(raw);
 		for (const s of STANCE_LIST) if (s.step && s.busy()) s.step(dt, raw);
+		stepPunch();
 		for (const h of hands) stepHand(h, dt, game$7.time);
 		if (game$7.combo && now - game$7.last > 1400) {
 			game$7.combo = 0;
@@ -32294,7 +32302,7 @@ void main(){
 			...F
 		};
 	}
-	var idle, swing, stopped, slipped, POSE;
+	var idle, swing, slipped, POSE;
 	var init_poses = __esmMin((() => {
 		init_view();
 		/** Between attacks: both fists up, swaying. t: seconds */
@@ -32367,30 +32375,6 @@ void main(){
 				.4
 			]
 		};
-		/** A quick hit interrupted this arm */
-		stopped = (s) => ({
-			root: [
-				s * .06,
-				-.02,
-				-.16
-			],
-			turn: [
-				s * .45,
-				-.14,
-				s * .08
-			],
-			head: [-.1, s * .3],
-			L: [
-				-.5,
-				.16,
-				.36
-			],
-			R: [
-				.5,
-				.18,
-				.36
-			]
-		});
 		/** After a perfect dodge. lean: which way the player went */
 		slipped = (grab, lean) => grab ? {
 			root: [
@@ -32759,7 +32743,6 @@ void main(){
 				...POSE,
 				stand: DU_STAND,
 				idle,
-				stopped,
 				slipped,
 				windUp: (k, s) => windUp(k, s),
 				swing: (k, s) => swing(k, s)
@@ -33714,7 +33697,7 @@ void main(){
 					el("p", "", tr("guideIntro")),
 					el("ol", "gsteps", ...tr("guideSteps").map(([a, b]) => el("li", "", el("b", "", a), el("span", "", b)))),
 					el("h3", "", tr("guideBoss")),
-					el("ul", "gtips gboss", ...tr("guideBossList").map(([a, b, type]) => el("li", type || "", el("b", "", a.replace(/\{(\d)\}/, (_, i) => thumbPads() ? tr(i === "0" ? "byQuick" : "byHeavy") : "")), ": " + b))),
+					el("ul", "gtips gboss", ...tr("guideBossList").map(([a, b, type]) => el("li", type || "", el("b", "", a.replace("{0}", thumbPads() ? tr("byHeavy") : "")), ": " + b))),
 					learn(),
 					el("h3", "", tr("guideTips")),
 					el("ul", "gtips", ...tr("guideTipList").map((t) => el("li", "", t)))
@@ -33944,7 +33927,7 @@ void main(){
 		if (!device.touch || device.now === "pad") main()?.focus({ preventScroll: true });
 	}
 	function lesson() {
-		const l = target$1.lessons ?? [], id = l[page$1], [t, a, b] = tr("lessons")[match.boss.key][id], name = (k) => how() === "Touch" ? tr(k) : label(k) || tr(k), put = (s) => s.replaceAll("{0}", name("guard")).replaceAll("{1}", name("dodge")).replaceAll("{2}", thumbPads() ? tr("byQuick") : "");
+		const l = target$1.lessons ?? [], id = l[page$1], [t, a, b] = tr("lessons")[match.boss.key][id], name = (k) => how() === "Touch" ? tr(k) : label(k) || tr(k), put = (s) => s.replaceAll("{0}", name("guard")).replaceAll("{1}", name("dodge"));
 		$("#learnStep").textContent = page$1 + 1 + " / " + l.length;
 		$("#learnT").textContent = t;
 		$("#learnMain").textContent = put(a);

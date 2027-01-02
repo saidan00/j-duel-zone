@@ -12,13 +12,13 @@ import {DU_REST,DU_STAND,duDraw,duFist,duKick,duP,duPoseBag,duRig,duSet,duSpring
 import {CLIPS} from './clips.ts';
 import {victim} from './hurt.ts';
 import {dress,looks,shown,undress} from './looks.ts';
-import {POSE,idle,slipped,stopped,swing,windUp} from './poses.ts';
+import {POSE,idle,slipped,swing,windUp} from './poses.ts';
 import type {Attack} from './poses.ts';
 const card=fighter({id:'duel',progs:[duP]},{
   foe:FOES.wooden,face:FACE.wooden,name:()=>tr('duName'),
   body:{rig:duRig,kick:duKick,set:duSet,spring:duSpring,fist:duFist,local:p=>m3tv(bag.M,sub(p,bag.pos)),
     fresh(){duRig.x=[...DU_REST];duRig.v.fill(0);duRig.pad.fill(0);duRig.padV.fill(0);duRig.w=11;duSet({})}},
-  pose:{...POSE,stand:DU_STAND,idle,stopped,slipped,windUp:(k,s)=>windUp(k as Attack,s),swing:(k,s)=>swing(k as Attack,s)},
+  pose:{...POSE,stand:DU_STAND,idle,slipped,windUp:(k,s)=>windUp(k as Attack,s),swing:(k,s)=>swing(k as Attack,s)},
   heft:{jab:15,hook:12,slam:8.5,grab:13},big:['slam'],
   reach:{at:(k,s)=>[s*(k==='grab'?.30:DU_AT[0]!),DU_AT[1]!,DU_AT[2]!], // to where the player's hand is; a grab brings both hands, from the sides
     via:(k,s,A,T)=>k==='grab'?[s*1.55,.20,1.25]:k==='hook'?[s*1.25,.10,1.35]:k==='slam'?[s*.20,1.55,1.15]:add(mix3(A,T,.5),[s*.10,-.02,0])},

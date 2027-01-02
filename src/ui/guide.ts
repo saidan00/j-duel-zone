@@ -24,7 +24,7 @@ import {ROSTER} from '../bosses/catalog.ts';
     ()=>[
       el('p','',tr('guideIntro')),
       el('ol','gsteps',...tr('guideSteps').map(([a,b])=>el('li','',el('b','',a),el('span','',b)))),
-      el('h3','',tr('guideBoss')),el('ul','gtips gboss',...tr('guideBossList').map(([a,b,type])=>el('li',type||'',el('b','',a.replace(/\{(\d)\}/,(_,i)=>thumbPads()?tr(i==='0'?'byQuick':'byHeavy'):'')),': '+b))),learn(),
+      el('h3','',tr('guideBoss')),el('ul','gtips gboss',...tr('guideBossList').map(([a,b,type])=>el('li',type||'',el('b','',a.replace('{0}',thumbPads()?tr('byHeavy'):'')),': '+b))),learn(),
       el('h3','',tr('guideTips')),el('ul','gtips',...tr('guideTipList').map(t=>el('li','',t)))],
     ()=>{
       const touch=how()==='Touch',pad=!$('#padSec').hidden,col=t=>{const h=el('th','',t);h.scope='col';return h},rowOf=(name,...ids)=>el('tr','',head(name),cell(pad?1:2,...ids.map(key)),...pad?[cell(1,...ids.map(btn))]:[]),zones=[[0,0],[1.2,0],[0,.9],[0,-.9]].map(([a,y])=>stance.aim(a,y).kind);

@@ -17,7 +17,7 @@ export interface Foe {
   grab: { after: number; from: number }; // phase 1 has no grab until the player has parried `after` times; then the first one comes as attack number `from` (counted from 0) or later. Phase 2 opens with one if it has not been seen yet
   repeat: number; // if it repeats the combo just used, redraw with this probability
   speed: { phase2: number; round: number; rounds: number };
-  quick: number; // how much of a quick hit gets through its armor, 1 is all. Interrupting a heavy attack is never weakened
+  quick: number; // how much of a quick hit gets through its armor, 1 is all.
   guard: {
     at: readonly number[];              // in phase 2 it guards once it has made this many attacks, one guard for each number
     every?: readonly [number, number];  // in phase 1 it guards after this many combos, at least and at most. Left out: never

@@ -16,8 +16,6 @@ export function windUp(k:Attack,s:number):Pose{
 /** Throwing it. The fist itself follows its path, see reach in duel.ts */
 export const swing=(k:Attack,s:number):Pose=>k==='grab'?{root:[0,-.06,1.02],turn:[0,.34,0],head:[-.16,0]}:
   {root:[s*.02,k==='slam'?-.10:-.04,k==='slam'?1.12:.98],turn:k==='jab'?[-s*.52,.24,0]:k==='hook'?[-s*.60,.20,s*.10]:[-s*.10,.50,0],head:k==='slam'?[-.25,0]:[-.10,s*.36],[s<0?'R':'L']:k==='slam'?[-s*.30,.30,.70]:[-s*.34,.34,.40]};
-/** A quick hit interrupted this arm */
-export const stopped=(s:number):Pose=>({root:[s*.06,-.02,-.16],turn:[s*.45,-.14,s*.08],head:[-.10,s*.3],L:[-.50,.16,.36],R:[.50,.18,.36]});
 /** After a perfect dodge. lean: which way the player went */
 export const slipped=(grab:boolean,lean:number):Pose=>grab?{root:[0,-.26,.62],turn:[lean*.20,.52,0],head:[.42,.1],L:[-.34,-.05,.62],R:[.34,-.10,.58]}:{root:[0,-.14,.34],turn:[lean*.15,.34,0],head:[.28,0],L:[-.42,.04,.44],R:[.44,.06,.42]};
 export const POSE={
