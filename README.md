@@ -139,6 +139,7 @@ Every stance and move in detail: [docs/skills/stances.md](docs/skills/stances.md
 - `tools/hands.mjs`: sculpts the bare fist and the spear hand and writes `src/data/*.mesh`; only needed when changing hand shapes
 - `privacy.html`: the privacy page, linked from the profile and the Guide
 - `sw.js`, `manifest.webmanifest`, `icon-*.png`: used when installing on a phone and when offline. The multi-file version has its own `sw.js`, generated from `tools/sw-dist.js`
+- `share.jpg`: the picture shown under a shared link to the game, drawn by `tools/share.mjs`
 - `icon.svg`: the logo source. When changing the logo, re-export the three PNG sizes and bump the `?v=` number in `manifest.webmanifest` and `src/scenes/loop.ts`, so installed devices get the new icon
 
 ## Sound sources

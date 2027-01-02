@@ -15,8 +15,9 @@ const text=(p:string)=>lf(readFileSync(resolve(SRC,p),'utf8'));
 // Static files next to the page (see src/scenes/loop.ts, sw.js and the link in the profile); icon.svg is only the logo source
 const STATIC:Record<string,string>={
   'sw.js':'text/javascript','privacy.html':'text/html; charset=utf-8','manifest.webmanifest':'application/manifest+json',
-  'icon-180.png':'image/png','icon-192.png':'image/png','icon-512.png':'image/png'
+  'icon-180.png':'image/png','icon-192.png':'image/png','icon-512.png':'image/png','share.jpg':'image/jpeg'
 };
+const OFFLINE=Object.keys(STATIC).filter(n=>n!=='sw.js'&&n!=='share.jpg'); // what the service worker keeps. share.jpg is only for link previews, no player needs to download it
 const MIME:Record<string,string>={'.jpg':'image/jpeg','.png':'image/png','.webp':'image/webp'},BAKE='virtual:bake';
 const sign=(s:string|Uint8Array)=>createHash('sha256').update(s).digest('hex').slice(0,8);
 
@@ -93,9 +94,9 @@ export function game({test=false,one=false}={}):Plugin{
       this.emitFile({type:'asset',fileName:'index.html',source:html});
       for(const name of Object.keys(STATIC))if(one||name!=='sw.js')this.emitFile({type:'asset',fileName:name,source:readFileSync(new URL(name,ROOT))});
       if(!one){ // sw.js knows every file of this version. The version mark covers the page content and sw.js itself
-        const sw=lf(readFileSync(new URL('tools/sw-dist.js',ROOT),'utf8')),core=['./','index.html',...Object.keys(STATIC).filter(n=>n!=='sw.js'),main.fileName,...main.imports,...[...files.keys()].filter(f=>f.includes('/bake-')||/fin-(punch|kame|blaze)-/.test(f))];
+        const sw=lf(readFileSync(new URL('tools/sw-dist.js',ROOT),'utf8')),core=['./','index.html',...OFFLINE,main.fileName,...main.imports,...[...files.keys()].filter(f=>f.includes('/bake-')||/fin-(punch|kame|blaze)-/.test(f))];
         const rest=[...chunks.map(c=>c.fileName),...files.keys()].filter(f=>!core.includes(f)).sort(),list=(l:string[])=>JSON.stringify(l).slice(1,-1);
-        this.emitFile({type:'asset',fileName:'sw.js',source:slot(slot(slot(sw,"'@build@'",JSON.stringify(sign(html+rest.join()+sw+Object.keys(STATIC).filter(n=>n!=='sw.js').map(n=>sign(readFileSync(new URL(n,ROOT))))))),"'@core@'",list(core)),"'@files@'",list(rest))});
+        this.emitFile({type:'asset',fileName:'sw.js',source:slot(slot(slot(sw,"'@build@'",JSON.stringify(sign(html+rest.join()+sw+OFFLINE.map(n=>sign(readFileSync(new URL(n,ROOT))))))),"'@core@'",list(core)),"'@files@'",list(rest))});
       }
     },
     configureServer(server){

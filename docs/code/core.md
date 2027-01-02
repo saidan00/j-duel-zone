@@ -125,6 +125,7 @@ Files of one area are listed in that area's document: [ui.md](ui.md), [cloud.md]
 | `src/finishers/shared/` | What several finishers use: `targets.ts` (`spTarget`, `osTarget`, `osGrab`, `OS_N3`, `SKY`), `post.ts` (`osPostP`), `bag-mesh.ts` (`osBagMesh`), `play.ts` (`playTake`), `hud.ts` (`JP`, `rushSpot`) |
 | `src/scenes/loop.ts` | `tick`, `warmCore`/`warmOne`/`warmNext`, adaptive resolution, startup (`loadStep`, `enterGame`) |
 | `src/data/` | `fin-*.jpg` thumbnails, `forest-*` scenery, `*.adpcm` audio, `*.mesh` baked hands |
+| `tools/share.mjs` | Draws `share.jpg`, the picture under a shared link, from a real frame of boss 1 and the logo. The tags that name it are at the top of `src/index.html`; they hold the public address in full, so change them if the site moves |
 | `tools/hands.mjs` | Bakes `src/data/fist.mesh` and `src/data/spear.mesh` |
 | `tools/bake-forest.mjs` | Renders `src/data/forest-*` again ([performance.md](performance.md#how-it-works)) |
 
