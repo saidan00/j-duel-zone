@@ -96,7 +96,7 @@ The shield cracks as health drops, so it needs no bar of its own. At zero it bre
 
 ## Rewards and numbers
 
-★ **No attack can be interrupted** (2027-01-02, for every boss). The pictures `moves.webp` and `moves-phase-2.webp` still say so under the heavy attacks; their text is out of date, the poses are not.
+★ **No attack can be interrupted** (2027-01-02, for every boss).
 
 - A good player needs about 60 seconds. Its health is in `FOES.guardian`: the 520 first planned lasted a bot only 35 seconds. Measured again on 2027-01-02, see [combat.md](../../rules/combat.md#how-hard-the-bosses-are); once more after phase 2.
 - Choosing the right attack wins; only quick hits, or only heavy ones, should rarely win. Heavy ones cost stamina, which is what speaks for quick hits now that nothing can be interrupted. Quick ones alone now win 7% of the time, even with right answers; heavy ones run out of stamina.
