@@ -64,7 +64,7 @@ export const ride:Ride={
     if(now(CAUGHT)&&sound)duPlay('heave',.9,0,.8);
     if(now(LIFTED)&&sound)duPlay('creak',.55,-.2,.7);
     if(now(SWUNG)){if(!REDUCED)duel.lines=1.2;if(sound){duPlay('swing',1.15,0,.58);duPlay('guardiansnd:clank',.5,-.3,.7)}}
-    if(now(LANDED)){duSparks([.55,-1.95,5.6],22,2.4,[.80,.66,.46]);buzz(3,70);if(opts.shake)quake(.85,9);if(sound){duPlay('fall',1);duPlay('hurt',.55,0,.8)}}
+    if(now(LANDED)){duSparks([.55,-1.95,5.6],22,2.4,[.80,.66,.46]);buzz(3,70);if(opts.shake)quake(.85,9);if(sound)duPlay('guardiansnd:thud',1.25)}
     if(now(WAVES)&&sound)duPlay('guardiansnd:clank',.35,-.3,1.15);
     was=u},
 };
