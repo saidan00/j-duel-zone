@@ -28,7 +28,7 @@ Design: [docs/bosses/guardian/](bosses/guardian/README.md), ★ approved on 2027
 
 The whole fight, both phases, can be played in the Test Lab (`src/bosses/guardian/`). Left to do:
 
-- [ ] N5.3b *Owner first:* play-test phase 2. Then measure the fight again with the bots, ★ only when the owner says so, and settle the numbers of phase 2. The thresholds in `src/combat/bots.test.ts` are from phase 1 alone and may not hold
+- [ ] N5.3b *Owner first:* settle how hard phase 2 is. It is [measured](rules/combat.md#how-hard-the-bosses-are); one threshold in `src/combat/bots.test.ts` is still from phase 1 alone and fails: bad timing wins 19%, the test asks for 35%. Either the numbers of phase 2 or the threshold moves
 - [ ] N5.4 Tutorial card: a quick punch bounces off, a heavy one opens the guard once its rings are out.
 - [ ] N5.5 Open it to players: avatar and picture for the boss map (★ the owner approves drawings), the arena measured on an integrated card, then move it from `src/lab/drafts.ts` to the catalog and `ROSTER`
 - [ ] N3.2b With it: element slots that open, the boss's element and what it fears, ★ Spirit Weaving and Lightning as its reward (change `reward` of boss 1 in `src/bosses/catalog.ts` too)
