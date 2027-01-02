@@ -84,7 +84,7 @@ const LANG={
       finish:['Break it, then finish it','Parries fill the yellow bar of the boss. When full, it breaks: hit it freely.','Out of health? Unleash a finisher.'],
     },guardian:{
       quick:['Quick punches cannot open a shield','Once it is shut, quick punches just bounce off. After the second one it strikes back.','Its armor is thick: even with the shield down, quick punches do little.'],
-      rings:['Rings out, then hit hard','As the shield goes up both rings are lit: every punch is thrown back, heavy ones too.','Wait until they go out, then punch hard{2}: the shield flies open and it stays open for long.'],
+      rings:['Rings out, then hit hard','As the shield goes up both rings are lit: every punch is thrown back, heavy ones too.','Once they go out, punch hard{2}: the shield flies open for a long while.'],
     }},
     paused:'Paused',playOn:'Keep fighting',playQuit:'Give up',playLeave:'Main menu',
     // fight
