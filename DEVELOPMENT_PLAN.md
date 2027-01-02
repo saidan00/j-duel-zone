@@ -143,11 +143,13 @@ Window, from the earliest press before contact to the latest press after it, in 
 
 **Setting:** in the General tab, saved with the settings of the player, so it follows them to another device. A change during a fight counts from the next fight.
 
-**Open, for the project owner:**
+**Decided by the project owner on 2027-01-02:**
 
-1. Which mode a new player starts in, and which one existing players get. Suggested: today's numbers for existing players, so nothing changes under their hands.
-2. Whether rank and best time are kept apart for each mode. Suggested: both modes unlock the same bosses and rewards, and the result shows which mode it was won in.
-3. Whether the two names stay in English in the Vietnamese game.
+- In the Vietnamese game the modes are called **Thư Thái** (Pure Leisure) and **Quá Tải** (Overpressure).
+- Existing players get Overpressure, so nothing changes under their hands.
+- Both modes unlock the same bosses and rewards. Rank and best time are not kept apart; the result shows which mode the fight was won in.
+
+**Still open:** which mode a new player starts in.
 
 ### Pre-fight tutorial
 
