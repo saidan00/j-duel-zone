@@ -491,7 +491,7 @@ A pose is `{pos, f, u}`: position, forward (finger/knuckle) direction, up (back 
 | `bakedHand(...)` from `tools/hands.mjs` | Shapes with fingers pressed together that `makeHand` cannot model | `bareFist`, `tsHand` |
 
 - Hand space: x = thumb side, y = back of the hand, z = finger direction. `F` = 3 bend angles in degrees for each of 4 fingers, `T` = 3 thumb joints, `S` = finger spread.
-- `arm=[wrist bend in radians, length]` models a bent wrist and returns `w0`; attach the forearm there (`osHands`, `pmHands`). Without it attach at `WRIST`.
+- `arm=[wrist bend in radians, length]` models a bent wrist and returns `w0`; attach the forearm there (`osHands`, `pmHands`), or at `w1` to keep a strongly bent wrist out of the sleeve (`kiHand`). Without it attach at `WRIST`.
 - Always draw the forearm with `bareArm()` and the hand with `drawHand()`. Skin and sleeves then match everywhere.
 - A `makeHand` mesh cannot morph: several pre-built meshes are switched by time (`PM_SET`, the `grip1..3` steps of `WV_SIGNS`). For continuous motion use the `serpent` rig: one mesh, bones from `aqBones(pose)`, and a vertex shader that pulls the skin back onto the hand's SDF. Interpolate the pose (`F`, `S`, `T`), not the mesh. The hand shape exists twice, in `aqSDF` (JS) and `palm`/`skinD` (GLSL): change both.
 - The poses in `AQ_SEALS` were solved offline for contact and no interpenetration; hand-edited values will clip through the other hand.

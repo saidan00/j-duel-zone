@@ -34,7 +34,7 @@ async function read(url,mode){
     return{items:(await g.p.evaluate(stored)).map(x=>x.join(' ')).sort(),sent:await g.p.evaluate(()=>(window.__sent||[]).map(x=>x.join(' ')).sort()),errors};
   }finally{await g.close()}
 }
-const ADDED=['duelsnd ["alert"]','duelsnd ["dash"]']; // made on purpose after the original: kind and arguments as sent to the worker. Something lost or changed still fails, because the original item is then missing
+const ADDED=['duelsnd ["alert"]','duelsnd ["dash"]','hand [[[-25,56,36],[-17,52,32],[-19,58,36],[-27,63,40]],[[0.084,-0.014,-0.05],[0.168,-0.006,0.012],[0.196,-0.058,0.076]],0,[2.2,2.2,2.2,2.2],[0.84,0.13]]','hand [[[-25,56,36],[-17,52,32],[-19,58,36],[-27,63,40]],[[0.084,-0.014,-0.05],[0.168,-0.006,0.012],[0.196,-0.058,0.076]],0,[2.2,2.2,2.2,2.2],[1.59,0.13]]']; // made on purpose after the original: kind and arguments as sent to the worker. Something lost or changed still fails, because the original item is then missing
 const sa=await serve(A),sb=await serve(B||BUILT);let bad=0;
 try{
   for(const mode of['worker','main']){

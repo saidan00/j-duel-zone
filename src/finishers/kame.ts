@@ -1,10 +1,10 @@
-/* ───── Hyperblast: take the gloves off, two bare hands cup an energy ball beside the hip, then put the wrists together and push straight out ───── */
+/* ───── Hyperblast: take the gloves off, two bare hands cup an energy ball beside the hip, then push it at the bag from the right side: heels of the hands together, right hand on top, left hand below ───── */
 // @ts-nocheck
 import {vibrate} from '../ui/device.ts';
 import {lerp,rnd} from '../core/base.ts';
 import {opts} from '../ui/actions.ts';
 import {later} from '../engine/bake.ts';
-import {add,mix3,mul,norm,sub} from '../core/math.ts';
+import {add,dot,mix3,mul,norm,sub} from '../core/math.ts';
 import {BG_VS,BR,NOISE,gl,glc,program} from '../engine/webgl.ts';
 import {surface,target} from '../target/target.ts';
 import {project,pxPerUnit,view} from '../engine/view.ts';
@@ -56,17 +56,23 @@ void main(){
   }
   o=vec4(c,a);
 }`;
-let kiMesh=null;const kiHand=()=>kiMesh||(kiMesh=makeHand([[-3,9,12],[-3,9,12],[-3,9,12],[-3,9,12]],[[.082,-.016,-.055],[.158,-.022,.024],[.206,-.022,.106]])); // spread hand, fingers slightly curled
-later('kame',()=>{kiHand()},3);
+const KI_FING=[[[-3,9,12],[-3,9,12],[-3,9,12],[-3,9,12]],[[.082,-.016,-.055],[.158,-.022,.024],[.206,-.022,.106]]]; // spread hand, fingers slightly curled
+const KI_CLAW=[[[-25,56,36],[-17,52,32],[-19,58,36],[-27,63,40]],[[.084,-.014,-.050],[.168,-.006,.012],[.196,-.058,.076]]]; // pushing: a claw, tense with effort. Knuckles pulled back, middle and end joints bent hard, thumb hooked
+/* The push goes slantwise, from the lower right into the bag, so the beam shows between the palms. 1: the right hand (on top, fingers up), -1: the left one (below, fingers down). f: fingers, a: from wrist to elbow. The palms face the ball because the wrists are bent back: th is that bend, and u, the back of the hand, follows from f and a */
+const kiPush=(f,a)=>{f=norm(f);a=norm(a);const c=-dot(f,a);return{f,a,th:+Math.acos(c).toFixed(2),u:norm(add(a,mul(f,c)))}},KI_PUSH={'1':kiPush([-.34,.90,-.28],[.62,-.28,.73]),'-1':kiPush([-.72,-.50,-.48],[-.20,-.54,.82])};
+const kiMesh={},kiHand=(s=0)=>kiMesh[s]||(kiMesh[s]=makeHand(...s?KI_CLAW:KI_FING,0,Array(4).fill(s?2.2:1),s?[KI_PUSH[s].th,.13]:null)); // 0: gathering, both hands; 1 and -1: pushing
+for(const s of[0,1,-1])later('kame',()=>{kiHand(s)},3);
 export const kiP=program(BG_VS,KI_FS),beam={shot:false,ko:false,tap:0,cue:null,word:0};
 const KI_HIT=[0,.20]; // angle and height where the palm strike hits the bag
+const KI_SLANT=2.4926; // direction of the beam on a wide screen (radians, 0 = right, counterclockwise): KI_PUSH is drawn for it
 function kiPose(s){ // pose of one hand (s=1 is the right hand): comes up from below the screen, gathers beside the right hip, then the two join and push out
-  const d=2.2,hh=view.tan*d,hw=hh*view.aR,t=fin.t-KI_CH,up=ease(fin.t,.08,.36),b=t<-.10?0:t<.05?ease(t,-.10,.05):1,out=ease(t,KI_FIRE+.10,KI_FIRE+KI_OUT),c=ease(fin.t,0,KI_CH),q=.006*c+.012*b*(1-out),n=k=>Math.sin(fin.t*k+s*2)*q;
+  const d=2.2,hh=view.tan*d,hw=hh*view.aR,t=fin.t-KI_CH,up=ease(fin.t,.08,.36),b=t<-.10?0:t<.05?ease(t,-.10,.05):1,out=ease(t,KI_FIRE+.10,KI_FIRE+KI_OUT),c=ease(fin.t,0,KI_CH),q=.006*c+.016*b*(1-out),n=k=>Math.sin(fin.t*k+s*2)*q;
   const hip=[Math.min(.40,hw*.46),-.50*hh,5-d+.10*c],A={pos:s>0?add(hip,[.015,.185,.02]):add(hip,[-.035,-.165,.03]),f:s>0?[-.62,-.16,-.70]:[.60,.10,-.72],u:s>0?[.22,.93,.20]:[.16,-.92,.30]};
-  const mid=[0,-.60*hh,5-d-.42-.10*Math.exp(-Math.max(t,0)*9)],B={pos:add(mid,[s*.150,.115,0]),f:[s*.62,.78,-.10],u:[s*.10,.16,.98]};
-  const m=mix3(A.pos,B.pos,b);return{pos:[m[0]+n(83),m[1]-(1-up)*1.1*hh-out*1.2*hh+n(97),m[2]+n(71)],f:norm(mix3(A.f,B.f,b)),u:norm(mix3(A.u,B.u,b)),b};
+  const x=Math.min(.60,hw*.60),y=-.42*hh,w=Math.atan2(KI_HIT[1]/4.55-y/2.62,-x/2.62)-KI_SLANT,cw=Math.cos(w),sw=Math.sin(w),turn=v=>[v[0]*cw-v[1]*sw,v[0]*sw+v[1]*cw,v[2]]; // w: the beam is steeper on a narrow screen, so the hands and arms turn with it
+  const P=KI_PUSH[s],B={pos:add([x,y,5-d-.42-.10*Math.exp(-Math.max(t,0)*9)],turn(add([0,s>0?.080:-.050,0],mul(P.f,.125)))),f:turn(P.f),u:turn(P.u)}; // the heels of the two hands meet at x, y
+  const m=mix3(A.pos,B.pos,b);return{pos:[m[0]+n(83),m[1]-(1-up)*1.1*hh-out*1.9*hh+n(97),m[2]+n(71)],f:norm(mix3(A.f,B.f,b)),u:norm(mix3(A.u,B.u,b)),b,a:turn(P.a),turn};
 }
-const beamBall=()=>{const l=kiPose(-1),r=kiPose(1),c=mul(add(l.pos,r.pos),.5);return add(c,[0,lerp(-.005,.17,r.b),lerp(-.09,-.26,r.b)])};
+const beamBall=()=>{const l=kiPose(-1),r=kiPose(1),c=mul(add(l.pos,r.pos),.5);return add(c,mix3([0,-.005,-.09],r.turn([-.06,.03,-.20]),r.b))};
 export function kiPass(pass,c,b,f){ // coordinates in WebGL canvas pixels, origin at the bottom left corner
   overlay(()=>{const u=kiP.u,k=glc.width/view.W,A=beamBall(),B=surface(...KI_HIT),p=project(A),q=project(B);gl.useProgram(kiP.p);
     gl.uniform2f(u.uRes,glc.width,glc.height);gl.uniform2f(u.uP0,p[0]*k,(view.H-p[1])*k);gl.uniform2f(u.uP1,q[0]*k,(view.H-q[1])*k);gl.uniform1f(u.uR0,pxPerUnit(A[2])*.20*k);gl.uniform1f(u.uR1,pxPerUnit(B[2])*.42*k);
@@ -104,9 +110,9 @@ addFinisher({id:'kame',hud:false,
   draw3D(o){
     const s=beamAt(),g=beamBall(),hh=view.tan*2.2;gl.uniform4f(o.uGlow,g[0],g[1],g[2],(s.c*.55+s.b*.35)*s.f);gl.uniform3f(o.uGlowC,.10,.50,1.);
     for(const k of[-1,1]){
-      const p=kiPose(k),M=gloveMat({s:k,squash:0,pose:p}),w=handAt(M,WRIST),el=[lerp(k>0?w[0]+.42:w[0]-.62,k*.46,p.b),w[1]-lerp(k>0?.30:.36,.62,p.b),w[2]+lerp(.55,.80,p.b)];
-      bareArm(o,M,el,add(el,mul(norm(sub(el,w)),1.4)));
-      drawHand(o,kiHand(),M);
+      const p=kiPose(k),M=gloveMat({s:k,squash:0,pose:p}),push=p.b>.5,H=kiHand(push?k:0),wr=push?H.w1:WRIST,w=handAt(M,wr),el=add(w,mix3(k>0?[.42,-.30,.55]:[-.62,-.36,.55],mul(p.a,1.05),p.b)); // the hands change shape halfway, under the flash
+      bareArm(o,M,el,add(el,mul(norm(sub(el,w)),1.4)),null,null,wr);
+      drawHand(o,H,M);
     }
     gl.uniform4f(o.uGlow,0,0,0,0);
   },
