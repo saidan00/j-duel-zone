@@ -195,23 +195,30 @@ Each stance has **four attack kinds, four buttons**. Pressing repeatedly, the ha
 
 *Asked for by the project owner on 2027-01-02. Not in code yet; building it starts when the owner says so. Tasks: group T in [DEVELOPMENT_TASKS.md](DEVELOPMENT_TASKS.md).*
 
-Held upright, a phone is played with two thumbs only, and today there are too many buttons for them. So with **touch in portrait** the four attack buttons become two, in training and in a fight:
+Held upright, a phone is played with two thumbs only, and today there are too many buttons for them. So with **touch in portrait** the four attack buttons become two, in training and in a fight. **Spirit Weaving alone keeps its four** (decided by the project owner), because each spell has its own element and the player has to be able to pick it.
 
-| Button | Color | Boxing | Spirit Weaving |
-|---|---|---|---|
-| Quick | Blue | Straight, Body | Wind, Water |
-| Heavy | Red | Hook, Uppercut | Fire, Wire |
+![The buttons today, with Boxing and with Spirit Weaving](docs/phone-buttons.svg)
+
+*The layout in the picture is a draft and waits for the project owner's approval.*
+
+| Button | Color | Boxing |
+|---|---|---|
+| Quick | Blue | Straight, Body |
+| Heavy | Red | Hook, Uppercut |
 
 - **No words on them,** the color says it all: the same blue and red as the two kinds of attacks everywhere else. Each keeps its place, so it can be found without telling the colors apart, and has a name for screen readers.
 - **Pressing again and again alternates** between the two moves of that kind. After about a second of rest it starts from the first again, like the hands do.
-- **The stance decides the moves:** the button takes the stance's moves of that kind from the table that exists (`type` in `KINDS`), so a new stance needs no extra work.
+- **The hands change at random** (decided by the project owner): the same hand throws one, two or three punches in a row, drawn at random, then the other hand takes over. Together with the alternating moves, mashing one button looks like a real combination instead of a machine. It costs nothing: one random number every few punches.
+- **The four spells lie along the sweep of the right thumb:** the quick pair low with a blue rim, the heavy pair high with a red one, round buttons with the picture of the spell and no words. Blue low and red high is the same place as with Boxing, so changing stance in a fight does not move anything under the thumb.
+- **The stance decides the moves:** the button takes the stance's moves of that kind from the table that exists (`type` in `KINDS`), so a new stance needs no extra work. A stance can ask to keep four buttons.
 - **The space that is freed** goes to bigger buttons, not to new ones. Guard, dodge, stance switch and finishers stay with the left thumb.
 - **Nothing else changes:** landscape, keyboard and controller keep four attacks, tapping the bag or the boss still works, turning the phone swaps the buttons at once. The choice of move is made in the button layer and ends in the same `press(id)`, so the fight rules know nothing about it.
 
 **Watch out when building:**
 
-- **Each move would always come from the same hand,** because moves and hands both alternate in twos: Straight always left, Body always right. If that looks dull, play the pairs as Straight, Body, Body, Straight: all four combinations appear and the hands still take turns.
-- **The element of a spell can no longer be picked** in Spirit Weaving: the two quick spells have different elements, and so do the heavy ones. Settle this with N3.5, before a boss's weakness depends on it.
+- **A hand needs time to come back:** about 0.18 seconds after a Straight, 0.26 after an Uppercut. When the drawn hand is still busy the other one punches, as `takeHand` does now, so fast mashing never gets slower or loses a punch; the run of the same hand is just cut short.
+- **Random, but repeatable in tests:** the function that picks the hand gets its random numbers from outside, like the fight rules do.
+- **Buttons reach higher than today,** about 215 instead of 146 pixels from the bottom edge. They must not cover the fists of the boss or the player's bars.
 - The tutorial cards, the Guide and the hints name single attack buttons. In this layout they must show the blue or the red button instead.
 
 **The guard button turns steel-colored** and keeps its shield picture (decided by the project owner on 2027-01-02). It is blue today, so there would be two blue buttons: a blue flash of the boss means "parry", and a player in a hurry might hit the blue attack button instead. Blue and red are for attacks only. The button looks the same in every layout, so it is one button to learn.

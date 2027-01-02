@@ -102,7 +102,7 @@ Broken down from [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md). The reasons and des
 - [ ] N3.2b Together with boss 2: element slots that open (can be left empty, locked against boss 1), the boss's element and what it fears, elements counting in the fight, Spirit Weaving as the reward of boss 2
 - [x] N3.3 In a duel, the switch button (already there: `Q`, LT / L2, the corner button, the one above Guard on phones) goes between the two stances brought, instead of every unlocked one; hidden with one stance
 - [ ] N3.4 Sparks, text, sound for the four elements, without any flash
-- [ ] N3.5 Per-spell elements for Spirit Weaving; decide how touch in portrait picks the element once it has only two attack buttons (group T)
+- [ ] N3.5 Per-spell elements for Spirit Weaving
 - [ ] **Milestone check:** reordering or adding a fake element needs only a table edit
 
 ### N4. Sword stance *(needs N2, runs in parallel with N5)*
@@ -130,8 +130,10 @@ Design: [docs/bosses/guardian/](docs/bosses/guardian/README.md), approved on 202
 
 ### T. Two attack buttons on an upright phone *(needs N2; asked for on 2027-01-02, see "Two attack buttons on an upright phone" in the plan. No code yet)*
 - [x] T1 *You:* color of the guard button: steel, with its shield picture, decided on 2027-01-02
-- [ ] T2 Choosing the move: quick and heavy each alternate between the stance's two moves of that kind and start over after a rest; pure, with unit tests, next to `src/stances/turn.ts`
+- [ ] T1b *You:* approve the layout in [docs/phone-buttons.svg](docs/phone-buttons.svg)
+- [ ] T2 Choosing the move and the hand: quick and heavy each alternate between the stance's two moves of that kind and start over after a rest; the same hand throws 1 to 3 in a row at random, a busy hand passes to the other; pure, with unit tests, in `src/stances/turn.ts`
 - [ ] T3 The two buttons: touch in portrait only, blue and red, no words, bigger than today, in training and in a fight; swaps at once when the phone is turned or a controller is picked up
+- [ ] T3a Spirit Weaving keeps four round buttons along the sweep of the thumb: quick pair low, heavy pair high
 - [ ] T3b Guard button in steel instead of blue, in every layout, pressed state too
 - [ ] T4 Tutorial cards, Guide and hints show the blue or red button in this layout, in both languages
 - [ ] T5 `tests/input.mjs`: layout at every portrait size, both buttons alternate, four buttons everywhere else; `AI_IMPLEMENTATION_GUIDE.md`
