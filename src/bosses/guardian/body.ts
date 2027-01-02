@@ -9,12 +9,15 @@ import {view} from '../../engine/view.ts';
 import {bag,ko} from '../../target/bag.ts';
 import {stage} from '../../target/target.ts';
 import {fin} from '../../finishers/finisher.ts';
+import {game as shared} from '../../scenes/game.ts';
 import {BODY_VS,ONE,burst,frame,makeRig,thrown} from '../shared/rig.ts';
 import {SKIRT} from './body.bake.ts';
 import {arenaEdges} from './arena.ts';
 import {PAINT,PARTS,birdOn} from './paint.ts';
 import type {DrawHooks,Mesh,Program} from '../../target/types.ts';
 import type {Part,Pose14,Shard} from '../shared/rig.ts';
+import type {HandLight} from '../../target/target.ts';
+const game=shared as unknown as {heat:number};
 const meshes={} as Record<string,Mesh>;for(const k of PARTS)later('guardian',()=>{meshes[k]=keptMesh('guardian',[k])});
 export const bodyP=program(BODY_VS,PAINT);
 
@@ -61,8 +64,14 @@ const parts=():Part[]=>blocks().map(([part,m,arm])=>{const r=(i:number)=>mul([m[
 /** Where a fist is in the scene */
 export const fistAt=(i:number)=>add(bag.pos,m3v(bag.M,sized(bones.fist(i))));
 let debris:Shard[]|null=null;const FLAT=new Float32Array(16),squeeze=new Float32Array(16);
+const coreAt=()=>add(bag.pos,m3v(bag.M,sized([0,.33,.62])));
+/** The same lights from behind and the same core on the player's hands, and the dark of the yard while a finisher plays */
+export function handLight():HandLight{
+  const e=arenaEdges(look.two),c=coreAt(),d=stage.dark;
+  return{back:mul(e.back,3.4*d),side:mul(e.side,2.2*d),core:[c[0]!,c[1]!,c[2]!,ko.on?0:(1.8*look.storm+.8*look.two)*d],coreC:[.25,.115,1],dim:.5*game.heat*d};
+}
 export function drawBody(F:DrawHooks){
-  const u=(bodyP as unknown as Program).u,core=add(bag.pos,m3v(bag.M,sized([0,.33,.62])));gl.useProgram(bodyP.p);gl.uniformMatrix4fv(u.uVP!,false,view.VP);gl.uniform3fv(u.uCam!,view.cam);birdOn(u.uBird!);
+  const u=(bodyP as unknown as Program).u,core=coreAt();gl.useProgram(bodyP.p);gl.uniformMatrix4fv(u.uVP!,false,view.VP);gl.uniform3fv(u.uCam!,view.cam);birdOn(u.uBird!);
   const c=!ko.on&&F.crush&&F.crush();if(c){squeeze.set(c.v);squeeze[3]*=.95;squeeze[7]*=1.35;squeeze[8]*=.9;squeeze[10]*=.8}gl.uniform4fv(u.uCr!,c?squeeze:FLAT);gl.uniform1f(u.uSw!,0); // the finisher's numbers are made for the bag
   const e=arenaEdges(look.two),s=F.sun&&F.sun(),left=stage.dark*(1-(s?clamp(s.k,0,1):0));gl.uniform3fv(u.uBack!,mul(e.back,left));gl.uniform3fv(u.uSide!,mul(e.side,left)); // a finisher with a light of its own puts these out
   gl.uniform4f(u.uK!,look.storm,look.white,look.two,look.clock);gl.uniform4f(u.uCore!,core[0],core[1],core[2],ko.on?0:.35*look.storm+.35*look.two);

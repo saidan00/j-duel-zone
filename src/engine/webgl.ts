@@ -183,8 +183,9 @@ in vec3 aP,aN; in float aA; uniform mat4 uVP,uM; out vec3 vW,vN,vL,vLN; out floa
 void main(){vec4 w=uM*vec4(aP,1);vW=w.xyz;vN=mat3(uM)*aN;vL=aP;vLN=aN;vA=aA;gl_Position=uVP*w;}`;
 export const OBJ_FS=LIGHT+`
 in vec3 vW,vN,vL,vLN; in float vA; uniform vec3 uCam; uniform float uAlpha; uniform int uKind; uniform mat4 uM; uniform vec4 uGlow,uJp[12]; uniform vec3 uGlowC,uDim,uNp[5],uNd[5],uNn[5],uJd[12]; uniform float uNw[5]; uniform sampler2D uGrain;
+uniform vec3 uBack,uSide,uCoreC; uniform vec4 uCore; // light of an arena that comes from behind the boss, on the player's hands only: see HandLight in src/target/target.ts. All 0 elsewhere
 void main(){
-  vec3 n=normalize(vN),v=normalize(uCam-vW),c;
+  vec3 n=normalize(vN),v=normalize(uCam-vW),c,al=vec3(0); // al: color of the surface, for the light of the arena
   if(uKind==0){ // glove
     vec3 w=pow(abs(vLN),vec3(4)); w/=w.x+w.y+w.z;
     vec2 gx=texture(uGrain,vL.yz*6.).xy*2.-1.,gy=texture(uGrain,vL.xz*6.).xy*2.-1.,gz=texture(uGrain,vL.xy*6.).xy*2.-1.;
@@ -195,13 +196,13 @@ void main(){
     n=normalize(n+normalize(mat3(uM)*(bump+1e-5))*length(bump)*.16);
     float ao=mix(.35,1.,vA)*(1.-seam*.55);
     if(z<-.362) ao*=.12;
-    c=shade(vec3(.40,.006,.010),n,v,.30,.028,ao);
+    al=vec3(.40,.006,.010); c=shade(al,n,v,.30,.028,ao);
   }else if(uKind==1){ // sleeve
-    c=shade(vec3(.013,.011,.026),n,v,1.,.01,1.);
+    al=vec3(.013,.011,.026); c=shade(al,n,v,1.,.01,1.);
   }else if(uKind==6){ // golden silk beads at the fingertips, banded like a string
     float f=dot(n,v); c=mix(vec3(.05,.018,.0),mix(vec3(.95,.42,.02),vec3(1.7,1.45,.95),smoothstep(.80,.86,f)),smoothstep(.40,.48,f));
   }else if(uKind==7){ // bare forearm, same skin color as the hand
-    c=skin(mix(vec3(.66,.28,.17),vec3(.68,.29,.19),smoothstep(.1,-.8,vLN.y)),n,v,.58,vA);
+    al=mix(vec3(.66,.28,.17),vec3(.68,.29,.19),smoothstep(.1,-.8,vLN.y)); c=skin(al,n,v,.58,vA);
   }else if(uKind==5){ // posable bare hand: nails by each finger's position. Smooth skin, no creases on the backs of the fingers, knuckles only faintly pink; faint creases remain on the palm side
     vec3 a=mix(vec3(.66,.28,.17),vec3(.68,.29,.19),smoothstep(.1,-.8,vLN.y)); float j=0.,k=0.,nail=0.;
     for(int i=0;i<12;i++){ vec3 q=vL-uJp[i].xyz; float s=dot(q,uJd[i])/uJp[i].w,on=1.-smoothstep(1.15,1.6,length(q)/uJp[i].w); k=max(k,exp(-s*s*3.5)*on); j=max(j,exp(-s*s*90.)*on); }
@@ -211,9 +212,15 @@ void main(){
     j=max(j,.75*pm*smoothstep(.0052,.0014,abs(length(q*vec2(1.,.82))-.098))*step(q.x,.0)*step(vL.z,.075)*smoothstep(-.145,-.105,vL.z));
     j=max(j,.70*pm*smoothstep(.0050,.0014,abs(vL.z-.060-.9*vL.x*vL.x+.20*vL.x))*smoothstep(-.115,-.09,vL.x)*smoothstep(.075,.045,vL.x));
     a=mix(a,vec3(.90,.58,.50),nail*.85); a*=1.-.34*j;
-    c=skin(a,n,v,mix(.58,.34,nail),vA);
+    al=a; c=skin(a,n,v,mix(.58,.34,nail),vA);
   }else{ // metal
     c=vec3(.80,.80,.86)*env(reflect(-v,n),.12)*.75+vec3(.05);
+  }
+  if(al.r>0.&&uBack.b+uSide.r>0.){ // bright clouds from above, a lamp on either side, the core of the boss: all behind, so they only catch the edges
+    float rim=1.-max(dot(n,v),0.),sh=mix(.35,1.,vA);
+    c+=uBack*pow(rim,2.4)*smoothstep(-.25,.80,n.y*.8-n.z*.3)*(al*.9+.12)*sh;
+    for(int i=0;i<2;i++){float k=max(dot(n,i<1?vec3(-.86,-.06,-.50):vec3(.86,-.06,-.50)),0.); c+=uSide*k*pow(rim,2.2)*(al*.9+.12)*sh;}
+    vec3 l=uCore.xyz-vW; float d=length(l); c+=uCoreC*uCore.w*max(dot(n,l/d)*.85+.15,0.)*(al+.05)*sh/(.30+.55*d*d);
   }
   c*=1.-uDim; // darkens with the scene color (night, underwater); 0 means unchanged
   if(uGlow.w>0.){vec3 l=uGlow.xyz-vW; float d=length(l); c+=uGlowC*uGlow.w*(.25+.75*max(dot(n,l/d),0.))/(.35+3.2*d*d)*(uKind==1?.35:1.)*.62;}

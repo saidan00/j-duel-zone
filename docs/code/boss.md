@@ -78,6 +78,12 @@ A target with `arena()` paints its own background over every pixel; without it t
 - It has to answer what the gym shader answers: `stage.dark`, `stage.blink`, `game.flash`, `game.wave`, `game.heat` and `uGray`.
 - ★ **While a finisher plays (`game.heat`) an arena goes dark and keeps its own colors.** Only the gym turns red: red would wipe out the colors of the place, no longer fit the light on the boss, and is the color of a heavy attack.
 - **Give it a `sun()` too,** the light of the arena in the form of a [finisher's](effects.md). Boss and hands are lit by it; a finisher's own light fades in over it. Without it they keep the white lamps of the gym and look pasted onto the picture.
+- ★ **Every new arena lights the player's hands too,** in all three ways. Judge it on gloves and on bare hands, in every phase, with pictures before and after:
+  1. **Bare skin follows the arena,** not only the gloves: `skin` in `sun()` is multiplied by `k`, and the default leaves skin almost in gym light. Aim for about 70% together. At 100% a strongly colored arena dyes the skin.
+  2. **The lights in the picture catch the edges of the hands:** `handLight()` of the target (`HandLight` in `src/target/target.ts`) gives the sky behind, the lamps on both sides, and a light on the boss. Take the colors from the same place as the boss's own edges.
+  3. **The hands go dark with the arena during a finisher:** `dim` in `handLight()`, tied to `game.heat`. A finisher with its own `sun()` fades all of `handLight()` out, `render()` does that.
+
+  `handLight()` in `src/bosses/guardian/body.ts` is the example.
 - ★ **It stays level when the player punches.** A punch pushes the camera aside and shakes it, but the small tilt (`game.lean` in `src/scenes/loop.ts`) is only for targets without an arena: on a roof line and a horizon one degree already shows. The tilt of a dodge, of a heavy shake and of a finisher stays.
 - Put still scenery into pictures and keep the shader for what moves: one pass, no second layer over the screen.
 

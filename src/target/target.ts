@@ -16,6 +16,8 @@ export interface Body {
   readonly moving: boolean;  // the old one is withdrawing or the new one is dropping in
 }
 /** p: position, R: orientation (with shrink already multiplied in), far: how much it is shrunk for distance, k: fragment scale-up */
+/** back: color of the light from above and behind. side: of the lamps behind on both sides. core, coreC: a lamp on the boss, [x, y, z, brightness] and color. dim: how much darker the hands are, 0 to 1 */
+export interface HandLight { back: number[]; side: number[]; core: number[]; coreC: number[]; dim: number }
 export interface Flight { p: number[]; R: number[]; far: number; k: number }
 
 /** Control of the target body that a finisher is borrowing. Once returned, calls have no effect */
@@ -77,6 +79,8 @@ export interface Target {
   arena?(): void;
   /** The light of that arena, on the boss and on the player's hands alike, in the form of a finisher's sun(). Without it they stay under the gym lamps and look cut out */
   sun?(): { from: number[]; c: number[]; air: number[]; k: number; skin?: number };
+  /** What else that arena does to the player's hands, and only to them. A finisher with a light of its own fades it out */
+  handLight?(): HandLight;
   /** How much the background heats up, 0 to 1 */
   heat(): number;
   /** The player currently cannot punch (exhausted, down, awaiting the finishing blow). May handle that press itself, for example press to rematch */
