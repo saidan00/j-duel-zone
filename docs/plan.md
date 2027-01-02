@@ -10,7 +10,7 @@
 
 | Step | Needs first | Done when |
 |---|---|---|
-| [N5. Boss 2](#boss-2-n5) | | It runs on an integrated card. ★ Play-test: are the two bosses really different |
+| [N5. Boss 2](#boss-2-n5) | | ★ Play-test: are the two bosses really different |
 | [N3. Elements](#elements) | ★ Later: put off on 2027-01-03, boss 2 went out without them. Before boss 3 | Reordering or adding a fake element to the table needs no edit in any other code file |
 | [N4. Sword stance](#sword-stance-n4) | Can run beside N5 | All four attack kinds on both sides, every finisher works from it |
 | [N6. Boss 3](#boss-3-n6) | N3 | The last fight forces the use of both stances |
@@ -28,7 +28,7 @@ Design: [docs/bosses/guardian/](bosses/guardian/README.md), ★ approved on 2027
 
 Players can fight it, after boss 1. Left to do:
 
-- [ ] N5.5 The arena measured on an integrated card
+- [ ] N5.6 *You:* play-test: are the two bosses really different
 
 ## Boss 3 (N6)
 

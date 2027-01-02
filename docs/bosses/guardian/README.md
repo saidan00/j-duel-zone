@@ -1,6 +1,6 @@
 # Boss 2: Thunder-armored Guardian (Lôi Giáp Vệ Binh)
 
-**Status:** the whole design was approved by the project owner on 2027-01-02, with a blueprint for each phase. In the game since 2027-01-03, after boss 1. In the Test Lab (`npm run lab`, its name) the rows Phase, Side and Pose of Beaten hold it still. Its arena was approved on 2027-01-02. Not measured yet: the arena on an integrated graphics card.
+**Status:** the whole design was approved by the project owner on 2027-01-02, with a blueprint for each phase. In the game since 2027-01-03, after boss 1. In the Test Lab (`npm run lab`, its name) the rows Phase, Side and Pose of Beaten hold it still. Its arena was approved on 2027-01-02. ★ The arena was not measured on an integrated graphics card, the project owner did not ask for it (2027-01-03).
 
 **Idea:** its shield is a Đông Sơn bronze drum. Hit it quickly and the drum booms and throws you off; hit it hard and the shield swings open. Boss 1 teaches how to answer an attack, this one teaches **which attack to use**.
 
