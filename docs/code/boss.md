@@ -69,6 +69,15 @@ A `pierce` kill has `late` .52, puts the text low so the hole stays visible, and
 - **Losing:** emit `lose`. The menu then offers Try again and Go back. Try again calls the target's `stuck()` every frame until the next `round-start`; a boss without `stuck` drops in anew.
 - **After the K.O.** a fight started from the map goes to the results; one opened with `goTo()` drops in the next round, which is what the tests use.
 
+## The arena
+
+A target with `arena()` paints its own background over every pixel; without it the gym rays are drawn. `render()` sets up the depth and calls it behind the boss, also under finishers that leave part of the background visible. `src/bosses/guardian/arena.ts` is the example.
+
+- List its shader in `progs`, build its pictures with `later`, and take the live camera (`view.axes` and the rest) so that it shifts when the player steps aside.
+- It has to answer what the gym shader answers: `stage.dark`, `stage.blink`, `game.flash`, `game.wave`, `game.heat` and `uGray`.
+- **Give it a `sun()` too,** the light of the arena in the form of a [finisher's](effects.md). Boss and hands are lit by it; a finisher's own light fades in over it. Without it they keep the white lamps of the gym and look pasted onto the picture.
+- Put still scenery into pictures and keep the shader for what moves: one pass, no second layer over the screen.
+
 ## While a finisher plays
 
 `game.busy` pauses its rules, its guard and `react`, so `src/bosses/wooden/hurt/victim.ts` takes over: `take` and every call on the hold go to four layers, `pierce`, `fling`, `crush`, `recoil`. Each runs every frame and may return a pose for the springs; the first one that does wins. They write plain data into `hurt/state.ts`, which `body.ts` reads to draw. Blocks are placed by `uL` in the torso's frame and squeezed there, before `uB` puts the torso in the scene, so a dent runs across all blocks. A new finisher needs nothing for this as long as it goes through `strike` and `hold`; a new boss should answer the same calls. Timelines and advice per move: [finishers.md](../skills/finishers.md).

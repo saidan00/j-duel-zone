@@ -6,7 +6,7 @@ import LAC from '../../data/lac-bird.svg?raw';
 /** In the order the shader knows them */
 export const PARTS=['torso','helm','crest','pad','up','fore','shield','skirt','liner','inner','core','ball','halfL','halfR'] as const;
 export const PAINT=LIGHT+NOISE+`
-in vec3 vW,vN,vL,vQ; in float vA,vK; uniform vec3 uCam,uLampC; uniform int uPart; uniform vec4 uK,uLamp,uLit,uCore; uniform sampler2D uBird; // uK: how bright the storm is, white flash on a hit, phase 2 (0 to 1), clock; uLamp: the finisher's lamp; uCore: where the core is, how much light it throws on the armor
+in vec3 vW,vN,vL,vQ; in float vA,vK; uniform vec3 uCam,uLampC,uBack,uSide; uniform int uPart; uniform vec4 uK,uLamp,uLit,uCore; uniform sampler2D uBird; // uK: how bright the storm is, white flash on a hit, phase 2 (0 to 1), clock; uLamp: the finisher's lamp; uCore: where the core is, how much light it throws on the armor
 #define S(r,g,b) pow(vec3(r,g,b)/255.,vec3(2.2))
 const vec3 VIO=vec3(.25,.115,1.),PALE=vec3(.80,.70,1.);
 vec3 IRON,IRON2,BR,BR2,BR3,PAT; float px=.004; // px: size of a pixel on the part, lines never get thinner
@@ -96,6 +96,9 @@ void main(){
   if(uLamp.w>0.){vec3 l=uLamp.xyz-vW;float d=length(l);c+=uLampC*uLamp.w*(.25+.75*max(dot(n,l/d),0.))*.5/(.35+2.*d*d);}
   if(uLit.w>0.)c+=uLit.rgb*uLit.w*exp(-max(vW.y+1.25,-.4)*.95)*(.05+.60*rim*rim)*ao;
   c+=vec3(.34,.36,1.)*pow(rim,3.)*.48*ao*(1.-.9*uSun.w); // a cold edge, so the dark body stands out from a dark arena
+  if(uSide.r+uBack.b>0.){ // light of the arena from behind, see arenaSun() in arena.ts
+    c+=uBack*pow(rim,2.4)*smoothstep(-.25,.80,n.y*.8-n.z*.3)*ao;
+    for(int i=0;i<2;i++){float k=max(dot(n,i<1?vec3(-.90,-.12,-.42):vec3(.90,-.12,-.42)),0.);c+=uSide*(k*k*(s.a*2.2+.03)+pow(k,5.)*(s.m*s.a*2.+.10))*exp(-(vW.y+.35)*(vW.y+.35)*.34)*ao;}}
   float e=s.e*uK.x; c=mix(c,VIO*.20,min(e*1.3,1.)*.85)+VIO*e*1.25+PALE*pow(max(e-.78,0.),1.4)*2.6;
   c=mix(c,vec3(2.4),uK.y*(.08+.92*rim*rim)); o=vec4(tone(c),1.);
 }`;

@@ -73,6 +73,10 @@ export interface Target {
   /** Transparent layer, after both hands */
   drawFx?(F: any): void;
   camera?(): void;
+  /** Its own arena, painted over every pixel in place of the gym background, with stage.dark as brightness. Needs its shader in what ready() waits for */
+  arena?(): void;
+  /** The light of that arena, on the boss and on the player's hands alike, in the form of a finisher's sun(). Without it they stay under the gym lamps and look cut out */
+  sun?(): { from: number[]; c: number[]; air: number[]; k: number; skin?: number };
   /** How much the background heats up, 0 to 1 */
   heat(): number;
   /** The player currently cannot punch (exhausted, down, awaiting the finishing blow). May handle that press itself, for example press to rematch */
