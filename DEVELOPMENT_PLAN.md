@@ -230,6 +230,7 @@ A phone is played with two thumbs only, and four attack buttons beside the other
 - **The bars face each other at the top,** the player left and the boss right, as in a fighting game, so nothing lies over the hands and the boss. Each side has its picture, name, health, and stamina or posture. The player's come from the profile; without a name it says "Player".
 - **Equal room on both sides,** the pause button alone in the top right corner: a rounded square, outlined like the other icons. Upright, picture and name stand above the bars so the bars stay long enough to read; sideways the picture stands beside them.
 - **Hidden while the tutorial cards are open** (asked for by the project owner): only the boss and the card.
+- **When the boss's posture breaks** its full bar runs out with the time left until the boss recovers, so the player sees how long it stays open.
 - **Pause menu:** Keep fighting, Fight again, Settings, Give up. Settings opens over it and comes back to it.
 - **No Guide while playing,** only on the opening screen.
 

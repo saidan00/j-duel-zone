@@ -28539,7 +28539,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		duLagV = hp > duLagV ? hp : duLagV + (hp - duLagV) * (1 - Math.exp(-D.raw * 3.5));
 		set("hp", hp);
 		set("lag", duLagV);
-		set("post", D.state === "stag" ? 1 : D.post / 100);
+		set("post", D.state === "stag" ? 1 - D.t / D.wait : D.post / 100);
 		set("my", D.my / TUNING.my);
 		set("st", D.st / 100);
 		const c = (D.post > 70 || D.state === "stag" ? "near " : "") + (D.my < 30 ? "low " : "") + (D.st < 35 ? "tired " : "") + (D.phase > 1 ? "two " : "");
