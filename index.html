@@ -31355,7 +31355,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			Math.sin(t * 89 + 1) * s,
 			5 - Math.min(game$6.flash, 1) * (opts$3.shake ? .1 : 0)
 		];
-		view.roll = opts$3.shake ? game$6.lean * -.018 : 0;
+		view.roll = opts$3.shake && !target$1.arena ? game$6.lean * -.018 : 0;
 		view.pitch = 0;
 		view.sway = null;
 		if (opts$3.shake) {
