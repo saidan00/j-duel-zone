@@ -129,9 +129,10 @@ Design: [docs/bosses/guardian/](docs/bosses/guardian/README.md), approved on 202
 - [ ] **Milestone check:** the final fight forces the use of both stances
 
 ### T. Two attack buttons on an upright phone *(needs N2; asked for on 2027-01-02, see "Two attack buttons on an upright phone" in the plan. No code yet)*
-- [ ] T1 *You:* color of the guard button, which is blue today like the new quick button
+- [x] T1 *You:* color of the guard button: steel, with its shield picture, decided on 2027-01-02
 - [ ] T2 Choosing the move: quick and heavy each alternate between the stance's two moves of that kind and start over after a rest; pure, with unit tests, next to `src/stances/turn.ts`
 - [ ] T3 The two buttons: touch in portrait only, blue and red, no words, bigger than today, in training and in a fight; swaps at once when the phone is turned or a controller is picked up
+- [ ] T3b Guard button in steel instead of blue, in every layout, pressed state too
 - [ ] T4 Tutorial cards, Guide and hints show the blue or red button in this layout, in both languages
 - [ ] T5 `tests/input.mjs`: layout at every portrait size, both buttons alternate, four buttons everywhere else; `AI_IMPLEMENTATION_GUIDE.md`
 - [ ] **Milestone check, you play-test:** on a real phone with two thumbs, a whole fight without hitting the wrong button

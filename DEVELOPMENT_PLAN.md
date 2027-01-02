@@ -214,7 +214,7 @@ Held upright, a phone is played with two thumbs only, and today there are too ma
 - **The element of a spell can no longer be picked** in Spirit Weaving: the two quick spells have different elements, and so do the heavy ones. Settle this with N3.5, before a boss's weakness depends on it.
 - The tutorial cards, the Guide and the hints name single attack buttons. In this layout they must show the blue or the red button instead.
 
-**Open, for the project owner:** the guard button is blue today, so there would be two blue buttons. A blue flash of the boss means "parry", and a player in a hurry may hit the blue attack button instead. Suggested: guard becomes a neutral steel color with its shield picture, and blue and red stay for attacks only.
+**The guard button turns steel-colored** and keeps its shield picture (decided by the project owner on 2027-01-02). It is blue today, so there would be two blue buttons: a blue flash of the boss means "parry", and a player in a hurry might hit the blue attack button instead. Blue and red are for attacks only. The button looks the same in every layout, so it is one button to learn.
 
 ### Element counters
 
