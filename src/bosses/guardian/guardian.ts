@@ -12,7 +12,7 @@ import {duel,fighter} from '../shared/duel/fight.ts';
 import {duSparks} from '../shared/duel/show.ts';
 import {duPlay} from '../shared/duel/sound.ts';
 import {arenaP,arenaSun,drawArena} from './arena.ts';
-import {FOOT,bodyP,breakShield,drawBody,fistAt,handLight,kick,look,mendShield,placeBody,resetBody,rig,setForm,setPose,shieldFace,spring,stepBody,toRig} from './body.ts';
+import {CORE_Y,FOOT,bodyP,breakShield,drawBody,fistAt,handLight,kick,look,mendShield,placeBody,resetBody,rig,setForm,setPose,shieldFace,spring,stepBody,toRig} from './body.ts';
 import {victim} from './hurt.ts';
 import {dress,form,looks,shown,undress} from './looks.ts';
 import {held,idle,slipped,swing,windUp} from './poses.ts';
@@ -57,6 +57,6 @@ fighter({id:'guardian',progs:[bodyP,arenaP]},{
     else if(lit<=0)look.ringsTo=0;else if(duel.s.poked)look.ringsTo=Math.max(look.ringsTo,duel.s.poked)}
     stepBody(dt,raw)},
   dress,undress,victim,
-  target:{id:'guardian',foot:FOOT,pose:placeBody,draw:drawBody,arena:()=>drawArena(look.clock,look.sky),sun:()=>arenaSun(look.sky),handLight,looks,
+  target:{id:'guardian',foot:FOOT,pierceAt:CORE_Y,pose:placeBody,draw:drawBody,arena:()=>drawArena(look.clock,look.sky),sun:()=>arenaSun(look.sky),handLight,looks,
     surface(ang,y){const p=pendulum.surface(ang,y);if(duel.state!=='guard')return p;const f=shieldFace(),r=Math.hypot(p[0]!-f[0]!,p[1]!-f[1]!);return r<.64?[p[0]!,p[1]!,Math.max(p[2]!,f[2]!-.04)]:p}}, // punches stop at the raised shield, or at the drum its arms have shut
 });

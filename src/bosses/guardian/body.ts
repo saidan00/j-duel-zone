@@ -87,6 +87,8 @@ const sized=(v:number[])=>add(mul(v,SIZE),[0,DROP,BACK]);
 /** The middle of the hem */
 export const FOOT=sized([0,WAIST-SKIRT,0]);
 const inScene=([part,m,arm]:Part):Part=>{const r=(i:number)=>mul([m[i]!,m[i+1]!,m[i+2]!],SIZE);return[part,mat(r(0),r(4),r(8),sized([m[12]!,m[13]!,m[14]!])),arm]},parts=():Part[]=>blocks().map(inScene);
+/** How high its core sits, from the middle of the body: what runs it through goes in there, clear of neck and belt */
+export const CORE_Y=sized([0,.33,0])[1]!;
 /** Where a fist is in the scene */
 export const fistAt=(i:number)=>add(bag.pos,m3v(bag.M,sized(bones.fist(i))));
 /** A point of the scene, in the numbers the rig gives a fist */

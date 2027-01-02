@@ -64,7 +64,7 @@ export interface Fighter {
   /** Its body while a finisher plays */
   victim: { take(e: HitResolved): void; step(dt: number, raw: number): void; reset(): void; slump?(): number; hold(by: string): Hold };
   /** What is left of its Target: how it looks and where it stands */
-  target: Pick<Target, 'id' | 'foot' | 'pose' | 'draw'> & Partial<Pick<Target, 'looks' | 'arena' | 'sun' | 'handLight' | 'surface'>>; // surface: if a raised shield takes the punches further out
+  target: Pick<Target, 'id' | 'foot' | 'pose' | 'draw'> & Partial<Pick<Target, 'looks' | 'arena' | 'sun' | 'handLight' | 'surface' | 'pierceAt'>>; // surface: if a raised shield takes the punches further out
 }
 export type Answer = 'guard' | 'early' | 'dodge' | 'hold' | ''; // early: guards too soon for a heavy attack. hold: the guard is up from the start. Empty: does nothing
 export interface Run { beats?: [string, number][]; answer?: Answer[]; set?: Partial<DuelState>; rest?: number } // no beats: only set the state, for example ready to be finished. rest: real seconds before the next run

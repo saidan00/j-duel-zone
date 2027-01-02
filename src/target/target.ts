@@ -49,6 +49,8 @@ export interface Target {
   readonly body: Body;
   /** Point on the body surface: angle around the body (0 is the player's side), height relative to mid body */
   surface(ang: number, y: number): number[];
+  /** How high a piercing finisher goes through it, from the middle of the body. Left out: .20 */
+  pierceAt?: number;
   /** The middle of the body's lowest edge (hem, soles), from mid body, in its frame: a finisher that draws a floor centers it there. Not part of `pendulum`, so every new body has to say it */
   readonly foot: readonly number[];
   /** Rules: how this blow lands, how much is lost. Only computes, changes nothing yet */
