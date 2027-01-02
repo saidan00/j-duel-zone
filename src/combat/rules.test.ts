@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { TUNING, attackOf, beaten, bothArms, canPunch, countHit, createDuel, finisherGate, guarding, reduce, speedOf, startBeat, trainingRage } from './rules.ts';
+import { TUNING, attackOf, beaten, bothArms, canPunch, countHit, createDuel, finisherGate, guarding, halved, reduce, speedOf, startBeat, trainingRage } from './rules.ts';
 import { FOES } from './foes.ts';
 import type { BeatDef, Foe } from './foes.ts';
 import type { Action, AttackId, DuelState } from './rules.ts';
@@ -349,6 +349,13 @@ test('boss 2 at half health: the phase changes, guards are counted anew, and it 
   const next = (o: Partial<DuelState>) => tick(second({ wait: 0, ...o }), 0.01).state;
   for (const round of [0, 2]) for (const [made, name] of FOES.guardian.teach2!.entries()) assert.equal(next({ round, made }).last, name);
   assert.equal(next({ made: FOES.guardian.teach2!.length, guards: 1 }).last, 'grab');
+});
+test('halved, for the Test Lab: the next punch brings phase 2, even the weakest', () => {
+  for (const foe of Object.values(FOES)) {
+    const a = halved(shielded({ foe, hp: foe.hp })); assert.deepEqual([a.phase, hitBoss(a).state.phase], [1, 2]);
+    for (const o of [{ phase: 2, hp: 300 }, { status: 'drop' as const }, { status: 'lose' as const }]) { const s = shielded({ foe, ...o }); assert.equal(halved(s), s) }
+  }
+  const one = shielded({ foe: { ...FOES.guardian, phase2At: 0 } }); assert.equal(halved(one), one);
 });
 test('the drum guard of phase 2: at most twice, deflects every punch while it closes, then a heavy one opens it', () => {
   const g = second({ status: 'guard', wait: GS.time, t: GS.deflect }), up = (o: Partial<DuelState>) => tick(second({ wait: 0, grabs: 1, ...o }), 0.01).state.status;

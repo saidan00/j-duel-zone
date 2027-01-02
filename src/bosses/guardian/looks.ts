@@ -12,7 +12,7 @@ import type {Attack,Still} from './poses.ts';
 const NAMES:Record<string,Attack>={Punch:'punch',Sweep:'sweep',Ram:'ram',Hammer:'hammer',Twin:'twin',Grab:'grab'},HELD:Record<string,Still>={'Shield up':'shield','Shield open':'opened',Open:'open',Stagger:'broken',Beaten:'beaten'}; // Sweep and Ram exist only in phase 1, Twin and Come here only in phase 2
 const COME:Pose={turn:[.10,-.04,.03],head:[-.08,-.06],L:[-.88,.38,.90],R:[.84,-.42,.22],palm:[-.70,-.60,.50],curl:2.4,open:'L'}; // the wave after the throw, half way (throw.ts)
 let pose='',yaw=0,two=1;
-/** The phase its body has while it waits for a finisher, 0 or 1: the last one, as in the game, unless a button says otherwise */
+/** The phase its body has while it waits for a finisher without having been fought, 0 or 1. The Test Lab presses the first button, phase 1, by itself */
 export const form=()=>two;
 /** Somebody is looking at it as a model right now */
 export const shown=()=>!!pose&&duel.state==='finish';

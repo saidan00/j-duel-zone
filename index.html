@@ -10047,6 +10047,19 @@ void main(){
 			events
 		};
 	}
+	/** Skip phase 1: so little above its phase change that any punch that does damage brings it. Only for the Test Lab, see halved() in target/target.ts */
+	function halved(state) {
+		const hp = state.foe.hp * state.foe.phase2At + .01;
+		return state.foe.phase2At && state.phase === 1 && state.hp > hp && ![
+			"drop",
+			"fin",
+			"finish",
+			"lose"
+		].includes(state.status) ? {
+			...state,
+			hp
+		} : state;
+	}
 	/** The player's punch hits the boss */
 	function playerHit(s, hit, rng, out) {
 		if (s.status === "rage" || s.status === "throw" || s.status === "finish" || s.status === "drop" || s.status === "lose") return;
@@ -31173,6 +31186,10 @@ void main(){
 				commit(state);
 				emitAll(battle, events);
 				battle.flush();
+			},
+			halved() {
+				const s = halved(duel.s);
+				if (s !== duel.s) commit(s);
 			},
 			noFinisher: () => finisherGate(game$7.rage, duel.s) === "not-finish" ? "duNoFin" : null
 		};

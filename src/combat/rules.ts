@@ -295,6 +295,12 @@ function down(s: DuelState, out: Out) {
 /** Skip the fight: straight to waiting for the finishing blow. The game itself never asks for it, see beaten() in target/target.ts */
 export function beaten(state: DuelState): Step { const s: DuelState = { ...state, phase: state.foe.phase2At ? 2 : 1, stun: 0 }, events: Out = []; down(s, events); return { state: s, events } }
 
+/** Skip phase 1: so little above its phase change that any punch that does damage brings it. Only for the Test Lab, see halved() in target/target.ts */
+export function halved(state: DuelState): DuelState {
+  const hp = state.foe.hp * state.foe.phase2At + 0.01;
+  return state.foe.phase2At && state.phase === 1 && state.hp > hp && !['drop', 'fin', 'finish', 'lose'].includes(state.status) ? { ...state, hp } : state;
+}
+
 /** Its attack out of a guard: the answer to punches, or what it does when nobody opened it */
 const fromGuard = (s: DuelState, what: 'counter' | 'over'): BeatDef | undefined => { const G = s.foe.guard; return s.phase > 1 && G.two ? G.two[what] : G[what] };
 

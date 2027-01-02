@@ -24,7 +24,7 @@ import {ride} from './throw.ts';
 import type {Attack} from './poses.ts';
 (laterSounds as (id:string,l:string[],w?:number)=>void)('guardian',Object.keys(GUARD_LEN).map(k=>'guardiansnd:'+k));
 const SHIELD=['sweep','ram'],two=()=>look.twoTo>.5,heart=()=>[bag.pos[0]!,bag.pos[1]!+.25,bag.pos[2]!+.30];
-let lit=0,slam=false,out=false; // lit: how long the rings of the drum stay lit after the last punch that bounced off. slam: the halves have met, out: the storm has left the armor
+let lit=0,slam=false,out=false,fought=false; // fought: its drum burst in a real fight, so no button of the Test Lab gives it another body. lit: how long the rings of the drum stay lit after the last punch that bounced off. slam: the halves have met, out: the storm has left the armor
 /* The sounds of its own in place of the shared ones. Without the drum there is thunder */
 const CUE={clink:'guardiansnd:gong',opened:'guardiansnd:gongopen',down:'guardiansnd:gongburst'},CUE2={...CUE,down:'guardiansnd:thunderboom',roar:'guardiansnd:gongsplit'};
 /* The two halves meet: the moment its guard is shut */
@@ -32,11 +32,11 @@ function shutDrum(){const at=shieldFace();duSparks(at,18,2.8,[1,.74,.36]);duSpar
 /* Which body it has. It changes at the roar, see rage below; here only what is not part of a fight: the next one that drops in, and the wait for a finisher that was not fought for */
 function pickForm(){const S=duel.state;
   if(bag.move<0){setForm(0);look.two=0}
-  else if(S==='finish'&&!!form()!==two()){setForm(form());setPose(held('beaten'))}
+  else if(S==='finish'&&!fought&&!!form()!==two()){setForm(form());setPose(held('beaten'))}
   else if(!['finish','fin','drop','rage'].includes(S)&&duel.phase>1)setForm(1)}
 fighter({id:'guardian',progs:[bodyP,arenaP]},{
   foe:FOES.guardian,name:()=>(tr('bosses') as unknown as Record<string,string[]>).guardian![0]!,
-  body:{rig,kick,set:setPose,spring,fist:fistAt,local:toRig,fresh(){resetBody();calm();lit=0;slam=out=false},flash:(i,k)=>SHIELD.includes(k)?shieldFace():fistAt(i)}, // the whole shield is the tell
+  body:{rig,kick,set:setPose,spring,fist:fistAt,local:toRig,fresh(){resetBody();calm();lit=0;slam=out=fought=false},flash:(i,k)=>SHIELD.includes(k)?shieldFace():fistAt(i)}, // the whole shield is the tell
   pose:{idle,slipped,windUp:(k,s)=>windUp(k as Attack,s),swing:(k,s)=>swing(k as Attack,s),
     get open(){return held('open')},get shield(){return held('shield')},get opened(){return held('opened')},get broken(){return held('broken')},get beaten(){return held('beaten')},get lost(){return held('lost')},get stand(){return held('stand')},get charge(){return held('charge')},get roar(){return held('roar')}},
   heft:{punch:13,sweep:11.5,ram:10.5,hammer:8,twin:8.5,grab:12},big:['hammer','ram','twin'],reach,
@@ -47,7 +47,7 @@ fighter({id:'guardian',progs:[bodyP,arenaP]},{
   struck(at,s,{power,shut,open}){if(!shut&&live())duPlay('guardiansnd:bell',Math.min(.75,.20+.20*power)*(open?1.2:1),s*.3,open?.84:1);if(!shut&&power>1)duSparks(at,5,1.8,[1,.74,.38],s)},
   get cue(){return two()?CUE2:CUE},get song(){return two()?SONG2:SONG},
   hot:[[.45,.25,1],[.45,.25,1]],heat:()=>0, // the arena keeps its own colors
-  rage(){setForm(1);discharge(heart(),REDUCED?6:13,3.1,.75)},burst:VIOLET,fx:drawStorm,ride, // the drum bursts and its halves fly to the forearms
+  rage(){fought=true;setForm(1);discharge(heart(),REDUCED?6:13,3.1,.75)},burst:VIOLET,fx:drawStorm,ride, // the drum bursts and its halves fly to the forearms
   step(dt,raw){const S=duel.state,whole=S==='finish'?shown():S!=='fin'||bag.move<0;pickForm();
     if(two())look.whole=true;else if(whole&&!look.whole)mendShield();else if(!whole)breakShield(); // gone before any finisher, so it is never in the way of one. The next one drops in with a new shield. In phase 2 there is none to break: the halves come apart with the rest
     if(look.shut>.97!==slam){slam=!slam;if(slam&&S==='guard')shutDrum()}

@@ -98,6 +98,8 @@ export interface Target {
   noFinisher?(): string | null;
   /** Skip the fight: wait for the finishing blow right now. Every boss needs it, the Test Lab (src/lab/) is built on it */
   beaten?(): void;
+  /** For the Test Lab: the next punch that does damage brings phase 2. Called again and again, does nothing where it does not fit */
+  halved?(): void;
   /** Ways to look at the body in the Test Lab: rows of buttons, by name. The first of each row is how it starts */
   looks?: Record<string, Record<string, () => void>>;
 }

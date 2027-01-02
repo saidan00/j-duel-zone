@@ -12,7 +12,7 @@ import {hands} from '../../../stances/hands.ts';
 import {swap} from '../../../stances/stance.ts';
 import {addScene} from '../../../scenes/scene.ts';
 import {emitAll} from '../../../combat/events.ts';
-import {TUNING,attackOf,beaten,bothArms,canPunch,createDuel,finisherGate,reduce,speedOf} from '../../../combat/rules.ts';
+import {TUNING,attackOf,beaten,bothArms,canPunch,createDuel,finisherGate,halved,reduce,speedOf} from '../../../combat/rules.ts';
 import {battle} from '../../../scenes/battle.ts';
 import {game,setRage} from '../../../scenes/game.ts';
 import {duQuadP} from './quad.ts';
@@ -113,7 +113,7 @@ for(const t of['blur','pagehide'])addEventListener(t,()=>duGuard(false));
 steps.push(duStep);
 const shared:Omit<Target,keyof Fighter['target']|'hold'|'body'|'surface'|'shatter'|'leave'>={training:false,resolve:duResolveHit,react:duReact,take(e){pendulum.take(e);if(game.busy)duel.who.victim.take(e)},renew(){duel.who.victim.reset();pendulum.renew()},
   landed:duLand,drawFx:duDrawFx,camera:duCam,heat:duHeat,stuck:duStuck,guard:duGuard,dodge:duDodge,demo:demo.show.bind(demo),lesson:demo.view,guardPose:duHand,
-  beaten(){const{state,events}=beaten(duel.s);commit(state);emitAll(battle,events);battle.flush()},noFinisher:()=>finisherGate(game.rage,duel.s)==='not-finish'?'duNoFin':null};
+  beaten(){const{state,events}=beaten(duel.s);commit(state);emitAll(battle,events);battle.flush()},halved(){const s=halved(duel.s);if(s!==duel.s)commit(s)},noFinisher:()=>finisherGate(game.rage,duel.s)==='not-finish'?'duNoFin':null};
 /** Gives a boss its scene. card: what has to be loaded before the scene opens, its id is the id of the scene; the shaders and sounds of the fight itself are added here */
 export function fighter(card:{id:string;progs:object[]},who:Fighter){
   duel.who??=who;duSounds(card.id);const ready={id:card.id,get progs(){return[...card.progs,duQuadP,osLineP]}};
