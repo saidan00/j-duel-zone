@@ -71,6 +71,8 @@ export interface Target {
   /** Transparent layer, after both hands */
   drawFx?(F: any): void;
   camera?(): void;
+  /** Its own arena, painted over every pixel in place of the gym background, with stage.dark as brightness. Needs its shader in what ready() waits for */
+  arena?(): void;
   /** How much the background heats up, 0 to 1 */
   heat(): number;
   /** The player currently cannot punch (exhausted, down, awaiting the finishing blow). May handle that press itself, for example press to rematch */

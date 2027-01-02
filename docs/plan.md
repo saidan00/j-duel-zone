@@ -29,7 +29,7 @@ Design: [docs/bosses/guardian/](bosses/guardian/README.md), ★ approved on 2027
 The body of both phases stands in the Test Lab (`src/bosses/guardian/`). Left to build:
 
 - [ ] N5.2 Phase 1: move set, raised shield, sounds, how finishers break it; then move it from `src/lab/drafts.ts` to the catalog
-- [ ] N5.3 Phase 2: the drum bursts, its move set, arena, music
+- [ ] N5.3 Phase 2: the drum bursts, its move set, music
 - [ ] N5.4 Tutorial card: a quick punch bounces off, a heavy one opens the guard. Quick beats heavy, heavy beats guard, guard beats quick
 - [ ] N3.2b With it: element slots that open, the boss's element and what it fears, ★ Spirit Weaving and Lightning as its reward (change `reward` of boss 1 in `src/bosses/catalog.ts` too)
 

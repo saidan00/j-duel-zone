@@ -9903,6 +9903,20 @@ void main(){
 		draw$2(armMesh);
 	}
 	function drawGym(late) {
+		if (late) {
+			gl.depthRange(1, 1);
+			gl.depthFunc(gl.LEQUAL);
+			gl.depthMask(false);
+		} else gl.disable(gl.DEPTH_TEST);
+		if (target$1.arena) target$1.arena();
+		else gymRays();
+		if (late) {
+			gl.depthRange(0, 1);
+			gl.depthFunc(gl.LESS);
+			gl.depthMask(true);
+		}
+	}
+	function gymRays() {
 		const w = view.sway, c = project([
 			w ? w.x * .7 : 0,
 			0,
@@ -9910,11 +9924,6 @@ void main(){
 		]), sc = glc.width / view.W;
 		gl.bindVertexArray(bgVAO);
 		gl.useProgram(bgP.p);
-		if (late) {
-			gl.depthRange(1, 1);
-			gl.depthFunc(gl.LEQUAL);
-			gl.depthMask(false);
-		} else gl.disable(gl.DEPTH_TEST);
 		gl.uniform2f(bgP.u.uC, c[0] * sc, (view.H - c[1]) * sc);
 		gl.uniform2f(bgP.u.uRes, glc.width, glc.height);
 		gl.uniform1f(bgP.u.uRot, w ? game$6.rot + w.roll : game$6.rot);
@@ -9923,11 +9932,6 @@ void main(){
 		gl.uniform2f(bgP.u.uDark, stage.dark, stage.dark * stage.blink);
 		gl.uniform1f(bgP.u.uWave, REDUCED ? 0 : game$6.wave);
 		gl.drawArrays(gl.TRIANGLES, 0, 3);
-		if (late) {
-			gl.depthRange(0, 1);
-			gl.depthFunc(gl.LESS);
-			gl.depthMask(true);
-		}
 	}
 	function render() {
 		const F = fin.cur || {};
