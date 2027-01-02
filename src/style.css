@@ -319,12 +319,13 @@ body.learning #duel :is(.mine,.foe,#duTip,#duLine){display:none} /* only the bos
 .endBody{display:grid;grid-template-columns:auto 1fr;gap:26px;align-items:center}
 .rank.big{position:static;width:136px;height:136px;border-radius:34px;font-size:98px;animation:stamp .45s cubic-bezier(.2,1.6,.4,1) .15s backwards}
 @keyframes stamp{from{transform:rotate(14deg) scale(2.6);opacity:0}}
+.endMark{display:grid;gap:13px;justify-items:center}#endMode{font-size:14px;font-weight:700;color:#cfcdf3;white-space:nowrap}
 #endList{list-style:none;padding:0;display:grid}#endList li{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:9px 0;font-size:16px;color:#cfcdf3}#endList li+li{border-top:1px solid #4a4076}
 #endList b{font-size:20px;color:#fff;text-align:right;font-variant-numeric:tabular-nums}#endList small{display:block;font-size:13px;color:#ffe15a}
 #endGift{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:18px;background:#ffe15a;color:var(--ink)}#endGift b,#endGift small{display:block}#endGift small{font-weight:600}#endGift .gicon{background:#fff;flex:none}
 #mEnd .btn{min-height:50px}:is(#mEnd,#mLost) .btn{background:#4a4076;color:#fff}:is(#mEnd,#mLost) .btn.main{background:var(--red)}
 @media (max-width:400px){.endBody{gap:16px}.rank.big{width:104px;height:104px;font-size:74px;border-radius:26px}#mEnd .row{flex-wrap:wrap}}
-@media (max-height:420px){#menu{padding-top:calc(10px + var(--st));padding-bottom:calc(10px + var(--sb))}#menu #mEnd{gap:8px;max-width:560px}.rank.big{width:96px;height:96px;font-size:68px}#endList li{padding:5px 0}#endGift{padding:7px 14px}}
+@media (max-height:420px){#menu{padding-top:calc(10px + var(--st));padding-bottom:calc(10px + var(--sb))}#menu #mEnd{gap:8px;max-width:560px}.rank.big{width:96px;height:96px;font-size:68px}.endMark{gap:8px}#endMode{font-size:13px;line-height:1.2}#endList li{padding:5px 0}#endGift{padding:7px 14px}}
 /* A fight shows one button in the corner. With keys the stance button joins it, by touch there is one for that at the thumb */
 body.dueling :is(#btnHome,#btnSkill,#btnPhoto,#btnSet),body[data-input=touch].dueling #btnStance,body:not(.dueling) #btnPause{display:none}body.dueling .tools{flex-direction:column;align-items:flex-end}
 #btnPause{width:44px;padding:0;border-radius:28%;background:rgba(27,23,48,.65);box-shadow:inset 0 0 0 2px rgba(255,255,255,.4)}#btnPause svg{width:60%;height:60%;stroke-width:2}#btnPause:hover{background:#322b56}

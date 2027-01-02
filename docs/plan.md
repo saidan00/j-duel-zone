@@ -14,13 +14,12 @@
 | [N3. Elements](#elements) | ★ Later: put off on 2027-01-03, boss 2 went out without them. Before boss 3 | Reordering or adding a fake element to the table needs no edit in any other code file |
 | [N4. Sword stance](#sword-stance-n4) | Can run beside N5 | All four attack kinds on both sides, every finisher works from it |
 | [N6. Boss 3](#boss-3-n6) | N3 | The last fight forces the use of both stances |
-| [D. Difficulty modes](#difficulty-modes-d) | ★ Starts when the owner says so | Right answers win in both modes, mashing loses in both, Pure Leisure is clearly more forgiving |
 | [S. Story](#story-s) | Review of the lines | The lines are noticed but never in the way |
 | [N7. Polish and release](#release-n7) | Everything | The standards hold on real devices |
 
 ★ First release: three bosses, three stances (Boxing, Spirit Weaving, Sword), on the web.
 
-**Waiting for the owner's play-test** of things already built: are the counters and the dodge fun; two thumbs on a real phone, upright and sideways; a real controller.
+**Waiting for the owner's play-test** of things already built: are the counters and the dodge fun; two thumbs on a real phone, upright and sideways; a real controller; [Pure Leisure](rules/combat.md#difficulty) is easier to parry in, yet still feels like the same fight (its numbers in `src/combat/modes.ts` are a first suggestion).
 
 ## Boss 2 (N5)
 
@@ -69,53 +68,6 @@ High damage and posture, harder to use. Quick: horizontal cut, diagonal cut, thr
 - [ ] N4.2 Four attack kinds for both sides, slash paths, sound
 - [ ] N4.3 Deflect with the blade
 - [ ] N4.4 Sheathe the sword when a finisher needs bare hands
-
-## Difficulty modes (D)
-
-Two modes, chosen in Settings: **Pure Leisure**, where the parry and dodge windows are wider and parrying is easier, and **Overpressure**. ★ In Pure Leisure the player's punches also do more damage and heavy punches cost less stamina (2027-01-02; `punch.dmg` and `punch.st` in `TUNING`, how much is still to be tuned). Boss speed, health, damage and attack patterns stay the same, so both modes teach the same rhythm.
-
-Window, from the earliest press before contact to the latest press after it, in milliseconds:
-
-| | Overpressure (today's numbers) | Pure Leisure (first suggestion, to be tuned by playing) |
-|---|---|---|
-| Parry, quick attack | 170 + 55 = 225 | 220 + 80 = 300 |
-| Perfect parry, quick attack | 85 + 55 = 140 | 120 + 80 = 200 |
-| Perfect parry, heavy attack | 70 + 50 = 120 | 100 + 80 = 180 |
-| Perfect dodge | 110 + 55 = 165 | 150 + 80 = 230 |
-| Dodge | 300 + 55 = 355 | 300 + 80 = 380 |
-
-**Today** the windows are constants mixed into `TUNING` in `src/combat/rules.ts`: `early`, `late`, `perfect`, `perfectAt`, `perfectHeavy`, `dodge.perfect`, `dodge.perfectAt`. Every boss shares them.
-
-The refactor comes first and changes nothing for the player:
-
-- The windows, the damage of a punch and the stamina of a heavy one move out of `TUNING` into one table with a row per mode. Another mode is another row.
-- A fight is given its row when it starts and keeps it until it ends. The rules stay pure: they never read Settings themselves.
-- The lesson on the tutorial cards, the test bots and the unit tests get their row the same way.
-
-Limits for the numbers:
-
-- The early side stays shorter than the tell (270), so a parry is always an answer to the flash and never a guess before it. It also stays under the 260 that counts as mashing (`spam`).
-- The late side is also how long the game waits before a hit hurts. Much above 80 and every hit taken feels late.
-- The 300 of the dodge is how long the body is out of the way, so it belongs to the movement and is the same in both modes.
-- In the fastest string hits are about 240 apart, less than the widest window. One press must still answer only one hit.
-- Mashing parry or dodge must lose in Pure Leisure too.
-
-**Setting:** in the General tab, saved with the settings of the player, so it follows them to another device. A change during a fight counts from the next fight.
-
-★ Decided on 2027-01-02:
-
-- In the Vietnamese game the modes are called **Thư Thái** (Pure Leisure) and **Quá Tải** (Overpressure).
-- A new player starts in Pure Leisure and can change it in Settings at any time.
-- Existing players get Overpressure, so nothing changes under their hands.
-- Both modes unlock the same bosses and rewards. Rank and best time are not kept apart; the result shows which mode the fight was won in.
-
-Tasks:
-
-- [ ] D1 Refactor: move the parry and dodge windows, `punch.dmg` and `punch.st` out of `TUNING` into a table with a row per mode, handed to a fight when it starts. Overpressure is today's numbers, nothing else changes; unit tests and `compare.mjs duel` show the same fight as before
-- [ ] D3 Pure Leisure numbers, with unit tests for the limits in the plan, and the test bots run in both modes: right answers win, mashing loses
-- [ ] D4 Choice in Settings, General tab, in both languages; saved and synced with the settings of the player (`PLAYER_OPTS`); counts from the next fight. New players start in Pure Leisure, existing players (a save from before this setting) get Overpressure; the result screen shows the mode
-- [ ] D5 Guide text in the game, [combat.md](rules/combat.md), menu and controller tests
-- [ ] D6 *You:* play-test, Pure Leisure is easier to parry in, yet still feels like the same fight
 
 ## Story (S)
 

@@ -17,17 +17,20 @@ import {ROSTER} from '../bosses/catalog.ts';
 import {giftOf,lockedStances,readProgress,win} from '../bosses/progress.ts';
 import {countAttack,createTally,grade} from '../combat/score.ts';
 import {PRIORITY} from '../combat/events.ts';
+import {FIRST_MODE} from '../combat/modes.ts';
 import {TUNING} from '../combat/rules.ts';
 import type {BossCard,Won} from '../bosses/progress.ts';
 import type {Result} from '../combat/score.ts';
+import type {ModeId} from '../combat/modes.ts';
 const opts=saved as unknown as {stance:string;bring?:string[]};
 const game=shared as unknown as {busy:boolean;script:{t:number;fn:()=>void}[]},afterKO=after as unknown as {run:null|(()=>boolean)},brought=out as {ids:string[]|null},swap=change as {to:string|null};
 type Packed={pack?:{bad:number}};const all=STANCES as Record<string,Packed>;
-export interface Ending extends Result,Omit<Won,'progress'> { boss:BossCard }
+export interface Ending extends Result,Omit<Won,'progress'> { boss:BossCard; mode:ModeId }
 export const match={
   boss:null as BossCard|null, // the boss being fought
   progress:readProgress(store.get<unknown>('progress',null)),
   tally:createTally(),live:false, // live: from the moment the boss lands until it is ready to be finished
+  mode:FIRST_MODE,            // the difficulty of this round, as the rules began it
   lost:false,                 // knocked down, choosing between trying again and leaving
   greet:false,                // the boss about to land was chosen in the menu, so it may say its line (story.ts)
   ended(_e:Ending){},         // ui/menu.ts
@@ -80,9 +83,9 @@ afterKO.run=()=>{ // the boss is gone and the next one would drop in now
   const r=grade(match.tally,b.par,TUNING.my),{progress,...won}=win(readProgress(store.read().progress),b.key,r.rank,r.time),gift=giftOf(b,progress);
   if(won.first&&gift&&Array.isArray(opts.bring)&&owned(STANCE_LIST as {id:string}[],lockedStances(ROSTER,match.progress)).length<2){opts.bring=[...bringing(),gift];saveOpts()} // the second slot has just opened: the new stance goes in
   match.progress=progress;store.set('progress',progress);home.dark=true;game.busy=false;
-  match.ended({...r,...won,boss:b});goTo('home');close();return true;
+  match.ended({...r,...won,boss:b,mode:match.mode});goTo('home');close();return true;
 };
-battle.on('round-start',()=>{match.tally=createTally();match.live=!!match.boss;again=false},PRIORITY.score);
+battle.on('round-start',e=>{match.mode=e.mode;match.tally=createTally();match.live=!!match.boss;again=false},PRIORITY.score);
 battle.on('finish-ready',()=>{match.live=false},PRIORITY.score);
 battle.on('lose',()=>{match.live=false;if(match.boss)lose(true)},PRIORITY.score);
 battle.on('hit-resolved',e=>{if(match.live)match.tally=countAttack(match.tally,e)},PRIORITY.score);

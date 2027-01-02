@@ -33,7 +33,7 @@ Opening screen ─┬─ Duel ──── Boss map ── Preparation ── Tu
   - Start is already selected, so going in with the same things is one press. Try again and Fight again skip this screen.
   - Slot 1 is in hand at the start. With one stance the switch button is hidden.
   - ★ The player is never told that a choice is wrong or weak.
-- **Results:** rank, reward, again or back to the map. ★ After losing there are only two buttons: try again at once, or go back.
+- **Results:** rank with the [difficulty](combat.md#difficulty) under it, reward, again or back to the map. ★ After losing there are only two buttons: try again at once, or go back.
 - **Pause** ★: Keep fighting, Fight again, Settings, Give up. Settings opens over it. It cannot change what was brought into the fight.
 - **Guide** ★: only from the opening screen, never in Mayhem or a fight.
 
@@ -48,7 +48,7 @@ One component, `#loadout`, on the Skills screen and on Preparation: what is pick
 
 ## Settings
 
-★ Small, in three tabs: General (language, sound), Controls (keys, controller, button style, which buttons show, vibration), Display (shake, hit words, smooth edges). What you fight with is in Skills, the photo of the bag is a corner button in Mayhem. ★ No quality setting besides smooth edges.
+★ Small, in three tabs: General (language, sound, [difficulty](combat.md#difficulty)), Controls (keys, controller, button style, which buttons show, vibration), Display (shake, hit words, smooth edges). What you fight with is in Skills, the photo of the bag is a corner button in Mayhem. ★ No quality setting besides smooth edges.
 
 ## Progression
 

@@ -12,7 +12,9 @@ import {hands,nextHand,requestPunch} from '../../../stances/hands.ts';
 import {KINDS,stance,swap} from '../../../stances/stance.ts';
 import {addScene} from '../../../scenes/scene.ts';
 import {emitAll} from '../../../combat/events.ts';
+import {modeOf} from '../../../combat/modes.ts';
 import {TUNING,attackOf,beaten,bothArms,canPunch,createDuel,finisherGate,halved,provoked,reduce,speedOf} from '../../../combat/rules.ts';
+import {opts} from '../../../ui/actions.ts';
 import {battle} from '../../../scenes/battle.ts';
 import {game,setRage} from '../../../scenes/game.ts';
 import {duQuadP} from './quad.ts';
@@ -32,13 +34,14 @@ import type {Fighter} from './types.ts';
 
 /* The only place that changes the fight state. The rage bar in the duel is the hype */
 function commit(s:DuelState){const{hype,status}=duel.s;duel.s=s;if(s.hype!==hype)setRage(s.hype);if(s.status!==status)document.body.classList.toggle('finishing',s.status==='finish')} // finishing: a phone swaps the guard button for the finishers
+const picked=()=>modeOf(opts.difficulty),BETWEEN=/^(drop|lose|fin)$/; // the difficulty chosen in Settings. A round keeps the one it began with, so it is only taken over between two rounds
 function act(a:Action,first?:(was:DuelState)=>void){ // first: what must be done before the events are played out
-  const was=duel.s,{state,events}=reduce(was,a,Math.random);commit(state);if(first)first(was);emitAll(battle,events);battle.flush();return was;
+  const was=BETWEEN.test(duel.s.status)?{...duel.s,mode:picked()}:duel.s,{state,events}=reduce(was,a,Math.random);commit(state);if(first)first(was);emitAll(battle,events);battle.flush();return was;
 }
 
 /* ── Entering, leaving, new round ── */
 let gone=false;const hideHands=(on:boolean)=>{if(on!==gone){gone=on;stage.hands=!on}}; // while the boss throws the player away
-const show=(on:boolean,who=duel.who)=>{hideHands(false);duel.who.undress?.();demo.show(null);duel.who=who;duel.on=on;document.body.classList.toggle('dueling',on);document.body.classList.remove('finishing');duEl.box.hidden=!on;duel.slow=0;duel.s={...createDuel(who.foe),parries:duel.parries};duFresh();who.victim.reset();duSongStop();setGray(0);measureInset()}; // parries: once you have parried, no need to point out the button again
+const show=(on:boolean,who=duel.who)=>{hideHands(false);duel.who.undress?.();demo.show(null);duel.who=who;duel.on=on;document.body.classList.toggle('dueling',on);document.body.classList.remove('finishing');duEl.box.hidden=!on;duel.slow=0;duel.s={...createDuel(who.foe,picked()),parries:duel.parries};duFresh();who.victim.reset();duSongStop();setGray(0);measureInset()}; // parries: once you have parried, no need to point out the button again
 function duLand(){ // just touched the ground
   act({type:'land'});duGreet();
 }

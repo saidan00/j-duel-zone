@@ -345,12 +345,13 @@ body.learning #duel :is(.mine,.foe,#duTip,#duLine){display:none} /* only the bos
 .endBody{display:grid;grid-template-columns:auto 1fr;gap:26px;align-items:center}
 .rank.big{position:static;width:136px;height:136px;border-radius:34px;font-size:98px;animation:stamp .45s cubic-bezier(.2,1.6,.4,1) .15s backwards}
 @keyframes stamp{from{transform:rotate(14deg) scale(2.6);opacity:0}}
+.endMark{display:grid;gap:13px;justify-items:center}#endMode{font-size:14px;font-weight:700;color:#cfcdf3;white-space:nowrap}
 #endList{list-style:none;padding:0;display:grid}#endList li{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:9px 0;font-size:16px;color:#cfcdf3}#endList li+li{border-top:1px solid #4a4076}
 #endList b{font-size:20px;color:#fff;text-align:right;font-variant-numeric:tabular-nums}#endList small{display:block;font-size:13px;color:#ffe15a}
 #endGift{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:18px;background:#ffe15a;color:var(--ink)}#endGift b,#endGift small{display:block}#endGift small{font-weight:600}#endGift .gicon{background:#fff;flex:none}
 #mEnd .btn{min-height:50px}:is(#mEnd,#mLost) .btn{background:#4a4076;color:#fff}:is(#mEnd,#mLost) .btn.main{background:var(--red)}
 @media (max-width:400px){.endBody{gap:16px}.rank.big{width:104px;height:104px;font-size:74px;border-radius:26px}#mEnd .row{flex-wrap:wrap}}
-@media (max-height:420px){#menu{padding-top:calc(10px + var(--st));padding-bottom:calc(10px + var(--sb))}#menu #mEnd{gap:8px;max-width:560px}.rank.big{width:96px;height:96px;font-size:68px}#endList li{padding:5px 0}#endGift{padding:7px 14px}}
+@media (max-height:420px){#menu{padding-top:calc(10px + var(--st));padding-bottom:calc(10px + var(--sb))}#menu #mEnd{gap:8px;max-width:560px}.rank.big{width:96px;height:96px;font-size:68px}.endMark{gap:8px}#endMode{font-size:13px;line-height:1.2}#endList li{padding:5px 0}#endGift{padding:7px 14px}}
 /* A fight shows one button in the corner. With keys the stance button joins it, by touch there is one for that at the thumb */
 body.dueling :is(#btnHome,#btnSkill,#btnPhoto,#btnSet),body[data-input=touch].dueling #btnStance,body:not(.dueling) #btnPause{display:none}body.dueling .tools{flex-direction:column;align-items:flex-end}
 #btnPause{width:44px;padding:0;border-radius:28%;background:rgba(27,23,48,.65);box-shadow:inset 0 0 0 2px rgba(255,255,255,.4)}#btnPause svg{width:60%;height:60%;stroke-width:2}#btnPause:hover{background:#322b56}
@@ -555,7 +556,7 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
   </section>
   <section id="mEnd" hidden>
     <div><h2 id="endTitle"></h2><p class="tale" id="endLine"></p></div>
-    <div class="endBody"><i class="rank big" id="endRank" role="img"></i><ul id="endList"></ul></div>
+    <div class="endBody"><div class="endMark"><i class="rank big" id="endRank" role="img"></i><small id="endMode"></small></div><ul id="endList"></ul></div>
     <div id="endGift" hidden></div>
     <div class="row"><button class="btn main" id="endNext" data-t="endNext"></button><button class="btn main" id="endAgain" data-t="endAgain"></button><button class="btn" data-back data-t="endMap"></button></div>
   </section>
@@ -594,6 +595,8 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
   <div><section>
     <div class="opt"><span id="langL" data-t="lang"></span><div class="seg" id="langs" role="group" aria-labelledby="langL"></div></div>
     <label class="opt"><span data-t="sound"></span><input type="checkbox" id="optSound"></label>
+    <div class="opt"><span id="diffL" data-t="diff"></span><div class="seg" id="diffs" role="group" aria-labelledby="diffL" aria-describedby="diffNote"></div></div>
+    <p class="note" id="diffNote" data-t="diffNote"></p>
   </section></div>
   <div><section>
     <div class="opt"><span id="padL" data-t="pads"></span><div class="seg" id="padMode" role="group" aria-labelledby="padL"><button data-v="auto" data-t="padsAuto"></button><button data-v="touch" data-t="padsShow"></button><button data-v="keys" data-t="padsHide"></button></div></div>
@@ -656,7 +659,7 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 			...raw,
 			v: raw.v
 		} : { v: 0 };
-		while (d.v < 3) {
+		while (d.v < 4) {
 			const v = Math.floor(d.v);
 			d = {
 				...STEPS[v](d, old),
@@ -741,7 +744,14 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 						}
 					}
 				} : { ...d };
-			}
+			},
+			(d) => Object.keys(d).some((k) => k !== "v") ? {
+				...d,
+				opts: {
+					...isObj$1(d.opts) ? d.opts : {},
+					difficulty: "overpressure"
+				}
+			} : { ...d }
 		];
 	}));
 	// src/core/num.bake.ts
@@ -829,11 +839,55 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 				if (APART.includes(k)) raw.del(k);
 			}
 		};
+	}));
+	// src/combat/modes.ts
+	var MODES, FIRST_MODE, modeOf;
+	var init_modes = __esmMin((() => {
+		/** In the order the player sees them */
+		MODES = {
+			leisure: {
+				id: "leisure",
+				early: .22,
+				late: .08,
+				perfect: .11,
+				perfectAt: .01,
+				perfectHeavy: .09,
+				dodge: {
+					perfect: .13,
+					perfectAt: .02
+				},
+				punch: {
+					dmg: 2.5,
+					st: 7
+				}
+			},
+			overpressure: {
+				id: "overpressure",
+				early: .17,
+				late: .055,
+				perfect: .075,
+				perfectAt: .01,
+				perfectHeavy: .06,
+				dodge: {
+					perfect: .09,
+					perfectAt: .02
+				},
+				punch: {
+					dmg: 2.1,
+					st: 10
+				}
+			}
+		};
+		/** The mode of a new player */
+		FIRST_MODE = "leisure";
+		/** The row for what the save says; anything unknown is the mode of a new player */
+		modeOf = (id) => MODES[typeof id === "string" && Object.hasOwn(MODES, id) ? id : FIRST_MODE];
 	})), 
 	// src/ui/actions.ts
 	ACTIONS, ACT, opts$3, merged, defaults, padDefaults, binds$1, padBinds;
 	var init_actions = __esmMin((() => {
 		init_base();
+		init_modes();
 		ACTIONS = [
 			{
 				id: "straight",
@@ -907,7 +961,8 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 			lang: "vi",
 			stance: "boxing",
 			aa: true,
-			rumble: true
+			rumble: true,
+			difficulty: FIRST_MODE
 		}, store.get("opts", {}));
 		if (!Array.isArray(opts$3.fins)) opts$3.fins = REDUCED ? [
 			"none",
@@ -1416,6 +1471,10 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 				tabGeneral: "Chung",
 				tabControls: "Điều khiển",
 				tabDisplay: "Hiển thị",
+				diff: "Độ khó",
+				leisure: "Thư Thái",
+				overpressure: "Quá Tải",
+				diffNote: "Thư Thái canh đỡ, canh né dễ hơn và đấm đau hơn, boss vẫn y như nhau. Đổi giữa trận thì trận sau mới tính.",
 				finSlots: "Ba nút kết liễu",
 				punchOpt: "Punch Seriously: chữ và tiếng",
 				finRandom: "Ngẫu nhiên",
@@ -1534,11 +1593,12 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 				guideStanceBtn: "Mỗi thế một bộ đòn riêng, finisher nào cũng dùng được.",
 				guideSkillBtn: "Chọn thế đánh và ba finisher: bấm ô 1, 2 hoặc 3 rồi chọn đòn cho ô đó. Xem thử thì không cần đầy nộ.",
 				guidePhotoBtn: "Dán ảnh của bạn lên bao, kéo trên bao để chỉnh vị trí. Ảnh không gửi đi đâu.",
-				guideSetBtn: "Ngôn ngữ, âm thanh, phím, tay cầm, hiển thị.",
+				guideSetBtn: "Ngôn ngữ, âm thanh, độ khó, phím, tay cầm, hiển thị.",
 				guideHomeBtn: "Về màn mở đầu. Trong Duel thì bấm nút Tạm dừng rồi chọn Bỏ cuộc.",
 				guideSet: [
 					[["lang"], "Tiếng Việt hoặc tiếng Anh."],
 					[["sound"], "Bật tắt tiếng."],
+					[["diff"], "Thư Thái: canh đỡ và né dễ hơn, đấm đau hơn, đấm mạnh đỡ tốn sức. Quá Tải: phải canh thật sát. Boss và phần thưởng như nhau."],
 					[["keysTitle"], "Bấm vào một phím rồi bấm phím mới. Bấm Esc để huỷ. Cắm tay cầm thì có thêm bảng nút tay cầm ngay bên dưới."],
 					[["pads"], "Nút to để chạm, hoặc nút nhỏ có ghi phím. Tự động thì game tự nhận."],
 					[["showPads", "showUlt"], "Tắt cho màn hình trống. Phím và bấm vào bao vẫn dùng như thường."],
@@ -1807,6 +1867,10 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 				tabGeneral: "General",
 				tabControls: "Controls",
 				tabDisplay: "Display",
+				diff: "Difficulty",
+				leisure: "Pure Leisure",
+				overpressure: "Overpressure",
+				diffNote: "Pure Leisure gives you more time to parry and dodge, and your punches hit harder. The bosses stay the same. A change counts from the next fight.",
 				finSlots: "The three unleash buttons",
 				punchOpt: "Punch Seriously: text and voice",
 				finRandom: "Random",
@@ -1925,11 +1989,12 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 				guideStanceBtn: "Each stance has its own moves. Every finisher works with all of them.",
 				guideSkillBtn: "Choose your stance and three finishers: pick slot 1, 2 or 3, then its finisher. Preview needs no rage.",
 				guidePhotoBtn: "Put your own photo on the bag and drag it into place. It is never uploaded.",
-				guideSetBtn: "Language, sound, keys, controller and display.",
+				guideSetBtn: "Language, sound, difficulty, keys, controller and display.",
 				guideHomeBtn: "Back to the opening screen. During a duel, press Pause and choose Give up.",
 				guideSet: [
 					[["lang"], "Vietnamese or English."],
 					[["sound"], "Turn sound on or off."],
+					[["diff"], "Pure Leisure: more time to parry and dodge, harder punches, and heavy ones cost less stamina. Overpressure: your timing has to be tight. Same bosses, same rewards."],
 					[["keysTitle"], "Click a key, then press the new one. Esc cancels. With a controller connected, its buttons are listed right below."],
 					[["pads"], "Large touch buttons, or small ones with key labels. Auto picks for you."],
 					[["showPads", "showUlt"], "Turn off for a clean screen. Keys and clicking the bag still work."],
@@ -9833,7 +9898,7 @@ void main(){
 		s.t = 0;
 	}
 	function reset(s) {
-		Object.assign(s, fresh$1(s.foe));
+		Object.assign(s, fresh$1(s.foe, s.mode));
 	}
 	function restart(s, out) {
 		s.round = 0;
@@ -9842,7 +9907,10 @@ void main(){
 		s.wait = TUNING.wait.again;
 		out.push({
 			type: "round-start",
-			data: { round: 0 }
+			data: {
+				round: 0,
+				mode: s.mode.id
+			}
 		});
 	}
 	function beat(s, out) {
@@ -10074,24 +10142,24 @@ void main(){
 	}
 	/** Contact: dodge, parry, guard or get hit. over: the grace period for a late press has passed */
 	function resolve(s, over, out) {
-		const { move, side, at } = s.hit, d = at - s.press, D = TUNING.dodge, away = at - s.dodge;
-		const type = attackOf(s, move).type, heavy = type === "heavy", leaned = away <= D.evade && away >= -TUNING.late;
+		const { move, side, at } = s.hit, d = at - s.press, M = s.mode, away = at - s.dodge;
+		const type = attackOf(s, move).type, heavy = type === "heavy", leaned = away <= TUNING.dodge.evade && away >= -M.late;
 		if (leaned && !heavy) {
 			s.hit = null;
-			dodged(s, move, side, Math.abs(away - D.perfectAt) <= D.perfect, out);
+			dodged(s, move, side, Math.abs(away - M.dodge.perfectAt) <= M.dodge.perfect, out);
 			return;
 		}
 		if (type === "grab") {
 			if (over) {
 				s.hit = null;
-				hurt$1(s, move, side, out, (s.guard || s.hold > 0 || d <= TUNING.early) && "through");
+				hurt$1(s, move, side, out, (s.guard || s.hold > 0 || d <= M.early) && "through");
 			}
 			return;
 		}
-		if (!s.spam && s.press !== s.used && d <= TUNING.early && d >= -TUNING.late) {
+		if (!s.spam && s.press !== s.used && d <= M.early && d >= -M.late) {
 			s.used = s.press;
 			s.hit = null;
-			const off = d - TUNING.perfectAt, perfect = Math.abs(off) <= (heavy ? TUNING.perfectHeavy : TUNING.perfect);
+			const off = d - M.perfectAt, perfect = Math.abs(off) <= (heavy ? M.perfectHeavy : M.perfect);
 			if (perfect || !heavy) parry(s, move, side, perfect, out);
 			else block(s, move, side, out, off > 0 ? "early" : "late");
 			return;
@@ -10131,7 +10199,7 @@ void main(){
 				at: s.clk
 			};
 			resolve(s, false, out);
-		} else if (s.hit && s.clk - s.hit.at >= TUNING.late) resolve(s, true, out);
+		} else if (s.hit && s.clk - s.hit.at >= s.mode.late) resolve(s, true, out);
 	}
 	/** No health left: it waits for the finishing blow */
 	function down$1(s, out) {
@@ -10204,7 +10272,7 @@ void main(){
 		if (s.status === "rage" || s.status === "throw" || s.status === "finish" || s.status === "drop" || s.status === "lose") return;
 		const P = TUNING.punch, F = s.foe, G = F.guard, heavy = hit.type === "heavy", open = s.status === "open", stag = s.status === "stag", hp0 = s.hp, post0 = s.post;
 		const shut = s.status === "guard", deflected = shut && s.t < (G.deflect ?? 0), bounced = shut && (!heavy || deflected), pushed = shut && !bounced;
-		s.hp -= P.dmg * hit.power * (heavy ? P.heavy : 1) * (deflected ? 0 : bounced ? G.chip : (stag ? P.mult.stag : open ? P.mult.open : P.mult.other) * (heavy ? 1 : F.quick));
+		s.hp -= s.mode.punch.dmg * hit.power * (heavy ? P.heavy : 1) * (deflected ? 0 : bounced ? G.chip : (stag ? P.mult.stag : open ? P.mult.open : P.mult.other) * (heavy ? 1 : F.quick));
 		s.post += bounced ? 0 : pushed ? G.breakPost : (heavy ? P.post : P.lightPost) * (open ? P.openPost : 1) * (stag ? 0 : 1);
 		s.hype = Math.min(stag ? P.stagCap : P.cap, s.hype + (stag ? P.stagHype : P.hype));
 		const half = F.hp * F.phase2At, phase = half > 0 && s.phase === 1 && s.hp <= half, dead = !phase && s.hp <= 0;
@@ -10401,7 +10469,10 @@ void main(){
 				s.wait = TUNING.wait.land;
 				out.push({
 					type: "round-start",
-					data: { round: s.round }
+					data: {
+						round: s.round,
+						mode: s.mode.id
+					}
 				});
 		}
 		return {
@@ -10412,24 +10483,18 @@ void main(){
 	var TUNING, fresh$1, createDuel, speedOf, evading, offBalance, guarding, attackOf, bothArms, tellOf, punchCost, canPunch, clampRage, trainingRage, beatInfo, isGrab, fromGuard;
 	var init_rules = __esmMin((() => {
 		init_foes();
-		/** What every fight shares. What one boss does is its sheet in foes.ts */
+		init_modes();
+		/** What every fight shares. What one boss does is its sheet in foes.ts, how forgiving a fight is (parry and dodge windows, what a punch does and costs) is its row in modes.ts */
 		TUNING = {
 			my: 100,
 			stMax: 100,
 			tell: .27,
-			early: .17,
-			perfect: .075,
-			late: .055,
-			perfectAt: .01,
-			perfectHeavy: .06,
 			spam: .26,
 			guardHold: .15,
 			punchDrops: .3,
 			dodge: {
 				evade: .3,
 				recover: .15,
-				perfect: .09,
-				perfectAt: .02,
 				st: 22,
 				hype: 4,
 				perfectHype: 18,
@@ -10482,14 +10547,12 @@ void main(){
 				hype: 15
 			},
 			punch: {
-				dmg: 2.1,
 				heavy: 1.25,
 				mult: {
 					stag: 2.3,
 					open: 1.35,
 					other: .42
 				},
-				st: 10,
 				beat: {
 					gap: .15,
 					early: .08
@@ -10527,8 +10590,9 @@ void main(){
 				cap: 20
 			}
 		};
-		fresh$1 = (foe) => ({
+		fresh$1 = (foe, mode) => ({
 			foe,
+			mode,
 			status: "drop",
 			t: 0,
 			phase: 1,
@@ -10551,8 +10615,8 @@ void main(){
 			poked: 0,
 			due: foe.guard.every?.[1] ?? 0
 		});
-		createDuel = (foe = FOES.wooden) => ({
-			...fresh$1(foe),
+		createDuel = (foe = FOES.wooden, mode = MODES.overpressure) => ({
+			...fresh$1(foe, mode),
 			wait: 1,
 			clk: 0,
 			round: 0,
@@ -10581,7 +10645,7 @@ void main(){
 		bothArms = (K) => K.type === "grab" || !!K.both;
 		tellOf = (s, move) => attackOf(s, move).tell ?? TUNING.tell;
 		/** What a punch costs in stamina right now */
-		punchCost = (s, kind) => kind === "heavy" && s.status !== "stag" ? TUNING.punch.st : 0;
+		punchCost = (s, kind) => kind === "heavy" && s.status !== "stag" ? s.mode.punch.st : 0;
 		/** While down, thrown, exhausted, dodging, or awaiting the finishing blow you cannot punch, and a heavy punch needs its stamina */
 		canPunch = (s, kind) => !(s.status === "lose" || s.status === "throw" || s.stun > 0 || s.status === "finish" || evading(s)) && s.st >= punchCost(s, kind);
 		clampRage = (v) => Math.max(0, Math.min(TUNING.rageFull, v));
@@ -29523,10 +29587,11 @@ void main(){
 		clearTimeout(toastT);
 		toastT = setTimeout(() => t.classList.remove("on"), ms);
 	}
-	var padEl, KIND_BTN, movesOf, kindTurn, tall, thumbPads, actName, tools, more, stanceMenu, stanceBtn, padT, waiting$2, SPOT, FACE, drag, holdT, noteHand, saveOpts, dlg, syncSound, openMenu, toastT;
+	var padEl, KIND_BTN, movesOf, kindTurn, tall, thumbPads, actName, tools, more, stanceMenu, stanceBtn, padT, waiting$2, SPOT, FACE, drag, holdT, noteHand, saveOpts, dlg, syncSound, openMenu, syncMode, toastT;
 	var init_input = __esmMin((() => {
 		init_base();
 		init_actions();
+		init_modes();
 		init_lang();
 		init_device();
 		init_bake();
@@ -29801,6 +29866,21 @@ void main(){
 			store.set("binds", binds$1);
 			renderKeys();
 		};
+		syncMode = () => {
+			const id = modeOf(opts$3.difficulty).id;
+			for (const b of $("#diffs").children) b.setAttribute("aria-pressed", b.dataset.v === id);
+		};
+		$("#diffs").append(...Object.keys(MODES).map((id) => {
+			const b = el("button", "");
+			b.dataset.v = b.dataset.t = id;
+			b.onclick = () => {
+				opts$3.difficulty = id;
+				saveOpts();
+				syncMode();
+			};
+			return b;
+		}));
+		syncMode();
 		$("#padMode").onclick = (e) => {
 			const v = e.target.dataset.v;
 			if (v) {
@@ -31037,7 +31117,10 @@ void main(){
 		if (s.status !== status) document.body.classList.toggle("finishing", s.status === "finish");
 	}
 	function act(a, first) {
-		const was = duel.s, { state, events } = reduce(was, a, Math.random);
+		const was = BETWEEN.test(duel.s.status) ? {
+			...duel.s,
+			mode: picked()
+		} : duel.s, { state, events } = reduce(was, a, Math.random);
 		commit(state);
 		if (first) first(was);
 		emitAll(battle, events);
@@ -31251,7 +31334,7 @@ void main(){
 		});
 		return ready;
 	}
-	var gone, hideHands, show$3, again$1, duStuck, demo, blow, shared;
+	var picked, BETWEEN, gone, hideHands, show$3, again$1, duStuck, demo, blow, shared;
 	var init_fight = __esmMin((() => {
 		init_base();
 		init_webgl();
@@ -31262,7 +31345,9 @@ void main(){
 		init_stance();
 		init_scene();
 		init_events();
+		init_modes();
 		init_rules();
+		init_actions();
 		init_battle();
 		init_game();
 		init_quad();
@@ -31274,6 +31359,7 @@ void main(){
 		init_lesson();
 		init_sound();
 		init_num_bake();
+		picked = () => modeOf(opts$3.difficulty), BETWEEN = /^(drop|lose|fin)$/;
 		gone = false;
 		hideHands = (on) => {
 			if (on !== gone) {
@@ -31292,7 +31378,7 @@ void main(){
 			duEl.box.hidden = !on;
 			duel.slow = 0;
 			duel.s = {
-				...createDuel(who.foe),
+				...createDuel(who.foe, picked()),
 				parries: duel.parries
 			};
 			duFresh();
@@ -37789,6 +37875,7 @@ void main(){
 		init_progress();
 		init_score();
 		init_events();
+		init_modes();
 		init_rules();
 		opts$2 = opts$3;
 		game$4 = game$9, afterKO$1 = afterKO$2, brought = brought$1, swap = swap$1;
@@ -37798,6 +37885,7 @@ void main(){
 			progress: readProgress(store.get("progress", null)),
 			tally: createTally(),
 			live: false,
+			mode: FIRST_MODE,
 			lost: false,
 			greet: false,
 			ended(_e) {},
@@ -37880,13 +37968,15 @@ void main(){
 			match.ended({
 				...r,
 				...won,
-				boss: b
+				boss: b,
+				mode: match.mode
 			});
 			goTo("home");
 			close();
 			return true;
 		};
-		battle.on("round-start", () => {
+		battle.on("round-start", (e) => {
+			match.mode = e.mode;
 			match.tally = createTally();
 			match.live = !!match.boss;
 			again = false;
@@ -38561,6 +38651,7 @@ void main(){
 		r.textContent = e.rank;
 		r.className = "rank big r" + e.rank;
 		r.setAttribute("aria-label", tr("endRank", e.rank));
+		$("#endMode").textContent = tr(e.mode);
 		$("#endList").replaceChildren(row("endParry", e.parries + "/" + e.attacks, e.perfects ? tr("endPerfect", e.perfects) : ""), row("endHealth", Math.round(e.health * 100) + "%"), row("endTime", clock(e.time), e.bestTime ? tr("endRecord") : ""));
 		$("#endGift").hidden = !gift;
 		if (gift) $("#endGift").replaceChildren(icon(STANCES[gift].icon), el("span", "", el("b", "", tr("endGift", stanceName(gift))), el("small", "", tr("endGiftNote"))));
@@ -38875,7 +38966,7 @@ void main(){
 	/** A copy from the cloud, brought up to this version. null: there is none. 'newer': written by a newer game, hands off */
 	function readCloud(raw) {
 		if (!isObj(raw) || typeof raw.v !== "number") return null;
-		if (raw.v > 3) return "newer";
+		if (raw.v > 4) return "newer";
 		const d = upgrade(raw, () => void 0), out = {
 			...share(d),
 			won: {}
@@ -38897,7 +38988,7 @@ void main(){
 	}
 	function merge(base, mine, theirs, device) {
 		const out = {
-			v: 3,
+			v: 4,
 			won: {}
 		}, opts = {}, got = theirs ?? base;
 		for (const k of Object.keys(PLAYER_OPTS)) {
@@ -38954,7 +39045,7 @@ void main(){
 		const link = linkOf(d);
 		if (!link) return "signed-out";
 		const theirs = readCloud(raw), base = readCloud(link.base);
-		if (d.v > 3 || theirs === "newer" || base === "newer") return "newer";
+		if (d.v > 4 || theirs === "newer" || base === "newer") return "newer";
 		const all = merge(base, share(d), theirs, link.device), { won, v, opts, ...rest } = all;
 		return {
 			send: same(all, raw) ? null : all,
@@ -38988,7 +39079,8 @@ void main(){
 			line: bool,
 			stance: text,
 			bring: texts,
-			fins: texts
+			fins: texts,
+			difficulty: text
 		};
 		/** Each is one whole: half a key layout from one device and half from another could put two moves on one key */
 		WHOLE = [
@@ -39304,6 +39396,7 @@ void main(){
 			["#optLine", "line"]
 		]) $(id).checked = !!opts[k];
 		syncSound();
+		syncMode();
 		const s = STANCES[opts.stance];
 		if (s) {
 			if (isReady(s)) pickStance(s.id);

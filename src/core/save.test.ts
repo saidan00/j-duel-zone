@@ -6,7 +6,7 @@ const old = (o: Record<string, unknown>) => (k: string) => o[k];
 test('new player: empty block, current version', () => assert.deepEqual(upgrade(null, old({})), { v: SAVE_VERSION }));
 test('the loose keys are all gathered, nothing is lost', () => {
   const o = { opts: { sound: false, lang: 'en', fins: ['kame', 'rush', 'none'], stance: 'weaving' }, binds: { guard: 'KeyP', stance: null }, best: 41, photoCfg: { mode: 'wrap', zoom: 1.4 } };
-  assert.deepEqual(upgrade(null, old(o)), { v: SAVE_VERSION, ...o });
+  assert.deepEqual(upgrade(null, old(o)), { v: SAVE_VERSION, ...o, opts: { ...o.opts, difficulty: 'overpressure' } });
 });
 test('finisher choice from very old versions', () => {
   const fins = (opts: object) => (upgrade(null, old({ opts })).opts as any).fins;
@@ -31,5 +31,12 @@ test('who has beaten boss 1 before keeps Spirit Weaving, who has not gets nothin
   const p = (progress: unknown) => upgrade({ v: 2, progress } as object, old({})).progress;
   assert.deepEqual(p({ wooden: { wins: 2, rank: 'A', time: 50 } }), { wooden: { wins: 2, rank: 'A', time: 50, gave: 'weaving' } });
   assert.equal(p(undefined), undefined); assert.deepEqual(p({ wooden: { wins: 0 } }), { wooden: { wins: 0 } });
+});
+test('difficulty: who played before keeps the fight they know, a new player is left to the default of the game', () => {
+  const was = (raw: object) => upgrade(raw, old({})).opts;
+  assert.deepEqual(was({ v: 3, opts: { lang: 'en' } }), { lang: 'en', difficulty: 'overpressure' });
+  assert.deepEqual(was({ v: 3, best: 4 }), { difficulty: 'overpressure' }); assert.deepEqual(was({ v: 3, opts: 'x' }), { difficulty: 'overpressure' });
+  assert.equal(was({ v: 3 }), undefined);
+  assert.deepEqual(was({ v: 4, opts: { difficulty: 'leisure' } }), { difficulty: 'leisure' }); assert.deepEqual(was({ v: 4, opts: { lang: 'en' } }), { lang: 'en' });
 });
 test('another action sits on a new default key: the old left hand layout stays instead', () => assert.deepEqual(keys({ guard: 'KeyL' }), { straight: 'KeyF', hook: 'KeyD', upper: 'KeyR', body: 'KeyV', rage: 'Space', guard: 'KeyL' }));

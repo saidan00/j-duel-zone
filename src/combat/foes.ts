@@ -1,5 +1,5 @@
 /* ───── The numbers of each boss ─────
-   What one boss does and how much it takes. What every fight shares (the player's own numbers, the parry and dodge windows, what a punch is worth) is TUNING in rules.ts.
+   What one boss does and how much it takes. What every fight shares (the player's own numbers) is TUNING in rules.ts, the parry and dodge windows and what a punch is worth are in modes.ts.
    A fight is given its sheet when it starts (createDuel) and keeps it to the end: the rules never ask which boss it is. Plain data only, the state of a fight is copied as it is. */
 import type { AttackType, Side } from './events.ts';
 

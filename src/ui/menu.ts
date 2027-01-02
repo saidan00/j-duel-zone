@@ -57,7 +57,7 @@ function fight(b:BossCard,watch=false,after?:()=>void){ // watch: only its cards
 /* ── The results ── */
 function results(e:Ending){
   const row=(k:string,v:string,extra='')=>el('li','',el('span','',tr(k)),el('b','',v,...extra?[el('small','',extra)]:[])),gift=e.first&&giftOf(e.boss,match.progress);
-  $('#endTitle').textContent=tr('endWin',bossName(e.boss.key));$('#endLine').textContent=storyLine(e.boss.key,'beaten');const r=$('#endRank');r.textContent=e.rank;r.className='rank big r'+e.rank;r.setAttribute('aria-label',tr('endRank',e.rank));
+  $('#endTitle').textContent=tr('endWin',bossName(e.boss.key));$('#endLine').textContent=storyLine(e.boss.key,'beaten');const r=$('#endRank');r.textContent=e.rank;r.className='rank big r'+e.rank;r.setAttribute('aria-label',tr('endRank',e.rank));$('#endMode').textContent=tr(e.mode);
   $('#endList').replaceChildren(row('endParry',e.parries+'/'+e.attacks,e.perfects?tr('endPerfect',e.perfects):''),row('endHealth',Math.round(e.health*100)+'%'),row('endTime',clock(e.time),e.bestTime?tr('endRecord'):''));
   $('#endGift').hidden=!gift;if(gift)$('#endGift').replaceChildren(icon((STANCES as Record<string,{icon:string}>)[gift]!.icon),el('span','',el('b','',tr('endGift',stanceName(gift))),el('small','',tr('endGiftNote'))));
   const next=ROSTER[ROSTER.indexOf(e.boss)+1],can=!!next&&stateOf(ROSTER,match.progress,next.key).state==='open';

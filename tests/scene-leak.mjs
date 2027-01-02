@@ -23,9 +23,9 @@ await Promise.all([
   (async()=>{
     const errors=[],g=await open(s.url,{w:240,h:140,errors,opts:OLD.opts,init:`if(sessionStorage.bad){localStorage.setItem('punchbag.save','{broken');delete sessionStorage.bad}for(const[k,v]of Object.entries(${JSON.stringify({binds:OLD.binds,best:OLD.best})}))localStorage.getItem('punchbag.'+k)||localStorage.setItem('punchbag.'+k,JSON.stringify(v))`}),p=g.p;
     const read=()=>p.evaluate(()=>({lang:TG.opts.lang,fins:TG.opts.fins,stance:TG.opts.stance,shake:TG.opts.shake,best:TG.game.best,jab:TG.binds.straight,hook:TG.binds.hook,save:JSON.parse(localStorage.getItem('punchbag.save')),old:localStorage.getItem('punchbag.best')}));
-    const a=await read();say(a.lang==='en'&&a.fins.join()==='kame,punch,blaze'&&a.stance==='weaving'&&a.shake===false&&a.best===37&&a.jab==='KeyP'&&a.hook==='KeyD'&&a.save?.v===3&&a.old==='37','old settings preserved',JSON.stringify(a));
+    const a=await read();say(a.lang==='en'&&a.fins.join()==='kame,punch,blaze'&&a.stance==='weaving'&&a.shake===false&&a.best===37&&a.jab==='KeyP'&&a.hook==='KeyD'&&a.save?.v===4&&a.save.opts.difficulty==='overpressure'&&a.old==='37','old settings preserved',JSON.stringify(a));
     const again=async()=>{await p.reload();await p.waitForFunction(()=>document.querySelector('#load')===null&&window.TG,null,{timeout:30000,polling:100});return read()};
     await p.evaluate(()=>{TG.opts.lang='vi';TG.store.set('opts',TG.opts);TG.game.best=50;TG.store.set('best',50)});const b=await again();say(b.lang==='vi'&&b.best===50&&b.jab==='KeyP','changes remembered after reopening',JSON.stringify(b));
-    await p.evaluate(()=>sessionStorage.bad=1);const c=await again();say(c.best===37&&c.lang==='en'&&c.save.v===3,'broken save is restored from the old keys',JSON.stringify(c));if(errors.length)say(false,'page error',JSON.stringify(errors));await g.close()})(),
+    await p.evaluate(()=>sessionStorage.bad=1);const c=await again();say(c.best===37&&c.lang==='en'&&c.save.v===4,'broken save is restored from the old keys',JSON.stringify(c));if(errors.length)say(false,'page error',JSON.stringify(errors));await g.close()})(),
 ]);
 s.close();console.log(bad?'ERRORS FOUND':'all passed');process.exit(bad);
