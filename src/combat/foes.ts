@@ -73,7 +73,7 @@ const guardian: Foe = {
     smash: ['punch', ['punch', 0.38], ['twin', 0.94]], twin: ['twin'], snatch: ['punch', ['punch', 0.38], ['grab', 0.72]],
   },
   teach: ['punch', 'pair', 'ram', 'hammer'], pool1: ['hammer', 'ram', 'pair', 'roll', 'roll', 'crash'], pool2: ['drum', 'march', 'march', 'smash', 'twin', 'hammer', 'grab', 'snatch'],
-  teach2: ['drum', 'twin'], throws: 4,
+  teach2: ['drum', 'twin'], throws: 4.5,
   grab: { after: 2, from: 3 }, repeat: 0.7,
   speed: { phase2: 1.1, round: 0.06, rounds: 5 },
   quick: 0.45,
