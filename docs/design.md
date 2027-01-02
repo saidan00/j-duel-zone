@@ -114,6 +114,18 @@ Order of work. ★ Nothing goes into the game before the owner has approved the 
 - Keep the source beside the picture, so anyone can draw it again with one command.
 - **When the body changes, every picture changes:** blueprint, wind-ups, avatar, menu picture.
 
+### Committing pictures
+
+★ Decided on 2027-01-02, to keep the repository small. Pictures are most of its weight: 14.5 of the 23 MB of `main` that day, while the code of a boss packs to about 25 KB. Each saved version of a picture adds about 0.4 MB for good.
+
+| The owner asks for a change | Do |
+|---|---|
+| Before the commit | Show drafts from outside the repository. Commit only what is approved |
+| After the commit, before the push | Fold the change into that commit, unless a branch or worktree has split off from it |
+| After the push | A normal new commit. Gather several changes into one redraw |
+
+**Never rewrite pushed history** or force push to remove an old picture: it saves little and breaks every other branch.
+
 ## 5. Hits, finishers and effects
 
 - **The reward for timing is the biggest reward.** A perfect parry has to feel better than any plain hit.

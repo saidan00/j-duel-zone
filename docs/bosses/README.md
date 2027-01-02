@@ -18,6 +18,6 @@ They are in the [design guideline](../design.md): the three attack colors, the f
 
 1. Choose the feeling it stands for and write its lines, see [story.md](../story.md).
 2. Make `docs/bosses/<key>/README.md` with these sections: idea, look, attacks, guard, phase 2, rewards and numbers, decided, still open.
-3. Add the pictures listed in [section 4 of the guideline](../design.md#4-pictures-of-a-boss), with their source beside them.
+3. Add the pictures listed in [section 4 of the guideline](../design.md#4-pictures-of-a-boss), with their source beside them. Commit them only [once approved](../design.md#committing-pictures).
 4. Add a line to the table above.
 5. Once the boss is in the game, the code is right: correct the document when they disagree.
