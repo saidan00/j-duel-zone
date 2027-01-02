@@ -22,7 +22,7 @@ Every attack is `fast`, `heavy` or `grab`. A player's move is heavy when its `KI
 | The player hits | While the boss | Result |
 |---|---|---|
 | Any | is attacking | An ordinary hit. ★ **Nothing interrupts an attack,** on any boss (2027-01-02) |
-| Any | is raising its guard (`guard.deflect`, only boss 2) | ★ **Deflected:** no damage, both hands thrown back, the counterattack at once |
+| Any | is raising its guard (`guard.deflect`, only boss 2, ★ in both phases) | ★ **Deflected:** no damage, both hands thrown back, the counterattack at once |
 | Heavy | is guarding | Opens the guard, posture rises |
 | Quick | is guarding | Bounces off; after `guard.patience` of them it counterattacks |
 
@@ -52,11 +52,14 @@ Every attack is `fast`, `heavy` or `grab`. A player's move is heavy when its `KI
 ## The boss
 
 - **Posture** fills with parries and hits, and drains when nothing happens. Full, it breaks: the boss is helpless for `stagger.time` and takes much more damage. Its bar runs out to show the time left.
-- **Two phases.** At `phase2At` it roars, gets faster and uses longer strings (`pool2`).
+- **Two phases.** At `phase2At` it roars, gets faster and uses longer strings (`pool2`). A boss may open the phase with what is new, in a fixed order (`teach2`), in every round.
+- **The throw** (`throws`, only boss 2 in phase 2): a grab that lands ends the string and throws the player away. Until they are back the fight stands still for both: no punch, dodge or guard, no damage, no stamina back. A guard button held all that time works again on return. The boss waits `wait.thrown` longer before it attacks.
 - **Gradual teaching.** Boss 1 grabs only after some parries or as phase 2 opens (`grab`), chains a grab after a quick punch only in phase 2, and guards only twice, in phase 2 (`guard.at`). Breaking a guard is taught by boss 2, feints by boss 3.
-- **Boss 2 makes the player choose the attack.** It guards all through phase 1, after every one or two strings (`guard.every`). ★ **While the shield is still going up it deflects every punch** (2027-01-02), so hammering on blindly is punished and waiting a moment is rewarded; both rings of the drum are lit that long. After that a heavy hit opens it for the longest rest of the fight, two quick ones bring a counterattack (`guard.counter`), and doing nothing brings a heavy one (`guard.over`). Its armor takes the edge off quick hits everywhere (`quick`).
+- **Boss 2 makes the player choose the attack.** It guards all through phase 1, after every one or two strings (`guard.every`). ★ **While the shield is still going up it deflects every punch** (2027-01-02), so hammering on blindly is punished and waiting a moment is rewarded; both rings of the drum are lit that long. After that a heavy hit opens it for the longest rest of the fight, two quick ones bring a counterattack (`guard.counter`), and doing nothing brings a heavy one (`guard.over`). In phase 2 it guards once or twice (`guard.at`) with the halves of the drum: the same rules, deflecting included, other answers (`guard.two`). Its armor takes the edge off quick hits everywhere (`quick`).
 
 ### How hard the bosses are
+
+**Phase 2 of boss 2 is not in these numbers:** it was built after them and has not been measured.
 
 ★ **The owner played both and called the difficulty right** (2027-01-02); health and damage stay. Measured that day with the rules alone, 200 fights each, after the interrupt went away and the beat and the price of heavy punches came:
 
