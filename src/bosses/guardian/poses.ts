@@ -16,7 +16,7 @@ const WIND:Record<Attack,Pose>={
   hammer:{root:[0,.02,-.14],turn:[.14,-.12,0],head:[-.02,-.12],L:[-.78,-.16,.44],R:[.80,1.10,.20]}, // the left fist above the shoulder
   grab:{root:[0,.02,-.12],turn:[0,-.06,0],head:[-.02,0],L:[-.98,.56,.40],R:[.98,.56,.40],open:true},
 },CLOSE:Partial<Record<Attack,Pose>>={
-  punch:{L:[-.48,-.24,.46],R:[.70,.56,.14],turn:[.24,0,.04]},sweep:{L:[-.64,.26,.36],turn:[-.24,0,-.05],shield:[-1.2,.10]},ram:{L:[-.46,-.28,.36],turn:[-.18,.24,-.06]},
+  punch:{L:[-.48,-.24,.46],R:[.70,.56,.14],turn:[.24,0,.04]},sweep:{L:[-.64,.26,.36],turn:[-.24,0,-.05],shield:[-1.2,.10]},ram:{L:[-.38,-.16,.40],turn:[-.18,.24,-.06]},
   hammer:{L:[-.46,-.24,.44],R:[.58,1.08,.20]},grab:{L:[-.70,.74,.34],R:[.70,.74,.34]},
 };
 export const windUp=(k:Attack):Pose=>narrow()?{...WIND[k],...CLOSE[k]}:WIND[k];
@@ -31,7 +31,7 @@ export const SWING:Record<Attack,Pose>={
 /** A quick hit interrupted this arm */
 export const stopped=(s:number):Pose=>({root:[s*.05,-.02,-.14],turn:[s*.38,-.12,s*.07],head:[-.10,s*.26],L:[-.80,.10,.40],R:[.76,.20,.40],shield:[-.60,.12]});
 /** After a perfect dodge it falls forward through the empty spot. lean: which way the player went */
-export const slipped=(grab:boolean,lean:number):Pose=>grab?{root:[0,-.18,.50],turn:[lean*.18,.44,0],head:[.34,.10],L:[-.52,-.10,.66],R:[.46,-.10,.66],shield:[-.60,.20]}:
+export const slipped=(grab:boolean,lean:number):Pose=>grab?{root:[0,-.18,.50],turn:[lean*.18,.44,0],head:[.34,.10],L:[-.52,-.10,.66],R:[.46,-.10,.66],open:true}:
   {root:[0,-.12,.30],turn:[lean*.14,.30,0],head:[.24,0],L:[-.70,-.12,.50],R:[.52,0,.56],shield:[-.50,.16]};
 export const POSE={
   open:{root:[0,-.05,.06],turn:[.04,.16,0],head:[.14,0],L:[-.80,-.24,.40],R:[.64,-.06,.46],shield:[-.70,.10]}, // combo over, chest open

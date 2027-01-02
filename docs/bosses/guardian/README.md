@@ -1,6 +1,6 @@
 # Boss 2: Thunder-armored Guardian (Lôi Giáp Vệ Binh)
 
-**Status:** the whole design was approved by the project owner on 2027-01-02, with a blueprint for each phase. The body of both phases is built (`src/bosses/guardian/`) and can be looked at in the Test Lab (`npm run lab`, rows Phase, Side and Pose); it does not fight yet, and players cannot reach it. Its arena is built too, approved on 2027-01-02.
+**Status:** the whole design was approved by the project owner on 2027-01-02, with a blueprint for each phase. Phase 1 fights: shield, five attacks, sounds, and its reactions to finishers. Try it in the Test Lab (`npm run lab`, its name, then Fight); rows Phase, Side and Pose hold it still. Phase 2 is only a body so far, so players cannot reach this boss yet. Its arena is built too, approved on 2027-01-02.
 
 **Idea:** its shield is a Đông Sơn bronze drum. Hit it quickly and the drum booms and throws you off; hit it hard and the shield swings open. Boss 1 teaches how to answer an attack, this one teaches **which attack to use**.
 
@@ -50,7 +50,7 @@ A temple yard on a rainy night, `src/bosses/guardian/arena.ts` (sky, rain, mist,
 
 ![Phase 2: wind-up and strike of every attack, the throw, "come here", the drum guard, how it starts and ends](moves-phase-2.webp)
 
-*★ Both sheets approved on 2027-01-02. They are drawn from the blueprint shapes with the camera of the game, so the poses in `source/moves.ts` are a start for the real ones.*
+*★ Both sheets approved on 2027-01-02. They are drawn from the blueprint shapes with the camera of the game, the real ones in `src/bosses/guardian/poses.ts` come from `source/moves.ts` and only step closer, so that the hand reaches the player.*
 
 | Attack | Type | Phase | Answer |
 |---|---|---|---|
@@ -71,7 +71,7 @@ After every one or two strings it raises the shield. ★ Its rim covers the lowe
 | Hits quickly | Bounces off, one ring of the drum lights up. At two rings it counters with a shield sweep |
 | Does nothing | When the time is up it rams |
 
-The shield cracks as health drops, so it needs no bar of its own.
+The shield cracks as health drops, so it needs no bar of its own. At zero it breaks into six pieces along the same cracks. Punches stop at the raised shield, and the drum booms with each one that bounces off.
 
 ## Phase 2, at half health
 
@@ -95,8 +95,8 @@ The shield cracks as health drops, so it needs no bar of its own.
 
 ## Rewards and numbers
 
-- Health about 520, a good player needs about 60 seconds. To be tuned with bots and by playing.
-- Choosing the right attack wins; only quick hits, or only heavy ones, should rarely win.
+- A good player needs about 60 seconds. Its health is in `FOES.guardian`: the 520 first planned lasted a bot only 35 seconds. Bots in the real game now take 52 to 60 (2027-01-02); tune again after phase 2 and after playing.
+- Choosing the right attack wins; only quick hits, or only heavy ones, should rarely win. So far this holds for quick hits, not for heavy ones: a careful player still wins with those alone, see [combat.md](../../rules/combat.md#the-boss).
 - One tutorial card before the fight: breaking a guard.
 - Gives the **Spirit Weaving** stance and the **Lightning** element; element slots open from here. Anyone who already got Spirit Weaving from boss 1 keeps it.
 
@@ -107,10 +107,10 @@ The shield cracks as health drops, so it needs no bar of its own.
 - **The violet light on the halves must not mix with the tell.** While an attack is announced, the broken edge and the cracks of that half take the color of the tell too, so the whole hand is one color.
 - **Halves near the head.** They are wide: in twin hammers and the grab, turn them outward so they cover neither the eyes nor the pauldrons.
 - **Twin hammers can hide the eyes.** Keep the fists apart, beside the head.
-- **Open hands.** The grab, the throw and "come here" need an open hand and one with curled fingers; `source/body.bake.ts` draws both (`claw`, `curl`), the game has only fists so far. In phase 1 the shield hangs on the forearm during the grab.
+- **Open hands.** The grab, the throw and "come here" need an open hand and one with curled fingers; `source/body.bake.ts` draws both (`claw`, `curl`), the game has the open one. In phase 1 the shield hangs on the forearm during the grab.
 - **Height.** It is 3.87 tall on the blueprint and boss 1 is about 4.8. In the game the skirt is longer (`SKIRT` in `src/bosses/guardian/body.bake.ts`). ★ The whole body is only slightly enlarged (`SIZE` in `body.ts` beside it), so that its hem touches the floor boss 1 stands on. Any larger and it looks nearer than boss 1, any smaller and its head looks too little beside it.
 - **Distance.** ★ It stands where boss 1 stands. Its chest is deeper, so the body steps back (`BACK` in `body.ts`) until both chests are equally far from the player. The shield still reaches closer than the fists of boss 1.
-- **Upright phones.** Standing, the shield and the halves come closer (`CLOSE` in `body.ts`), but with arms wide or up they are cut off at the edge. Give every attack its own pose for narrow screens.
+- **Upright phones.** Standing, the shield and the halves come closer (`CLOSE` in `body.ts`), but with arms wide or up they are cut off at the edge. Every attack has its own pose for narrow screens (`CLOSE` in `poses.ts`), and the sweep and the grab a tighter path (`reach.ts`).
 - The pauldrons turn with the arms, as on boss 1. Check every wind-up for overlap.
 - The shapes in `source/body.bake.ts` are only for drawing. The game has its own, with far fewer triangles; change both when a shape changes.
 

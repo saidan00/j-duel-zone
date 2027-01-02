@@ -29,8 +29,8 @@ function play(c){
   if(D.state==='finish'){TT.step(60);TG.unleash(0);let n=0;while(G.busy&&n++<2500)TT.step();r.round=D.round}
   TT.step(120);r.slow=G.slow;let n=0;while(D.on&&n++<2000){TG.du.duToggle(c.id);TT.step()}TT.idle();TT.step(60);r.left=[D.gray,D.lean,TG.view.side,G.slow,TG.hands.map(h=>h.phase).join()].join();return r;
 }
-const q=[...BOTS];
-await Promise.all([0,1].map(async()=>{const errors=[],g=await open(s.url,{w:200,h:120,errors});if(ID!=='duel')await g.p.evaluate(async id=>{await TG.draft(id)},ID);await freeze(g.p);if(ID!=='duel')await g.p.evaluate(id=>{TT.idle();TT.step(5);TG.du.duToggle(id);TT.idle()},ID);
+// Each page always plays the same bots in the same order: a fight depends on the ones played before it on that page
+await Promise.all([0,1].map(async lane=>{const q=BOTS.filter((_,i)=>i%2===lane),errors=[],g=await open(s.url,{w:200,h:120,errors});if(ID!=='duel')await g.p.evaluate(async id=>{await TG.draft(id)},ID);await freeze(g.p);if(ID!=='duel')await g.p.evaluate(id=>{TT.idle();TT.step(5);TG.du.duToggle(id);TT.idle()},ID);
   for(let c;c=q.shift();){const r=await g.p.evaluate(play,{...c,who:WHO,id:ID}),ok=(r.state==='finish')===c.win&&r.left==='0,0,0,1,idle,idle'&&(!c.win||r.round===1&&r.seen.guard>=1&&(WHO!=='wooden'||r.seen.guard<=2)&&r.types.grab>=1&&r.gray>.5);if(!ok)bad=1;console.log((ok?'ok    ':'FAIL  ')+c.name.padEnd(30)+JSON.stringify(r))}
   if(errors.length){bad=1;console.log('ERROR',errors.slice(0,4))}await g.close()}));
 s.close();console.log(bad?'ERRORS FOUND':'all passed',((Date.now()-t0)/1000).toFixed(0)+' s');process.exit(bad);

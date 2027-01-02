@@ -5,7 +5,7 @@
 import {FOES} from '../../combat/foes.ts';
 import {tr} from '../../core/lang.ts';
 import {laterSounds,live} from '../../engine/audio.ts';
-import {pendulum} from '../../target/bag.ts';
+import {bag,pendulum} from '../../target/bag.ts';
 import {duel,fighter} from '../shared/duel/fight.ts';
 import {duSparks} from '../shared/duel/show.ts';
 import {duPlay} from '../shared/duel/sound.ts';
@@ -39,7 +39,7 @@ fighter({id:'guardian',progs:[bodyP,arenaP]},{
   struck(at,s,{power,shut,open}){if(!shut&&live())duPlay('guardiansnd:bell',Math.min(.75,.20+.20*power)*(open?1.2:1),s*.3,open?.84:1);if(!shut&&power>1)duSparks(at,5,1.8,[1,.74,.38],s)},
   cue:{clink:'guardiansnd:gong',opened:'guardiansnd:gongopen',down:'guardiansnd:gongburst'},song:SONG,
   hot:[[.45,.25,1],[.45,.25,1]],heat:()=>0, // the arena keeps its own colors
-  step(dt,raw){const S=duel.state,whole=S==='finish'?shown():S!=='fin';if(whole&&!look.whole)mendShield();else if(!whole)breakShield(); // gone before any finisher, so it is never in the way of one
+  step(dt,raw){const S=duel.state,whole=S==='finish'?shown():S!=='fin'||bag.move<0;if(whole&&!look.whole)mendShield();else if(!whole)breakShield(); // gone before any finisher, so it is never in the way of one. The next one drops in with a new shield
     if(!shown()){lit-=raw;if(S==='guard')look.ringsTo=duel.s.poked;else if(lit<=0)look.ringsTo=0;else if(duel.s.poked)look.ringsTo=Math.max(look.ringsTo,duel.s.poked)}
     stepBody(dt,raw)},
   dress,undress,victim,

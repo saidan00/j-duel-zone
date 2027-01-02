@@ -1,5 +1,5 @@
 /* ───── The Guardian while a finisher plays: its numbers for ../shared/hurt/, and the hole of a piercing one ─────
-   There is no one inside, so a hole shows the storm and nothing bleeds: the light goes out, and the armor comes apart */
+   There is no one inside, so a hole shows the storm and nothing bleeds: the light goes out and the empty armor is left hanging */
 import {clamp} from '../../core/base.ts';
 import {dot,m3tv,mul,norm,sub} from '../../core/math.ts';
 import {bag} from '../../target/bag.ts';

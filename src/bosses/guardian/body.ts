@@ -11,7 +11,7 @@ import {stage} from '../../target/target.ts';
 import {fin} from '../../finishers/finisher.ts';
 import {BODY_VS,ONE,burst,frame,hash,makeRig,thrown} from '../shared/rig.ts';
 import {fresh} from '../shared/hurt/state.ts';
-import {duel} from '../shared/duel/state.ts';
+import {DU_TELL,duel} from '../shared/duel/state.ts';
 import {SKIRT} from './body.bake.ts';
 import {arenaEdges} from './arena.ts';
 import {PAINT,PARTS,birdOn} from './paint.ts';
@@ -87,9 +87,9 @@ export function drawBody(F:DrawHooks){
   const u=(bodyP as unknown as Program).u,core=add(bag.pos,m3v(bag.M,sized([0,.33,.62])));gl.useProgram(bodyP.p);gl.uniformMatrix4fv(u.uVP!,false,view.VP);gl.uniform3fv(u.uCam!,view.cam);birdOn(u.uBird!);
   const q=ko.on?null:wrecked.squeeze?.(F),h=ko.on?null:wrecked.hole,D=duel,life=wrecked.life;gl.uniform4fv(u.uCr!,q?q.v:FLAT);gl.uniform1f(u.uSw!,q?q.swirl:0);gl.uniform4fv(u.uHo!,h?[...h.p,h.r,...h.d,h.glow]:NO_HOLE);
   const e=arenaEdges(look.two),s=F.sun&&F.sun(),left=stage.dark*(1-(s?clamp(s.k,0,1):0));gl.uniform3fv(u.uBack!,mul(e.back,left));gl.uniform3fv(u.uSide!,mul(e.side,left)); // a finisher with a light of its own puts these out
-  const storm=look.storm*lerp(1,D.core,.5)*life;gl.uniform4f(u.uK!,storm,D.white,look.two,look.clock);gl.uniform4f(u.uWear!,D.crack*life*.9,1-D.hp/D.s.foe.hp,look.rings,0);gl.uniform1i(u.uPiece!,-1);gl.uniform4f(u.uCore!,core[0],core[1],core[2],ko.on?0:.35*storm+.35*look.two);
+  const storm=look.storm*lerp(1,D.core,.5)*life;gl.uniform4f(u.uK!,storm,D.white,look.two,look.clock);const next=bag.move<0;gl.uniform4f(u.uWear!,next?0:D.crack*life*.9,next?0:1-D.hp/D.s.foe.hp,look.rings,0);gl.uniform1i(u.uPiece!,-1);gl.uniform4f(u.uCore!,core[0],core[1],core[2],ko.on?0:.35*storm+.35*look.two);
   gl.uniform4fv(u.uLit!,F.lit?F.lit():[0,0,0,0]);const l=F.lamp&&F.lamp();gl.uniform4fv(u.uLamp!,l?l.at:[0,0,0,0]);gl.uniform3fv(u.uLampC!,l?l.c:[0,0,0]);
-  const put=(part:string,m:Float32Array,arm=0)=>{const on=arm&&(part==='shield'?look.openTo<.5:part!=='fore'||arm===2||look.two>.5)?D.fist[arm-1]!:0;gl.uniform4f(u.uTell!,...(on?D.glow[arm-1]!:[0,0,0]) as [number,number,number],on);gl.uniform1i(u.uPart!,PARTS.indexOf(part as typeof PARTS[number]));gl.uniformMatrix4fv(u.uL!,false,m);draw(meshes[part])};
+  const put=(part:string,m:Float32Array,arm=0)=>{const on=arm&&(part==='shield'?D.glow[0]!==DU_TELL.grab:part!=='fore'||arm===2||look.two>.5)?D.fist[arm-1]!:0;gl.uniform4f(u.uTell!,...(on?D.glow[arm-1]!:[0,0,0]) as [number,number,number],on);gl.uniform1i(u.uPart!,PARTS.indexOf(part as typeof PARTS[number]));gl.uniformMatrix4fv(u.uL!,false,m);draw(meshes[part])};
   gl.uniformMatrix4fv(u.uB!,false,ko.on?ONE:mat(bag.M.slice(0,3),bag.M.slice(3,6),bag.M.slice(6,9),bag.pos));
   const scrap=()=>{const l=flying();if(!l.length)return;gl.uniformMatrix4fv(u.uB!,false,ONE);gl.uniform4fv(u.uCr!,FLAT);gl.uniform4f(u.uWear!,0,1,0,0);l.forEach((m,i)=>{gl.uniform1i(u.uPiece!,i);put('shield',m)});gl.uniform1i(u.uPiece!,-1)};
   if(ko.on){debris??=burst(parts(),ko.M!,ko.hit);for(const q of debris)if(!/core|ball|inner|liner/.test(q.part))put(q.part,thrown(q,ko.M!,ko.t));scrap();return} // the armor comes apart, the storm is gone

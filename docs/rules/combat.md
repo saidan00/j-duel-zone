@@ -48,6 +48,7 @@ Every attack is `fast`, `heavy` or `grab`. A player's move is heavy when its `KI
 - **Posture** fills with parries, interrupts and hits, and drains when nothing happens. Full, it breaks: the boss is helpless for `stagger.time` and takes much more damage. Its bar runs out to show the time left.
 - **Two phases.** At `phase2At` it roars, gets faster and uses longer strings (`pool2`).
 - **Gradual teaching.** Boss 1 grabs only after some parries or as phase 2 opens (`grab`), chains a grab after a quick punch only in phase 2, and guards only twice, in phase 2 (`guard.at`). Breaking a guard is taught by boss 2, feints by boss 3.
+- **Boss 2 makes the player choose the attack.** It guards all through phase 1, after every one or two strings (`guard.every`): a heavy hit opens it for the longest rest of the fight, two quick ones bring a counterattack (`guard.counter`), and doing nothing brings a heavy one (`guard.over`). Its armor takes the edge off quick hits everywhere (`quick`), except that interrupting a heavy attack always works. Measured with bots on 2027-01-02, 400 fights each: right answers win all in about 50 seconds; quick hits only win 55%, in more than two minutes, and none when played sloppily; heavy hits only win all, 73% when played sloppily; only blocking, only dodging and every kind of mashing win none.
 - At zero health it waits for a finisher. ★ A finisher is used only then, and every finisher works with every stance on every boss.
 
 ## Words on the screen

@@ -56,7 +56,7 @@ So inside `step()`, `surface()`, `bag.pos`, `project()` and `view.VP` still hold
 move or finisher ──Hit──▶ target.resolve ──HitResolved──▶ battle queue ─▶ body, score, camera, audio, vfx, target, finish
 ```
 
-Shared code never asks whether a boss fight is on. It talks to `target` (`src/target/target.ts`): the bag (`bagTarget`) or the wooden boss (`duTarget` in `src/bosses/wooden/duel.ts`). A new opponent is one object that follows `Target`, selected with `setTarget()` (done by `goTo`).
+Shared code never asks whether a boss fight is on. It talks to `target` (`src/target/target.ts`): the bag (`bagTarget`) or a boss (made by `fighter()` in `src/bosses/shared/duel/fight.ts`). A new opponent is one object that follows `Target`, selected with `setTarget()` (done by `goTo`).
 
 **Finishers and stances do not know what stands in front of them.** They read `target.body` and `surface(ang,y)`, and act only through `strike`, `defeat` and `hold`. `npm run check` rejects an import of `target/bag.ts`, `target/damage.ts` or `bosses/` there, and `tests/targets.mjs` plays every attack against a dummy target and against the boss.
 
