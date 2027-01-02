@@ -8555,7 +8555,7 @@ void main(){
 		}
 		const c = h.cmd, K = c.K, s = h.s;
 		if (h.phase === "wind") {
-			const p = Math.min(h.t / WIND$1, 1), e = 1 - Math.pow(1 - p, 3);
+			const p = Math.min(h.t / WIND$2, 1), e = 1 - Math.pow(1 - p, 3);
 			h.pose.pos = mix3(h.from.pos, add(idle.pos, [
 				s * .15,
 				-.03,
@@ -8641,7 +8641,7 @@ void main(){
 			side: h.s
 		});
 	}
-	var gloveScale, REACH, side, WIND$1, hands, idlePose, clonePose, punching, turn$1, nextHand, moveHit;
+	var gloveScale, REACH, side, WIND$2, hands, idlePose, clonePose, punching, turn$1, nextHand, moveHit;
 	var init_hands$1 = __esmMin((() => {
 		init_base();
 		init_actions();
@@ -8652,7 +8652,7 @@ void main(){
 		init_late();
 		gloveScale = (z) => lerp(1.42, 1.02, clamp((z - .6) / 2.1, 0, 1)), REACH = .4473;
 		side = (h) => h === 0 ? -1 : 1;
-		WIND$1 = .085;
+		WIND$2 = .085;
 		hands = [0, 1].map((i) => ({
 			i,
 			s: side(i),
@@ -26795,7 +26795,7 @@ void main(){
 		out$2.swirl = sw;
 		return out$2;
 	}
-	var DENT, WIDE, FOLD, SWIRL, WIND, GONE, DOUBLED, SNAP, CHEST, INTO, at, dir$1, z, zv, crater, hold, clock$1, held$1, sw, sv, on$2, v, out$2, pinned, away, crush;
+	var DENT, WIDE, FOLD, SWIRL, WIND$1, GONE, DOUBLED, SNAP, CHEST, INTO, at, dir$1, z, zv, crater, hold, clock$1, held$1, sw, sv, on$2, v, out$2, pinned, away, crush;
 	var init_crush = __esmMin((() => {
 		init_base();
 		init_math();
@@ -26803,7 +26803,7 @@ void main(){
 		init_bag();
 		init_body();
 		init_state$1();
-		DENT = .95, WIDE = 1.35, FOLD = 1.7, SWIRL = 2.3, WIND = .45, GONE = -.9, DOUBLED = .85;
+		DENT = .95, WIDE = 1.35, FOLD = 1.7, SWIRL = 2.3, WIND$1 = .45, GONE = -.9, DOUBLED = .85;
 		SNAP = [
 			[6, .3],
 			[8, -.2],
@@ -26863,7 +26863,7 @@ void main(){
 				const c = fin.cur?.crush?.(), D = c ? c.v[3] * DENT : crater, press = pinned() ? clamp((D - .08) / .25, 0, 1) : 0;
 				if (press > 0 && c) {
 					held$1 += dt;
-					const to = SWIRL * (1 - .7 * Math.exp(-held$1 / WIND)), k = 1 - Math.exp(-dt * 30), was = sw;
+					const to = SWIRL * (1 - .7 * Math.exp(-held$1 / WIND$1)), k = 1 - Math.exp(-dt * 30), was = sw;
 					sw = lerp(sw, to, k);
 					sv = dt > 0 ? Math.min(0, (sw - was) / dt) : 0;
 				} else {
@@ -27762,6 +27762,344 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		hurt = (pain, j) => j > 0 ? Math.min(1, pain + .3 + .4 * j) : pain;
 		ease = (pain, dt) => Math.max(0, pain - dt * 2);
 	}));
+	// src/bosses/wooden/poses.ts
+	/** Winding up an attack. s: which fist, -1 or 1. A grab spreads both arms */
+	function windUp(k, s) {
+		if (k === "grab") {
+			const x = view.aR < .8 ? .8 : 1.12, y = view.aR < .8 ? .98 : .62;
+			return {
+				root: [
+					0,
+					.06,
+					-.22
+				],
+				turn: [
+					0,
+					-.2,
+					0
+				],
+				head: [-.16, 0],
+				L: [
+					-x,
+					y,
+					.16
+				],
+				R: [
+					x,
+					y,
+					.16
+				]
+			};
+		}
+		const F = {
+			[s < 0 ? "L" : "R"]: k === "jab" ? [
+				s * .92,
+				.5,
+				-.02
+			] : k === "hook" ? [
+				s * 1.2,
+				.3,
+				.1
+			] : [
+				s * .46,
+				1.52,
+				-.2
+			],
+			[s < 0 ? "R" : "L"]: k === "slam" ? [
+				-s * .16,
+				1.44,
+				-.06
+			] : [
+				-s * .24,
+				.56,
+				.62
+			]
+		};
+		return {
+			root: k === "slam" ? [
+				-s * .04,
+				.1,
+				-.34
+			] : [
+				s * .05,
+				-.05,
+				-.16
+			],
+			turn: k === "jab" ? [
+				s * .5,
+				-.02,
+				s * .04
+			] : k === "hook" ? [
+				s * .82,
+				.04,
+				-s * .14
+			] : [
+				s * .14,
+				-.3,
+				0
+			],
+			head: k === "slam" ? [-.1, 0] : [.06, -s * (k === "hook" ? .62 : .38)],
+			...F
+		};
+	}
+	var idle, POSE;
+	var init_poses = __esmMin((() => {
+		init_view();
+		/** Between attacks: both fists up, swaying. t: seconds */
+		idle = (t) => {
+			const b = Math.sin(t * 3.1);
+			return {
+				root: [
+					Math.sin(t * 1.3) * .07,
+					b * .022,
+					Math.sin(t * 1.9) * .04
+				],
+				turn: [
+					Math.sin(t * 1.3) * .1,
+					.06 + b * .012,
+					Math.sin(t * 1.3) * -.03
+				],
+				head: [.04, -Math.sin(t * 1.3) * .08],
+				L: [
+					-.27,
+					.5 + b * .02,
+					.6
+				],
+				R: [
+					.27,
+					.56 - b * .02,
+					.54
+				]
+			};
+		};
+		POSE = {
+			open: {
+				root: [
+					0,
+					-.06,
+					.1
+				],
+				turn: [
+					0,
+					.22,
+					0
+				],
+				head: [.18, 0],
+				L: [
+					-.4,
+					.1,
+					.42
+				],
+				R: [
+					.42,
+					.12,
+					.4
+				]
+			},
+			shield: {
+				root: [
+					0,
+					-.1,
+					-.14
+				],
+				turn: [
+					0,
+					.16,
+					0
+				],
+				head: [.16, 0],
+				L: [
+					-.13,
+					.74,
+					.64
+				],
+				R: [
+					.13,
+					.7,
+					.68
+				]
+			},
+			opened: {
+				root: [
+					0,
+					-.04,
+					-.1
+				],
+				turn: [
+					0,
+					-.12,
+					.05
+				],
+				head: [-.12, 0],
+				L: [
+					-.82,
+					.56,
+					.3
+				],
+				R: [
+					.84,
+					.4,
+					.34
+				]
+			},
+			broken: {
+				root: [
+					0,
+					-.34,
+					.1
+				],
+				turn: [
+					0,
+					.46,
+					.06
+				],
+				head: [.55, .12],
+				L: [
+					-.5,
+					-.42,
+					.3
+				],
+				R: [
+					.52,
+					-.46,
+					.26
+				]
+			},
+			roar: {
+				root: [
+					0,
+					.1,
+					.34
+				],
+				turn: [
+					0,
+					-.34,
+					0
+				],
+				head: [-.38, 0],
+				L: [
+					-1.02,
+					.62,
+					.2
+				],
+				R: [
+					1.02,
+					.62,
+					.2
+				]
+			},
+			beaten: {
+				root: [
+					0,
+					-.3,
+					.02
+				],
+				turn: [
+					0,
+					.34,
+					.05
+				],
+				head: [.5, .1],
+				L: [
+					-.5,
+					-.44,
+					.24
+				],
+				R: [
+					.52,
+					-.48,
+					.2
+				]
+			}
+		};
+	}));
+	// src/bosses/wooden/looks.ts
+	/** Every frame while it waits for a finisher, after the fight has set its own pose and light */
+	function dress(t) {
+		if (!pose$1) return;
+		const D = duel, k = WIND[pose$1], tell = k && DU_TELL[TUNING.attacks[k].type], p = k ? windUp(k, 1) : HELD[pose$1] ?? idle(t), hurt = pose$1 === "Stagger" || pose$1 === "Beaten";
+		duRig.w = 9;
+		duSet({
+			...p,
+			turn: [
+				p.turn[0] + yaw,
+				p.turn[1],
+				p.turn[2]
+			]
+		});
+		D.hot = [...DU_HOT[phase - 1]];
+		D.crack = hurt ? 1 : 0;
+		if (!hurt) D.core = 1 + .15 * Math.sin(t * 3);
+		for (const i of [0, 1]) {
+			const on = !!tell && (i === 1 || k === "grab");
+			D.fist[i] = on ? 1 : 0;
+			if (on) D.glow[i] = tell;
+		}
+		if (k === "grab") {
+			D.gray = .72;
+			setGray(.72);
+		}
+	}
+	var WIND, HELD, pose$1, phase, yaw, shown, undress, looks;
+	var init_looks = __esmMin((() => {
+		init_webgl();
+		init_rules();
+		init_body();
+		init_poses();
+		init_state$1();
+		WIND = {
+			Jab: "jab",
+			Hook: "hook",
+			Slam: "slam",
+			Grab: "grab"
+		}, HELD = {
+			Guard: POSE.shield,
+			"Guard broken": POSE.opened,
+			Open: POSE.open,
+			Stagger: POSE.broken,
+			Roar: POSE.roar,
+			Beaten: POSE.beaten
+		};
+		pose$1 = "", phase = 1, yaw = 0;
+		/** 0 while nobody is looking, otherwise the phase it is shown in */
+		shown = () => pose$1 ? phase : 0;
+		undress = () => {
+			pose$1 = "";
+			phase = 1;
+			yaw = 0;
+		};
+		looks = {
+			Phase: {
+				"1": () => {
+					phase = 1;
+				},
+				"2": () => {
+					phase = 2;
+				}
+			},
+			Side: {
+				Front: () => {
+					yaw = 0;
+				},
+				"Its left": () => {
+					yaw = -Math.PI / 2;
+				},
+				Back: () => {
+					yaw = Math.PI;
+				},
+				"Its right": () => {
+					yaw = Math.PI / 2;
+				}
+			},
+			Pose: Object.fromEntries([
+				"Stand",
+				...Object.keys(WIND),
+				...Object.keys(HELD)
+			].map((k) => [k, () => {
+				pose$1 = k;
+			}]))
+		};
+	}));
 	// src/bosses/faces.ts
 	var FACE$1;
 	var init_faces = __esmMin((() => {
@@ -27961,89 +28299,17 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		D.glow[s < 0 ? 0 : 1] = DU_TELL[type];
 		D.from = null;
 		if (type === "grab") {
-			const x = view.aR < .8 ? .8 : 1.12, y = view.aR < .8 ? .98 : .62;
 			D.glow = [DU_TELL.grab, DU_TELL.grab];
 			D.grayTo = .72;
 			D.grayK = 9;
 			duRig.w = DU_HEFT.grab;
-			duSet({
-				root: [
-					0,
-					.06,
-					-.22
-				],
-				turn: [
-					0,
-					-.2,
-					0
-				],
-				head: [-.16, 0],
-				L: [
-					-x,
-					y,
-					.16
-				],
-				R: [
-					x,
-					y,
-					.16
-				]
-			});
+			duSet(windUp(k, s));
 			if (live()) duPlay("heave", .8, 0, 1.25);
 			if (!D.slips) duTip(tr("duGrab" + how(), label("dodge")), 2.2);
 			return;
 		}
 		duRig.w = DU_HEFT[k] * (index ? 1.35 : 1);
-		const F = {
-			[s < 0 ? "L" : "R"]: k === "jab" ? [
-				s * .92,
-				.5,
-				-.02
-			] : k === "hook" ? [
-				s * 1.2,
-				.3,
-				.1
-			] : [
-				s * .46,
-				1.52,
-				-.2
-			],
-			[s < 0 ? "R" : "L"]: k === "slam" ? [
-				-s * .16,
-				1.44,
-				-.06
-			] : [
-				-s * .24,
-				.56,
-				.62
-			]
-		};
-		duSet({
-			root: k === "slam" ? [
-				-s * .04,
-				.1,
-				-.34
-			] : [
-				s * .05,
-				-.05,
-				-.16
-			],
-			turn: k === "jab" ? [
-				s * .5,
-				-.02,
-				s * .04
-			] : k === "hook" ? [
-				s * .82,
-				.04,
-				-s * .14
-			] : [
-				s * .14,
-				-.3,
-				0
-			],
-			head: k === "slam" ? [-.1, 0] : [.06, -s * (k === "hook" ? .62 : .38)],
-			...F
-		});
+		duSet(windUp(k, s));
 		if (live()) duPlay(k === "slam" ? "heave" : "creak", k === "slam" ? .7 : .35, s * .4);
 	}
 	function duBang() {
@@ -28142,29 +28408,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 	}
 	function duOpen() {
 		duRig.w = 9;
-		duSet({
-			root: [
-				0,
-				-.06,
-				.1
-			],
-			turn: [
-				0,
-				.22,
-				0
-			],
-			head: [.18, 0],
-			L: [
-				-.4,
-				.1,
-				.42
-			],
-			R: [
-				.42,
-				.12,
-				.4
-			]
-		});
+		duSet(POSE.open);
 	}
 	function duDodge$1({ side: s, ok }) {
 		const D = duel;
@@ -28255,56 +28499,12 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 	}
 	function duShield() {
 		duRig.w = 17;
-		duSet({
-			root: [
-				0,
-				-.1,
-				-.14
-			],
-			turn: [
-				0,
-				.16,
-				0
-			],
-			head: [.16, 0],
-			L: [
-				-.13,
-				.74,
-				.64
-			],
-			R: [
-				.13,
-				.7,
-				.68
-			]
-		});
+		duSet(POSE.shield);
 		if (live()) duPlay("raise", .9, 0, .7);
 	}
 	function duOpened() {
 		duRig.w = 13;
-		duSet({
-			root: [
-				0,
-				-.04,
-				-.1
-			],
-			turn: [
-				0,
-				-.12,
-				.05
-			],
-			head: [-.12, 0],
-			L: [
-				-.82,
-				.56,
-				.3
-			],
-			R: [
-				.84,
-				.4,
-				.34
-			]
-		});
+		duSet(POSE.opened);
 		duKick(2, -3);
 		duSparks([
 			0,
@@ -28502,29 +28702,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		D.fx = D.fx.filter((q) => q.k !== 1);
 		D.crack = 1;
 		duRig.w = 6.5;
-		duSet({
-			root: [
-				0,
-				-.34,
-				.1
-			],
-			turn: [
-				0,
-				.46,
-				.06
-			],
-			head: [.55, .12],
-			L: [
-				-.5,
-				-.42,
-				.3
-			],
-			R: [
-				.52,
-				-.46,
-				.26
-			]
-		});
+		duSet(POSE.broken);
 		duKick(2, -5);
 		duKick(1, -3);
 		duSparks([
@@ -28726,29 +28904,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 	function duRoar() {
 		const D = duel;
 		duRig.w = 19;
-		duSet({
-			root: [
-				0,
-				.1,
-				.34
-			],
-			turn: [
-				0,
-				-.34,
-				0
-			],
-			head: [-.38, 0],
-			L: [
-				-1.02,
-				.62,
-				.2
-			],
-			R: [
-				1.02,
-				.62,
-				.2
-			]
-		});
+		duSet(POSE.roar);
 		D.hot = [...DU_HOT[1]];
 		D.white = .45;
 		D.core = 2;
@@ -28798,29 +28954,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		D.fist = [0, 0];
 		D.crack = 1;
 		duRig.w = 6;
-		duSet({
-			root: [
-				0,
-				-.3,
-				.02
-			],
-			turn: [
-				0,
-				.34,
-				.05
-			],
-			head: [.5, .1],
-			L: [
-				-.5,
-				-.44,
-				.24
-			],
-			R: [
-				.52,
-				-.48,
-				.2
-			]
-		});
+		duSet(POSE.beaten);
 		duKick(2, -4);
 		duSlow(.2, .8);
 		D.lines = 1;
@@ -29016,6 +29150,8 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		init_battle();
 		init_game();
 		init_body();
+		init_poses();
+		init_looks();
 		init_state$1();
 		init_faces();
 		init_guard();
@@ -29071,7 +29207,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			duFresh();
 			setRage(0);
 		});
-		duHeat = () => duel.state === "finish" ? 1 : Math.max(duel.phase > 1 && duel.core > .5 ? .72 : 0, Math.pow(duel.hype / 100, 1.6) * .6);
+		duHeat = () => shown() ? shown() > 1 ? .72 : 0 : duel.state === "finish" ? 1 : Math.max(duel.phase > 1 && duel.core > .5 ? .72 : 0, Math.pow(duel.hype / 100, 1.6) * .6);
 		duSeen = {};
 		duLagV = 1;
 	}));
@@ -31392,31 +31528,8 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		if (b) {
 			for (const i of [0, 1]) if (mine(i)) D.fist[i] = Math.max(D.fist[i], ease$2(bt, b.wind * .15, b.wind));
 		} else if (S === "idle") {
-			const t = was.clk + dt, b = Math.sin(t * 3.1);
 			duRig.w = 8;
-			duSet({
-				root: [
-					Math.sin(t * 1.3) * .07,
-					b * .022,
-					Math.sin(t * 1.9) * .04
-				],
-				turn: [
-					Math.sin(t * 1.3) * .1,
-					.06 + b * .012,
-					Math.sin(t * 1.3) * -.03
-				],
-				head: [.04, -Math.sin(t * 1.3) * .08],
-				L: [
-					-.27,
-					.5 + b * .02,
-					.6
-				],
-				R: [
-					.27,
-					.56 - b * .02,
-					.54
-				]
-			});
+			duSet(idle(was.clk + dt));
 		} else if (S === "stag" || S === "finish") {
 			const f = S === "stag" ? 2.6 : 1.7, a = S === "stag" ? .05 : .06;
 			duRig.to[0] = Math.sin(t * f) * a;
@@ -31429,6 +31542,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		if (b && bt >= b.wind) duArm(b, bt);
 		emitAll(battle, events.slice(lead));
 		battle.flush();
+		if (D.state === "finish") dress(t);
 		if (S === "stag" && D.state === "idle") duKick(1, 2);
 		if (S === "rage" && D.state === "idle") D.czTo = 0;
 		duSpring(dt, b && bt >= b.wind && D.state === "atk" && D.n === was.n && D.bi === was.bi ? both ? 2 : b.side < 0 ? 0 : 1 : -1);
@@ -31461,6 +31575,8 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		init_lines();
 		init_loop();
 		init_lesson();
+		init_looks();
+		init_poses();
 		init_sound();
 		init_num_bake();
 		Object.defineProperty(duel, "progs", { get: () => [
@@ -31469,6 +31585,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			osLineP
 		] });
 		show$3 = (on) => {
+			undress();
 			demo.show(null);
 			duel.on = on;
 			document.body.classList.toggle("dueling", on);
@@ -31591,6 +31708,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			demo: demo.show.bind(demo),
 			lesson: demo.view,
 			guardPose: duHand,
+			looks,
 			beaten() {
 				const { state, events } = beaten$1(duel.s);
 				commit(state);

@@ -15,8 +15,9 @@ import type {Part,Pose14,Shard} from '../shared/rig.ts';
 const meshes={} as Record<string,Mesh>;for(const k of PARTS)later('guardian',()=>{meshes[k]=keptMesh('guardian',[k])});
 export const bodyP=program(BODY_VS,PAINT);
 
-/* The blueprint is drawn at size 1. Here it is a little larger and lower, so that it is broader than boss 1 while the crest stays on the screen, the core sits near the middle where fists and finishers aim, and the hem reaches the same floor */
-const SIZE=1.18,DROP=-.54;
+/* The blueprint is drawn at size 1. Here it is a little larger and lower, so that it is broader than boss 1 while the crest stays on the screen, the core sits near the middle where fists and finishers aim, and the hem reaches the same floor.
+   BACK: its chest is deeper than that of boss 1, so it steps back until both chests are equally far from the player, where a punch lands */
+const SIZE=1.18,DROP=-.54,BACK=-.14;
 /** What the body shows right now. two: 0 phase 1, 1 phase 2; storm: how bright the light inside is; white: flash of a hit */
 export const look={two:0,twoTo:0,storm:1,white:0,clock:0};
 /* Numbers 14 and 15: which way the shield faces, as x and y for a z of 1 */
@@ -48,7 +49,7 @@ function blocks():Part[]{
     if(two>.5){const w=rows(W),{of,at}=halves[i]!;out.push([i?'halfR':'halfL',mat(m3v(w,of[0]!),m3v(w,of[1]!),m3v(w,of[2]!),add(E,m3v(w,at))),arm])}
     else if(!i){const Q=frame([x[14]!,x[15]!,1],Y);out.push(['shield',mat(Q[0]!,Q[1]!,Q[2]!,add(F,m3v(rows(Q),grip))),arm])}}
   return out}
-const sized=(v:number[])=>add(mul(v,SIZE),[0,DROP,0]);
+const sized=(v:number[])=>add(mul(v,SIZE),[0,DROP,BACK]);
 const parts=():Part[]=>blocks().map(([part,m,arm])=>{const r=(i:number)=>mul([m[i]!,m[i+1]!,m[i+2]!],SIZE);return[part,mat(r(0),r(4),r(8),sized([m[12]!,m[13]!,m[14]!])),arm]});
 /** Where a fist is in the scene */
 export const fistAt=(i:number)=>add(bag.pos,m3v(bag.M,sized(bones.fist(i))));

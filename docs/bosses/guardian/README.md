@@ -91,6 +91,7 @@ The shield cracks as health drops, so it needs no bar of its own.
 - **Halves near the head.** They are wide: in twin hammers and the grab, turn them outward so they cover neither the eyes nor the pauldrons.
 - **Twin hammers hides the eyes in the sketch.** Keep the fists apart, beside the head.
 - **Height.** It is 3.87 tall on the blueprint and boss 1 is about 4.8. In the game the whole body is enlarged (`SIZE` in `src/bosses/guardian/body.ts`) and the skirt is longer (`SKIRT` in `body.bake.ts` beside it).
+- **Distance.** ★ It stands where boss 1 stands. Its chest is deeper, so the body steps back (`BACK` in `body.ts`) until both chests are equally far from the player. The shield still reaches closer than the fists of boss 1.
 - **Upright phones.** Standing, the shield and the halves come closer (`CLOSE` in `body.ts`), but with arms wide or up they are cut off at the edge. Give every attack its own pose for narrow screens.
 - The pauldrons turn with the arms, as on boss 1. Check every wind-up for overlap.
 - The shapes in `source/body.bake.ts` are only for drawing. The game has its own, with far fewer triangles; change both when a shape changes.

@@ -49,7 +49,7 @@ function open(){
   (panel.lastChild as HTMLElement).style.cssText='width:100%;margin-top:6px';
   for(const t of['pointerdown','pointerup','click'])panel.addEventListener(t,e=>e.stopPropagation()); // not a punch
   panel.addEventListener('click',()=>(document.activeElement as HTMLElement|null)?.blur()); // or Space would press the same button again
-  document.body.append(panel);timer=window.setInterval(()=>{const s=beat();if(target!==seen){seen=target;looks.replaceChildren(...Object.values(target.looks||{}).map(row=>choice(Object.entries(row),Object.values(row)[0]!,f=>f())))}if(s&&s!==tell.textContent)tell.textContent=s},100);
+  document.body.append(panel);timer=window.setInterval(()=>{const s=beat();if(target!==seen){seen=target;looks.replaceChildren(...Object.values(target.looks||{}).map(row=>{const first=Object.values(row)[0]!;first();return choice(Object.entries(row),first,f=>f())}))}if(s&&s!==tell.textContent)tell.textContent=s},100);
 }
 function close(){clearInterval(timer);box?.remove();box=null;clock.speed=1;want=null}
 

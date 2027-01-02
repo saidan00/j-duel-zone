@@ -23,6 +23,8 @@ import {duCam,duClink,duDrawFx,duEl,duFresh,duGreet,duGuardUp,duHeat,duHud,duSpa
 import {osLineP} from '../../engine/lines.ts';
 import {prev} from '../../scenes/loop.ts';
 import {LESSONS,lessonPlayer} from './lesson.ts';
+import {dress,looks,undress} from './looks.ts';
+import {idle} from './poses.ts';
 import {duSong,duSongStop} from './sound.ts';
 import {ease} from '../../core/num.bake.ts';
 import type {Effect,Hit,HitResolved} from '../../combat/events.ts';
@@ -39,7 +41,7 @@ function act(a:Action,first?:(was:DuelState)=>void){ // first: what must be done
 }
 
 /* ── Entering, leaving, new round ── */
-const show=(on:boolean)=>{demo.show(null);duel.on=on;document.body.classList.toggle('dueling',on);document.body.classList.remove('finishing');duEl.box.hidden=!on;duel.slow=0;duel.s={...createDuel(),parries:duel.parries};duFresh();victim.reset();duSongStop();setGray(0);measureInset()}; // parries: once you have parried, no need to point out the button again
+const show=(on:boolean)=>{undress();demo.show(null);duel.on=on;document.body.classList.toggle('dueling',on);document.body.classList.remove('finishing');duEl.box.hidden=!on;duel.slow=0;duel.s={...createDuel(),parries:duel.parries};duFresh();victim.reset();duSongStop();setGray(0);measureInset()}; // parries: once you have parried, no need to point out the button again
 addScene({id:'duel',target:()=>duTarget,dark:1,ready(){if(isReady(duel))return null;hurry(duel);return'duLoading'},enter(){show(true);duWarm()},exit(){show(false)}});
 function duLand(){ // just touched the ground
   act({type:'land'});duGreet();
@@ -103,19 +105,20 @@ function duStep(dt:number,raw:number){
   if(game.busy){ // a finisher is playing, the bag is bursting or a new opponent is dropping in
     commit(state);if(D.state!==S)duStand();victim.step(dt);if(D.hold<=0)duHandsBack();duSpring(dt);duHud();return}
   if(b){for(const i of[0,1])if(mine(i))D.fist[i]=Math.max(D.fist[i],ease(bt,b.wind*.15,b.wind))}
-  else if(S==='idle'){const t=was.clk+dt,b=Math.sin(t*3.1);duRig.w=8;duSet({root:[Math.sin(t*1.3)*.07,b*.022,Math.sin(t*1.9)*.04],turn:[Math.sin(t*1.3)*.10,.06+b*.012,Math.sin(t*1.3)*-.03],head:[.04,-Math.sin(t*1.3)*.08],L:[-.27,.50+b*.02,.60],R:[.27,.56-b*.02,.54]});}
+  else if(S==='idle'){duRig.w=8;duSet(idle(was.clk+dt))}
   else if(S==='stag'||S==='finish'){const f=S==='stag'?2.6:1.7,a=S==='stag'?.05:.06;duRig.to[0]=Math.sin(t*f)*a;duRig.to[5]=a===.05?.06+Math.sin(t*f)*.05:.05+Math.sin(t*f)*.06}
   else if(S==='rage'&&t<TUNING.rage.roarAt)duRig.x[0]+=rnd(-.006,.006);
   commit(state);
   const n=events.findIndex(e=>e.type!=='tell'&&e.type!=='swing'),lead=n<0?events.length:n;emitAll(battle,events.slice(0,lead));battle.flush(); // tell flash, throw the arm, then bring the fist all the way in, and only then the result
   if(b&&bt>=b.wind)duArm(b,bt);
   emitAll(battle,events.slice(lead));battle.flush();
+  if(D.state==='finish')dress(t);
   if(S==='stag'&&D.state==='idle')duKick(1,2);if(S==='rage'&&D.state==='idle')D.czTo=0;
   duSpring(dt,b&&bt>=b.wind&&D.state==='atk'&&D.n===was.n&&D.bi===was.bi?(both?2:b.side<0?0:1):-1);
   if(D.guard||D.hold>0){for(const h of hands as unknown as Hand[])if(h.phase==='idle'||h.phase==='back')duRaise(h)}else duHandsBack();
   duSong();duHud();
 }
 for(const t of['blur','pagehide'])addEventListener(t,()=>duGuard(false));
-const duTarget:Target={...pendulum,id:'wooden',training:false,resolve:duResolveHit,react:duReact,take(e){pendulum.take(e);if(game.busy)victim.take(e)},hold:victim.hold,slump:victim.slump,renew(){victim.reset();pendulum.renew()},pose:duPoseBag,landed:duLand,draw:duDraw,drawFx:duDrawFx,camera:duCam,heat:duHeat,stuck:duStuck,guard:duGuard,dodge:duDodge,lessons:LESSONS,demo:demo.show.bind(demo),lesson:demo.view,guardPose:duHand,beaten(){const{state,events}=beaten(duel.s);commit(state);emitAll(battle,events);battle.flush()},noFinisher:()=>finisherGate(game.rage,duel.s)==='not-finish'?'duNoFin':null};
+const duTarget:Target={...pendulum,id:'wooden',training:false,resolve:duResolveHit,react:duReact,take(e){pendulum.take(e);if(game.busy)victim.take(e)},hold:victim.hold,slump:victim.slump,renew(){victim.reset();pendulum.renew()},pose:duPoseBag,landed:duLand,draw:duDraw,drawFx:duDrawFx,camera:duCam,heat:duHeat,stuck:duStuck,guard:duGuard,dodge:duDodge,lessons:LESSONS,demo:demo.show.bind(demo),lesson:demo.view,guardPose:duHand,looks,beaten(){const{state,events}=beaten(duel.s);commit(state);emitAll(battle,events);battle.flush()},noFinisher:()=>finisherGate(game.rage,duel.s)==='not-finish'?'duNoFin':null};
 steps.push(duStep);
 export {duel,duRig};
