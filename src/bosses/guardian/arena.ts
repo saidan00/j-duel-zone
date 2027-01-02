@@ -109,7 +109,7 @@ later('guardian',()=>{const n=256,D=new Uint8Array(n*n);for(let i=0;i<D.length;i
    2. the bright clouds behind the temple: a cold edge on crest, helmet and shoulders (BACK, in paint.ts)
    3. the two stone lanterns, behind it on both sides: a warm edge on its flanks (SIDE, in paint.ts)
    4. its own core: violet on its chest, and on the wet floor around it (yard() above) */
-export const arenaSun=(two:number)=>({from:[-.50,.82,.28],c:mix3([.44,.60,.74],[.56,.42,.86],two),air:mix3([.085,.130,.180],[.120,.080,.215],two),k:.64*stage.dark,skin:.6}); // k: a third of the gym lamps stays, they draw the crisp highlights on metal;
+export const arenaSun=(two:number)=>({from:[-.50,.82,.28],c:mix3([.44,.60,.74],[.56,.42,.86],two),air:mix3([.085,.130,.180],[.120,.080,.215],two),k:.64*stage.dark,skin:1.1}); // k: a third of the gym lamps stays, they draw the crisp highlights on metal. skin: times k, so bare hands follow for 70%; at 100% they turn pink in phase 2
 export const arenaEdges=(two:number)=>({back:mix3([.30,.58,.82],[.50,.24,1.00],two),side:mix3([2.10,.66,.13],[.80,.20,1.60],two)});
 
 /** Draws the arena over the whole screen. Depth is set up by render(). two: 0 phase 1, 1 phase 2 */
