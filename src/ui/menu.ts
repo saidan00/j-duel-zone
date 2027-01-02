@@ -15,7 +15,7 @@ import {toggleSheet} from '../target/photo.ts';
 import {closeLesson,goHome,match,rematch,retryFight,startFight,whenFree} from '../scenes/match.ts';
 import {storyLine} from '../scenes/story.ts';
 import {ROSTER} from '../bosses/catalog.ts';
-import {beaten,stateOf} from '../bosses/progress.ts';
+import {beaten,giftOf,stateOf} from '../bosses/progress.ts';
 import {device,how,label} from './device.ts';
 import {dlg,movesOf,toast} from './input.ts';
 import {steerMenu} from './gamepad.ts';
@@ -25,7 +25,7 @@ import type {BossCard} from '../bosses/progress.ts';
 import type {Ending} from '../scenes/match.ts';
 type Screen='home'|'profile'|'skill'|'try'|'map'|'prep'|'end'|'lost'|'learn';
 const game=shared as unknown as {rage:number};
-const PICTURE:Record<string,string>={wooden:'@url boss-wooden.jpg@'}; // 480x270, taken from the real fight
+const PICTURE:Record<string,string>={wooden:'@url boss-wooden.jpg@'}; // 480x300, taken from the real fight
 const SHADE:Record<string,string>={ // black shapes of the bosses still to come
   guardian:'M45 6l6-4-1 7c2 2 2 7-1 10 8 2 15 7 17 15l3 16H33V21c2-1 4-2 6-2-3-4-3-10 0-12zM10 17c8 0 14-2 18-5 4 3 9 5 15 5v14c0 9-6 15-15 19h0c-11-4-18-10-18-19z',
   swordsman:'M40 7c4 0 7 3 7 8 0 3-1 5-3 7l10 5 5 23H23l4-22 9-6c-2-2-3-4-3-7 0-5 3-8 7-8zM55 33L71 5l3-2v4L60 36l3 2-2 3-3-2-4 7-3-2 4-7-3-2 2-3z',
@@ -37,7 +37,7 @@ const bossName=(k:string)=>tr<Record<string,string[]>>('bosses')[k]![0]!,stanceN
 /* ── The boss map ── */
 const photo=(b:BossCard)=>{const i=new Image();i.src=PICTURE[b.key]??'';i.alt='';i.draggable=false;return i};
 function card(b:BossCard){
-  const{state,after}=stateOf(ROSTER,match.progress,b.key),won=match.progress[b.key],open=state==='open',c=el('button','boss '+state) as HTMLButtonElement,pic=el('span','bpic'),gift=b.reward?.stance;
+  const{state,after}=stateOf(ROSTER,match.progress,b.key),won=match.progress[b.key],open=state==='open',c=el('button','boss '+state) as HTMLButtonElement,pic=el('span','bpic'),gift=giftOf(b,match.progress);
   if(open&&PICTURE[b.key])pic.append(photo(b));else pic.innerHTML=`<svg viewBox="0 0 80 50" aria-hidden="true"><path d="${SHADE[b.key]??SHADE.swordsman}"/></svg>`;
   if(won?.rank)pic.append(el('i','rank r'+won.rank,won.rank));
   const hidden=(k:string)=>stateOf(ROSTER,match.progress,k).state==='locked'; // a name is a surprise until its turn comes: never show it, not even in another boss's hint
@@ -56,7 +56,7 @@ function fight(b:BossCard,watch=false){
 
 /* ── The results ── */
 function results(e:Ending){
-  const row=(k:string,v:string,extra='')=>el('li','',el('span','',tr(k)),el('b','',v,...extra?[el('small','',extra)]:[])),gift=e.first&&e.boss.reward?.stance;
+  const row=(k:string,v:string,extra='')=>el('li','',el('span','',tr(k)),el('b','',v,...extra?[el('small','',extra)]:[])),gift=e.first&&giftOf(e.boss,match.progress);
   $('#endTitle').textContent=tr('endWin',bossName(e.boss.key));$('#endLine').textContent=storyLine(e.boss.key,'beaten');const r=$('#endRank');r.textContent=e.rank;r.className='rank big r'+e.rank;r.setAttribute('aria-label',tr('endRank',e.rank));
   $('#endList').replaceChildren(row('endParry',e.parries+'/'+e.attacks,e.perfects?tr('endPerfect',e.perfects):''),row('endHealth',Math.round(e.health*100)+'%'),row('endTime',clock(e.time),e.bestTime?tr('endRecord'):''));
   $('#endGift').hidden=!gift;if(gift)$('#endGift').replaceChildren(icon((STANCES as Record<string,{icon:string}>)[gift]!.icon),el('span','',el('b','',tr('endGift',stanceName(gift))),el('small','',tr('endGiftNote'))));

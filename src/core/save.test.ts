@@ -27,4 +27,9 @@ test('eight punch keys become four: a changed left hand layout is kept, right ha
   assert.deepEqual(keys({ hookL: null }), { straight: 'KeyF', hook: 'KeyK', upper: 'KeyR', body: 'KeyV', rage: 'Space', guard: 'KeyS' }); // the left one was empty: the right one stands in
 });
 test('left hand keys never touched: the new defaults apply', () => assert.deepEqual(keys({ guard: 'KeyP', cross: 'KeyM' }), { rage: 'Space', guard: 'KeyP' }));
+test('who has beaten boss 1 before keeps Spirit Weaving, who has not gets nothing', () => {
+  const p = (progress: unknown) => upgrade({ v: 2, progress } as object, old({})).progress;
+  assert.deepEqual(p({ wooden: { wins: 2, rank: 'A', time: 50 } }), { wooden: { wins: 2, rank: 'A', time: 50, gave: 'weaving' } });
+  assert.equal(p(undefined), undefined); assert.deepEqual(p({ wooden: { wins: 0 } }), { wooden: { wins: 0 } });
+});
 test('another action sits on a new default key: the old left hand layout stays instead', () => assert.deepEqual(keys({ guard: 'KeyL' }), { straight: 'KeyF', hook: 'KeyD', upper: 'KeyR', body: 'KeyV', rage: 'Space', guard: 'KeyL' }));

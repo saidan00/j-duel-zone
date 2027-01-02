@@ -1,6 +1,6 @@
 # Boss 2: Thunder-armored Guardian (Lôi Giáp Vệ Binh)
 
-**Status:** the whole design was approved by the project owner on 2027-01-02, with a blueprint for each phase. Both phases fight. Try it in the Test Lab (`npm run lab`, its name, then Fight); in Beaten the rows Phase, Side and Pose hold it still. It is not in the catalog, so players cannot reach it yet, and the numbers of phase 2 have not been measured or play-tested. Its arena is built too, approved on 2027-01-02.
+**Status:** the whole design was approved by the project owner on 2027-01-02, with a blueprint for each phase. In the game since 2027-01-03, after boss 1. In the Test Lab (`npm run lab`, its name) the rows Phase, Side and Pose of Beaten hold it still. Its arena was approved on 2027-01-02. Not measured yet: the arena on an integrated graphics card.
 
 **Idea:** its shield is a Đông Sơn bronze drum. Hit it quickly and the drum booms and throws you off; hit it hard and the shield swings open. Boss 1 teaches how to answer an attack, this one teaches **which attack to use**.
 
@@ -102,8 +102,8 @@ The shield cracks as health drops, so it needs no bar of its own. At zero it bre
 
 - A good player needs about 60 seconds. Its health is in `FOES.guardian`: the 520 first planned lasted a bot only 35 seconds. Measured with both phases: [combat.md](../../rules/combat.md#how-hard-the-bosses-are).
 - Choosing the right attack wins; only quick hits, or only heavy ones, should rarely win. Heavy ones cost stamina, which is what speaks for quick hits now that nothing can be interrupted. Quick ones alone now win 7% of the time, even with right answers; heavy ones run out of stamina.
-- One tutorial card before the fight: breaking a guard.
-- Gives the **Spirit Weaving** stance and the **Lightning** element; element slots open from here. Anyone who already got Spirit Weaving from boss 1 keeps it.
+- Two tutorial cards before the fight: quick punches bounce off, heavy ones open the guard once its rings are out (`src/bosses/guardian/clips.ts`).
+- Gives the **Spirit Weaving** stance. Anyone who already got it from boss 1 keeps it. Planned: the **Lightning** element too, and element slots that open from here ([plan.md](../../plan.md#elements)).
 
 ## Watch out when building
 

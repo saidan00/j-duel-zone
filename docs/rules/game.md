@@ -53,5 +53,5 @@ One component, `#loadout`, on the Skills screen and on Preparation: what is pick
 ## Progression
 
 - Beating a boss unlocks the next one. A beaten boss can be fought again at any time.
-- The first win may give a reward (`reward` in `src/bosses/catalog.ts`). Today boss 1 gives Spirit Weaving for duels; ★ that moves to boss 2 when boss 2 is built.
+- The first win may give a reward (`reward` in `src/bosses/catalog.ts`). ★ Boss 2 gives Spirit Weaving for duels, boss 1 nothing yet. Until 2027-01-03 boss 1 gave it: whoever earned it there keeps it (`gave` in `src/bosses/progress.ts`).
 - Saved on the device first, and online for those who sign in: [cloud.md](../code/cloud.md).

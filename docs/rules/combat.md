@@ -92,6 +92,13 @@ They open by themselves before the first fight against a boss, can be skipped, a
 | `dodge` | A red attack follows the dodge; two quick hits, dodged and then parried | When not to dodge |
 | `finish` | Posture breaks, then a finisher | Parries fill the yellow bar |
 
+| Boss 2 | Shows | Teaches |
+|---|---|---|
+| `quick` | Two quick punches bounce off the shield, it strikes back | Quick punches do not open a guard, and do little to its armor |
+| `rings` | A heavy punch while the rings are lit is thrown back; one after they went out opens the shield | Wait for the rings, then hit hard |
+
+A boss has cards only for what the bosses before it did not teach. The book shows those of the newest boss the player has reached, the Guide has a button for every open one.
+
 Each card is a looping clip played by the real boss, one main sentence and one more. Button names match the device in use. With reduced motion it holds still on the key moment.
 
 ## How a fight is ranked

@@ -85,7 +85,7 @@ function merge(base: Cloud | null, mine: SaveData, theirs: Cloud | null, device:
   }
   for (const boss of new Set([...Object.keys(there), ...Object.keys(here)])) {
     const a = here[boss], b = there[boss], rank = better(a?.rank, b?.rank), time = Math.min(a?.time ?? Infinity, b?.time ?? Infinity);
-    progress[boss] = { wins: sum(out.won, boss), ...rank ? { rank } : {}, ...time < Infinity ? { time } : {} };
+    progress[boss] = { wins: sum(out.won, boss), ...rank ? { rank } : {}, ...time < Infinity ? { time } : {}, ...a?.gave ?? b?.gave ? { gave: a?.gave ?? b?.gave } : {} };
   }
   if (Object.keys(progress).length) out.progress = progress;
   return out;

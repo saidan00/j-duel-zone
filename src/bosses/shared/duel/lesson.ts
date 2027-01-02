@@ -33,11 +33,10 @@ export function lessonPlayer(api:Api){
     },
     /** Every frame, before the rules */
     step(raw:number){
-      if(!clip)return;const s=duel.s,r=clip[at]!,v=view;
+      if(!clip)return;const s=duel.s,r=clip[at]!,v=view;if(r.punch){clock+=raw;if(thrown&&clock>r.punch[thrown-1]![0]+.5)v.press=''}
       if(s.status==='guard'&&r.punch&&clock<r.punch.at(-1)![0]+2.5){ // the last part: should the punch ever miss, it goes on
-        const next=r.punch[thrown];clock+=raw;v.k=Math.min(1,clock/r.punch.at(-1)![0]);if(r.lit&&s.t>.1)api.commit({...s,t:.1});
+        const next=r.punch[thrown];v.k=Math.min(1,clock/r.punch.at(-1)![0]);if(r.lit&&s.t>.1)api.commit({...s,t:.1});
         if(next&&clock>=next[0]){thrown++;v.press=next[1]==='heavy'?'heavy':'quick';api.punch(next[1])}
-        else if(thrown&&clock>r.punch[thrown-1]![0]+.35)v.press='';
       }else if(s.status==='atk'){
         const left=(end()-s.bt),what=r.answer?.[s.bi]??'';v.k=s.hit||r.punch?1:Math.min(1,s.bt/end());
         if(what==='hold'&&!held){held=true;api.press('guard',true)}

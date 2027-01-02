@@ -34,7 +34,7 @@ Run `npm install` once. The browser tests need an installed Chrome. They ask for
 | `npm run test:unit` | Unit tests of `src/combat/`, `src/bosses/progress.ts`, `src/core/save.ts`, `src/cloud/merge.ts`, `src/stances/` and `src/ui/pad-map.ts` |
 | `node tests/cloud-sql.mjs` | Runs `supabase/*.sql` in a local Postgres (PGlite, no network), syncs two devices through it, and proves that every rule taken away is noticed. About 11 seconds. Run it after touching `supabase/` or `src/cloud/` |
 | `npm run test:all` | All 15 picture scenarios in three parallel groups, about a minute |
-| `npm run test:targets` | Every finisher and stance against a dummy target and the wooden boss. Run it after touching an attack or a target |
+| `npm run test:targets` | Every finisher and stance against a dummy target and a boss (boss 1, or `--who=guardian`). Run it after touching an attack or a target |
 | `npm run test:play` | Seven bots play the real duel with the real buttons: right answers win with three stances, mashing or holding one button loses, and nothing is left over afterwards. Balance itself is checked by `src/combat/bots.test.ts` |
 | `npm run test:input` | Keys, taps, a pretend controller (moves, finishers, menus, rebinding, guard timing, dodge), button layout at many screen sizes. Run it after touching `src/ui/`, `src/index.html` or `src/style.css`; `node tests/input.mjs --look <folder>` also saves pictures |
 | `npm run test:menu` | Opening screen, map, fight, results with keys and a pretend controller; pause, giving up, rewards, the save; the tutorial cards; menu layout at ten screen sizes in both languages. A test build starts in training unless the address has `?menu` |

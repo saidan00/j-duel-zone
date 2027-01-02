@@ -10,10 +10,10 @@
 
 | Step | Needs first | Done when |
 |---|---|---|
-| [N5. Boss 2](#boss-2-n5) | | Beatable with heavy attacks, very hard with quick punches only. ★ Play-test: are the two bosses really different |
-| [N3. Elements](#elements) | Together with boss 2 | Reordering or adding a fake element to the table needs no edit in any other code file |
+| [N5. Boss 2](#boss-2-n5) | | It runs on an integrated card. ★ Play-test: are the two bosses really different |
+| [N3. Elements](#elements) | ★ Later: put off on 2027-01-03, boss 2 went out without them. Before boss 3 | Reordering or adding a fake element to the table needs no edit in any other code file |
 | [N4. Sword stance](#sword-stance-n4) | Can run beside N5 | All four attack kinds on both sides, every finisher works from it |
-| [N6. Boss 3](#boss-3-n6) | N3, N5 | The last fight forces the use of both stances |
+| [N6. Boss 3](#boss-3-n6) | N3 | The last fight forces the use of both stances |
 | [D. Difficulty modes](#difficulty-modes-d) | ★ Starts when the owner says so | Right answers win in both modes, mashing loses in both, Pure Leisure is clearly more forgiving |
 | [S. Story](#story-s) | Review of the lines | The lines are noticed but never in the way |
 | [N7. Polish and release](#release-n7) | Everything | The standards hold on real devices |
@@ -26,11 +26,9 @@
 
 Design: [docs/bosses/guardian/](bosses/guardian/README.md), ★ approved on 2027-01-02.
 
-The whole fight, both phases, can be played in the Test Lab (`src/bosses/guardian/`). Left to do:
+Players can fight it, after boss 1. Left to do:
 
-- [ ] N5.4 Tutorial card: a quick punch bounces off, a heavy one opens the guard once its rings are out.
-- [ ] N5.5 Open it to players: avatar and picture for the boss map (★ the owner approves drawings), the arena measured on an integrated card, then move it from `src/lab/drafts.ts` to the catalog and `ROSTER`
-- [ ] N3.2b With it: element slots that open, the boss's element and what it fears, ★ Spirit Weaving and Lightning as its reward (change `reward` of boss 1 in `src/bosses/catalog.ts` too)
+- [ ] N5.5 Avatar and picture for the boss map (★ the owner approves drawings), and the arena measured on an integrated card
 
 ## Boss 3 (N6)
 
@@ -43,7 +41,7 @@ Design: [docs/bosses/swordsman/](bosses/swordsman/README.md), body built, attack
 
 ## Still open
 
-- **What boss 1 gives,** and which boss gives the Sword.
+- **What boss 1 gives** now that Spirit Weaving comes from boss 2, and which boss gives the Sword.
 - **What Lightning is for.** It beats only Earth, which is not in the first release, and is neutral against boss 3 (Fire, then Lightning). Suggested: open Earth and give it to boss 3.
 - **What boss 3 gives,** and where Fire, Wind and Water come from.
 
@@ -59,8 +57,7 @@ The table and its tests exist (`src/combat/elements.ts`), but nothing in a fight
 - **Hitting with the right element shows at once:** sparks change color, with their own text and sound, ★ without a flash.
 - **Only the table knows the elements.** Other code asks `matchup(a, b)` and takes color, icon, sound and sparks from the table; the preparation screen and the hint about what a boss fears are generated from it; bosses, spells and rewards record only the `id`. Keep an `id` when replacing an element, or saves break. A test fails when a reward points to an element that is not open. A boss whose counter the player cannot have yet is allowed: boss 2 is meant to be like that.
 
-Tasks left besides N3.2b:
-
+- [ ] N3.2b Element slots that open, the element of boss 2 and what it fears, ★ Lightning as its reward. Whoever has beaten it before then gets Lightning too
 - [ ] N3.4 Sparks, text and sound of the four elements
 - [ ] N3.5 Elements of the four spells
 
@@ -126,7 +123,7 @@ The lines, when they appear and the rules for telling them: [story.md](story.md)
 
 - [ ] S1 *You:* review the lines
 - [ ] S3 Opening over the bag in the dark: once, about 6 seconds, one tap skips it
-- [ ] S4 Lines of boss 2 and 3 into `LANG.story`, together with their fights *(needs N5, N6)*
+- [ ] S4 Lines of boss 3 into `LANG.story`, together with its fight *(needs N6)*
 - [ ] S5 End of chapter 1 after the result screen of boss 3 *(needs N6)*
 
 ## Release (N7)

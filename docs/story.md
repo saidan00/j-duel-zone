@@ -2,7 +2,7 @@
 
 **Read when:** you write or place a line of story, or start a new boss.
 **Code:** `src/scenes/story.ts`, the lines in `LANG.story` (`src/core/lang.ts`).
-**Status:** direction chosen by the project owner on 2027-01-02. In the game: the four lines of boss 1. Not yet: the opening, bosses 2 and 3, the end of the chapter ([plan.md](plan.md#story-s)).
+**Status:** direction chosen by the project owner on 2027-01-02. In the game: the four lines of bosses 1 and 2. Not yet: the opening, boss 3, the end of the chapter ([plan.md](plan.md#story-s)).
 
 **In one sentence:** after a bad day you go home and punch the bag; punch hard enough and it opens the Duel Zone, where everything you have bottled up stands waiting in armor.
 

@@ -2,7 +2,7 @@
    One JSON block in localStorage with a version number v. To change its shape, raise SAVE_VERSION and append a function to STEPS; never edit the old ones:
    a player may still hold a very old save, which goes through every step in turn. The photo on the bag is too heavy, so it keeps its own key (punchbag.photo). */
 export const SAVE_KEY = 'punchbag.save';
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 export interface SaveData {
   v: number;
@@ -52,6 +52,11 @@ const STEPS: ((d: SaveData, old: OldKey) => SaveData)[] = [
     const moved = (['jab', 'hookL', 'upL', 'bodyL'] as const).some(k => was[k] !== undefined && was[k] !== OLD_KEYS[k]), taken = NEW_KEYS.some(k => Object.values(rest).includes(k));
     out.binds = moved || taken ? { ...rest, ...mine } : rest; // left hand keys never touched: take the new ones, unless another action sits on them
     return out;
+  },
+  // 2 → 3: Spirit Weaving moved from boss 1 to boss 2. Whoever has beaten boss 1 already keeps it
+  d => {
+    const won = isObj(d.progress) ? d.progress.wooden : null;
+    return isObj(won) && typeof won.wins === 'number' && won.wins > 0 ? { ...d, progress: { ...d.progress, wooden: { ...won, gave: 'weaving' } } } : { ...d };
   },
 ];
 
