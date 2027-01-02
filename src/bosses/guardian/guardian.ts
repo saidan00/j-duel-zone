@@ -10,6 +10,7 @@ import {bag,ko,pendulum} from '../../target/bag.ts';
 import {duel,fighter} from '../shared/duel/fight.ts';
 import {duSparks} from '../shared/duel/show.ts';
 import {duPlay} from '../shared/duel/sound.ts';
+import {FACE} from '../faces.ts';
 import {arenaP,arenaSun,drawArena} from './arena.ts';
 import {CORE_Y,FOOT,bodyP,breakShield,drawBody,fistAt,handLight,kick,look,mendShield,placeBody,resetBody,rig,setForm,setPose,shieldFace,spring,stepBody,toRig} from './body.ts';
 import {victim} from './hurt.ts';
@@ -35,7 +36,7 @@ function pickForm(){const S=duel.state;
   else if(S==='finish'&&!fought&&!!form()!==two()){setForm(form());setPose(held('beaten'))}
   else if(!['finish','fin','drop','rage'].includes(S)&&duel.phase>1)setForm(1)}
 fighter({id:'guardian',progs:[bodyP,arenaP]},{
-  foe:FOES.guardian,clips:CLIPS,name:()=>(tr('bosses') as unknown as Record<string,string[]>).guardian![0]!,
+  foe:FOES.guardian,face:FACE.guardian,clips:CLIPS,name:()=>(tr('bosses') as unknown as Record<string,string[]>).guardian![0]!,
   body:{rig,kick,set:setPose,spring,fist:fistAt,local:toRig,fresh(){resetBody();calm();lit=0;slam=out=fought=false},flash:(i,k)=>SHIELD.includes(k)?shieldFace():fistAt(i)}, // the whole shield is the tell
   pose:{idle,slipped,windUp:(k,s)=>windUp(k as Attack,s),swing:(k,s)=>swing(k as Attack,s),
     get open(){return held('open')},get shield(){return held('shield')},get opened(){return held('opened')},get broken(){return held('broken')},get beaten(){return held('beaten')},get lost(){return held('lost')},get stand(){return held('stand')},get charge(){return held('charge')},get roar(){return held('roar')}},

@@ -96,6 +96,12 @@ The shield cracks as health drops, so it needs no bar of its own. At zero it bre
 
 **Finish:** the armor bursts apart, the halves with it, and the storm inside gets out as violet lightning (`storm.ts`). These two moments, the drum bursting and the end, are the only ones with lightning: nothing has to be read then. In phase 2 the halves stay on the forearms during a finisher, with the arms wide enough to leave the chest free.
 
+## Avatar
+
+<img src="avatar.webp" width="256" alt="Avatar of Thunder-armored Guardian">
+
+Approved with the menu picture on 2027-01-03. `avatar.svg` is the original, drawn by `source/avatar.mjs`; the game uses a 256x256 copy, `src/data/face-guardian.webp`. The visor is taller than on the body, so it reads at 40 pixels. The menu picture, `src/data/boss-guardian.jpg`, is taken from the real fight in its guard pose: take it again when the model or the arena changes.
+
 ## Rewards and numbers
 
 ★ **No attack can be interrupted** (2027-01-02, for every boss).

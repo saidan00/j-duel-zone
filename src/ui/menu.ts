@@ -25,7 +25,7 @@ import type {BossCard} from '../bosses/progress.ts';
 import type {Ending} from '../scenes/match.ts';
 type Screen='home'|'profile'|'skill'|'try'|'map'|'prep'|'end'|'lost'|'learn';
 const game=shared as unknown as {rage:number};
-const PICTURE:Record<string,string>={wooden:'@url boss-wooden.jpg@'}; // 480x300, taken from the real fight
+const PICTURE:Record<string,string>={wooden:'@url boss-wooden.jpg@',guardian:'@url boss-guardian.jpg@'}; // 480x300, taken from the real fight
 const SHADE:Record<string,string>={ // black shapes of the bosses still to come
   guardian:'M45 6l6-4-1 7c2 2 2 7-1 10 8 2 15 7 17 15l3 16H33V21c2-1 4-2 6-2-3-4-3-10 0-12zM10 17c8 0 14-2 18-5 4 3 9 5 15 5v14c0 9-6 15-15 19h0c-11-4-18-10-18-19z',
   swordsman:'M40 7c4 0 7 3 7 8 0 3-1 5-3 7l10 5 5 23H23l4-22 9-6c-2-2-3-4-3-7 0-5 3-8 7-8zM55 33L71 5l3-2v4L60 36l3 2-2 3-3-2-4 7-3-2 4-7-3-2 2-3z',

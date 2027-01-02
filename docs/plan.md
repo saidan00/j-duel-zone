@@ -28,7 +28,7 @@ Design: [docs/bosses/guardian/](bosses/guardian/README.md), ★ approved on 2027
 
 Players can fight it, after boss 1. Left to do:
 
-- [ ] N5.5 Avatar and picture for the boss map (★ the owner approves drawings), and the arena measured on an integrated card
+- [ ] N5.5 The arena measured on an integrated card
 
 ## Boss 3 (N6)
 
