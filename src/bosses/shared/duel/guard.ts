@@ -1,11 +1,11 @@
-/* ───── Trial fight: the player's hands while guarding ───── */
-import {clamp} from '../../core/base.ts';
-import {add,mix3,mul,norm} from '../../core/math.ts';
-import {view} from '../../engine/view.ts';
-import {clonePose,hands} from '../../stances/hands.ts';
-import {KINDS} from '../../stances/stance.ts';
+/* ───── A boss fight: the player's hands while guarding ───── */
+import {clamp} from '../../../core/base.ts';
+import {add,mix3,mul,norm} from '../../../core/math.ts';
+import {view} from '../../../engine/view.ts';
+import {clonePose,hands} from '../../../stances/hands.ts';
+import {KINDS} from '../../../stances/stance.ts';
 import {duel} from './state.ts';
-import type {Hand,Move} from '../../target/types.ts';
+import type {Hand,Move} from '../../../target/types.ts';
 export function duRaise(h:Hand){if(h.phase==='guard')return;h.phase='guard';h.queue=h.smear=null;h.gb=clonePose(h.pose);h.gk??=[0,0,0]}
 export function duHandsBack(){for(const h of hands as unknown as Hand[])if(h.phase==='guard'){h.cmd={kind:'straight',K:(KINDS as Record<string,Move>).straight,power:1,speed:1};h.from=clonePose(h.pose);h.phase='back';h.t=0}}
 export function duHand(h:Hand){ // called in stepHand(): the hand rises very fast to cover the face, bounces off when hit, then returns by itself

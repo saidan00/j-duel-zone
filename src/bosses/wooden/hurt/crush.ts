@@ -4,7 +4,7 @@ import {m3tv,norm,sub} from '../../../core/math.ts';
 import {fin} from '../../../finishers/finisher.ts';
 import {bag} from '../../../target/bag.ts';
 import {duKick,duRig} from '../body.ts';
-import {duel} from '../state.ts';
+import {duel} from '../../shared/duel/state.ts';
 import type {DrawHooks} from '../../../target/types.ts';
 import type {Pose14} from '../body.ts';
 import type {Squeeze} from '../../shared/crush.ts';

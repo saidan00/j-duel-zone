@@ -40,7 +40,7 @@
 
 - **The face of a boss stays free.** Its eyes and fists are what the player reads. The two sides face each other along the top edge: `#duel .mine` (from the profile, `showMe()` in `src/ui/profile.ts`) and `#duel .foe`, each with picture, name, health and stamina or posture. `--w --g --out --f --h` in `src/style.css` set width, gap, outer margin, picture and bar height per screen shape. `#duTip` sits above the touch buttons on a tall, narrow screen (`--above`, set by `duHud()`) and under the player's bars on a phone on its side; `tests/input.mjs` fails if either covers the face.
 
-- The bars are hidden while the tutorial cards are open (`body.learning`). When the boss's posture breaks, its full bar runs out with the time left until it recovers (`duHud()` in `src/bosses/wooden/show.ts`).
+- The bars are hidden while the tutorial cards are open (`body.learning`). When the boss's posture breaks, its full bar runs out with the time left until it recovers (`duHud()` in `src/bosses/shared/duel/show.ts`).
 - The pause button does not shake with the rest of the HUD.
 
 ## Cards with text

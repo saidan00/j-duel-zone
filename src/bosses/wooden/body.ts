@@ -1,14 +1,14 @@
-/* ───── Trial fight: the opponent's body ─────
+/* ───── Boss 1: its body ─────
    A wooden armored fighter assembled from rigid blocks. The skeleton (springs, arms, shoulder armor, coming apart) is shared by all bosses: ../shared/rig.ts, which also explains the axes and the numbers of a pose */
 import {later} from '../../engine/bake.ts';
 import {add,m3m,m3tv,m3v,mat,mul,norm,rotAxis,sub} from '../../core/math.ts';
-import {LIGHT,NOISE,STAR_VS,draw,gl,keptMesh,program} from '../../engine/webgl.ts';
+import {LIGHT,NOISE,draw,gl,keptMesh,program} from '../../engine/webgl.ts';
 import {view} from '../../engine/view.ts';
 import {bag,ko} from '../../target/bag.ts';
-import {duel} from './state.ts';
+import {duel} from '../shared/duel/state.ts';
 import {fin} from '../../finishers/finisher.ts';
 import {HOLE_FS} from '../shared/hole.ts';
-import {BODY_VS,ONE,burst,frame,hash,makeRig,thrown} from '../shared/rig.ts';
+import {BODY_VS,ONE,burst,frame,makeRig,thrown} from '../shared/rig.ts';
 import {squeezeOf} from './hurt/crush.ts';
 import {wrecked} from './hurt/state.ts';
 import type {DrawHooks,Mesh,Program} from '../../target/types.ts';
@@ -61,15 +61,7 @@ void main(){
   if(hd<.5)c=holeBurn(c,hd,ha);
   o=vec4(tone(c),1.); if(uGray>0.&&uPart==4)o.rgb=mix(o.rgb,film(c),clamp(lit*1.4,0.,1.)); // the glowing fists of a grab keep their color
 }`;
-/* A quad placed around a point: attack tell, shockwave ring, contact flash */
-const DU_Q_FS=`#version 300 es
-precision highp float; in vec2 vP; out vec4 o; uniform vec4 uS; uniform vec3 uC; // uS: type, age 0..1, angle, intensity
-void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c,s,-s,c)*vP; float k=1.-uS.y;
-  if(uS.x<.5){ float e=exp(-l*9.),q=1.5+6.*uS.y,x=exp(-abs(p.x)*34.-abs(p.y)*q),y=exp(-abs(p.y)*34.-abs(p.x)*q); a=clamp(e*1.2+(x+y)*1.25,0.,1.)*min(1.,k*1.6); w=clamp(e*1.8+(x+y-.25)*.9,0.,1.); }
-  else if(uS.x<1.5){ float R=.96*(1.-pow(k,3.)),t=.008+.050*k; a=smoothstep(t,0.,abs(l-R)-.004)*k; w=smoothstep(t*.5,0.,abs(l-R)); }
-  else { a=exp(-l*l*5.)*k*k; w=exp(-l*l*12.); }
-  a*=uS.w*smoothstep(1.,.86,l); o=vec4(mix(uC,vec3(1.),w)*a,a*.55); }`;
-export const duP=program(BODY_VS,DU_FS),duQuadP=program(STAR_VS,DU_Q_FS);
+export const duP=program(BODY_VS,DU_FS);
 
 /* ── Pose ── while throwing an attack the fist follows a preset path instead of its spring, so that it lands on time */
 export const DU_REST=[0,0,0, 0,.06,0, .05,0, -.27,.50,.60, .27,.56,.54];
@@ -89,7 +81,7 @@ function duParts(){
 }
 export const duFist=(i:number)=>add(bag.pos,m3v(bag.M,bones.fist(i))); // where the fist is in the scene
 /* Armor pieces flying off on the finishing blow */
-let duDebris:Shard[]|null=null;export const duHash=hash;
+let duDebris:Shard[]|null=null;
 const NO_SQUEEZE=new Float32Array(16),NO_HOLE=new Float32Array(8),NO_LIGHT=[0,0,0,0];
 export function duDraw(F:DrawHooks){
   const u=(duP as unknown as Program).u,B=mat(bag.M.slice(0,3),bag.M.slice(3,6),bag.M.slice(6,9),bag.pos);gl.useProgram(duP.p);gl.uniformMatrix4fv(u.uVP,false,view.VP);gl.uniform3fv(u.uCam,view.cam);

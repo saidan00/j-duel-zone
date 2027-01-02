@@ -1,6 +1,6 @@
-// Sounds of the trial fight. Pure code, also runs in the worker: imports only from *.bake.ts files (or core/math.ts)
-import {rnd} from '../../core/num.bake.ts';
-import {KIT_SR,boom,decay,filt,finish,mixIn,noiseArr} from '../../engine/sound.bake.ts';
+// Sounds of a boss fight, shared by every boss. Pure code, also runs in the worker: imports only from *.bake.ts files (or core/math.ts)
+import {rnd} from '../../../core/num.bake.ts';
+import {KIT_SR,boom,decay,filt,finish,mixIn,noiseArr} from '../../../engine/sound.bake.ts';
 export const DU_LEN={parry:.55,perfect:1.5,block:.30,break:1.7,hurt:.45,fall:1.3,roar:2.1,charge:1.05,tell:.28,swing:.34,heave:.75,creak:.30,raise:.16,taiko:.70,low:1.0,rim:.10,hat:.07,bass:.24,stab:.55,alert:.50,dash:.26};
 export type DuSound=keyof typeof DU_LEN;
 export function duSound(k:DuSound){
