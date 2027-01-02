@@ -8,6 +8,7 @@ Drawn up on 01/01/2027, based on the `thu/parry` branch (`8de4c87`). This docume
 |---|---|
 | Gameplay | 1 on 1, first-person view. The number one goal is the hype when attacking, parrying and unleashing a finisher |
 | Modes | The main menu picks **Duel** (a boss fight) or **Training**, called **Mayhem** (Xả stress) in the game. Training is today's punching bag, kept as is, only the controls change to the new button set |
+| Difficulty | Two modes, chosen in Settings: **Pure Leisure**, with wider parry and dodge windows, and **Overpressure**. Planned, not built; see "Difficulty modes" |
 | Progression | Gradual unlocking: beating a boss unlocks the next. A beaten boss can be replayed freely and is ranked |
 | Weapons | Called **stances**; the word "weapon" is not used. Bring up to 2 stances into a fight, one button switches between them. Bare Knuckle is a look of Boxing, not a stance of its own: whoever owns only Boxing brings one stance |
 | Attack type counters | Quick → Heavy → Guard → Quick (the arrow means "beats") |
@@ -107,6 +108,46 @@ The goal is that every tell has one right answer, and no button can be mashed to
 - **Cost of dodging:** uses a little stamina, and during about the last 0.15 seconds of the motion you cannot block yet. So dodging the first hit of a quick string gets you hit by the next.
 - **A failed block or parry against a grab** shows a short line "Can't block that, dodge!", so the player knows they pressed the wrong button, not that their timing was off. The full explanation is in the pre-fight tutorial.
 - **Gradual teaching:** boss 1 only grabs after the player has parried a few times, or at the start of phase 2. It raises its guard only once or twice, in phase 2; guard break is taught properly by boss 2. Only phase 2 chains a grab after a quick punch. Boss 3 uses feints between the three colors.
+
+### Difficulty modes
+
+*Asked for by the project owner on 2027-01-02. Not in code yet; building it starts when the owner says so. Tasks: group D in [DEVELOPMENT_TASKS.md](DEVELOPMENT_TASKS.md).*
+
+Two modes, chosen in Settings: **Pure Leisure**, where the parry and dodge windows are wider and parrying is easier, and **Overpressure**. Only the timing windows differ. Boss speed, health, damage and attack patterns stay the same, so both modes teach the same rhythm.
+
+Window, from the earliest press before contact to the latest press after it, in milliseconds:
+
+| | Overpressure (today's numbers) | Pure Leisure (first suggestion, to be tuned by playing) |
+|---|---|---|
+| Parry, quick attack | 170 + 55 = 225 | 220 + 80 = 300 |
+| Perfect parry, quick attack | 85 + 55 = 140 | 120 + 80 = 200 |
+| Perfect parry, heavy attack | 70 + 50 = 120 | 100 + 80 = 180 |
+| Perfect dodge | 110 + 55 = 165 | 150 + 80 = 230 |
+| Dodge | 300 + 55 = 355 | 300 + 80 = 380 |
+
+**Today** the windows are constants mixed into `TUNING` in `src/combat/rules.ts`: `early`, `late`, `perfect`, `perfectAt`, `perfectHeavy`, `dodge.perfect`, `dodge.perfectAt`. Every boss shares them.
+
+**The refactor**, which changes nothing for the player:
+
+- The windows move out of `TUNING` into one table with a row per mode. Another mode is another row.
+- A fight is given its row when it starts and keeps it until it ends. The rules stay pure: they never read Settings themselves.
+- The lesson on the tutorial cards, the test bots and the unit tests get their row the same way.
+
+**Limits for the numbers:**
+
+- The early side stays shorter than the tell (270), so a parry is always an answer to the flash and never a guess before it. It also stays under the 260 that counts as mashing (`spam`).
+- The late side is also how long the game waits before a hit hurts. Much above 80 and every hit taken feels late.
+- The 300 of the dodge is how long the body is out of the way, so it belongs to the movement and is the same in both modes.
+- In the fastest string hits are about 240 apart, less than the widest window. One press must still answer only one hit.
+- Mashing parry or dodge must lose in Pure Leisure too.
+
+**Setting:** in the General tab, saved with the settings of the player, so it follows them to another device. A change during a fight counts from the next fight.
+
+**Open, for the project owner:**
+
+1. Which mode a new player starts in, and which one existing players get. Suggested: today's numbers for existing players, so nothing changes under their hands.
+2. Whether rank and best time are kept apart for each mode. Suggested: both modes unlock the same bosses and rewards, and the result shows which mode it was won in.
+3. Whether the two names stay in English in the Vietnamese game.
 
 ### Pre-fight tutorial
 
@@ -336,6 +377,7 @@ Today the public site serves `index.html` from `main` directly. With many chunks
 | **N4. Sword stance** | Held sword, slash paths, deflect, sound; sheathing the sword when a finisher needs bare hands | N2 | All four attack kinds for both sides, 11 finishers work from this stance |
 | **N5. Boss 2** | Guard break tutorial card, shared body framework extracted from boss 1, shield, guarding, its own arena and music | N2 | Beatable with heavy attacks, very hard with quick punches only |
 | **N6. Boss 3** | Element change tutorial card, feints, quick strings, changing element mid-fight | N3, N5 | The final fight forces the use of both stances |
+| **D. Difficulty modes** | Timing windows out of `TUNING` into a table with a row per mode, then Pure Leisure and Overpressure in Settings | N2 | After the refactor the fight is identical; then right answers win in both modes, mashing loses in both, and Pure Leisure is clearly more forgiving |
 | **N7. Polish** | Balance difficulty, ranking, test on real devices, Firefox, Safari, loading on a slow network | Everything | Meets the list in section 5, merged into `main` |
 
 **Can run in parallel:** N1 with N2 (after N0); then N4 with N5. Each lives in its own folder so they rarely collide.

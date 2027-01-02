@@ -128,6 +128,14 @@ Design: [docs/bosses/guardian/](docs/bosses/guardian/README.md), approved on 202
 - [ ] N6.4 Feint and element change tutorial card
 - [ ] **Milestone check:** the final fight forces the use of both stances
 
+### D. Difficulty modes *(needs N2; asked for on 2027-01-02, see "Difficulty modes" in the plan. No code yet)*
+- [ ] D1 Refactor: move the parry and dodge windows out of `TUNING` into a table with a row per mode, handed to a fight when it starts. Overpressure is today's numbers, nothing else changes; unit tests and `compare.mjs duel` show the same fight as before
+- [ ] D2 *You:* the three open points in the plan: starting mode, rank per mode, names in Vietnamese
+- [ ] D3 Pure Leisure numbers, with unit tests for the limits in the plan, and the test bots run in both modes: right answers win, mashing loses
+- [ ] D4 Choice in Settings, General tab, in both languages; saved and synced with the settings of the player (`PLAYER_OPTS`); counts from the next fight
+- [ ] D5 Guide text, `AI_IMPLEMENTATION_GUIDE.md`, menu and controller tests
+- [ ] **Milestone check, you play-test:** Pure Leisure is easier to parry in, yet still feels like the same fight
+
 ### S. Story *(direction chosen 02/01/2027, see [docs/STORY.md](docs/STORY.md))*
 - [ ] S1 *You:* review the lines
 - [x] S1b Where and when the lines appear: agreed, see "Where the lines appear" in the story
