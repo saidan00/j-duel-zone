@@ -56,7 +56,7 @@ A temple yard on a rainy night, `src/bosses/guardian/arena.ts` (sky, rain, mist,
 |---|---|---|---|
 | Straight punch (Đấm thẳng) | Quick, blue | 1, 2 | Parry |
 | Shield sweep (Quét khiên) | Quick, blue | 1 | Parry |
-| Shield ram (Húc khiên) | Heavy, red | 1 | Perfect parry, or a quick hit to interrupt |
+| Shield ram (Húc khiên) | Heavy, red | 1 | Perfect parry, or a quick hit to interrupt. Comes alone, after a punch, and out of a guard nobody touches |
 | Thunder hammer (Búa sấm) | Heavy, red, the longest wind-up | 1, 2 | The same |
 | Grab (Vồ) | Grab, yellow, gray screen | 1, 2 | Dodge |
 | Twin hammers (Song chùy) | Heavy, red, the hardest hit of the fight | 2 | Perfect parry, or a quick hit to interrupt |

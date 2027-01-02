@@ -61,9 +61,10 @@ const guardian: Foe = {
   },
   combos: {
     punch: ['punch'], hammer: ['hammer'], pair: ['punch', ['sweep', 0.44]], roll: ['sweep', ['punch', 0.40], ['hammer', 0.86]],
+    ram: ['ram'], crash: ['punch', ['ram', 0.70]], // the ram must not wait for an idle player: whoever keeps hitting the shield would never see it
     grab: ['grab'], reach: ['sweep', ['grab', 0.70]],
   },
-  teach: ['punch', 'pair', 'hammer'], pool1: ['punch', 'hammer', 'pair', 'pair', 'roll', 'roll'], pool2: ['pair', 'roll', 'hammer', 'reach'],
+  teach: ['punch', 'pair', 'ram', 'hammer'], pool1: ['hammer', 'ram', 'pair', 'roll', 'roll', 'crash'], pool2: ['pair', 'roll', 'hammer', 'reach'],
   grab: { after: 2, from: 3 }, repeat: 0.7,
   speed: { phase2: 1.1, round: 0.06, rounds: 5 },
   quick: 0.45,

@@ -306,6 +306,11 @@ test('the shield: a heavy hit opens it, quick hits bounce off until it sweeps, d
   const end = tick({ ...g, t: GS.time }, 0.01);
   assert.deepEqual([end.state.status, end.state.seq[0].move, types(end.events)], ['atk', 'ram', ['guard-down', 'beat-start']]);
 });
+test('every attack of boss 2 comes in its normal strings, also for a player who never leaves the shield alone', () => {
+  const F = FOES.guardian, used = new Set([...F.teach, ...F.pool1, 'grab'].flatMap(c => F.combos[c].map(b => typeof b === 'string' ? b : b[0])));
+  assert.deepEqual([...used].sort(), Object.keys(F.attacks).sort());
+  assert.ok(F.teach.includes('ram'));
+});
 test('the ram can be interrupted by a quick hit, or parried perfectly', () => {
   const s = shielded({ status: 'atk', seq: [{ move: 'ram', wind: 0.66, side: -1 }], bt: 0.5 });
   assert.equal(hitBoss(s).state.status, 'open');

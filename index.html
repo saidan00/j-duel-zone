@@ -9555,21 +9555,24 @@ void main(){
 					["punch", .4],
 					["hammer", .86]
 				],
+				ram: ["ram"],
+				crash: ["punch", ["ram", .7]],
 				grab: ["grab"],
 				reach: ["sweep", ["grab", .7]]
 			},
 			teach: [
 				"punch",
 				"pair",
+				"ram",
 				"hammer"
 			],
 			pool1: [
-				"punch",
 				"hammer",
-				"pair",
+				"ram",
 				"pair",
 				"roll",
-				"roll"
+				"roll",
+				"crash"
 			],
 			pool2: [
 				"pair",
