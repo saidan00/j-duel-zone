@@ -8997,10 +8997,12 @@ void main(){
 	/** Every hit by the player goes through here. The target answers how it takes the blow (resolve), then each part listens and does its job, within this same frame, in PRIORITY order */
 	function strike(hit) {
 		battle.emit("hit-resolved", target$1.resolve(hit));
+		if (hit.by === "player" && (hit.final || hit.fatal)) battle.emit("last-blow", {});
 		battle.flush();
 	}
 	/** Finisher done hitting: take down the target, K.O text, then the new one comes in */
 	function defeat(f = {}) {
+		battle.emit("last-blow", {});
 		battle.emit("finish", f);
 		battle.flush();
 	}
@@ -13629,7 +13631,10 @@ void main(){
 						.02,
 						.92,
 						-.38
-					], 1.5, { effect: "burn" });
+					], 1.5, {
+						fatal: true,
+						effect: "burn"
+					});
 					star(1.05, .26);
 					game$6.flash = 1;
 					game$6.stop = .11;
@@ -14210,6 +14215,7 @@ void main(){
 						-1
 					], .42, {
 						at: E,
+						fatal: true,
 						effect: "pierce",
 						mark: {
 							kind: "hole",
@@ -17290,7 +17296,10 @@ void main(){ float d=abs(vS.x),k=vS.y; vec3 c=mix(vec3(.04,.90,.27),vec3(.68,1.,
 						0,
 						0,
 						-1
-					], 1.2, { at: w });
+					], 1.2, {
+						at: w,
+						fatal: true
+					});
 					PM.grip.bend(-.26);
 					game$6.flash = 1;
 					game$6.stop = .12;
@@ -19006,7 +19015,10 @@ void main(){
 				};
 				OS.C = m3tv(B.M, sub(h, B.pos));
 				OS.F = norm(m3tv(B.M, OS.D));
-				soloHit(0, OS.Y, 0, OS.D, 0, { effect: "crush" });
+				soloHit(0, OS.Y, 0, OS.D, 0, {
+					fatal: true,
+					effect: "crush"
+				});
 				OS.grip.smooth();
 				osHush(.03);
 				osCue("hit");
@@ -23241,7 +23253,10 @@ void main(){
 				};
 				AQ.C = m3tv(B.M, sub(h, B.pos));
 				AQ.F = norm(m3tv(B.M, AQ_D));
-				soloHit(0, AQ_Y, 0, AQ_D, 0, { effect: "crush" });
+				soloHit(0, AQ_Y, 0, AQ_D, 0, {
+					fatal: true,
+					effect: "crush"
+				});
 				AQ.grip.smooth();
 				aqHush(.02);
 				aqCue("hit");

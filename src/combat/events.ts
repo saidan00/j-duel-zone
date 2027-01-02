@@ -25,6 +25,7 @@ export interface Hit {
   mark?: Mark;     // mark left on the body, printed only if the target supports it
   solo?: boolean;  // the attack handles its own sound, visuals, camera; only pushing the target and scoring remain
   tap?: boolean;   // one of a rapid series of jolts: push only, no score
+  fatal?: boolean; // the blow that decides a finisher, when the target only breaks later (run through, launched). Sends 'last-blow'. A final hit does so by itself
   cmd?: any;       // the attack being thrown from hands.ts, for visuals and sound; the rules do not read it
 }
 /** The rules' answer */
@@ -50,6 +51,7 @@ export interface Beat { index: number; move: string; type: AttackType; side: Sid
 export interface CombatEvents {
   'hit-resolved': HitResolved;
   'finish': Finish;        // the finishing move is done hitting: target breaks, K.O text
+  'last-blow': {};         // the finisher has landed the blow that decides it: from here on the body is lifeless. May come again with 'finish', so only switch something off with it
   'hype': { level: HypeLevel };
   'beat-start': Beat;      // the boss takes the wind-up pose
   'tell': Beat;            // the tell

@@ -10,7 +10,7 @@
 | `src/bosses/wooden/` | The duel: `state.ts` (`duel`), `duel.ts` (feeds the rules, per-frame step), `show.ts` (everything seen and heard), `lesson.ts` (the clips of the tutorial cards), `guard.ts` (player's guarding hands), `poses.ts` (where the body goes), `looks.ts` (the same poses held still for the Test Lab), `body.ts` (skeleton and paint), `body.bake.ts` and `head.bake.ts` (shapes), `sound.ts`; the shader paints by position, so a shape and its paint move together, and the head is one mesh whose crevice shading also carries the part (`part * 2 + shading`); `hurt/` is what finishers do to it |
 | `src/bosses/guardian/` | Boss 2, **body only, no fight yet**: `body.bake.ts` (shapes), `paint.ts` (shader), `body.ts` (pose, blocks, `look`), `guardian.ts` (scene and target). Listed in `src/lab/drafts.ts`, not in the catalog |
 | `src/bosses/swordsman/` | Boss 3, **body only, no fight yet**: the same files as boss 2 (`swordsman.ts` is the scene and target), plus `fire.ts`: flames, lightning, sparks, smoke and glow that leave the body, all in one instanced draw. `FIRELIGHT` in `paint.ts` ties all its fire, painted or flying, to the light of a finisher (`sun()`): `inAir()` tints it, `flare()` makes it light the body more as the lamps go out; both are 1 in the gym. Cloth is laid out directly instead of carved. Also in `src/lab/drafts.ts` |
-| `src/bosses/shared/` | For every boss: `rig.ts` (skeleton), `crush.ts` (armor squeezed out of shape), `hole.ts` (run through), `recoil.ts` (jolts, pure math) |
+| `src/bosses/shared/` | For every boss: `rig.ts` (skeleton), `sway.ts` (never stands still), `crush.ts` (armor squeezed out of shape), `hole.ts` (run through), `recoil.ts` (jolts, pure math) |
 | `src/combat/` | Pure rules, typed event queue and element table, with unit tests. `rules.ts` runs the duel; `bots.ts` plays it in the tests only; `elements.ts` is **not wired in yet** |
 
 ## The contract of a target
@@ -84,6 +84,8 @@ A target with `arena()` paints its own background over every pixel; without it t
 
 `game.busy` pauses its rules, its guard and `react`, so `src/bosses/wooden/hurt/victim.ts` takes over: `take` and every call on the hold go to four layers, `pierce`, `fling`, `crush`, `recoil`. Each runs every frame and may return a pose for the springs; the first one that does wins. They write plain data into `hurt/state.ts`, which `body.ts` reads to draw. Blocks are placed by `uL` in the torso's frame and squeezed there, before `uB` puts the torso in the scene, so a dent runs across all blocks. A new finisher needs nothing for this as long as it goes through `strike` and `hold`; a new boss should answer the same calls. Timelines and advice per move: [finishers.md](../skills/finishers.md).
 
+★ **A boss never stands like a statue while it lives.** It sways through a finisher as it does while waiting, and freezes where it is with the deciding blow (`'last-blow'`). `makeSway()` gives two waves to **add to whatever pose it is in**, so a beaten pose sways too. They run on real time, because nearly every finisher slows the scene to a third or less. `src/bosses/guardian/guardian.ts` is the example; boss 1 does not use it yet.
+
 | Layer in `src/bosses/wooden/hurt/` | Purpose |
 |---|---|
 | `recoil.ts` | every hit jolts the body where it lands; `still` and `sway`. While hits keep coming it reels. Silent once the body is run through |
@@ -95,6 +97,7 @@ A target with `arena()` paints its own background over every pixel; without it t
 
 | File | For |
 |---|---|
+| [src/bosses/shared/sway.ts](../../src/bosses/shared/sway.ts) | `makeSway(side, breath)`: the slow sway of a living body, stopped by `'last-blow'`. `step()` also returns the time step for the pose springs, which slow motion would make too lazy |
 | [src/bosses/shared/rig.ts](../../src/bosses/shared/rig.ts) | `makeRig(bones)`: the skeleton of a body of rigid blocks with two arms. A pose is 14 numbers on springs, more can be added behind them; it places elbows, fists and shoulder armor, and throws the pieces when the body comes apart. `bodyVS(cloth, bend)` is its vertex shader with room for code that bends a part on itself, such as a skirt or a scarf (`src/bosses/swordsman/body.ts`); `BODY_VS` is the plain one |
 | [src/bosses/shared/crush.ts](../../src/bosses/shared/crush.ts) | vertex shader code for a body of rigid blocks: with the finisher's `crush()` numbers the chest caves in and buckles, winds around the hit (`uSw`), and head and hips tip as solid pieces |
 | [src/bosses/shared/hole.ts](../../src/bosses/shared/hole.ts) | fragment shader code that cuts a hole through a torso, burns its rim and shades its splintered wall; `holeMesh(sdf, hole)` builds the wall from the torso's distance function. `holeWall` guesses where the skins are from the wooden boss's shape: give another torso its own numbers |

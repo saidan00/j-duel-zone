@@ -69,6 +69,7 @@ Shared code never asks whether a boss fight is on. It talks to `target` (`src/ta
 | `mark` | Lasting mark; only targets that can show it do (the bag shows all, the wooden boss only `hole`) |
 | `solo` | The attack does its own sound, VFX and camera |
 | `tap` | One jolt of a series: pushes, does not score |
+| `fatal` | The blow that decides a finisher whose target only breaks later: run through, launched, swept up. `strike` then sends **`'last-blow'`**, as it does for a `final` hit, and `defeat()` sends it in any case. From there on the body is lifeless. It can come twice, so only switch something off with it |
 
 The ideas behind it, which every change keeps:
 

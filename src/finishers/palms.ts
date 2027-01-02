@@ -359,7 +359,7 @@ addFinisher({id:'palms',lead:0,hud:false,
       if(opts.shake&&t>PM.LAST)game.quake=Math.max(game.quake,.20*pmGather(t));return}
     const w=surface(0,PM.Y);
     if(!PM.hit){ // move 64, a straight palm strike into the middle of the bag: the picture freezes, the bag folds around the palm
-      PM.hit=true;PM.last=PM.wave=t;PM.pop=1;PM.spot=w;PM.kiss=pmLast64(pmCam(PM.HIT));pmBurst(w,3,1.45,.30);soloHit(0,PM.Y,.19,[0,0,-1],1.2,{at:w});PM.grip.bend(-.26);game.flash=1;game.stop=.12;quake(1.25,18);hitSound('upper',2.8,0);pmSlap(1.05,.74,0);
+      PM.hit=true;PM.last=PM.wave=t;PM.pop=1;PM.spot=w;PM.kiss=pmLast64(pmCam(PM.HIT));pmBurst(w,3,1.45,.30);soloHit(0,PM.Y,.19,[0,0,-1],1.2,{at:w,fatal:true});PM.grip.bend(-.26);game.flash=1;game.stop=.12;quake(1.25,18);hitSound('upper',2.8,0);pmSlap(1.05,.74,0);
       if(live()){tone('sine',124,24,.004,1.4,1.05);burst('highpass',7000,1800,.8,1.0,.001,.08);burst('lowpass',6400,120,.8,1.6,.004,.85);burst('bandpass',900,220,.7,.9,.03,.70)} // the shockwave roars and spreads
       vibrate([140,50,120,480,420]);
     }

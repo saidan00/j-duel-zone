@@ -67,6 +67,8 @@ Contract of the object passed to `addFinisher`. Only `id` and `start` are always
 
 ## Four ways to end the bag
 
+★ **Say when the deciding blow lands.** Until then a boss keeps swaying, after it the body hangs still. `finalHit` and `finalPunch` say it by themselves. If the target breaks later than it is hit, give that hit `fatal:true`, as `spear`, `orbital`, `serpent`, `palms` and `blaze` do: see `fatal` in [core.md](core.md).
+
 | Approach | Effect | Used by | Prefer when |
 |---|---|---|---|
 | `finalHit(ang,y,effect)` | Shatters in place, no hand contact. Runs `strike` → `knockOut` | `kame`, `purple`, `blaze` | Default for energy or ranged hits |

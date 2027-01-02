@@ -33,7 +33,8 @@ export const rig=bones.rig,kick=bones.kick,placeBody=()=>bones.place(0,0);
 /** Narrow screens: the shield and the halves come in toward the middle, or much of them would be cut off */
 const narrow=()=>view.aR<.8,CLOSE:Pose[]=[{L:[-.44,-.22,.52]},{L:[-.45,.02,.50],R:[.45,.02,.50]}];
 export function setPose(o:Pose){const two=look.twoTo>.5;bones.set({...narrow()?CLOSE[+two]:two?REST2:{},...o});const q=o.shield||(narrow()?[-.12,.06]:REST.slice(14));rig.to[14]=q[0]!;rig.to[15]=q[1]!}
-export function stepBody(dt:number,raw:number){look.clock+=dt;look.white*=Math.exp(-raw*11);look.two+=clamp(look.twoTo-look.two,-dt*2.2,dt*2.2);look.storm=lerp(look.storm,1+.25*look.two,1-Math.exp(-dt*4));bones.spring(dt)}
+/** own: time step of the pose, see ../shared/sway.ts */
+export function stepBody(dt:number,raw:number,own:number){look.clock+=dt;look.white*=Math.exp(-raw*11);look.two+=clamp(look.twoTo-look.two,-dt*2.2,dt*2.2);look.storm=lerp(look.storm,1+.25*look.two,1-Math.exp(-dt*4));bones.spring(own)}
 export function resetBody(){rig.x=[...REST];rig.v.fill(0);rig.pad.fill(0);rig.padV.fill(0);look.two=look.twoTo=look.white=0;look.storm=1;setPose({});for(let i=0;i<16;i++)rig.x[i]=rig.to[i]!}
 
 /* Where things are fixed, measured in the guard pose of the blueprint. The shield is held by the cross behind it; each half of the drum moves with its forearm */

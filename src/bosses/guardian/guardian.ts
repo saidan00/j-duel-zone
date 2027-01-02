@@ -9,6 +9,7 @@ import {addScene} from '../../scenes/scene.ts';
 import {game as shared} from '../../scenes/game.ts';
 import {arenaP,arenaSun,drawArena} from './arena.ts';
 import {FOOT,bodyP,drawBody,kick,look,placeBody,resetBody,rig,setPose,stepBody} from './body.ts';
+import {makeSway} from '../shared/sway.ts';
 import type {Target} from '../../target/target.ts';
 import type {Pose} from './body.ts';
 const game=shared as unknown as {busy:boolean};
@@ -22,7 +23,8 @@ const POSES:Record<string,Pose&{two?:Pose}|null>={ // two: what differs in phase
   'Arms wide':{root:[0,.04,-.16],turn:[0,-.14,0],head:[-.12,0],L:[-1.14,.44,.26],R:[1.14,.44,.26],shield:[-.95,.10]},
   'Arms up':{root:[0,.05,-.20],turn:[0,-.20,0],head:[-.08,0],L:[-.66,1.02,.20],R:[.66,1.02,.20],shield:[-.45,.40]},
 };
-let on=false,pose='Stand',yaw=0;
+let on=false,pose='Stand',yaw=0;const sway=makeSway(.8,1.9); // slow and heavy
+const BRACED:Pose={turn:[0,0,0],head:[.20,0]}; // while a finisher plays, and while it drops in
 const target:Target={...pendulum,id:'guardian',training:false,pose:placeBody,draw:drawBody,arena:()=>drawArena(look.clock,look.two),sun:()=>arenaSun(look.two),heat:()=>0,
   resolve(hit){return{...weigh(hit),result:'hit',damage:0,posture:0,kill:!!hit.final}},
   react({side:s=0,power:p}){look.white=Math.max(look.white,.25);kick(2,-1.1*p);kick(3,s*.7*p);kick(4,-.9*p,s*.4*p);kick(6,-1.2*p,-s*1.1*p)}, // heavy: it gives way less than boss 1
@@ -32,10 +34,10 @@ const target:Target={...pendulum,id:'guardian',training:false,pose:placeBody,dra
     Side:{Front:()=>{yaw=0},'Its left':()=>{yaw=-Math.PI/2},Back:()=>{yaw=Math.PI},'Its right':()=>{yaw=Math.PI/2}},
     Pose:Object.fromEntries(Object.keys(POSES).map(k=>[k,()=>{pose=k}])),
   }};
-addScene({id:'guardian',target:()=>target,dark:1,ready(){if(isReady(self))return null;hurry(self);return'duLoading'},enter(){on=true;pose='Stand';yaw=0;resetBody()},exit(){on=false}});
+addScene({id:'guardian',target:()=>target,dark:1,ready(){if(isReady(self))return null;hurry(self);return'duLoading'},enter(){on=true;pose='Stand';yaw=0;resetBody();sway.reset()},exit(){on=false}});
 steps.push((dt,raw)=>{if(!on||document.querySelector('dialog[open]'))return;
-  const t=look.clock,b=Math.sin(t*1.9),p=POSES[pose];
-  if(game.busy)setPose({turn:[0,0,0],head:[.20,0]}); // a finisher is playing, or it is dropping in
-  else if(p){rig.w=9;const{two,...q}=p;setPose({...q,...look.twoTo>.5?two:{},turn:[p.turn![0]!+yaw,p.turn![1]!,p.turn![2]!]})}
-  else{rig.w=7;const s=Math.sin(t*.8),two=look.twoTo>.5;setPose({root:[s*.05,b*.014,0],turn:[s*.06+yaw,.05+b*.010,-s*.02],head:[.04,-s*.06]});rig.to[9]+=b*.014;rig.to[12]-=b*(two?-.014:.014)} // slow and heavy
-  stepBody(clamp(dt,0,.05),raw)});
+  const{own,s,b}=sway.step(clamp(dt,0,.05),raw),p=POSES[pose];
+  if(p&&!game.busy){rig.w=9;const{two,...q}=p;setPose({...q,...look.twoTo>.5?two:{},turn:[p.turn![0]!+yaw,p.turn![1]!,p.turn![2]!]})}
+  else{rig.w=7;setPose(game.busy?BRACED:{turn:[yaw,.05,0]}); // the sway is added to the pose, whichever it is
+    const o=rig.to;o[0]+=s*.05;o[1]+=b*.014;o[3]+=s*.06;o[4]+=b*.010;o[5]-=s*.02;o[7]-=s*.06;o[9]+=b*.014;o[12]-=b*(look.twoTo>.5?-.014:.014)}
+  stepBody(clamp(dt,0,.05),raw,own)});

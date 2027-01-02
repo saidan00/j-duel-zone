@@ -138,7 +138,7 @@ addFinisher({id:'spear',hud:false,
     if(!TS.hit){ // piercing through: the bag barely has time to swing away
       TS.hit=true;const l=tsLine(),x=project(add(l.M,mul(l.f,BR*1.1))),v=pxPerUnit(BR);// the hole (mark) goes straight through to the back rather than slanting with the arm: the eye is level with the bag, so a hole slanting upward would show its floor as if seen from above
       for(let i=0;i<34;i++)FX.push({k:'dot',sand:true,x:x[0],y:x[1],vx:-v*rnd(.8,4.2),vy:v*rnd(-1.9,.5),r:v*rnd(.008,.020),t:0,life:rnd(.35,.75),fill:['#e9c587','#cf9f5c','#f6dfae'][i%3]}); // sand spurts out behind the bag
-      soloHit(0,TS.Y,.11,[0,.03,-1],.42,{at:E,effect:'pierce',mark:{kind:'hole',r:TS.R,dir:[0,0,-1]}});const p=project(E);stars.push({x:p[0],y:p[1],r:pxPerUnit(BR)*1.05,rot:rnd(0,6.28),n:burstNo(),t:0,life:.24,tint:[.36,.78,1]});spark(16);
+      soloHit(0,TS.Y,.11,[0,.03,-1],.42,{at:E,fatal:true,effect:'pierce',mark:{kind:'hole',r:TS.R,dir:[0,0,-1]}});const p=project(E);stars.push({x:p[0],y:p[1],r:pxPerUnit(BR)*1.05,rot:rnd(0,6.28),n:burstNo(),t:0,life:.24,tint:[.36,.78,1]});spark(16);
       game.flash=1;game.stop=.12;quake(.95,12);hitSound('straight',2.4,0);if(live())tsBoom();vibrate([110,30,620]);
     }
     if(t<TS.END-.25)grip.wound({glow:1.4});

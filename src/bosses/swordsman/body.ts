@@ -60,7 +60,8 @@ function stepCloth(dt:number){if(!loose())return;
         const f=[D[0]*g-D[2]*Math.sin(t)*1.9,D[1]*g-2.6+Math.sin(t*.83+1)*2.9,D[2]*g+D[0]*Math.sin(t)*1.9];for(let j=0;j<3;j++){v[j]=(v[j]!+f[j]!*h)*k;p[j]+=v[j]!*h}
         const s=sub(p,o),l=len(s)||1,seg=r.L/(KNOTS-1);for(let j=0;j<3;j++){p[j]=o[j]!+s[j]!*seg/l;v[j]=clamp((p[j]!-q[j]!)/h,-9,9)}}}}
   for(let i=0;i<2;i++){const c=rig.x[i*2]!;for(let m=Math.max(1,Math.ceil(dt*120)),h=dt/m;m--;){hem.v[i]+=((c-hem.x[i]!)*60-hem.v[i]!*7)*h;hem.x[i]+=hem.v[i]!*h}hem.off[i]=clamp(hem.x[i]!-c,-.22,.22)}}
-export function stepBody(dt:number,raw:number){look.clock+=dt;look.white*=Math.exp(-raw*11);look.two+=clamp(look.twoTo-look.two,-dt*1.6,dt*.75);look.fire=lerp(look.fire,1,1-Math.exp(-dt*4));bones.spring(dt);stepCloth(dt)}
+/** own: time step of the pose, see ../shared/sway.ts */
+export function stepBody(dt:number,raw:number,own:number){look.clock+=dt;look.white*=Math.exp(-raw*11);look.two+=clamp(look.twoTo-look.two,-dt*1.6,dt*.75);look.fire=lerp(look.fire,1,1-Math.exp(-dt*4));bones.spring(own);stepCloth(dt)}
 export function resetBody(){rig.x=[...REST];rig.v.fill(0);look.two=look.twoTo=look.white=0;look.fire=1;setPose({});rig.to.forEach((v,i)=>rig.x[i]=v);hem.x=[0,0];hem.v=[0,0];for(const r of ropes){r.v.forEach(v=>v.fill(0));r.x[0]=[99,99,99]}}
 
 const Y=[0,1,0],NECK=[0,1.10,.03],rows=(m:number[][])=>m.flat(),col=(m:number[],i:number)=>m.slice(i*3,i*3+3);

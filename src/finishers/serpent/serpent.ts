@@ -151,7 +151,7 @@ const AQ_EV=[ // [seconds, what to do]
   [AQ.PASS,()=>quake(1.0,14)], // the whole torrent rushes overhead
   [AQ.RUSH,()=>{aqHush(.10);aqCue('rush');game.slow=1}],
   [AQ.BY,()=>quake(1.1,16)],
-  [AQ.HIT,()=>{const h=surface(0,AQ_Y),B=target.body;AQ.from={p:[...B.pos],R:[...B.M],hit:h};AQ.C=m3tv(B.M,sub(h,B.pos));AQ.F=norm(m3tv(B.M,AQ_D));soloHit(0,AQ_Y,0,AQ_D,0,{effect:'crush'});AQ.grip.smooth();aqHush(.02);aqCue('hit');quake(1.7,26);vibrate([190,40,520])}],
+  [AQ.HIT,()=>{const h=surface(0,AQ_Y),B=target.body;AQ.from={p:[...B.pos],R:[...B.M],hit:h};AQ.C=m3tv(B.M,sub(h,B.pos));AQ.F=norm(m3tv(B.M,AQ_D));soloHit(0,AQ_Y,0,AQ_D,0,{fatal:true,effect:'crush'});AQ.grip.smooth();aqHush(.02);aqCue('hit');quake(1.7,26);vibrate([190,40,520])}],
   [AQ.BOOM,()=>quake(1.6,24)],
   [AQ.GONE,()=>{aqBag(AQ.GONE);AQ.grip.shards(1e-4);AQ.ko=true;defeat({late:AQ.LATE,mute:true});game.slow=1;game.kz=game.kv=0;game.wave=0;game.flash=0;game.stop=0}]
 ];

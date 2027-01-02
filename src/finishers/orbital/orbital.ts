@@ -246,7 +246,7 @@ const OS_EV=[ // [seconds, what to do]
   [OS.FULL,()=>{game.flash=Math.max(game.flash,.40);if(opts.shake)game.quake=Math.max(game.quake,.30)}],
   [OS.GO,()=>{game.slow=1}],
   [OS.HIT,()=>{ // contact: the sound and the first dent are in the same frame
-    const h=surface(0,OS.Y),B=target.body;OS.from={p:[...B.pos],R:[...B.M],hit:h};OS.C=m3tv(B.M,sub(h,B.pos));OS.F=norm(m3tv(B.M,OS.D));soloHit(0,OS.Y,0,OS.D,0,{effect:'crush'});OS.grip.smooth();osHush(.03);osCue('hit');quake(1.5,20);vibrate([150,30,960])}],
+    const h=surface(0,OS.Y),B=target.body;OS.from={p:[...B.pos],R:[...B.M],hit:h};OS.C=m3tv(B.M,sub(h,B.pos));OS.F=norm(m3tv(B.M,OS.D));soloHit(0,OS.Y,0,OS.D,0,{fatal:true,effect:'crush'});OS.grip.smooth();osHush(.03);osCue('hit');quake(1.5,20);vibrate([150,30,960])}],
   [OS.OFF,()=>{osPlace(OS.OFF);osCrush();osSnap();osCue('fly');quake(1.6,22)}], // the chain snaps, the bag shoots off
   [OS.BOOM,()=>{osPlace(OS.BOOM);OS.grip.shards(1.35/OS.k);osHush(.12);osCue('boom');defeat({late:OS.LATE,mute:true});game.slow=1;game.kz=game.kv=0;game.flash=0;game.stop=0;quake(.9,12);vibrate([70,180,560])}],
   [OS.BOOM+.30,()=>quake(1.5,18)] // the blast wave rolls back to the viewer
