@@ -4,6 +4,7 @@
      id           matches the id in catalog.ts
      kinds        the stance's moves, see below. A move name must not clash with another stance's, unless it reuses that stance's move as is (src/stances/knuckle.ts)
      moves        which move each button slot plays and the button's text: {straight:['straight','Straight'],hook:...,upper:...,body:...}, one button per move, the hands take turns
+     four         true: keeps its four buttons on an upright phone, where other stances get one for quick moves and one for heavy ones (KIND_BTN in src/ui/input.ts)
      label(a)     name of a slot in the key table, without it the text from moves is used
      aim(ang,y)   which move a tap right on the bag gives, returns {kind, ang}
      lead         chain of moves piled on before a finisher

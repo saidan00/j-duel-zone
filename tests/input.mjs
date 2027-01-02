@@ -58,17 +58,38 @@ async function play(){
 async function layout(){
   const errors=[],g=await open(s.url,{w:375,h:812,errors,opts:{pads:'touch'}}),p=g.p;await freeze(p);
   const SIZES=[[320,568],[375,812],[430,932],[768,1024],[568,320],[812,375],[932,430],[1024,768]];
-  for(const mode of['touch','keys'])for(const[w,h]of mode==='touch'?SIZES:[[1280,720],[1000,700],[700,800]])for(const where of['train','fight','two','finish']){ // two: a fight with two stances to switch between
+  for(const mode of['touch','keys'])for(const[w,h]of mode==='touch'?SIZES:[[1280,720],[1000,700],[700,800]])for(const where of['train','fight','two','finish',...mode==='touch'?['four']:[]]){ // two: a fight with two stances to switch between, four: a fight with a stance that keeps its four buttons on an upright phone
     await p.setViewportSize({width:w,height:h});
-    const r=await p.evaluate(({mode,where})=>{document.querySelectorAll('#padMode button')[mode==='touch'?1:2].click();TG.resize();if((TG.scene.now.id==='duel')!==(where!=='train')){TG.du.duToggle();TT.idle()}document.body.classList.toggle('finishing',where==='finish');document.querySelector('#btnStance').hidden=document.querySelector('.pad.swap').hidden=where==='fight';TT.step(20);TG.render();
-      const l=[...document.querySelectorAll('#pads button,.tools>button'),...document.querySelectorAll('#duel .mine,#duel .foe,.score b')].filter(e=>e.getClientRects().length).map(e=>{const r=e.getBoundingClientRect();return{n:(e.className+e.id).slice(0,14),x:r.x,y:r.y,r:r.right,b:r.bottom}}),out=[];
-      for(const a of l){if(a.x<-.5||a.y<-.5||a.r>innerWidth+.5||a.b>innerHeight+.5)out.push(a.n+' off screen');if(mode==='touch'&&Math.min(a.r-a.x,a.b-a.y)<31&&!/mine|foe/.test(a.n))out.push(a.n+' small '+Math.min(a.r-a.x,a.b-a.y));for(const b of l)if(a!==b&&a.n<=b.n&&a.x<b.r-1&&b.x<a.r-1&&a.y<b.b-1&&b.y<a.b-1)out.push(a.n+' over '+b.n)}
-      if(where==='fight'){ // bars and the longest hint leave the boss's face free
+    const r=await p.evaluate(({mode,where})=>{document.querySelectorAll('#padMode button')[mode==='touch'?1:2].click();TG.pickStance(where==='four'?'weaving':'boxing');TT.step(60);TG.resize();if((TG.scene.now.id==='duel')!==(where!=='train')){TG.du.duToggle();TT.idle()}document.body.classList.toggle('finishing',where==='finish');document.querySelector('#btnStance').hidden=document.querySelector('.pad.swap').hidden=where==='fight'||where==='four';TT.step(20);TG.render();
+      const l=[...document.querySelectorAll('#pads button,.tools>button'),...document.querySelectorAll('#duel .mine,#duel .foe,.score b')].filter(e=>e.getClientRects().length).map(e=>{const r=e.getBoundingClientRect();return{n:(e.className+e.id).slice(0,14),x:r.x,y:r.y,r:r.right,b:r.bottom,o:getComputedStyle(e).borderRadius==='50%'}}),apart=(a,b)=>a.o&&b.o&&Math.hypot(a.x+a.r-b.x-b.r,a.y+a.b-b.y-b.b)>=a.r-a.x+b.r-b.x+6,out=[];
+      for(const a of l){if(a.x<-.5||a.y<-.5||a.r>innerWidth+.5||a.b>innerHeight+.5)out.push(a.n+' off screen');if(mode==='touch'&&Math.min(a.r-a.x,a.b-a.y)<31&&!/mine|foe/.test(a.n))out.push(a.n+' small '+Math.min(a.r-a.x,a.b-a.y));for(const b of l)if(a!==b&&a.n<=b.n&&a.x<b.r-1&&b.x<a.r-1&&a.y<b.b-1&&b.y<a.b-1&&!apart(a,b))out.push(a.n+' over '+b.n)}
+      const right=[...document.querySelectorAll('#pads .right .pad')].filter(e=>e.getClientRects().length).length,want=mode==='touch'&&innerHeight>innerWidth&&where!=='four'?2:4;if(right!==want)out.push(right+' attack buttons, not '+want);
+      if(mode==='touch'&&where!=='train'&&where!=='finish')for(const q of['.guard','.dodge']){const e=document.querySelector('.pad'+q),r=e.getBoundingClientRect(),i=e.querySelector('svg').getBoundingClientRect();if(innerHeight>innerWidth?Math.abs(r.height-r.width)>1||r.width<56:r.height<r.width*1.25)out.push(q+' wrong shape '+[r.width,r.height]);if(i.width<r.width*.55||e.querySelector('span').getClientRects().length||!e.getAttribute('aria-label'))out.push(q+' too small or with words '+[r.width,r.height,i.width])} // the same with one stance or two
+      if(where==='fight'||where==='four'){ // bars and the longest hint leave the boss's face free
         const t=document.querySelector('#duTip'),old=[t.textContent,t.hidden];t.textContent='When it glints press Guard right at contact to parry, hold it to block';t.hidden=false;const m=TG.view.VP,b=TG.bag,y=k=>{const o=[0,1,2].map(i=>b.pos[i]+b.M[3+i]*k);return(.5-(m[1]*o[0]+m[5]*o[1]+m[9]*o[2]+m[13])/(m[3]*o[0]+m[7]*o[1]+m[11]*o[2]+m[15])*.5)*innerHeight};
         const top=y(1.18),chin=y(.85),mid=innerWidth/2,half=(chin-top)*.75,q=s=>document.querySelector(s).getBoundingClientRect(),tip=q('#duTip');for(const[n,r]of[['foe',q('#duel .foe')],['hint',tip]])if(r.bottom>top&&r.top<chin&&r.left<mid+half&&r.right>mid-half)out.push(n+' over the face');for(const e of[...document.querySelectorAll('#duel .mine,#duel .foe,#pads button,.tools>button')].filter(e=>e.getClientRects().length)){const r=e.getBoundingClientRect();if(r.left<tip.right-1&&tip.left<r.right-1&&r.top<tip.bottom-1&&tip.top<r.bottom-1)out.push('hint over '+(e.id||e.className))}[t.textContent,t.hidden]=old}
       return{out,n:l.length}},{mode,where});
     say(!r.out.length,`${mode} ${w}x${h} ${where}, ${r.n} items`,r.out);if(LOOK)await p.screenshot({path:join(LOOK,`${mode}-${w}x${h}-${where}.png`)})}
   await p.evaluate(()=>document.body.classList.remove('finishing'));say(!errors.length,'no page errors',errors.slice(0,3));await g.close();
+}
+/* An upright phone: one button for quick moves, one for heavy ones */
+async function thumbs(){
+  const errors=[],g=await open(s.url,{w:375,h:812,errors,init:PAD,opts:{pads:'touch'}}),p=g.p;await freeze(p);const E=(f,a)=>p.evaluate(f,a);
+  // real taps; n presses, each after the hands are back: which move and which hand
+  const tap=async(sel,n,rest=25)=>{const l=[];for(let i=0;i<n;i++){await p.click(sel);l.push(await E(rest=>{const h=TG.hands.findIndex(h=>h.phase==='out'&&h.t===0),c=TG.hands[h]?.cmd.kind;TT.step(rest);return[c,h]},rest))}return l};
+  const quick=await tap('.quick',24),heavy=await tap('.heavy',6),kinds=l=>[...new Set(l.map((x,i)=>i%2+x[0]))].sort().join();
+  say(kinds(quick)==='0straight,1body','blue: Straight and Body in turn',quick);say(kinds(heavy)==='0hook,1upper','red: Hook and Uppercut in turn',heavy);
+  const runs=quick.map(x=>x[1]).join('').match(/0+|1+/g);say(runs.length>5&&runs.every(r=>r.length<4)&&runs.some(r=>r.length>1),'one hand throws 1 to 3 in a row',runs);
+  const fast=await tap('.quick',8,10);say(fast.every(x=>x[0]),'fast tapping does not wait for the same hand',fast);await E(()=>TT.step(120));
+  say((await tap('.quick',1))[0][0]==='straight','after a rest it starts from the first move');await E(()=>TT.step(120));
+  await p.click('.quick');say(await E(()=>document.querySelector('.quick').classList.contains('hit')),'the button that was pressed lights up');await E(()=>TT.step(120));
+  const shown=()=>E(()=>[...document.querySelectorAll('#pads .right .pad')].filter(e=>e.getClientRects().length).map(e=>e.getAttribute('aria-label')).join());
+  const two=await shown();await p.setViewportSize({width:812,height:375});const side=await shown();await p.setViewportSize({width:375,height:812});say(two.split(',').length===2&&side.split(',').length===4&&await shown()===two,'turned sideways: four buttons, and back',[two,side]);
+  await E(()=>{PAD.plug();TT.step();PAD.set(2,true);TT.step();PAD.set(2,false);TT.step(60)});const pad=await shown();await p.click('.pad.swap');await E(()=>TT.step(60));say(pad.split(',').length===4&&await E(()=>TG.stance.id)==='knuckle'&&await shown()===two,'a controller brings back all four, a touch the two; Bare Knuckle has them too',pad);
+  await p.click('#btnMore');await p.click('#btnGuide');await p.click('#guideTabs button:nth-child(2)');const guide=()=>E(()=>document.querySelectorAll('.gthumb .grow').length);const g2=await guide();await p.click('#guideX');
+  await E(()=>{TG.pickStance('weaving');TT.step(60)});const spells=[];for(const q of['q1','q2','h1','h2'])spells.push((await tap('.'+q,1,120))[0][0]);say(spells.join()==='wind,water,fire,wire','Spirit Weaving: each spell has its button',spells);
+  await p.click('#btnMore');await p.click('#btnGuide');await p.click('#guideTabs button:nth-child(2)');const g4=await guide();if(LOOK)await p.screenshot({path:join(LOOK,'guide-four.png')});await p.click('#guideX');say(g2===2&&g4===4,'the Guide explains the buttons on screen',[g2,g4]);
+  say(!errors.length,'no page errors',errors.slice(0,3));await g.close();
 }
 /* Training in portrait: one corner button, the others fan out around it */
 async function fan(){
@@ -90,4 +111,4 @@ async function fan(){
   await p.click('#btnMore');await p.setViewportSize({width:812,height:375});await p.waitForTimeout(100);a=await E(()=>({s:seen(),fan:!!document.querySelector('.tools.fan')}));say(a.s==='Guide,Home,Skill,Stance,Photo,Set'&&!a.fan,'turned to landscape: all in view, as before',a);
   say(!errors.length,'no page errors',errors.slice(0,3));await g.close();
 }
-await Promise.all([play().then(fan),layout()]);s.close();console.log(bad?'FAILED':'all passed');process.exit(bad);
+await Promise.all([play().then(fan).then(thumbs),layout()]);s.close();console.log(bad?'FAILED':'all passed');process.exit(bad);

@@ -96,7 +96,23 @@ svg{fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-l
 #pads.full .ult{box-shadow:0 0 0 2.5px #fff,0 0 9px 3px rgba(207,31,43,.75);animation:pulse-soft .7s infinite alternate}
 #pads.full .ult span{filter:none;opacity:1}
 #pads.full .ult::after{display:none}
-body.no-pads .pad,body.no-ult .ult{display:none}
+/* Touch on an upright screen: one button for quick moves and one for heavy ones (KIND_BTN in ui/input.ts). A stance with .four keeps its four, along the sweep of the thumb: quick pair low, heavy pair high.
+   The box stays two rows high and the top button sticks out of it: measureInset() goes by the box, so the boss keeps its size. --lift moves the player's bars and the hint above that button. --r, --b: from the right and bottom edge, --d: size, all in button widths */
+.pad.kind{display:none}
+@media (orientation:portrait){
+  body[data-input=touch]:not([data-pad]){--lift:calc(var(--pad)*1.13)}
+  body[data-input=touch]:not([data-pad]) .right{display:block;position:relative;flex:none;width:calc(var(--pad)*2.6);height:calc(var(--pad)*2 + 8px)}
+  body[data-input=touch]:not([data-pad]) .right .pad{position:absolute;right:calc(var(--pad)*var(--r));bottom:calc(var(--pad)*var(--b));width:calc(var(--pad)*var(--d));height:calc(var(--pad)*var(--d));border-radius:50%}
+  body[data-input=touch]:not([data-pad]) .right:not(.four) .pad:not(.kind){display:none}
+  body[data-input=touch]:not([data-pad]) .right:not(.four) .kind{display:flex}.kind svg{width:58%;height:58%}
+  .kind.quick{--d:1.55;--r:.68;--b:.10;background:#2f7bf0}.kind.heavy{--d:1.36;--r:.39;--b:1.77;background:#e8352a}
+  .kind.quick.hit{background:#8fbcff}.kind.heavy.hit{background:#ff8d84}
+  body[data-input=touch]:not([data-pad]) .four .pad{--d:1.07;--rim:#3d8bff;box-shadow:inset 0 0 0 3.5px var(--rim)}body[data-input=touch]:not([data-pad]) .four .pad[data-type=heavy]{--rim:#ff3b2e}
+  body[data-input=touch]:not([data-pad]) .four .pad.hit{background:var(--rim)}
+  body[data-input=touch]:not([data-pad]) .four .pad span,body[data-input=touch]:not([data-pad]) .right .pad::after{display:none}body[data-input=touch]:not([data-pad]) .four .pad svg{width:50%;height:50%}
+  .four .pad.q1{--r:1.50;--b:.21}.four .pad.q2{--r:.11;--b:.73}.four .pad.h1{--r:1.19;--b:1.36}.four .pad.h2{--r:.34;--b:2.18}
+}
+body.no-pads .pad,body.no-ult .ult{display:none}body.no-pads .right .pad{display:none!important}
 @keyframes pulse-soft{to{transform:scale(1.04)}}
 
 body[data-input=keys] #pads{padding-bottom:calc(20px + var(--sb));padding-left:calc(20px + var(--sl));padding-right:calc(20px + var(--sr))}
@@ -127,12 +143,18 @@ body[data-input=keys] .swap{display:none}
 /* Trial duel: the opponent's health and posture at the top, yours and your stamina at the bottom.
    Touch: during the fight the left thumb has guard, with stance above it and the cell beside it kept for dodge; the finishers take that place when it is time to finish */
 .pad:is(.guard,.dodge){display:none}
-body.dueling .pad.guard{display:flex;background:#2b4a8c}body.dueling .pad.dodge{display:flex;background:#7a5a00}
+body.dueling .pad.guard{display:flex;background:#56627a}body.dueling .pad.dodge{display:flex;background:#7a5a00}
 body[data-input=touch].dueling:not(.finishing) .left{grid-template-rows:calc(var(--pad)*.7) calc(var(--pad)*1.3)}
-body[data-input=touch].dueling:not(.finishing) .left .pad{height:auto}
+body[data-input=touch].dueling:not(.finishing) .left .pad{height:auto}body[data-input=touch].dueling:not(.finishing) .left :is(.guard,.dodge){grid-row:2} /* the tall row, also with one stance and no button above */
+body[data-input=touch] .pad:is(.guard,.dodge) span{display:none}body[data-input=touch] .pad:is(.guard,.dodge) svg{width:62%;height:auto} /* a picture and no words, as on the attack buttons */
+@media (orientation:portrait){ /* along the sweep of the left thumb, like the attacks on the right: guard low and largest, dodge above it, stance out of the way at the top. --l: from the left edge */
+  body[data-input=touch]:not([data-pad]).dueling:not(.finishing) .left{display:block;position:relative;flex:none;width:calc(var(--pad)*2.3);height:calc(var(--pad)*2 + 8px)}
+  body[data-input=touch]:not([data-pad]).dueling:not(.finishing) .left .pad{position:absolute;left:calc(var(--pad)*var(--l));bottom:calc(var(--pad)*var(--b));width:calc(var(--pad)*var(--d));height:calc(var(--pad)*var(--d));border-radius:50%}
+  .left .guard{--d:1.42;--l:.87;--b:.07}.left .dodge{--d:1.16;--l:.68;--b:1.58}.left .swap{--d:.87;--l:.02;--b:2.5}
+}
 body[data-input=touch].dueling:not(.finishing) .left .swap{grid-column:1/-1;justify-self:start;width:var(--pad)}
 body[data-input=touch].dueling:not(.finishing) .ult,body[data-input=touch].finishing .pad:is(.guard,.dodge){display:none}
-body.dueling .pad.guard.hit{background:#6f9bff}body.dueling .pad.dodge.hit{background:#ffd21a}
+body.dueling .pad.guard.hit{background:#aab8d0}body.dueling .pad.dodge.hit{background:#ffd21a}
 body.dueling.no-pads .pad:is(.guard,.dodge){display:flex}
 body[data-input=keys].dueling .pad.guard{order:1}body[data-input=keys].dueling .pad.dodge{grid-column:1} /* side by side like the keys A S */
 body.dueling .right .pad{position:relative}body.dueling .right .pad::after{content:"";position:absolute;right:7px;top:7px;width:10px;height:10px;border-radius:50%;background:#3d8bff}body.dueling .right .pad[data-type=heavy]::after{background:#ff3b2e} /* quick or heavy, the colors of the boss's own tells */
@@ -287,8 +309,8 @@ body.quiet #mTry::before{content:"";position:fixed;inset:0;background:#15112a;an
 #mLearn h2{font-size:22px;font-weight:900;line-height:1.2}#learnMain{font-size:16px;line-height:1.45;font-weight:600}#learnMore{font-size:14px;line-height:1.45;color:#cfcdf3}
 #mLearn .btn{background:#4a4076;color:#fff}#mLearn .btn.main{background:var(--red)}#mLearn .btn:disabled{opacity:.35}#mLearn .row{margin-top:4px}
 .track{position:relative;height:10px;border-radius:5px;background:#4a4076;margin:4px 14px 2px 0}.track u{position:absolute;right:-7px;top:-4px;width:18px;height:18px;border-radius:50%;box-shadow:inset 0 0 0 3px #ffe15a}.track i{position:absolute;inset:0;right:2px}.track i::after{content:"";position:absolute;left:-5px;top:0;width:10px;height:10px;border-radius:50%;background:#fff}
-#learnKeys{display:flex;gap:8px}#learnKeys span{display:flex;align-items:center;gap:8px;padding:6px 12px 6px 8px;border-radius:12px;background:#2b4a8c;font-weight:700;font-size:14px;opacity:.55}#learnKeys span:last-child{background:#7a5a00}#learnKeys span:not(:has(kbd)){padding-left:12px}
-#learnKeys kbd{display:grid;place-items:center;min-width:26px;height:26px;padding:0 6px;border-radius:7px;background:#fff;color:var(--ink);font:800 13px/1 ui-rounded,system-ui,sans-serif}#learnKeys span.on{opacity:1;transform:scale(1.08)}#learnKeys span.on:first-child{background:#6f9bff}#learnKeys span.on:last-child{background:#ffd21a;color:var(--ink)}
+#learnKeys{display:flex;gap:8px}#learnKeys span{display:flex;align-items:center;gap:8px;padding:6px 12px 6px 8px;border-radius:12px;background:#56627a;font-weight:700;font-size:14px;opacity:.55}#learnKeys span:last-child{background:#7a5a00}#learnKeys span:not(:has(kbd)){padding-left:12px}
+#learnKeys kbd{display:grid;place-items:center;min-width:26px;height:26px;padding:0 6px;border-radius:7px;background:#fff;color:var(--ink);font:800 13px/1 ui-rounded,system-ui,sans-serif}#learnKeys span.on{opacity:1;transform:scale(1.08)}#learnKeys span.on:first-child{background:#aab8d0;color:var(--ink)}#learnKeys span.on:last-child{background:#ffd21a;color:var(--ink)}
 @media (max-width:359px) and (orientation:portrait),(max-width:600px) and (max-height:500px) and (orientation:landscape){#duel .foe{padding-left:0}#duFace{display:none}} /* too narrow: the bars need the room */
 body.learning #duTip{display:none}body.learning #duel :is(.foe,.mine){left:calc(50% + var(--sx,0px))!important}
 @media (max-width:760px) and (orientation:portrait){body.learning #duel .foe{left:16px!important;right:16px}} /* the buttons are hidden here */
@@ -1151,6 +1173,10 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 				stance: "Đổi thế đánh",
 				guard: "Đỡ",
 				dodge: "Né",
+				quick: "Đòn nhanh",
+				heavy: "Đòn nặng",
+				byQuick: " (nút xanh)",
+				byHeavy: " (nút đỏ)",
 				back: "Quay lại",
 				mBoss: "Duel",
 				mTrain: "Xả stress",
@@ -1210,7 +1236,7 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 					finish: [
 						"Phá thế rồi kết liễu",
 						"Parry làm đầy thanh vàng: đầy thì boss vỡ thế, cứ đấm thoải mái.",
-						"Đòn đấm nhanh chặn được đòn đỏ boss đang lấy đà. Boss hết máu thì tung finisher."
+						"Đòn đấm nhanh{2} chặn được đòn đỏ boss đang lấy đà. Boss hết máu thì tung finisher."
 					]
 				} },
 				paused: "Tạm dừng",
@@ -1376,7 +1402,7 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 					["Đấm tiếp", "Sau K.O, bao mới tự thả xuống."]
 				],
 				guideBoss: "Duel: đấu với boss",
-				guideBossText: "Boss loé sáng trước mỗi đòn: xanh là đòn nhanh, đỏ là đòn nặng, vàng là đòn vồ. Bấm Đỡ đúng lúc chạm để parry, giữ để đỡ nhưng tốn sức. Đòn đỏ phải canh thật chuẩn mới parry được, lệch nhịp thì chỉ đỡ được. Đòn vồ không đỡ được, hãy né nó. Đấm nhanh chặn được đòn đỏ boss đang lấy đà, đấm nặng mở được thế đỡ của boss. Parry liên tiếp thì boss vỡ thế, đánh được mạnh tay. Boss hết máu thì bấm một nút finisher. Parry nhiều, mất ít máu và thắng nhanh thì hạng cao, từ C lên S.",
+				guideBossText: "Boss loé sáng trước mỗi đòn: xanh là đòn nhanh, đỏ là đòn nặng, vàng là đòn vồ. Bấm Đỡ đúng lúc chạm để parry, giữ để đỡ nhưng tốn sức. Đòn đỏ phải canh thật chuẩn mới parry được, lệch nhịp thì chỉ đỡ được. Đòn vồ không đỡ được, hãy né nó. Đấm nhanh{0} chặn được đòn đỏ boss đang lấy đà, đấm nặng{1} mở được thế đỡ của boss. Parry liên tiếp thì boss vỡ thế, đánh được mạnh tay. Boss hết máu thì bấm một nút finisher. Parry nhiều, mất ít máu và thắng nhanh thì hạng cao, từ C lên S.",
 				guideTips: "Mẹo nhỏ",
 				guideTipList: [
 					"Với Spirit Weaving, vết cháy, vết cắt trên bao cộng dồn cho tới khi bao nổ.",
@@ -1388,7 +1414,10 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 				guideKeys: "Bàn phím",
 				guidePad: "Tay cầm",
 				guideFins: "Ba nút finisher",
-				guideTouch: "Bốn nút bên phải là bốn kiểu đòn. Ba nút có hình bên trái là finisher, nút còn lại đổi thế đánh. Trong Duel thì bên trái là nút Đỡ.",
+				guideTouch: "Bốn nút bên phải là bốn kiểu đòn.",
+				guideTwo: "Nút xanh ra đòn nhanh, nút đỏ ra đòn nặng. Bấm liên tục thì tự đổi đòn và đổi tay. Xoay ngang máy thì có đủ bốn nút.",
+				guideFour: "Viền xanh là đòn nhanh, viền đỏ là đòn nặng.",
+				guideLeft: "Bên trái: ba nút có hình là finisher, nút còn lại đổi thế đánh. Trong Duel thì bên trái là nút Đỡ và nút Né.",
 				guideHands: "Mỗi nút một kiểu đòn, hai tay tự luân phiên trái, phải.",
 				guideRebind: "Đổi nút trong Cài đặt.",
 				guidePadMenu: "Tay cầm trong menu: {0} để di chuyển, {1} chọn, {2} quay lại. {3} mở Cài đặt, {4} mở Hướng dẫn. Đang đánh thì bấm nút mũi tên để lên các nút góc trên.",
@@ -1485,6 +1514,10 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 				stance: "Switch stance",
 				guard: "Guard",
 				dodge: "Dodge",
+				quick: "Quick attack",
+				heavy: "Heavy attack",
+				byQuick: " (blue button)",
+				byHeavy: " (red button)",
 				back: "Back",
 				mBoss: "Duel",
 				mTrain: "Mayhem",
@@ -1544,7 +1577,7 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 					finish: [
 						"Break it, then finish it",
 						"Parries fill the yellow bar. When it is full the boss breaks: hit it as much as you like.",
-						"A quick punch stops a red attack during its wind-up. Out of health? Unleash a finisher."
+						"A quick punch{2} stops a red attack during its wind-up. Out of health? Unleash a finisher."
 					]
 				} },
 				paused: "Paused",
@@ -1710,7 +1743,7 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 					["Go again", "After the K.O., a new bag drops in by itself."]
 				],
 				guideBoss: "Duel: fight a boss",
-				guideBossText: "A boss glints before every attack: blue is quick, red is heavy, yellow is a grab. Press Guard as it lands to parry, or hold to block at the cost of stamina. Red needs perfect timing: a little off only blocks it. A grab cannot be blocked: dodge it. A quick punch stops a red attack during its wind-up, a heavy one opens the boss’s guard. Keep parrying and its posture breaks, leaving it wide open. When its health is gone, press a finisher. Parry often, stay healthy and win fast for a better rank, from C up to S.",
+				guideBossText: "A boss glints before every attack: blue is quick, red is heavy, yellow is a grab. Press Guard as it lands to parry, or hold to block at the cost of stamina. Red needs perfect timing: a little off only blocks it. A grab cannot be blocked: dodge it. A quick punch{0} stops a red attack during its wind-up, a heavy one{1} opens the boss’s guard. Keep parrying and its posture breaks, leaving it wide open. When its health is gone, press a finisher. Parry often, stay healthy and win fast for a better rank, from C up to S.",
 				guideTips: "Tips",
 				guideTipList: [
 					"In Spirit Weaving, burns and cuts build up on the bag until it bursts.",
@@ -1722,7 +1755,10 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 				guideKeys: "Keyboard",
 				guidePad: "Controller",
 				guideFins: "Three finishers",
-				guideTouch: "The four buttons on the right are your four moves. The three picture buttons on the left are finishers, the last one switches stance. In a duel the left side becomes Guard.",
+				guideTouch: "The four buttons on the right are your four moves.",
+				guideTwo: "The blue button throws quick moves, the red one heavy moves. Keep pressing and the moves and hands change by themselves. Turn the phone sideways for all four buttons.",
+				guideFour: "A blue rim is a quick move, a red rim a heavy one.",
+				guideLeft: "On the left, the three picture buttons are finishers and the last one switches stance. In a duel the left side becomes Guard and Dodge.",
 				guideHands: "One button per move. Your hands take turns: left, right.",
 				guideRebind: "You can change buttons in Settings.",
 				guidePadMenu: "Controller in menus: {0} to move, {1} to select, {2} to go back. {3} opens Settings, {4} opens this Guide. While fighting, press the D-pad to reach the buttons at the top.",
@@ -7892,14 +7928,24 @@ void main(){
 	}));
 	// src/stances/turn.ts
 	/** load: how busy each hand is. 0 it can punch now, 1 it is punching, 2 it also has a punch waiting. now in seconds.
-	want: this hand must do it (a tap on one side of the bag) */
-	function takeHand(t, load, now, want) {
-		let i = want ?? (now - t.at > 1 ? 0 : t.next);
+	want: this hand must do it (a tap on one side of the bag).
+	random: the same hand throws 1 to RUN punches in a row before the other takes over. A busy hand still passes to the other one, so nothing gets slower */
+	function takeHand(t, load, now, want, random) {
+		const rested = now - t.at > 1;
+		let i = want ?? (rested ? 0 : t.next);
 		const other = i ? 0 : 1;
 		if (want === void 0 && load[other] < load[i]) i = other;
-		t.next = i ? 0 : 1;
+		t.more = !random ? 0 : rested || i !== t.last || !t.more ? Math.floor(random() * 3) : t.more - 1;
+		t.last = i;
+		t.next = t.more ? i : i ? 0 : 1;
 		t.at = now;
 		return i;
+	}
+	/** One button, several moves: which of `count` comes now. They take turns, and start over after a rest */
+	function takeMove(t, count, now) {
+		t.n = now - t.at > 1 ? 0 : (t.n + 1) % count;
+		t.at = now;
+		return t.n;
 	}
 	var init_turn = __esmMin((() => {}));
 	// src/combat/events.ts
@@ -8188,7 +8234,7 @@ void main(){
 			next: 0,
 			at: -9
 		};
-		nextHand = (want) => takeHand(turn$1, hands.map((h) => punching(h) ? h.queue ? 2 : 1 : 0), performance.now() / 1e3, want);
+		nextHand = (want, mixed) => takeHand(turn$1, hands.map((h) => punching(h) ? h.queue ? 2 : 1 : 0), performance.now() / 1e3, want, mixed ? Math.random : void 0);
 		moveHit = (c, w, f, from = w) => ({
 			move: c.kind,
 			by: "player",
@@ -9139,7 +9185,7 @@ void main(){
 	function press(id, o = {}) {
 		const a = ACT[id];
 		audioOn();
-		flashPad(id);
+		flashPad(o.by || id);
 		if (a.guard) {
 			if (target$1.guard) target$1.guard(true, o.at);
 			return;
@@ -9158,7 +9204,7 @@ void main(){
 			return;
 		}
 		if (target$1.stuck && target$1.stuck()) return;
-		if (!game$6.busy && !swap$1.to && stance.moves[id]) requestPunch(nextHand(o.hand), stance.moves[id][0]);
+		if (!game$6.busy && !swap$1.to && stance.moves[id]) requestPunch(nextHand(o.hand, !!o.by), stance.moves[id][0]);
 	}
 	function release(id) {
 		if (ACT[id].guard && target$1.guard) target$1.guard(false);
@@ -25348,6 +25394,7 @@ void main(){float d=abs(vS),w=fwidth(vS)*1.2;vec3 c=mix(uC[1],uC[0],smoothstep(.
 					}
 				}
 			},
+			four: true,
 			moves: {
 				straight: ["wind", "Wind"],
 				hook: ["water", "Water"],
@@ -28504,8 +28551,9 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		const y = Math.round(view.insetTo);
 		if (duSeen.y !== y) {
 			duSeen.y = y;
-			duEl.mine.style.bottom = y ? y + 10 + "px" : "";
-			duEl.box.style.setProperty("--mine", y ? y + 10 + "px" : null);
+			const at = `calc(${y + 10}px + var(--lift,0px))`;
+			duEl.mine.style.bottom = y ? at : "";
+			duEl.box.style.setProperty("--mine", y ? at : null);
 		}
 	}
 	var duEl, duTip, reds, on$1, duHeat, SLIDE, duSeen, duLagV;
@@ -29088,6 +29136,10 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		});
 	}));
 	// src/ui/input.ts
+	function pressKind(k) {
+		const l = movesOf(KIND_BTN[k].type);
+		if (l.length) press(l[takeMove(kindTurn[k], l.length, performance.now() / 1e3)].id, { by: k });
+	}
 	function renderPads() {
 		for (const a of ACTIONS) if (a.move) {
 			const b = padEl[a.id], m = stance.moves[a.id];
@@ -29100,6 +29152,17 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			b.setAttribute("aria-label", actName(a));
 			b.dataset.type = K.type || "fast";
 		}
+		for (const [c, k] of [["q", "quick"], ["h", "heavy"]]) movesOf(KIND_BTN[k].type).forEach((a, i) => {
+			const l = padEl[a.id].classList;
+			l.remove("q1", "q2", "h1", "h2");
+			l.add(c + (i + 1));
+		});
+		for (const k of [
+			"guard",
+			"dodge",
+			...Object.keys(KIND_BTN)
+		]) padEl[k].setAttribute("aria-label", tr(k));
+		padEl.quick.parentNode.classList.toggle("four", !!stance.four);
 		syncStance();
 	}
 	function toggleFan(on) {
@@ -29180,7 +29243,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		clearTimeout(toastT);
 		toastT = setTimeout(() => t.classList.remove("on"), ms);
 	}
-	var padEl, actName, tools, more, stanceMenu, stanceBtn, padT, waiting$2, SPOT, FACE, drag, holdT, noteHand, saveOpts, dlg, syncSound, toastT;
+	var padEl, KIND_BTN, movesOf, kindTurn, tall, thumbPads, actName, tools, more, stanceMenu, stanceBtn, padT, waiting$2, SPOT, FACE, drag, holdT, noteHand, saveOpts, dlg, syncSound, toastT;
 	var init_input = __esmMin((() => {
 		init_base();
 		init_actions();
@@ -29191,17 +29254,41 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		init_view();
 		init_stance();
 		init_game();
+		init_turn();
 		init_target();
 		init_audio();
 		init_photo();
 		padEl = { stance: $("#btnStance") };
+		KIND_BTN = {
+			quick: {
+				type: "fast",
+				icon: "<path d=\"M2.500 8h8M1.500 12h6.500M2.500 16h8M13 4.500l8 7.500-8 7.500\"/>"
+			},
+			heavy: {
+				type: "heavy",
+				icon: "<path fill=\"currentColor\" d=\"M12 1.500l2.300 5.100 5.200-2.100-2.100 5.200 5.100 2.300-5.100 2.300 2.100 5.200-5.200-2.100-2.300 5.100-2.300-5.100-5.200 2.100 2.100-5.200-5.100-2.300 5.100-2.300-2.100-5.200 5.200 2.100z\"/>"
+			}
+		};
+		movesOf = (type) => ACTIONS.filter((a) => a.move && stance.moves[a.id] && (KINDS[stance.moves[a.id][0]].type || "fast") === type);
+		kindTurn = {
+			quick: {
+				n: 0,
+				at: -9
+			},
+			heavy: {
+				n: 0,
+				at: -9
+			}
+		}, tall = matchMedia("(orientation:portrait)");
+		/** An upright phone: 'two' attack buttons, or 'four' along the sweep of the thumb. Empty everywhere else */
+		thumbPads = () => how() === "Touch" && tall.matches ? stance.four ? "four" : "two" : "";
 		(() => {
 			const box = $("#pads"), mk = (c) => {
 				const d = document.createElement("div");
 				d.className = "cluster " + c;
 				return d;
 			}, left = mk("left"), right = mk("right"), pic = (d = "") => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
-			const add = (to, id, c, html) => {
+			const go = (id) => KIND_BTN[id] ? pressKind(id) : press(id), add = (to, id, c, html) => {
 				const b = document.createElement("button");
 				b.className = c;
 				b.innerHTML = html;
@@ -29210,12 +29297,12 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 					if (e.button) return;
 					e.preventDefault();
 					noteHand(e);
-					if (ACT[id].guard) b.setPointerCapture(e.pointerId);
-					press(id);
+					if (ACT[id]?.guard) b.setPointerCapture(e.pointerId);
+					go(id);
 				});
-				if (ACT[id].guard) for (const t of ["pointerup", "pointercancel"]) b.addEventListener(t, () => release(id));
+				if (ACT[id]?.guard) for (const t of ["pointerup", "pointercancel"]) b.addEventListener(t, () => release(id));
 				else b.addEventListener("click", (e) => {
-					if (e.detail === 0) press(id);
+					if (e.detail === 0) go(id);
 				});
 				b.addEventListener("contextmenu", (e) => e.preventDefault());
 				return b;
@@ -29225,6 +29312,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			padEl.guard = add(left, "guard", "pad guard", pic("M12 3l7.5 2.8v5.4c0 4.6-3 7.9-7.5 9.8-4.5-1.9-7.5-5.2-7.5-9.8V5.8z") + "<kbd></kbd><span data-t=\"guard\"></span>");
 			padEl.dodge = add(left, "dodge", "pad dodge", pic("M13.5 4.5a2 2 0 1 0 .01 0M12 9.5l-3.5 4 3 3-1.5 4M12 9.5l4 2.5M8.5 13.5L5 12M19.5 6.5l-3 0M21 10h-3M20.5 13.5h-3") + "<kbd></kbd><span data-t=\"dodge\"></span>");
 			for (const a of ACTIONS) if (a.move) padEl[a.id] = add(right, a.id, "pad", pic() + "<kbd></kbd><span></span>");
+			for (const k in KIND_BTN) padEl[k] = add(right, k, "pad kind " + k, `<svg viewBox="0 0 24 24" aria-hidden="true">${KIND_BTN[k].icon}</svg>`);
 			box.append(left, right);
 		})();
 		if (!STANCES[opts$3.stance]) opts$3.stance = stance.id;
@@ -29238,7 +29326,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		document.addEventListener("pointerdown", (e) => {
 			if (tools.classList.contains("fan") && !e.target.closest(".tool")) toggleFan(false);
 		}, true);
-		matchMedia("(orientation:portrait)").addEventListener("change", () => toggleFan(false));
+		tall.addEventListener("change", () => toggleFan(false));
 		stanceMenu = $("#stances"), stanceBtn = $("#btnStance");
 		stanceMenu.append(...STANCE_LIST.map((s) => {
 			const b = document.createElement("button");
@@ -31895,6 +31983,14 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 				return d;
 			};
 			const names = (kind) => [...new Set(Object.values(stance.moves).filter((m) => m[0] === kind).map((m) => m[1]))].join(" / ");
+			const HUE = {
+				quick: "#2f7bf0",
+				heavy: "#e8352a"
+			}, thumbs = () => thumbPads() === "two" ? Object.entries(KIND_BTN).map(([k, b]) => row(icon(b.icon, HUE[k]), tr(k), movesOf(b.type).map(actName).join(", "))) : thumbPads() ? ["fast", "heavy"].flatMap(movesOf).map((a) => {
+				const K = KINDS[stance.moves[a.id][0]];
+				const k = K.type === "heavy" ? "heavy" : "quick";
+				return row(icon(path(K.glyph), HUE[k]), actName(a), tr(k));
+			}) : [];
 			const learn = () => {
 				const b = el("button", "btn", tr("learnAgain"));
 				b.onclick = () => {
@@ -31909,7 +32005,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 					el("p", "", tr("guideIntro")),
 					el("ol", "gsteps", ...tr("guideSteps").map(([a, b]) => el("li", "", el("b", "", a), el("span", "", b)))),
 					el("h3", "", tr("guideBoss")),
-					el("p", "", tr("guideBossText")),
+					el("p", "", tr("guideBossText", ...thumbPads() ? [tr("byQuick"), tr("byHeavy")] : ["", ""])),
 					...home.on || match.boss && !match.lost && target$1.lessons ? [learn()] : [],
 					el("h3", "", tr("guideTips")),
 					el("ul", "gtips", ...tr("guideTipList").map((t) => el("li", "", t)))
@@ -31927,8 +32023,11 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 					].map(([a, y]) => stance.aim(a, y).kind);
 					return [
 						el("h3", "", tr("guideMoves", stance.name)),
-						touch ? el("p", "", tr("guideTouch")) : table(...pad ? [el("tr", "", el("td", ""), col(tr("guideKeys")), col(tr("guidePad")))] : [], ...Object.keys(stance.moves).map((id) => rowOf(actName(ACT[id]), id)), rowOf(tr("guard"), "guard"), rowOf(tr("dodge"), "dodge"), rowOf(tr("guideFins"), "rage", "rage2", "rage3"), rowOf(tr("stance"), "stance"), el("tr", "", head(tr("settings")), cell(pad ? 1 : 2, el("kbd", "", "Esc")), ...pad ? [cell(1, el("kbd", "", padName(device.kind, 9)))] : [])),
-						el("p", "note", tr("guideHands") + (touch ? "" : " " + tr("guideRebind"))),
+						touch ? el("div", "gthumb", el("p", "", tr({
+							two: "guideTwo",
+							four: "guideFour"
+						}[thumbPads()] || "guideTouch")), ...thumbs(), el("p", "", tr("guideLeft"))) : table(...pad ? [el("tr", "", el("td", ""), col(tr("guideKeys")), col(tr("guidePad")))] : [], ...Object.keys(stance.moves).map((id) => rowOf(actName(ACT[id]), id)), rowOf(tr("guard"), "guard"), rowOf(tr("dodge"), "dodge"), rowOf(tr("guideFins"), "rage", "rage2", "rage3"), rowOf(tr("stance"), "stance"), el("tr", "", head(tr("settings")), cell(pad ? 1 : 2, el("kbd", "", "Esc")), ...pad ? [cell(1, el("kbd", "", padName(device.kind, 9)))] : [])),
+						...thumbPads() === "two" ? [] : [el("p", "note", tr("guideHands") + (touch ? "" : " " + tr("guideRebind")))],
 						...pad ? [el("p", "note", tr("guidePadMenu", "D-pad", ...[
 							0,
 							1,
@@ -32134,7 +32233,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		if (!device.touch || device.now === "pad") main()?.focus({ preventScroll: true });
 	}
 	function lesson() {
-		const l = target$1.lessons ?? [], id = l[page$1], [t, a, b] = tr("lessons")[match.boss.key][id], name = (k) => how() === "Touch" ? tr(k) : label(k) || tr(k), put = (s) => s.replaceAll("{0}", name("guard")).replaceAll("{1}", name("dodge"));
+		const l = target$1.lessons ?? [], id = l[page$1], [t, a, b] = tr("lessons")[match.boss.key][id], name = (k) => how() === "Touch" ? tr(k) : label(k) || tr(k), put = (s) => s.replaceAll("{0}", name("guard")).replaceAll("{1}", name("dodge")).replaceAll("{2}", thumbPads() ? tr("byQuick") : "");
 		$("#learnStep").textContent = page$1 + 1 + " / " + l.length;
 		$("#learnT").textContent = t;
 		$("#learnMain").textContent = put(a);

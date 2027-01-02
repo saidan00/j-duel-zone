@@ -16,7 +16,7 @@ import {closeLesson,goHome,match,rematch,retryFight,startFight,whenFree} from '.
 import {ROSTER} from '../bosses/catalog.ts';
 import {beaten,stateOf} from '../bosses/progress.ts';
 import {device,how,label} from './device.ts';
-import {dlg,toast} from './input.ts';
+import {dlg,thumbPads,toast} from './input.ts';
 import {steerMenu} from './gamepad.ts';
 import {finSlot,renderLoadout} from './loadout.ts';
 import {clock,renderProfile} from './profile.ts';
@@ -100,7 +100,7 @@ LOST[0]!.onclick=()=>rematch();LOST[1]!.onclick=()=>goHome();
 /* ── Tutorial cards ── the boss plays the clip behind the panel */
 let page=0;const track=$('.track i'),chips=[...document.querySelectorAll<HTMLElement>('#learnKeys span')];
 function lesson(){
-  const l=target.lessons??[],id=l[page]!,[t,a,b]=tr<Record<string,Record<string,string[]>>>('lessons')[match.boss!.key]![id]!,name=(k:string)=>how()==='Touch'?tr<string>(k):label(k)||tr<string>(k),put=(s:string)=>s.replaceAll('{0}',name('guard')).replaceAll('{1}',name('dodge'));
+  const l=target.lessons??[],id=l[page]!,[t,a,b]=tr<Record<string,Record<string,string[]>>>('lessons')[match.boss!.key]![id]!,name=(k:string)=>how()==='Touch'?tr<string>(k):label(k)||tr<string>(k),put=(s:string)=>s.replaceAll('{0}',name('guard')).replaceAll('{1}',name('dodge')).replaceAll('{2}',thumbPads()?tr('byQuick'):'');
   $('#learnStep').textContent=page+1+' / '+l.length;$('#learnT').textContent=t!;$('#learnMain').textContent=put(a!);$('#learnMore').textContent=put(b!);
   for(const c of chips){const k=c.dataset.k!,key=how()==='Touch'?'':label(k);c.replaceChildren(...key?[el('kbd','',key)]:[],tr(k))}
   ($('#learnPrev') as HTMLButtonElement).disabled=!page;$('#learnNext').textContent=tr(page<l.length-1?'learnNext':match.watching?'learnDone':'learnGo');measureInset();

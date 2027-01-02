@@ -149,6 +149,7 @@ addStance({id:'weaving',
       push:s=>[s*.22,.06,.95],release:wvRelease,recoil:s=>[s*.07,-.02,.58], // clench tight, then yank toward yourself
       go(h){wvSnd('wire',0,wvPan(h.s))},off(s){wvSnd('wire',1,wvPan(s))},hit(p,pan){wvSnd('wire',2,pan,p)}}
   },
+  four:true, // every spell has its own element, so the player has to be able to pick it
   moves:{straight:['wind','Wind'],hook:['water','Water'],upper:['fire','Fire'],body:['wire','Wire']},
   aim:(ang,y)=>Math.abs(ang)>.85?{kind:'water',ang:Math.sign(ang)*.95}:{kind:y>.62?'fire':y<-.45?'wire':'wind',ang},
   lead:['wind','wind','water','water','wind','wind','water','water','wind','wind'],

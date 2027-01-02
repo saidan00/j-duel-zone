@@ -72,12 +72,12 @@ function koEnd(d=0,y=.12){ // d: delayed by how many seconds; y: where across th
   {t:1+d,fn:()=>{quake(.55,8);game.flash=Math.max(game.flash,.45)}}, // the text takes .12 seconds to fly in: sound, shake and flash all land as the text hits the screen
   {t:1.82+d,fn:()=>target.leave()},{t:2.42+d,fn:()=>{if(!(afterKO.run&&afterKO.run()))target.renew()}});
 }
-/* Every device ends here: id is an action of ui/actions.ts. o.at: when it was really pressed (performance.now(), only the controller needs it), o.hand: this hand must punch */
+/* Every device ends here: id is an action of ui/actions.ts. o.at: when it was really pressed (performance.now(), only the controller needs it), o.hand: this hand must punch, o.by: the on-screen button for several moves that chose this one, its hands change at random */
 export function press(id,o={}){
-  const a=ACT[id];audioOn();flashPad(id);if(a.guard){if(target.guard)target.guard(true,o.at);return}if(a.dodge){if(target.dodge)target.dodge(o.at);return}if(a.sys){nextStance();return}
+  const a=ACT[id];audioOn();flashPad(o.by||id);if(a.guard){if(target.guard)target.guard(true,o.at);return}if(a.dodge){if(target.dodge)target.dodge(o.at);return}if(a.sys){nextStance();return}
   if(a.fin!=null){if(!fin.cur)unleash(a.fin);else if(fin.t>.2&&fin.cur.skip)fin.cur.skip();return} // press again to skip the cutscene
   if(target.stuck&&target.stuck())return;
-  if(!game.busy&&!swap.to&&stance.moves[id])requestPunch(nextHand(o.hand),stance.moves[id][0]);
+  if(!game.busy&&!swap.to&&stance.moves[id])requestPunch(nextHand(o.hand,!!o.by),stance.moves[id][0]);
 }
 export function release(id){if(ACT[id].guard&&target.guard)target.guard(false)}
 export function punchAt(x,y){ // a tap right on the target: punch that spot. The middle takes turns, the sides use the hand on that side

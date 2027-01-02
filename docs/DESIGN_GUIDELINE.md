@@ -128,6 +128,7 @@ Order of work. ★ Nothing goes into the game before the owner has approved the 
 - **The fight comes first.** A bar or button is there only while it is useful, and never over the boss's face.
 - ★ **Short words, or none.** Cut notes that explain what a player can see. Use icons and colored dots where they say it.
 - ★ **No clutter of buttons.** In training on a tall screen, one corner button fans out into the others.
+- ★ **An upright phone is played with two thumbs:** two attack buttons, blue and red, a picture and no words, guard and dodge too, all along the sweep of each thumb. Blue and red on a button mean an attack; guard is steel.
 - **Put a setting where it is used.** Fighting choices in Skills, things of the bag in training, the rest in Settings.
 - **Consistent corners:** rounded cards, round avatars, heavy lettering, ink `#1b1730`, paper `#f6f5ff`, red `#cf1f2b` for the main action only.
 - **At least 44 pixels** for anything to be tapped.

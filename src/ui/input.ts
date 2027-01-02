@@ -9,23 +9,33 @@ import {AA,BR,glc} from '../engine/webgl.ts';
 import {measureInset,pxPerUnit} from '../engine/view.ts';
 import {KINDS,STANCES,STANCE_LIST,brought,pickStance,stance,swap} from '../stances/stance.ts';
 import {game,press,punchAt,release,unleash} from '../scenes/game.ts';
+import {takeMove} from '../stances/turn.ts';
 import {target} from '../target/target.ts';
 import {audioOn,hitSound} from '../engine/audio.ts';
 import {CTRL,photo,savePhotoCfg,toggleSheet} from '../target/photo.ts';
 export const padEl={stance:$('#btnStance')};
+/* An upright phone is played with two thumbs, so a stance gets two attack buttons there: quick and heavy. Each goes through the stance's moves of its kind in turn (see turn.ts) and ends in the same press(). Which buttons show is up to style.css (.right) */
+export const KIND_BTN={quick:{type:'fast',icon:'<path d="M2.500 8h8M1.500 12h6.500M2.500 16h8M13 4.500l8 7.500-8 7.500"/>'},
+  heavy:{type:'heavy',icon:'<path fill="currentColor" d="M12 1.500l2.300 5.100 5.200-2.100-2.100 5.200 5.100 2.300-5.100 2.300 2.100 5.200-5.200-2.100-2.300 5.100-2.300-5.100-5.200 2.100 2.100-5.200-5.100-2.300 5.100-2.300-2.100-5.200 5.200 2.100z"/>'}};
+export const movesOf=type=>ACTIONS.filter(a=>a.move&&stance.moves[a.id]&&(KINDS[stance.moves[a.id][0]].type||'fast')===type);
+const kindTurn={quick:{n:0,at:-9},heavy:{n:0,at:-9}},tall=matchMedia('(orientation:portrait)');
+function pressKind(k){const l=movesOf(KIND_BTN[k].type);if(l.length)press(l[takeMove(kindTurn[k],l.length,performance.now()/1000)].id,{by:k})}
+/** An upright phone: 'two' attack buttons, or 'four' along the sweep of the thumb. Empty everywhere else */
+export const thumbPads=()=>how()==='Touch'&&tall.matches?stance.four?'four':'two':'';
 (()=>{
   // Left thumb: change stance, the finishers, or guard during a fight. Right thumb: the four moves. The middle stays free for the hands
   const box=$('#pads'),mk=c=>{const d=document.createElement('div');d.className='cluster '+c;return d},left=mk('left'),right=mk('right'),pic=(d='')=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
-  const add=(to,id,c,html)=>{const b=document.createElement('button');b.className=c;b.innerHTML=html;to.append(b);
-    b.addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();noteHand(e);if(ACT[id].guard)b.setPointerCapture(e.pointerId);press(id)});
-    if(ACT[id].guard)for(const t of['pointerup','pointercancel'])b.addEventListener(t,()=>release(id));
-    else b.addEventListener('click',e=>{if(e.detail===0)press(id)}); // from the keyboard or a screen reader
+  const go=id=>KIND_BTN[id]?pressKind(id):press(id),add=(to,id,c,html)=>{const b=document.createElement('button');b.className=c;b.innerHTML=html;to.append(b);
+    b.addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();noteHand(e);if(ACT[id]?.guard)b.setPointerCapture(e.pointerId);go(id)});
+    if(ACT[id]?.guard)for(const t of['pointerup','pointercancel'])b.addEventListener(t,()=>release(id));
+    else b.addEventListener('click',e=>{if(e.detail===0)go(id)}); // from the keyboard or a screen reader
     b.addEventListener('contextmenu',e=>e.preventDefault());return b};
   padEl.swap=add(left,'stance','pad swap',pic()); // touch only: with keys the button in the corner already shows its key
   for(const a of ACTIONS)if(a.fin!=null)padEl[a.id]=add(left,a.id,'ult u'+(a.fin+1),'<span></span><kbd></kbd>');
   padEl.guard=add(left,'guard','pad guard',pic('M12 3l7.5 2.8v5.4c0 4.6-3 7.9-7.5 9.8-4.5-1.9-7.5-5.2-7.5-9.8V5.8z')+'<kbd></kbd><span data-t="guard"></span>'); // only shown in a fight
   padEl.dodge=add(left,'dodge','pad dodge',pic('M13.5 4.5a2 2 0 1 0 .01 0M12 9.5l-3.5 4 3 3-1.5 4M12 9.5l4 2.5M8.5 13.5L5 12M19.5 6.5l-3 0M21 10h-3M20.5 13.5h-3')+'<kbd></kbd><span data-t="dodge"></span>'); // same
   for(const a of ACTIONS)if(a.move)padEl[a.id]=add(right,a.id,'pad',pic()+'<kbd></kbd><span></span>');
+  for(const k in KIND_BTN)padEl[k]=add(right,k,'pad kind '+k,`<svg viewBox="0 0 24 24" aria-hidden="true">${KIND_BTN[k].icon}</svg>`);
   box.append(left,right);
 })();
 if(!STANCES[opts.stance])opts.stance=stance.id; // the stance chosen last time; loop.ts equips it once its package arrives
@@ -33,6 +43,9 @@ export const actName=a=>!a.move?tr(a.id):stance.label?stance.label(a):stance.mov
 export function renderPads(){ // pictures and names on the four move buttons, from the stance in use
   for(const a of ACTIONS)if(a.move){const b=padEl[a.id],m=stance.moves[a.id];b.hidden=!m;if(!m)continue;const K=KINDS[m[0]],s=b.querySelector('svg');
     s.firstChild.setAttribute('d',K.glyph);s.style.color=K.tint?`rgb(${K.tint.map(v=>v*255|0)})`:'';b.querySelector('span').textContent=actName(a);b.setAttribute('aria-label',actName(a));b.dataset.type=K.type||'fast'}
+  for(const[c,k]of[['q','quick'],['h','heavy']])movesOf(KIND_BTN[k].type).forEach((a,i)=>{const l=padEl[a.id].classList;l.remove('q1','q2','h1','h2');l.add(c+(i+1))}); // its place under the thumb
+  for(const k of['guard','dodge',...Object.keys(KIND_BTN)])padEl[k].setAttribute('aria-label',tr(k)); // no words on them
+  padEl.quick.parentNode.classList.toggle('four',!!stance.four);
   syncStance();
 }
 
@@ -41,7 +54,7 @@ const tools=$('.tools'),more=$('#btnMore');
 export function toggleFan(on){tools.classList.toggle('fan',on);more.setAttribute('aria-expanded',on);more.querySelector('path').setAttribute('d',on?'M6 6l12 12M18 6L6 18':'M4.5 7h15M4.5 12h15M4.5 17h15')}
 toggleFan(false);tools.addEventListener('click',e=>{const b=e.target.closest('.tool');if(b)toggleFan(b===more&&!tools.classList.contains('fan'))});
 document.addEventListener('pointerdown',e=>{if(tools.classList.contains('fan')&&!e.target.closest('.tool'))toggleFan(false)},true); // the shade around the fan belongs to .tools, so this tap is not a punch
-matchMedia('(orientation:portrait)').addEventListener('change',()=>toggleFan(false));
+tall.addEventListener('change',()=>toggleFan(false));
 
 /* Button and menu to pick a stance */
 const stanceMenu=$('#stances'),stanceBtn=$('#btnStance');
