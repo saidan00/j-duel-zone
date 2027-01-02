@@ -1,9 +1,11 @@
 # Design guideline
 
-What everything in j Duel Zone has in common: how it should feel, look, read and sound. Read it before designing a boss, a move, a screen or a picture.
+What everything in j Duel Zone has in common: how it should feel, look, read and sound.
+
+**Read when:** you design or change how something looks, reads or sounds: a boss, a move, a screen, a picture, a text.
 
 - ★ marks what the project owner decided. Do not change it without asking. Everything else is practice taken from work the owner approved: depart from it only with a reason.
-- This file says **what** is right. How to build it is in [AI_IMPLEMENTATION_GUIDE.md](../AI_IMPLEMENTATION_GUIDE.md), the plan is in [DEVELOPMENT_PLAN.md](../DEVELOPMENT_PLAN.md), the story is in [STORY.md](STORY.md), and each boss has its own document in [bosses/](bosses/README.md).
+- This file says **what** is right. How to build it is in [code/](code/core.md), what is not built yet in [plan.md](plan.md), the story in [story.md](story.md), and each boss has its own document in [bosses/](bosses/README.md).
 - A new decision that holds for more than one boss or screen goes here, in the same change.
 
 ## 1. What the game is
@@ -120,7 +122,7 @@ Order of work. ★ Nothing goes into the game before the owner has approved the 
 - **One finisher, one clear picture** the player could describe in a sentence. Cut shouts, words and steps that do not serve it.
 - **Finishers light the scene.** Target, hands and arena take the color and direction of the light in the picture.
 - **The result stays visible.** Smoke clears before the K.O., and the text never hides the hole or the break.
-- **Cost before looks.** Choose the effect from the budget in "Designing for Performance" of the implementation guide. The goal is at most 12 ms a frame on average on an integrated graphics card.
+- **Cost before looks.** Choose the effect from the [budget](code/performance.md#budget). The goal is at most 12 ms a frame on average on an integrated graphics card.
 - **Reduced motion and no shake are respected:** no inverted frames, camera sway or radial blur.
 
 ## 6. Screens

@@ -1,13 +1,36 @@
 # j Duel Zone
 
-**Read [AI_IMPLEMENTATION_GUIDE.md](AI_IMPLEMENTATION_GUIDE.md) before you add or change a Finisher, a Stance, a boss, or anything they use** (hands, bag, camera, VFX, sound, input). It covers the architecture, shared helpers, working templates, pitfalls and the validation recipe, so you do not need to survey the codebase again.
+A first-person boss-fighting game in the browser: WebGL2, TypeScript, no runtime libraries. The documents in `docs/` are written for agents. **Open only what the table names for your task,** then the source files they point to. `README.md` is for people, you do not need it.
 
-- If the guide and the code disagree, the code is right. Fix the guide in the same change.
-- Update the guide when you add a pattern, a shared system, a hook or a convention.
-- Read [docs/DESIGN_GUIDELINE.md](docs/DESIGN_GUIDELINE.md) before you design or change how something looks, reads or sounds: a boss, a move, a screen, a picture. A ★ there is the project owner's decision.
+## What to read
+
+| Task | Read |
+|---|---|
+| Finisher | [core](docs/code/core.md), [finisher](docs/code/finisher.md), [effects](docs/code/effects.md), its entry in [finishers](docs/skills/finishers.md); [performance](docs/code/performance.md) before choosing a new look |
+| Stance, punch or spell | [core](docs/code/core.md), [stance](docs/code/stance.md), [effects](docs/code/effects.md), [stances](docs/skills/stances.md) |
+| Boss | [core](docs/code/core.md), [boss](docs/code/boss.md), [combat](docs/rules/combat.md), its design in [bosses](docs/bosses/README.md); [effects](docs/code/effects.md) for its looks, [finishers](docs/skills/finishers.md) for how it takes them |
+| Rules of a fight, balance, ranking | [combat](docs/rules/combat.md) |
+| Menu, Settings, button, text | [ui](docs/code/ui.md), [game](docs/rules/game.md) for screens, [controls](docs/rules/controls.md) for buttons |
+| Anything seen, read or heard, and every picture | [design](docs/design.md) as well |
+| Slow frames, loading, a new effect, mesh or sound | [performance](docs/code/performance.md) |
+| What is saved, signing in | [cloud](docs/code/cloud.md) |
+| Build, tests, a frozen frame | [testing](docs/code/testing.md) |
+| New content, "does this exist yet" | [plan](docs/plan.md): only what is **not** built. Story lines: [story](docs/story.md) |
+
+## Rules
+
+- **The code is right** when a document disagrees with it. Fix the document in the same change.
+- **★ in a document is the project owner's decision.** Do not change it, and do not offer again what is listed as turned down, without asking.
 - Edit `src/`, never `index.html`. Run `node build.mjs` and commit both together (Node, plus `npm install` once).
 - `src/` is ES modules. Core files load in the order of `src/late.ts`. Each finisher, stance and boss is its own package, listed in its folder's `catalog.ts` and never imported by the core. Run `npm run check` before you finish.
-- **English only, except the game's own language text.** Docs, code comments, commit messages, workflow names, and tool and test output are in English. Vietnamese belongs only in what the player reads in the game (`LANG` in `src/core/lang.ts` and the loading screen in `src/index.html`). Older Vietnamese comments and docs are still being converted: when you touch one, translate it.
+- **English only, except the game's own language text.** Docs, code comments, commit messages, workflow names, and tool and test output are in English. Vietnamese belongs only in what the player reads in the game (`LANG` in `src/core/lang.ts` and the loading screen in `src/index.html`). Older Vietnamese comments are still being converted: when you touch one, translate it.
+
+## Writing documents
+
+- **One fact, one place.** Elsewhere link to it. A new pattern, shared part or hook goes into the document of its area.
+- **Built or planned, never mixed.** `docs/plan.md` holds only what is not built. When it is built, move its rules to `docs/rules/`, `docs/skills/` or the boss's document and delete them from the plan. No lists of finished work: git has them.
+- **Name numbers, do not copy them** (`TUNING.regen`), and write down why they are so. Measured numbers keep their date.
+- Start with "Read when" and "Code". Tables and short lines, at most about 7,000 tokens a file. `npm run check` fails on a broken link, a source path that does not exist, a file that is too long, or one this page does not lead to.
 
 ## Testing
 

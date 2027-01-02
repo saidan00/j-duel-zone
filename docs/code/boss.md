@@ -1,0 +1,131 @@
+# Code of a boss or another target
+
+**Read when:** you add or change a boss, or anything a hit lands on.
+**Before:** [core.md](core.md), the rules in [combat.md](../rules/combat.md), and the boss's design in [docs/bosses/](../bosses/README.md). Second by second, what each finisher does to a target: [finishers.md](../skills/finishers.md).
+**Code:** `src/bosses/wooden/` is the full example; every member of `Target` is documented in `src/target/target.ts`.
+
+| Path | Role |
+|---|---|
+| `src/combat/score.ts`, `src/bosses/progress.ts` | Pure, unit tested: rank of a fight; what is beaten, unlocked and rewarded |
+| `src/bosses/wooden/` | The duel: `state.ts` (`duel`), `duel.ts` (feeds the rules, per-frame step), `show.ts` (everything seen and heard), `lesson.ts` (the clips of the tutorial cards), `guard.ts` (player's guarding hands), `body.ts` (pose and paint), `body.bake.ts` and `head.bake.ts` (shapes), `sound.ts`; the shader paints by position, so a shape and its paint move together, and the head is one mesh whose crevice shading also carries the part (`part * 2 + shading`); `hurt/` is what finishers do to it |
+| `src/bosses/shared/` | For every boss: `crush.ts` (armor squeezed out of shape), `hole.ts` (run through), `recoil.ts` (jolts, pure math) |
+| `src/combat/` | Pure rules, typed event queue and element table, with unit tests. `rules.ts` runs the duel; `bots.ts` plays it in the tests only; `elements.ts` is **not wired in yet** |
+
+## The contract of a target
+
+1. A hit is `strike(hit)`: `resolve` computes, then `take(e)` gets force, spot, effect and mark, in the same frame.
+2. `react(e)` follows `take`, but not while `game.busy`. The whole finisher, lead punches included, is busy, so react from `take` there.
+3. `tap:true` is one jolt of a series: it scores nothing. `push:0` means no force and no dent: the finisher uses `crush()` instead.
+4. `hold(name)` lends the body: `still`, `sway`, `raise`, `bend`, `smooth`, `fly`, `wound`, `shards`, `release`. `none`, `rush`, `kame` and `purple` never take it.
+5. `draw(F)` gets the finisher as `F`. The target reads `F.crush()` (squeeze) and `F.lamp()` (colored lamp). `F.sun()` reaches every shader by itself. `F.lit()` is light from below.
+6. `shatter()` breaks it, `slump()` is called instead for a piercing kill (it returns how much lower the K.O. text must sit), then `leave()` and `renew()`. `renew` must end with `game.busy=false`.
+7. `fin.t` is real seconds. Body physics and layers run on scene time, which slow motion and hit-stop slow down.
+8. Pressing the button again skips ahead: hits and calls in between may never arrive. No reaction may depend on having seen them.
+9. Finishers aim with `surface(ang,y)` and `target.body`, often every frame. Moving the torso moves the hands and effects with it.
+10. Finishers and stances never know who is in front. React to `effect`, `push`, `spot`, `dir` and the hold calls, never to a name.
+
+Fields of a hit: `spot` is `{ang, y}` (angle 0 faces the player, `y` from mid body), `dir` is the force direction (x right, y up, z toward the player), `dent` is depth, `push` is force, `side` is -1 left hand or 1 right hand (absent for energy).
+
+### The hold on a posed body
+
+The bag turns these calls into pendulum physics. A posed body only gets what its own code does with them: on the wooden boss the pendulum's angles and twist never show, `victim.ts` answers each call instead.
+
+| Call | Bag | A body with a pose should |
+|---|---|---|
+| `still({swing,angle,spin,twist})` every frame, factors below 1 | damps the swing | settle, drop old jolts, stand firm |
+| `sway(top, foot)` | small swing | lean or shudder with it |
+| `raise(y, spin)` | lifts and spins | leave the floor, limbs trailing, turn around the vertical axis |
+| `bend(z)`, `bend(null, v)` | folds around the hit | fold at the hit: torso over it, head and arms after |
+| `smooth()` | removes all dents | remove its own dents |
+| `fly({p,R,k,far}, flat)` every frame | leaves the chain | follow `p` and `R` exactly (`R` already includes the distance shrink) |
+| `wound({glow, leak})` | glow and sand at the hole | glow at the hole mouth, leak something |
+| `shards(k)` just before `defeat` | fragment size | use the same scale for its pieces |
+
+A `pierce` kill has `late` .52, puts the text low so the hole stays visible, and leaves the body whole. A body that is flying when `defeat` runs (`body.flying`) must break where it is. The seconds of a kill are in [finisher.md](finisher.md#from-the-button-to-the-next-bag).
+
+## How to react, by `effect`
+
+| Effect | Used by | Default reaction |
+|---|---|---|
+| `blunt` | punches, rush, palms | move away along `dir` at `spot`; twist by `side`; dent. Also the fallback |
+| `slash` | Wind, Water | less travel, more twist; cut mark; chips |
+| `pierce` | Thunder Spear | hole along `mark.dir`, hold the axis still, stiffen |
+| `burn` | Fire, kame, blaze, inferno | recoil, embers, scorch or glow; no dent needed |
+| `freeze` | no move yet | stiffen, slow the springs, frost |
+| `shock` | spear taps | fast small jitter, no travel, sparks |
+| `crush` | Wire, purple, orbital, serpent | cave in or squeeze around `spot`; follow `crush()` when present; `push` may be 0 |
+
+## The fight
+
+- **Only `src/combat/rules.ts` decides.** `reduce(state, action, rng)` returns a new state and a list of events. `commit()` in `src/bosses/wooden/duel.ts` is the only place that replaces `duel.s`; `duel.hp`, `duel.state`... are read-only views of it.
+- **`show.ts` only listens** (`beat-start`, `tell`, `swing`, `hit-resolved`, `posture-break`, ...). Add an effect there; never change the fight from there. Boss hits also travel as `hit-resolved`, with `by:'boss'`.
+- **A dodge moves the camera, never the boss.** The boss keeps its place and its fist goes where the player stood. `duSway()` in `show.ts` moves `view.cam` aside and sets `view.sway`; `updateView()` then turns the eyes back to the boss, `render()` draws the hands with `view.handVP` so they travel with the body, and the background swings the other way. With a plain background, a boss that slides and a player who slides look the same without those three.
+- **A red attack follows a dodge:** it resolves as `hit` with `chased`, and `duArm()` sends the fist after the player (`duel.lean`).
+- **Graying the scene** is `setGray(0..1)` (`src/engine/webgl.ts`), a uniform in the background and lit shaders, not an extra pass. Only the wind-up of a grab uses it. Output that must keep its color goes through `film()` instead of `tone()`.
+- **Tutorial cards.** They open by themselves before the first fight with a boss (save key `taught`). The target gives `lessons` (ids), `demo(id)` and `lesson`; the words are in `LANG` under `lessons.<boss>`; `src/bosses/wooden/lesson.ts` shows how to write a clip: real beats, and what the player answers. While they are open `body.learning` is set, nothing counts, and the fight continues from where it was afterwards.
+- **The ranking** (`src/combat/score.ts`) needs only the rules' events: `round-start` when the boss is in place, `hit-resolved` with `by:'boss'` for its attacks, `finish-ready` when its health is gone (`src/scenes/match.ts`). Without `round-start` nothing is counted and every win is an S.
+- **Losing:** emit `lose`. The menu then offers Try again and Go back. Try again calls the target's `stuck()` every frame until the next `round-start`; a boss without `stuck` drops in anew.
+- **After the K.O.** a fight started from the map goes to the results; one opened with `goTo()` drops in the next round, which is what the tests use.
+
+## While a finisher plays
+
+`game.busy` pauses its rules, its guard and `react`, so `src/bosses/wooden/hurt/victim.ts` takes over: `take` and every call on the hold go to four layers, `pierce`, `fling`, `crush`, `recoil`. Each runs every frame and may return a pose for the springs; the first one that does wins. They write plain data into `hurt/state.ts`, which `body.ts` reads to draw. Blocks are placed by `uL` in the torso's frame and squeezed there, before `uB` puts the torso in the scene, so a dent runs across all blocks. A new finisher needs nothing for this as long as it goes through `strike` and `hold`; a new boss should answer the same calls. Timelines and advice per move: [finishers.md](../skills/finishers.md).
+
+| Layer in `src/bosses/wooden/hurt/` | Purpose |
+|---|---|
+| `recoil.ts` | every hit jolts the body where it lands; `still` and `sway`. While hits keep coming it reels. Silent once the body is run through |
+| `pierce.ts` | the hole, the core going out, the body slumping; `wound` and `slump`. The torso stays on the axis while the hand is inside |
+| `crush.ts` | squeezed by `crush()`, folded by `bend`; stays doubled over in flight |
+| `fling.ts` | swept up, whirled or thrown, limbs trailing; `raise` and `fly` |
+
+### What to reuse
+
+| File | For |
+|---|---|
+| [src/bosses/shared/crush.ts](../../src/bosses/shared/crush.ts) | vertex shader code for a body of rigid blocks: with the finisher's `crush()` numbers the chest caves in and buckles, winds around the hit (`uSw`), and head and hips tip as solid pieces |
+| [src/bosses/shared/hole.ts](../../src/bosses/shared/hole.ts) | fragment shader code that cuts a hole through a torso, burns its rim and shades its splintered wall; `holeMesh(sdf, hole)` builds the wall from the torso's distance function. `holeWall` guesses where the skins are from the wooden boss's shape: give another torso its own numbers |
+| [src/bosses/shared/recoil.ts](../../src/bosses/shared/recoil.ts) | pure math: a hit (point, direction, push) becomes velocity for the pose springs, with a cap, and a pain level that fades in half a second |
+
+## Adding a boss
+
+1. Add a line to `src/bosses/catalog.ts`: `demo: packed({ id: 'demo' }, () => import('./demo/demo.ts'))`. The id is also the id of the boss's scene. Until the package is loaded, `goTo('demo')` fetches it and returns `'duLoading'`, the message to show.
+2. Create the entry file from the template below. It calls `addScene` with the same id, which replaces that placeholder.
+3. Body: a shape that swings like the bag spreads `pendulum`; otherwise implement `body`, `surface`, `take`, `hold`, `shatter`, `leave`, `renew` and `pose` from `Target` (`src/target/target.ts`, every member is documented there). If finishers are only allowed once it is beaten (`noFinisher`), also write `beaten()`, so the Test Lab can skip the fight.
+4. Fight: rules and numbers go into `src/combat/` as pure functions with unit tests, like `reduce` and `TUNING` in `rules.ts`. The boss file feeds actions in and passes the events on; a `show.ts` beside it does everything seen and heard. `src/bosses/wooden/` is the full example: guard, parry, dodge, posture, phases, tutorial cards.
+5. React by the `effect` tag of the hit, never by the name of the attack. Use only `strike` events; finishers work without any change.
+6. Put every shader program in `progs` of an object and let `ready()` of the scene return a message until `isReady(thatObject)`, as `duel.ts` does.
+7. This folder is strictly typed. Run `npm run check`, then `npm run test:targets` and `npm run test:scene`, and add the boss to both tests. Then try every finisher on it: `npm run lab`, and `node tests/lab.mjs`.
+8. Add it to `ROSTER` in the same file, in the order it unlocks: `{ key, scene, par, reward }` (`scene` is the id above, `par` the seconds a good player needs), its name and hint to `bosses` in `LANG`, a 256x256 avatar to `FACE` in `src/bosses/faces.ts` (beside its health bar as `#duFace`, in the profile, and as a picture the player can choose), and a 480x300 picture to `PICTURE` in `src/ui/menu.ts`. A line without `scene` shows as a black shape and "coming soon". The name of a locked boss is never shown, not even in the hint of the boss after it.
+
+Order that works for the body: `body`, `surface`, `pose` (keep the chest near where the bag is: Infernal Arrow aims at a fixed point, (0, .22) at the bag's front); `resolve`, `draw`, `heat`; `react`; `take` while `game.busy`; `hold`, starting from `holdBag`, every call dead after `release`; then `shatter`, `slump`, `leave`, `renew`, which clears every hole, dent and pose.
+
+In the dev page, `(await import('/src/late.ts')).goTo('demo')` opens yours; call it again once the package has loaded.
+
+Working template, built and played on 2027-01-01: `src/bosses/demo/demo.ts`. It has a body, health and rounds, but does not attack:
+
+```ts
+import {gl} from '../../engine/webgl.ts';
+import {pendulum,swingPose,weigh} from '../../target/bag.ts';
+import {addScene} from '../../scenes/scene.ts';
+import {game,setRage} from '../../scenes/game.ts';
+import {steps} from '../../target/target.ts';
+import type {Target} from '../../target/target.ts';
+/* ───── Demo boss: a stack of balls that swings like the bag. Empty its health, then a finisher ends the round ───── */
+const DB={on:false,hp:100,hot:0,t:0};
+const dbTarget:Target={...pendulum,id:'demo',training:false,pose:swingPose, // training:false: hits do not fill the rage bar, this file does
+  resolve(hit){hit=weigh(hit);return{...hit,result:'hit',damage:hit.final?0:6*hit.power,posture:0,kill:!!hit.final}}, // compute only
+  react(e){DB.hp=Math.max(0,DB.hp-e.damage);DB.hot=e.effect==='burn'?1:.5;if(!DB.hp)setRage(100)}, // not called during a finisher
+  landed(){DB.hp=100;setRage(0)}, // the next one is in place: new round
+  heat:()=>DB.hot,
+  draw(){}, // own shader: see duDraw in bosses/wooden/body.ts. This demo borrows the object shader below
+  drawRig(o,F,ball){if(dbTarget.body.broken)return;gl.uniform1i(o.uKind,0);for(const[y,r]of[[-.55,.40],[.05,.36],[.62,.27]])ball(dbTarget.surface(0,y).map((v,i)=>i===2?v-.43:v),r)},
+};
+addScene({id:'demo',target:()=>dbTarget,dark:1,enter(){Object.assign(DB,{on:true,hp:100,hot:0,t:0})},exit(){DB.on=false}});
+steps.push((dt,raw)=>{if(!DB.on||document.querySelector('dialog[open]'))return;DB.t+=dt;DB.hot*=Math.exp(-raw*6);if(!game.busy){/* attack patterns go here, see "The fight" */}});
+```
+
+A new opponent that swings like the bag starts from `{...pendulum, id, training, pose:swingPose, resolve, draw, heat}`, as in the template; anything else implements `body`, `surface`, `take`, `hold`, `shatter`, `leave` and `renew` itself.
+
+## Testing
+
+`tests/targets.mjs` plays every finisher and stance move against a dummy that stands off-center, and every finisher against the wooden boss. Add a new boss to it. It checks that moves end and hits arrive, not that the reaction looks right: look at screenshots at the times in [finishers.md](../skills/finishers.md).

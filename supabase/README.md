@@ -1,6 +1,6 @@
 # Setting up the cloud save
 
-Done once by the project owner, about half an hour. Everything here is free. The design is in [DEVELOPMENT_PLAN.md](../DEVELOPMENT_PLAN.md), "Cloud save". Menu names checked on 02/01/2027; both sites move things around now and then.
+Done once by the project owner, about half an hour. Everything here is free. The design is in [cloud.md](../docs/code/cloud.md). Menu names checked on 02/01/2027; both sites move things around now and then.
 
 | File | What it is |
 |---|---|

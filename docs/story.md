@@ -1,5 +1,6 @@
 # Story: The ring in your head (Võ đài trong đầu)
 
+**Read when:** you write or place a line of story, or start a new boss.
 **Status:** direction chosen by the project owner on 2027-01-02. The lines below are a first draft waiting for the owner's review. Nothing is in the game yet.
 
 **In one sentence:** after a bad day you go home and punch the bag; punch hard enough and it opens the Duel Zone, where everything you have bottled up stands waiting in armor.

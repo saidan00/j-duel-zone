@@ -4,7 +4,7 @@
 
 **Idea:** it hides its face and pretends to be calm, but the edge of its hat is already on fire. Boss 1 teaches how to answer an attack, boss 2 which attack to use, this one teaches **not to believe the first flash**.
 
-**Story:** it is anger, and under the anger is the pressure from the fight before. In phase 2 the hat burns away at the line "Dưới cơn giận còn có thứ khác." All lines are in [STORY.md](../../STORY.md).
+**Story:** it is anger, and under the anger is the pressure from the fight before. In phase 2 the hat burns away at the line "Dưới cơn giận còn có thứ khác." All lines are in [story.md](../../story.md).
 
 ## Look
 
@@ -46,7 +46,7 @@
 
 ## Decided before
 
-- It teaches switching stance mid-fight, quick strings and feints between the three tell colors. See "Three bosses" in [DEVELOPMENT_PLAN.md](../../../DEVELOPMENT_PLAN.md).
+- It teaches switching stance mid-fight, quick strings and feints between the three tell colors. Steps and open questions: [plan.md](../../plan.md#boss-3-n6).
 
 ## Watch out when building
 

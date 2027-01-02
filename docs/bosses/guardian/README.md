@@ -4,7 +4,7 @@
 
 **Idea:** its shield is a Đông Sơn bronze drum. Hit it quickly and the drum booms and throws you off; hit it hard and the shield swings open. Boss 1 teaches how to answer an attack, this one teaches **which attack to use**.
 
-**Story:** it is pressure, closed armor outside and a storm inside. Its lines are in [STORY.md](../../STORY.md).
+**Story:** it is pressure, closed armor outside and a storm inside. Its lines are in [story.md](../../story.md).
 
 ## Look
 

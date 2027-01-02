@@ -1,0 +1,92 @@
+# Rules of a fight
+
+**Read when:** you change how a fight plays: attacks, parry, dodge, stamina, posture, hype, ranking, the boss's behavior.
+**Code:** `src/combat/rules.ts` (numbers in `TUNING`), `src/combat/score.ts` (numbers in `SCORE`), `src/combat/bots.ts`. How a boss shows all this: [boss.md](../code/boss.md#the-fight).
+
+Everything here is in the game. What is only planned (difficulty modes, elements) is in [plan.md](../plan.md). ★ marks a decision of the project owner: do not change it without asking. Numbers are named, not copied: look them up in `TUNING`.
+
+## The goal
+
+Every tell has one right answer, and no single button can be mashed to survive. The reward for timing is always bigger than the reward for pressing the right button. Player and boss follow the same rules.
+
+## Attack types
+
+Every attack is `fast`, `heavy` or `grab`. A player's move is heavy when its `KINDS` entry has `type:'heavy'`, quick otherwise.
+
+| Boss attack | Tell | Parry | Guard | Dodge | Best answer |
+|---|---|---|---|---|---|
+| Quick | ★ blue | Yes, normal or perfect | Costs almost nothing | Works, but the next hit of a string lands | Parry |
+| Heavy | ★ red, bigger, lower sound | Only a **perfect** one (`perfectHeavy`). A little off counts as a guard: `blocked` with `missed: 'early'` or `'late'` | Costs a lot of stamina | ★ **Never works**, the fist follows the player: `hit` with `chased` | Perfect parry, or interrupt it |
+| Grab | ★ yellow, "!", gray screen, comes earlier because the player has to change buttons | Never | Never: `hit` with `through` | The only answer | Dodge |
+
+| The player hits | While the boss | Result |
+|---|---|---|
+| Quick | is late in winding up a heavy attack (`interrupt.window`) | Interrupts it |
+| Heavy | is guarding | Opens the guard, posture rises |
+| Quick | is guarding | Bounces off; after `guard.patience` of them it counterattacks |
+
+★ **These three colors belong to attack types** on every boss, and nothing else flashes. An element shows in the body, the arena and the sparks.
+
+**Why red cannot be dodged** (★ 2027-01-02): without it, a bot that dodged everything won every fight. Red and yellow are now opposites, blue takes both.
+
+## The player's numbers
+
+- **Health** (`my`).
+- **Stamina** (`st`). Guarding and dodging spend it, parries give some back at once. It comes back by itself (`regen.idle`, slower with the guard up), but not for `regen.pause` after a block or a dodge. At zero the player is exhausted: stunned for a moment, hurt more, less hype. This is the player's only "posture break".
+  **Why the pause** (★ 2027-01-02): the bar used to be full again before the next attack. Measured with bots, blocking every blue and red attack won 93% of the fights and never ran out; now about half, exhausted three times a fight. Good players notice nothing, because parries pay.
+- **Hype** is the rage bar of a fight. It rises with parries, dodges and hits, falls after a quiet moment, and drops when the player is hit or exhausted. It drives the layers of the music and how hot the boss glows; it decides nothing else. When the boss's health is gone it jumps to full, which lights up the finishers.
+
+## Dodge
+
+- The body slips aside and is out of reach for `dodge.evade`, then cannot guard for `dodge.recover`. So dodging the first hit of a string gets the player hit by the second.
+- At the moment of contact it is a **perfect dodge**: slow motion, the boss stumbles and stays open longer, and the player can act at once.
+- A dodge takes no posture from the boss.
+- A punch lowers a held guard for `punchDrops`. Pressing guard again brings it up at once, mashing it does not (`spam`).
+
+## The boss
+
+- **Posture** fills with parries, interrupts and hits, and drains when nothing happens. Full, it breaks: the boss is helpless for `stagger.time` and takes much more damage. Its bar runs out to show the time left.
+- **Two phases.** At `phase2At` it roars, gets faster and uses longer strings (`pool2`).
+- **Gradual teaching.** Boss 1 grabs only after some parries or as phase 2 opens (`grab`), chains a grab after a quick punch only in phase 2, and guards only twice, in phase 2 (`guard.at`). Breaking a guard is taught by boss 2, feints by boss 3.
+- At zero health it waits for a finisher. ★ A finisher is used only then, and every finisher works with every stance on every boss.
+
+## Words on the screen
+
+One short line names the right button, so the player knows that the button was wrong and not the timing: a guarded grab says to dodge, a dodged red attack says to guard, a red attack blocked by a little says early or late.
+
+## Tutorial cards
+
+They open by themselves before the first fight against a boss, can be skipped, and do not come back on rematches. They can be replayed from the book button on the boss map and from the Guide on the opening screen. ★ Rules are taught before the fight, not as text during it.
+
+| Boss 1 | Shows | Teaches |
+|---|---|---|
+| `tells` | The three colors | Blue and red: guard. Yellow: dodge |
+| `parry` | Blue parried, red pressed too early, red pressed right | Press guard right at contact; red needs perfect timing |
+| `grab` | Guarding fails, dodging works | Gray screen: dodge |
+| `dodge` | A red attack follows the dodge; two quick hits, dodged and then parried | When not to dodge |
+| `finish` | Posture breaks, then a finisher | Parries fill the yellow bar |
+
+Each card is a looping clip played by the real boss, one main sentence and one more. Button names match the device in use. With reduced motion it holds still on the key moment.
+
+## How a fight is ranked
+
+The numbers are `SCORE` in `src/combat/score.ts`. A win gives up to 100 points:
+
+| Part | Points | How |
+|---|---|---|
+| Answers | 50 | The average over every boss attack that reached the player: perfect parry 1, parry 0.85, dodge 0.75 (perfect or not), block 0.35, hit 0. An attack the player interrupted is not counted |
+| Health | 30 | The share of health left |
+| Time | 20 | Full up to the boss's `par` (40 seconds for boss 1), then falls evenly to nothing at three times `par` |
+
+**S** from 90 points, **A** from 70, **B** from 45, **C** below that.
+
+- ★ **Winning and ranking are two different things** (2027-01-02). A strong parrier may win without ever dodging, so the grab of boss 1 stays as weak as it is. The rank asks for clean play. Measured with bots, 400 fights each: parrying well and dodging grabs gets S in 75% of the fights, never dodging gets no S at all.
+- ★ **No extra rule for perfect parries** (2027-01-02, offered and turned down). S needs only its points.
+- Beating a boss unlocks the next one whatever the rank. Losing has no result screen.
+
+## Changing a number
+
+1. Change it in `TUNING` or `SCORE`, never in a boss's visuals.
+2. `npm run test:unit`. `src/combat/bots.test.ts` plays many fights: right answers must win, mashing one button must lose, and right answers must be faster than only parrying.
+3. Measure before and after with the bots: a good player, a sloppy one, one that only blocks, one that only dodges. Report the table.
+4. `tests/duel-play.mjs` for the real buttons, and the texts that explain the rule: `lessons` and `guideBossList` in `src/core/lang.ts`.

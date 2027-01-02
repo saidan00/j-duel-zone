@@ -6,7 +6,7 @@
 
 ![Woodclad standing, winding up each attack, and guarding](moves.webp)
 
-**Story:** it is the rut, every day the same until you go stiff as wood. Its lines are in [STORY.md](../../STORY.md).
+**Story:** it is the rut, every day the same until you go stiff as wood. Its lines are in [story.md](../../story.md).
 
 ## Look
 
