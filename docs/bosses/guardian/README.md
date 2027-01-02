@@ -1,6 +1,6 @@
 # Boss 2: Thunder-armored Guardian (Lôi Giáp Vệ Binh)
 
-**Status:** the whole design was approved by the project owner on 2027-01-02. Not in code yet; building it starts when the owner says so.
+**Status:** the whole design was approved by the project owner on 2027-01-02, with a blueprint for each phase. Not in code yet; building it starts when the owner says so.
 
 **Idea:** its shield is a Đông Sơn bronze drum. Hit it quickly and the drum booms and throws you off; hit it hard and the shield swings open. Boss 1 teaches how to answer an attack, this one teaches **which attack to use**.
 
@@ -33,7 +33,7 @@ Hit sound: low and ringing, a full boom on the shield. Hits dent it and throw sp
 
 ![Phases and wind-ups](moves.webp)
 
-*The sketch is older than the blueprint: its shoulders are too big. Where the two differ, the blueprint is right.*
+*The sketch is older than the two blueprints: its shoulders are too big, and in phase 2 only the fists flash instead of the fist and its half of the drum. Where they differ, the blueprints are right.*
 
 | Attack | Type | Phase | Answer |
 |---|---|---|---|
@@ -59,8 +59,6 @@ The shield cracks as health drops, so it needs no bar of its own.
 ## Phase 2, at half health
 
 ![Blueprint of phase 2: front, back, left and right](blueprint-phase-2.webp)
-
-*This blueprint is a draft and waits for the project owner's approval.*
 
 - The drum bursts in two and **the halves lock onto both fists** as gauntlets. The sky turns violet, the core brightens, thunder leaks from cracks in the chest, helmet and skirt, and the drums speed up.
 - **Each half bends round the outside of a fist and is part of the arm armor:** no clamps or straps are shown (decided by the project owner). It is a little smaller than it was on the shield. The broken edge glows and faces inward. Seen from the front **the half covers the outer part of the fist** (asked for by the project owner).
