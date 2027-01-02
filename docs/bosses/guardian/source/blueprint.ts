@@ -32,7 +32,7 @@ void drum(inout M s,vec2 q){float r=length(q),a=atan(q.x,q.y);s.a=BR;
   tint(s,BR3,ln(fract(a/6.2831853*48.)-.5,.22)*ln(r-19.4,1.3),-.003);
   float t=star(q,12.,17.8,7.);tint(s,BR3,smoothstep(.35,-.35,-t)*step(r,18.2),.007);tint(s,BR2,smoothstep(6.6,6.,r),.004);}
 void half2(inout M s,vec2 q,float w){float r=length(q);if(w>.02&&r<.575)drum(s,q*56./.60);else if(r>.55)s.a=BR;else if(abs(abs(q.y)-.20)<.047&&w<-.03)s.a=BR2;else s.a=IRON*.9;
-  if(r<.56){crack(s,q,vec2(.02,.10),vec2(.17,.17),vec2(.22,.30),vec2(.37,.34));crack(s,q,vec2(.03,-.12),vec2(.15,-.22),vec2(.14,-.34),vec2(.25,-.45));crack(s,q,vec2(-.03,.02),vec2(-.18,-.05),vec2(-.25,-.20),vec2(-.40,-.22));crack(s,q,vec2(-.02,.22),vec2(-.14,.28),vec2(-.16,.40),vec2(-.27,.46));}
+  if(r<.56&&w>-.045){crack(s,q,vec2(.02,.10),vec2(.17,.17),vec2(.22,.30),vec2(.37,.34));crack(s,q,vec2(.03,-.12),vec2(.15,-.22),vec2(.14,-.34),vec2(.25,-.45));crack(s,q,vec2(-.03,.02),vec2(-.18,-.05),vec2(-.25,-.20),vec2(-.40,-.22));crack(s,q,vec2(-.02,.22),vec2(-.14,.28),vec2(-.16,.40),vec2(-.27,.46));}
   float k=abs(q.x-edge(q.y));if(k<.030&&r<.64)s.e=k<.014?1.3:.5;}
 M mtl(vec3 p,vec3 n){ M s=M(IRON,.42,.55,0.,0.);float X=abs(p.x),q;
   if(uPart==0){ // torso
@@ -104,7 +104,7 @@ const L1=.56,L2=.66;for(const s of[-1,1]){const Sh=[s*.60,.50,-.01],F=SECOND?[s*
   const E=add(Sh,add(mul(z,L1*c),mul(po,L1*Math.sqrt(1-c*c)))),U=frame(sub(E,Sh),[0,1,.01]),W=frame(sub(F,E),norm(sub(Y,mul(po,.45))));
   items.push(['up',mat(mul(U[0],s),U[1],U[2],Sh)],['fore',SECOND?mat(mul(W[1],-1),mul(W[0],s),W[2],E):mat(mul(W[0],s),W[1],W[2],E)],['core',mat(U[0],U[1],mul(U[2],L1),Sh)],['core',mat(W[0],W[1],mul(W[2],.5),E)],['ball',mat(X,Y,Z,E)]);
   const D=frame([s*.60,.64,.48],Y),pk=.66;items.push(['pad',mat(mul(D[0],s*pk),mul(D[1],pk),mul(D[2],pk),[s*.620,.655,.0])]);
-  if(SECOND){const Q=frame([s*.42,.04,1],Y),k=.84;items.push([s<0?'halfL':'halfR',mat(mul(Q[0],k),mul(Q[1],k),mul(Q[2],k),add(F,[s*.155,0,-.02]))])}
+  if(SECOND){const Q=frame([s*.42,.04,1],Y),k=.84;items.push([s<0?'halfL':'halfR',mat(mul(Q[0],k),mul(Q[1],k),mul(Q[2],k),add(F,[s*.045,0,.225]))])}
   else if(s<0){const Q=frame([-.30,.06,1],Y);items.push(['shield',mat(Q[0],Q[1],Q[2],add(F,[-.07,-.02,.26]))])}}
 gl.getExtension('EXT_color_buffer_float');
 /* Orthographic view: px per unit k, screen centre (cx,cy) in units */
@@ -141,7 +141,7 @@ note(3,[-.9,-1.0,-.10],VIEWS[3].x+96,Yp(-1.24),'Skirt, 8 plates')}
 s=s.replace(/<path[^>]*\/><circle[^>]*\/><text[^>]*><\/text>/g,'');
 /* lower strip: face of the shield, colors, notes */
 const y0=1232,sc=document.createElement('canvas');place(sc,70,y0-14,308,292);plate(sc,0,(SECOND?210:226)*DPR,0,0,[[SECOND?'split':'shield',mat(X,Y,Z,[0,0,0])]]);
-T(396,y0+28,SECOND?'THE DRUM BURSTS IN TWO':'BRONZE DRUM SHIELD',26,'start','class="b"');(SECOND?['Broken edges glow. Each half bends round','the outside of a fist, held by two clamps.','The fists stay free in front of it:','they are what hits, and what flashes.','No shield any more: it guards by','crossing its arms, once or twice.']:['Seen head on, 1.28 across','Star of 12 points, 6 Lac birds, comb ring','The two engraved rings light up when','it is hit with the shield raised']).forEach((t,i)=>T(396,y0+66+i*31,t,21));
+T(396,y0+28,SECOND?'THE DRUM BURSTS IN TWO':'BRONZE DRUM SHIELD',26,'start','class="b"');(SECOND?['Broken edges glow. Each half bends round','the outside of a fist, held by two clamps.','It covers the outer part of the fist;','the rest shows, and flashes before a hit.','No shield any more: it guards by','crossing its arms, once or twice.']:['Seen head on, 1.28 across','Star of 12 points, 6 Lac birds, comb ring','The two engraved rings light up when','it is hit with the shield raised']).forEach((t,i)=>T(396,y0+66+i*31,t,21));
 if(!SECOND){s+=`<svg x="396" y="${y0+168}" width="248" height="107" viewBox="0 0 300 130"><g transform="rotate(180 150 65)">${['ink','cut'].map((id,i)=>`<path fill="${i?'#123a75':'#e6b05c'}" d="${bend(LAC.match(new RegExp('id="'+id+'"[^>]* d="([^"]+)"'))![1],31.9*300/30.6)}"/>`).join('')}</g></svg>`;T(650,y0+226,'Lac bird',21,'start','class="q"')}
 T(900,y0+28,'COLORS AND MATERIALS','26','start','class="b"');
 ([['#323856','Blue-black steel: body, helmet'],['#485176','Lighter steel: chest, jaw'],['#ba7e34','Bronze: shoulders, fists, belt'],['#e6b05c','Bright bronze: edges, crest'],['#68441a','Dark bronze: grooves, mid plate'],['#469288','Patina: engraved lines'],['#8c68ff',SECOND?'Thunder: cracks, joints':'Thunder: eyes, core, joints'],...(SECOND?[['#e8dcff','Thunder, brightest: eyes, core']]:[])]as[string,string][]).forEach(([c,t],i)=>{const x=900+Math.floor(i/4)*352,y=y0+52+(i%4)*48;s+=`<rect x="${x}" y="${y}" width="36" height="36" rx="4" fill="${c}" stroke="#e8f1ff" stroke-width="1.5"/>`;T(x+50,y+26,t,21)});
