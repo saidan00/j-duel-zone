@@ -23,7 +23,7 @@
 6. `shatter()` breaks it, `slump()` is called instead for a piercing kill (it returns how much lower the K.O. text must sit), then `leave()` and `renew()`. `renew` must end with `game.busy=false`.
 7. `fin.t` is real seconds. Body physics and layers run on scene time, which slow motion and hit-stop slow down.
 8. Pressing the button again skips ahead: hits and calls in between may never arrive. No reaction may depend on having seen them.
-9. Finishers aim with `surface(ang,y)` and `target.body`, often every frame. Moving the torso moves the hands and effects with it. A finisher that draws a floor puts it at `foot`: set it to the real lowest point when the body does not end at the bottom of the bag.
+9. Finishers aim with `surface(ang,y)` and `target.body`, often every frame. Moving the torso moves the hands and effects with it. A finisher that draws a floor centers it on `foot`, the middle of the hem or soles. Every body has to give it, `npm run check` fails without: work it out from the numbers the body is drawn with, sideways and depth too, as `FOOT` in `src/bosses/guardian/body.ts` does.
 10. Finishers and stances never know who is in front. React to `effect`, `push`, `spot`, `dir` and the hold calls, never to a name.
 
 Fields of a hit: `spot` is `{ang, y}` (angle 0 faces the player, `y` from mid body), `dir` is the force direction (x right, y up, z toward the player), `dent` is depth, `push` is force, `side` is -1 left hand or 1 right hand (absent for energy).
@@ -115,7 +115,7 @@ import {steps} from '../../target/target.ts';
 import type {Target} from '../../target/target.ts';
 /* ───── Demo boss: a stack of balls that swings like the bag. Empty its health, then a finisher ends the round ───── */
 const DB={on:false,hp:100,hot:0,t:0};
-const dbTarget:Target={...pendulum,id:'demo',training:false,pose:swingPose, // training:false: hits do not fill the rage bar, this file does
+const dbTarget:Target={...pendulum,id:'demo',training:false,pose:swingPose,foot:[0,-.95,0], // training:false: hits do not fill the rage bar, this file does
   resolve(hit){hit=weigh(hit);return{...hit,result:'hit',damage:hit.final?0:6*hit.power,posture:0,kill:!!hit.final}}, // compute only
   react(e){DB.hp=Math.max(0,DB.hp-e.damage);DB.hot=e.effect==='burn'?1:.5;if(!DB.hp)setRage(100)}, // not called during a finisher
   landed(){DB.hp=100;setRage(0)}, // the next one is in place: new round
@@ -127,7 +127,7 @@ addScene({id:'demo',target:()=>dbTarget,dark:1,enter(){Object.assign(DB,{on:true
 steps.push((dt,raw)=>{if(!DB.on||document.querySelector('dialog[open]'))return;DB.t+=dt;DB.hot*=Math.exp(-raw*6);if(!game.busy){/* attack patterns go here, see "The fight" */}});
 ```
 
-A new opponent that swings like the bag starts from `{...pendulum, id, training, pose:swingPose, resolve, draw, heat}`, as in the template; anything else implements `body`, `surface`, `take`, `hold`, `shatter`, `leave` and `renew` itself.
+A new opponent that swings like the bag starts from `{...pendulum, id, training, foot, pose:swingPose, resolve, draw, heat}`, as in the template; anything else implements `body`, `surface`, `take`, `hold`, `shatter`, `leave` and `renew` itself.
 
 ## Testing
 

@@ -5,7 +5,7 @@ import {serve,open,freeze} from './lib.mjs';import {FINS} from './scenes.mjs';
 const s=await serve(process.argv[2]||'tests/.out/build');let bad=0;
 function dummy(){
   const I=[1,0,0,0,1,0,0,0,1],log={hits:0,taps:0,effects:{},holds:[],open:0,calls:{},kills:0,broken:false,after:0},home=[.12,.05,-.10];let pos=[...home],M=[...I],fly=false;
-  const t={id:'dummy',training:true,body:{get pos(){return pos},get T(){return M},get M(){return M},tw:0,anchor:[0,2.4,0],get flying(){return fly},get broken(){return log.broken},moving:false},
+  const t={id:'dummy',training:true,foot:[0,-1.25,0],body:{get pos(){return pos},get T(){return M},get M(){return M},tw:0,anchor:[0,2.4,0],get flying(){return fly},get broken(){return log.broken},moving:false},
     surface:(a,y)=>[pos[0]+.43*Math.sin(a),pos[1]+y,pos[2]+.43*Math.cos(a)],
     resolve:h=>({...h,result:'hit',damage:1,posture:0,kill:!!h.final}),
     take(e){if(![...e.at,...e.dir,e.power].every(Number.isFinite))throw Error('hit has a bad number '+JSON.stringify(e));e.tap?log.taps++:log.hits++;log.effects[e.effect]=1},

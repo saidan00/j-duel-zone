@@ -15538,14 +15538,10 @@ void main(){ float d=abs(vS.x),k=vS.y; vec3 c=mix(vec3(.04,.90,.27),vec3(.68,1.,
 		};
 		pmForm = (t) => clamp((t - PM.FORM) / .46, 0, 1) ** .7;
 		pmFoot = () => {
-			const y = target$1.foot ?? -1.25, p = add(target$1.body.pos, m3v(target$1.body.T, [
-				0,
-				y,
-				0
-			]));
+			const p = add(target$1.body.pos, m3v(target$1.body.T, target$1.foot));
 			return [
 				p[0],
-				y,
+				target$1.foot[1],
 				p[2]
 			];
 		};
@@ -17154,7 +17150,7 @@ void main(){ float d=abs(vS.x),k=vS.y; vec3 c=mix(vec3(.04,.90,.27),vec3(.68,1.,
 					ring: 0,
 					debris: [],
 					base: pmFoot(),
-					deep: Math.max(0, -HALF - (target$1.foot ?? -1.25)),
+					deep: Math.max(0, -HALF - target$1.foot[1]),
 					mote: Array.from({ length: 46 }, (_, i) => ({
 						ring: i % 2,
 						a: rnd(0, 6.28),
@@ -30841,6 +30837,11 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			...pendulum,
 			id: "bag",
 			training: true,
+			foot: [
+				0,
+				-HALF,
+				0
+			],
 			pose: swingPose,
 			draw: drawBag,
 			drawRig: drawChain,
@@ -32225,7 +32226,11 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			...pendulum,
 			id: "wooden",
 			training: false,
-			foot: -3.02,
+			foot: [
+				0,
+				-3.02,
+				0
+			],
 			resolve: duResolveHit,
 			react: duReact,
 			take(e) {

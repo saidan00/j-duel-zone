@@ -7,7 +7,7 @@ import {pendulum,weigh} from '../../target/bag.ts';
 import {steps} from '../../target/target.ts';
 import {addScene} from '../../scenes/scene.ts';
 import {game as shared} from '../../scenes/game.ts';
-import {bodyP,drawBody,kick,look,placeBody,resetBody,rig,setPose,stepBody} from './body.ts';
+import {FOOT,bodyP,drawBody,kick,look,placeBody,resetBody,rig,setPose,stepBody} from './body.ts';
 import type {Target} from '../../target/target.ts';
 import type {Pose} from './body.ts';
 const game=shared as unknown as {busy:boolean};
@@ -25,6 +25,7 @@ let on=false,pose='Stand',yaw=0;
 const target:Target={...pendulum,id:'guardian',training:false,pose:placeBody,draw:drawBody,heat:()=>0,
   resolve(hit){return{...weigh(hit),result:'hit',damage:0,posture:0,kill:!!hit.final}},
   react({side:s=0,power:p}){look.white=Math.max(look.white,.25);kick(2,-1.1*p);kick(3,s*.7*p);kick(4,-.9*p,s*.4*p);kick(6,-1.2*p,-s*1.1*p)}, // heavy: it gives way less than boss 1
+  foot:FOOT,
   looks:{
     Phase:{'1':()=>{look.twoTo=0},'2':()=>{look.twoTo=1}},
     Side:{Front:()=>{yaw=0},'Its left':()=>{yaw=-Math.PI/2},Back:()=>{yaw=Math.PI},'Its right':()=>{yaw=Math.PI/2}},

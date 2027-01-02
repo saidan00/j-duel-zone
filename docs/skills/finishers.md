@@ -138,7 +138,7 @@ React: must not move while the hand is inside (1.64 to about 3.5). The drawn han
 
 **Seen:** two bare hands take their stance, a teal eight-trigram array lights up on the floor (drums, clappers, bronze bells, wind). Then 64 strikes, left and right, faster and faster, palms and two-finger stabs mixed. Each lights one of the 64 hexagrams and one pressure point. The count and the call-outs (二掌 to 六十四掌) are written in brush strokes. The last is a straight palm push: a shockwave, the target snaps off and explodes in mid-air.
 **Camera:** the largest move, raised to 1.02 and pitched .30 to show the floor, then back.
-**Array:** its center is always right under the target (`PM.base`, at the height `target.foot`) and glides along when the flurry pushes the target back. Nobody is cut by the floor: for a target that reaches lower than the bag (`PM.deep`) the array lies lower and is larger, and the camera steps back far enough to show the feet on it before the flurry.
+**Array:** its center is always right under the target (`PM.base`, centered on `target.foot`) and glides along when the flurry pushes the target back. Nobody is cut by the floor: for a target that reaches lower than the bag (`PM.deep`) the array lies lower and is larger, and the camera steps back far enough to show the feet on it before the flurry.
 **Opening:** ★ the array opens completely, everything holds still for a short beat (half as long as first tried, which felt slow), and only then does the camera close in, slowly (`PM.OPEN`, `PM.NEAR`, `PM.FIRST`).
 
 | Time | What |

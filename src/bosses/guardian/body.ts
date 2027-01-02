@@ -9,6 +9,7 @@ import {view} from '../../engine/view.ts';
 import {bag,ko} from '../../target/bag.ts';
 import {fin} from '../../finishers/finisher.ts';
 import {BODY_VS,ONE,burst,frame,makeRig,thrown} from '../shared/rig.ts';
+import {SKIRT} from './body.bake.ts';
 import {PAINT,PARTS,birdOn} from './paint.ts';
 import type {DrawHooks,Mesh,Program} from '../../target/types.ts';
 import type {Part,Pose14,Shard} from '../shared/rig.ts';
@@ -37,11 +38,12 @@ export function resetBody(){rig.x=[...REST];rig.v.fill(0);rig.pad.fill(0);rig.pa
 const Y=[0,1,0],rows=(m:number[][])=>m.flat(),lower=(E:number[],F:number[],po:number[])=>frame(sub(F,E),norm(sub(Y,mul(po,.45))));
 const grip=m3tv(rows(frame([REST[14]!,REST[15]!,1],Y)),[-.07,-.02,.26]);
 const halves=[0,1].map(i=>{const s=i?1:-1,F=i?REST2.R!:REST2.L!,{E,po}=bones.elbow(i,F),W=rows(lower(E,F,po)),Q=rows(frame([s*.42,.04,1],Y)),of=[0,3,6].map(j=>m3tv(W,Q.slice(j,j+3)));return{of,at:m3tv(W,sub(add(F,[s*.045,0,.225]),E))}});
+const WAIST=-.36; // where the skirt hangs
 /* Matrix of each block in the torso's frame, in the blueprint's size */
 function blocks():Part[]{
   const x=rig.x,out:Part[]=[['torso',ONE,0],['inner',ONE,0]],two=look.two;
   const H=m3m(rotAxis([0,1,0],x[7]!),rotAxis([1,0,0],x[6]!)),neck=[0,.80,.03],h=mat(H.slice(0,3),H.slice(3,6),H.slice(6,9),add(neck,m3v(H,[0,.27,0])));out.push(['helm',h,0],['crest',h,0]);
-  const un=(v:number[])=>fin.cur||bag.fly?v:m3tv(bag.M,v),k=mat(un([1,0,0]),un(Y),un([0,0,1]),[0,-.36,0]);out.push(['skirt',k,0],['liner',k,0]); // the skirt hangs straight even when the body leans
+  const un=(v:number[])=>fin.cur||bag.fly?v:m3tv(bag.M,v),k=mat(un([1,0,0]),un(Y),un([0,0,1]),[0,WAIST,0]);out.push(['skirt',k,0],['liner',k,0]); // the skirt hangs straight even when the body leans
   for(const i of[0,1]){const F=bones.fist(i),{s,S,E,po,k}=bones.elbow(i,F),U=frame(sub(E,S),[0,1,.01]),W=lower(E,F,po),a=two*Math.PI/2,c=Math.cos(a),q=Math.sin(a),arm=i+1;
     out.push(['up',mat(mul(U[0]!,s),U[1]!,mul(U[2]!,k),S),arm],['core',mat(U[0]!,U[1]!,mul(U[2]!,.56*k),S),arm],['ball',mat([1,0,0],Y,[0,0,1],E),arm],['core',mat(W[0]!,W[1]!,mul(W[2]!,.5*k),E),arm]);
     out.push(['fore',mat(sub(mul(W[0]!,s*c),mul(W[1]!,q)),add(mul(W[1]!,c),mul(W[0]!,s*q)),mul(W[2]!,k),E),arm]); // the fist turns from flat to upright
@@ -50,6 +52,8 @@ function blocks():Part[]{
     else if(!i){const Q=frame([x[14]!,x[15]!,1],Y);out.push(['shield',mat(Q[0]!,Q[1]!,Q[2]!,add(F,m3v(rows(Q),grip))),arm])}}
   return out}
 const sized=(v:number[])=>add(mul(v,SIZE),[0,DROP,BACK]);
+/** The middle of the hem */
+export const FOOT=sized([0,WAIST-SKIRT,0]);
 const parts=():Part[]=>blocks().map(([part,m,arm])=>{const r=(i:number)=>mul([m[i]!,m[i+1]!,m[i+2]!],SIZE);return[part,mat(r(0),r(4),r(8),sized([m[12]!,m[13]!,m[14]!])),arm]});
 /** Where a fist is in the scene */
 export const fistAt=(i:number)=>add(bag.pos,m3v(bag.M,sized(bones.fist(i))));

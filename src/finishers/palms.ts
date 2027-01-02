@@ -216,7 +216,7 @@ const pmCount=()=>PM.n+(PM.hit?1:0),pmGather=t=>ease(t,PM.LAST+.06,PM.GO-.06)*(1
 const pmPx=p=>{const m=view.VP,w=Math.max(.2,m[3]*p[0]+m[7]*p[1]+m[11]*p[2]+m[15]);return[((m[0]*p[0]+m[4]*p[1]+m[8]*p[2]+m[12])/w*.5+.5)*glc.width,((m[1]*p[0]+m[5]*p[1]+m[9]*p[2]+m[13])/w*.5+.5)*glc.height,glc.height*view.k/(2*view.tan*w)]}; // pixel on the WebGL canvas, and how many pixels one unit spans there
 const pmForm=t=>clamp((t-PM.FORM)/.46,0,1)**.7; // how far the formation has spread from its center
 /* The formation lies under the target's foot and follows it, because the flurry pushes the target back: the two centers always coincide */
-const pmFoot=()=>{const y=target.foot??-HALF,p=add(target.body.pos,m3v(target.body.T,[0,y,0]));return[p[0],y,p[2]]};
+const pmFoot=()=>{const p=add(target.body.pos,m3v(target.body.T,target.foot));return[p[0],target.foot[1],p[2]]}; // the floor stays level, only its center moves
 const pmRadius=()=>clamp(view.tan*5*view.aR*.80,1.55,2.55)*(1+.42*PM.deep); // in portrait the formation shrinks to fit. Farther down it is larger, so its far side still shows while the camera is close
 const pmAura=(s,t)=>ease(t,s<0?.30:.36,.80)*(.42+.75*pmHeat(t))*(1+(s>0?.75:.10)*pmGather(t)+(s>0&&t>=PM.GO?.55*(1-ease(t,PM.OFF,PM.BOOM)):0))*(1-ease(t,PM.BOOM+.2,PM.BOOM+PM.OUT-.1));
 function pmPass(pass){
@@ -343,7 +343,7 @@ function pmCall(s,x,y,size,at,fill,j){ // a vertical column of brush text: pops 
 }
 addFinisher({id:'palms',lead:0,hud:false,
   get hands(){return fin.t<.20}, // the current stance's hands slide down, bare hands come up
-  start(){pmHands();pmSeal();Object.assign(PM,{grip:hold('palms'),n:0,ev:0,tap:0,hit:false,boom:false,hits:pmPlan(),marks:[],flash:[],streak:[],pops:[],cues:[],pop:0,last:-9,wave:-9,kiss:null,spot:null,from:null,ring:0,debris:[],base:pmFoot(),deep:Math.max(0,-HALF-(target.foot??-HALF)),
+  start(){pmHands();pmSeal();Object.assign(PM,{grip:hold('palms'),n:0,ev:0,tap:0,hit:false,boom:false,hits:pmPlan(),marks:[],flash:[],streak:[],pops:[],cues:[],pop:0,last:-9,wave:-9,kiss:null,spot:null,from:null,ring:0,debris:[],base:pmFoot(),deep:Math.max(0,-HALF-target.foot[1]),
     mote:Array.from({length:46},(_,i)=>({ring:i%2,a:rnd(0,6.28),r:rnd(.45,1),d:rnd(0,.24),m:Math.random()*PM.N|0,s:rnd(-1,1)}))});game.slow=.35;game.kzTo=.10;takeHands()},
   skip(){if(fin.t<PM.GO-.16){for(const c of PM.cues)c.fade(.05);PM.cues=[];PM.ev=PM_EV.length-1;for(let i=PM.n;i<PM.N;i++)PM.marks.push({a:PM.hits[i].ang,y:PM.hits[i].y,t:PM.GO-.3,tip:PM.hits[i].tip,seed:rnd(1,9)});PM.n=PM.N;fin.t=PM.GO-.14}},
   pose(h){const e=ease(fin.t,0,.20);h.pose.pos=add(h.from.pos,[0,-1.3*e,.1*e])},

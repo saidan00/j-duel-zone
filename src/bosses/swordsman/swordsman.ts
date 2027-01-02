@@ -22,7 +22,7 @@ const POSES:Record<string,Pose|null>={
   'Left hand out':{root:[0,-.03,0],turn:[-.28,.10,0],head:[-.02,.22],L:[-.78,-.34,.14],R:[.40,.20,.98],blade:[-.62,-.72,-.20]},
 };
 let on=false,pose='Stand',yaw=0,whole=false;
-const target:Target={...pendulum,id:'swordsman',training:false,foot:-3.02,pose:placeBody,draw:drawBody,drawFx:drawFire,heat:()=>0,
+const target:Target={...pendulum,id:'swordsman',training:false,foot:[0,-3.02,0],pose:placeBody,draw:drawBody,drawFx:drawFire,heat:()=>0,
   camera(){if(whole){view.cam[1]-=.62;view.cam[2]+=2.35}},
   resolve(hit){return{...weigh(hit),result:'hit',damage:0,posture:0,kill:!!hit.final}},
   react({side:s=0,power:p}){look.white=Math.max(look.white,.25);kick(2,-1.5*p);kick(3,s*1.1*p);kick(4,-1.3*p,s*.7*p);kick(6,-1.7*p,-s*1.5*p)}, // light: it gives way more than the others
