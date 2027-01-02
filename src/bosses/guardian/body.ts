@@ -15,9 +15,9 @@ import type {Part,Pose14,Shard} from '../shared/rig.ts';
 const meshes={} as Record<string,Mesh>;for(const k of PARTS)later('guardian',()=>{meshes[k]=keptMesh('guardian',[k])});
 export const bodyP=program(BODY_VS,PAINT);
 
-/* The blueprint is drawn at size 1. Here it is a little larger and lower, so that it is broader than boss 1 while the crest stays on the screen, the core sits near the middle where fists and finishers aim, and the hem reaches the same floor.
+/* The blueprint is drawn at size 1. Here it is a little larger and lower, so that the hem reaches the floor of boss 1 while the crest stays on the screen and the core sits near the middle, where fists and finishers aim.
    BACK: its chest is deeper than that of boss 1, so it steps back until both chests are equally far from the player, where a punch lands */
-const SIZE=1.18,DROP=-.54,BACK=-.14;
+const SIZE=1.04,DROP=-.26,BACK=-.07;
 /** What the body shows right now. two: 0 phase 1, 1 phase 2; storm: how bright the light inside is; white: flash of a hit */
 export const look={two:0,twoTo:0,storm:1,white:0,clock:0};
 /* Numbers 14 and 15: which way the shield faces, as x and y for a z of 1 */
