@@ -126,9 +126,8 @@ Tasks:
 The lines, when they appear and the rules for telling them: [story.md](story.md).
 
 - [ ] S1 *You:* review the lines
-- [ ] S2 Four lines per boss, in the hint line during the fight and on the result and defeat screens; boss 1 first, as the pattern for the others
 - [ ] S3 Opening over the bag in the dark: once, about 6 seconds, one tap skips it
-- [ ] S4 Lines of boss 2 and 3, together with their fights *(needs N5, N6)*
+- [ ] S4 Lines of boss 2 and 3 into `LANG.story`, together with their fights *(needs N5, N6)*
 - [ ] S5 End of chapter 1 after the result screen of boss 3 *(needs N6)*
 
 ## Release (N7)

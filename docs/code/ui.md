@@ -13,6 +13,7 @@
 | `src/target/photo.ts`, `src/ui/input.ts` | Photo on the bag; buttons, keys, touch, settings toggles |
 | `src/scenes/home.ts` | The live scene behind the menus: background only, no hands, the bag pulled up out of sight |
 | `src/scenes/match.ts` | One boss fight from the map to the results: `startFight`, `retryFight`, `goHome`, `openLesson` (tutorial cards), counting, saving, and which stances go in (`bringing()`, `brought` in `stance.ts`) |
+| `src/scenes/story.ts` | The four story lines of a boss: `storyLine(boss, when)` for the screens, `#duLine` during the fight. What to write: [story.md](../story.md) |
 | `src/ui/menu.ts` | Opening screen, profile, Skill screen, boss map, preparation before a fight, results, the tutorial card panel, and the pause menu of a fight (`#pause`; Settings opens on top of it) |
 | `src/scenes/preview.ts` | Preview of a finisher: to training, play it with the HUD away, back to the menu. Leaving early runs the rest fast behind a curtain (`body.quiet`) with the sound cut (`mute`) |
 | `src/ui/loadout.ts` | `#loadout`: two stance slots and the stance cards, the three finisher slots, `FIN_IMG` thumbnails and finisher cards. One component that edits the saved `opts.bring` and `opts.fins`; `open()` in `menu.ts` moves it between the Skill and the preparation screen. Do not build a second picker |

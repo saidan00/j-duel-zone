@@ -10,6 +10,7 @@ const tools=()=>{const $=q=>document.querySelector(q);Object.assign(window,{
   until:(f,n=900)=>{while(n-->0){if(f())return true;TT.step()}return false},
   tap:(b,n=3)=>{PAD.set(b,true);TT.step();PAD.set(b,false);TT.step(n)},
   fall:()=>{TG.duel.my=.1;TG.duel.press=-9;TG.du.duGo('atk');TG.duel.seq=[{k:'jab',wind:.1}];TG.duel.bi=0;TG.du.duBeat();return until(()=>TG.duel.state==='lose',200)},
+  tale:()=>{const l=document.querySelector('#duLine'),on=l.classList.contains('on');return{line:on?l.textContent:'',tip:getComputedStyle(document.querySelector('#duTip')).visibility==='visible'&&document.querySelector('#duTip').textContent}},
   kill:()=>{TG.duel.hp=.5;TG.duel.phase=2;TG.du.duGo('stag');TG.duel.wait=9;TG.press('straight');until(()=>TG.duel.state==='finish',90);TG.opts.fins[0]='none';TG.unleash(0);return until(()=>TG.scene.now.id==='home')}})};
 const start=async(o={})=>{const errors=[],g=await open(s.url+'?menu',{w:900,h:600,errors,init:PAD,...o});await freeze(g.p);await g.p.evaluate(tools);if(!o.fresh)await g.p.evaluate(()=>TG.store.set('taught',['wooden']));return{...g,errors,E:(f,a)=>g.p.evaluate(f,a),key:k=>g.p.keyboard.press(k)}};
 const wait=(g,f)=>g.p.waitForFunction(f,null,{timeout:8000,polling:30}).then(()=>true,()=>false); // starting a fight retries on a real timer
@@ -57,6 +58,17 @@ async function keys(){ // one full loop on the keyboard, then again after reopen
   // remembered
   await g.p.reload();await g.p.waitForFunction(()=>document.querySelector('#load')===null&&window.TG,null,{timeout:60000,polling:100});a=await E(()=>({w:TG.match.progress.wooden?.wins,rank:(document.querySelector('#goBoss').click(),document.querySelector('.boss .rank')?.textContent)}));say(a.w===3&&!!a.rank,'progress is remembered after reopening',a);
   say(!g.errors.length,'no page errors',g.errors.slice(0,3));await g.close();
+}
+async function story(){ // the lines of a boss, docs/story.md
+  const g=await start({opts:{lang:'en'}}),{E}=g,fight=async q=>{await E(q=>document.querySelector(q).click(),q);await wait(g,()=>TG.scene.now.id==='duel')};await E(()=>{document.querySelector('#goBoss').click();document.querySelector('.boss.open').click()});await fight('#prepGo');
+  let a=await E(()=>{TT.idle();TT.step(10);const a=tale();TT.step(60);const b=tale();TT.step(180);return[a,b,tale()]});say(!a[0].line&&/stood here/.test(a[1].line)&&!a[1].tip&&!a[2].line&&/glint/.test(a[2].tip),'story: its line follows its name, the guard hint waits behind it',a);
+  a=await E(()=>{TG.duel.hp=211;TG.du.duGo('stag');TG.duel.wait=9;TG.press('straight');until(()=>TG.duel.state==='rage',90);TT.step(10);const a=tale().line;document.querySelector('#btnPause').click();TT.step(400);const b=tale().line;document.querySelector('#pause').close();TT.step(200);return[a,b,tale().line]});say(/change/.test(a[0])&&a[1]===a[0]&&!a[2],'story: a line as phase 2 begins, it stands still in the pause menu',a);
+  a=await E(()=>{fall();TT.step(80);const l=document.querySelector('#lostLine').textContent;document.querySelector('#lostAgain').click();until(()=>TG.duel.state==='idle',60);let seen='';for(let i=0;i<120;i++){TT.step();seen||=tale().line}return[l,seen]});say(/yesterday/.test(a[0])&&!a[1],'story: a line after losing, and none as it enters when trying again at once',a);
+  a=await E(()=>{TG.duel.my=100;const ok=kill();return[ok,document.querySelector('#endLine').textContent]});say(a[0]&&/cracked/.test(a[1]),'story: a line on the results',a);
+  await fight('#endAgain');a=await E(()=>{TT.idle();TT.step(70);return tale()});say(/stood here/.test(a.line),'story: fighting again from the results, it speaks as it enters',a);
+  a=await E(()=>{document.querySelector('#btnPause').click();document.querySelector('#playQuit').click();TT.step(5);TG.store.set('taught',[]);document.querySelector('.boss.open').click()});await fight('#prepGo');
+  a=await E(()=>{const see=()=>{const l=document.querySelector('#duLine');return l.classList.contains('on')&&!!l.getClientRects().length};const cards=until(()=>TG.match.teaching,200);let under=false;for(let i=0;i<150;i++){TT.step();under||=see()}document.querySelector('#learnSkip').click();let after=false;for(let i=0;i<90;i++){TT.step();after||=see()}return{cards,under,after}});say(a.cards&&!a.under&&a.after,'story: the first time the tutorial cards come first, then its line',a);
+  say(!g.errors.length,'story: no page errors',g.errors.slice(0,3));await g.close();
 }
 async function pad(){ // the same loop on a controller only, then things that leave the menu by themselves
   const g=await start(),{E}=g;let a=await E(()=>{PAD.plug();TT.step();tap(13);const f=document.activeElement.id;tap(9);const set=document.querySelector('#settings').open;tap(1);return{f,set,off:!document.querySelector('#settings').open,...at()}});say(a.f==='goTrain'&&a.set&&a.off&&a.page==='mHome','controller: D-pad moves, Menu opens Settings, B closes it',a);
@@ -128,4 +140,4 @@ async function layout(){ // nothing may be cut off or too small at any size, in 
     if(r.out.length||LOOK)say(!r.out.length,`${w}x${h} ${lang} ${page}`,r.out);if(LOOK&&lang==='vi')await p.screenshot({path:join(LOOK,`${page}-${w}x${h}.png`)})}
   say(!g.errors.length,'layout at 10 screen sizes, no page errors',g.errors.slice(0,3));await g.close();
 }
-await Promise.all([keys().then(lessons),pad().then(layout)]);s.close();console.log(bad?'FAILED':'all passed');process.exit(bad);
+await Promise.all([keys().then(lessons),story().then(pad).then(layout)]);s.close();console.log(bad?'FAILED':'all passed');process.exit(bad);

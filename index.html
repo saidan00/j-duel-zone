@@ -196,6 +196,8 @@ body[data-input=touch] .pad.hit,body[data-input=touch].dueling .pad:is(.guard,.d
 #duMy{background:#3fbf6f}#duel.low #duMy{background:#ff5a4d}
 #duSt{background:#7fb0ff}#duel.tired #duSt{background:#cfcdf3}
 #duTip{position:fixed;left:50%;top:calc(78px + var(--st));transform:translateX(-50%);width:max-content;max-width:min(560px,calc(100vw - 32px));padding:8px 14px;border-radius:12px;background:rgba(27,23,48,.86);color:#fff;font-size:14px;font-weight:600;line-height:1.4;text-align:center;text-wrap:balance;pointer-events:none}
+#duLine{position:fixed;left:50%;bottom:calc(9% + var(--sb));transform:translateX(-50%);width:max-content;max-width:min(560px,calc(100vw - 32px));padding:8px 16px;border-radius:12px;background:rgba(27,23,48,.86);color:#fff;font-size:17px;font-weight:600;font-style:italic;line-height:1.4;text-align:center;text-wrap:balance;pointer-events:none;opacity:0;transition:opacity .4s}#duLine.on{opacity:1}#duel.telling #duTip{visibility:hidden} /* the story, scenes/story.ts: one text at a time */
+@media (min-width:761px){body[data-input=keys] #duLine{bottom:calc(76px + var(--sb));max-width:min(560px,calc(100vw - 510px))}body[data-input=touch] #duLine{bottom:max(9% + var(--sb),var(--above,0px) + 10px)}} /* above the lowest row of keys, between the finishers and the other punches */
 #duTip.hot{top:auto;bottom:40%;background:var(--red);font-size:clamp(20px,4.4vmin,34px);font-weight:900;padding:12px 24px;animation:pulse-mid .45s infinite alternate}
 @keyframes pulse-mid{to{transform:translateX(-50%) scale(1.07)}}
 #duEnd{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:radial-gradient(rgba(60,0,10,.45),rgba(12,4,16,.9));color:#fff;text-align:center;pointer-events:none;animation:du-in .7s}
@@ -211,6 +213,7 @@ body.dueling{background:#15112a}body.dueling .score,body.dueling .score span{col
 body.dueling .score #best{display:none}body.dueling .score{top:calc(84px + var(--st))}
 @media (max-height:500px) and (orientation:landscape){ /* a phone on its side: the boss reaches the top edge, so the hint goes to the free place on its left, under the player's bars, and the combo under the pause button. 24vh: half its head and a raised fist */
   #duel{--f:44px;--h:14px}#duel :is(.mine,.foe) b{font-size:14px}
+  #duLine{bottom:calc(14px + var(--sb));max-width:min(560px,calc(100vw - 340px - var(--sl) - var(--sr)));font-size:15px} /* between the thumbs */
   #duTip:not(.hot){left:calc(16px + var(--sl));top:calc(68px + var(--st));transform:none;max-width:min(340px,calc(50vw - 32vh - 16px - var(--sl)));padding:6px 10px;font-size:13px;text-align:left}
   body.dueling .score{left:auto;right:calc(16px + var(--sr));top:calc(66px + var(--st))}body.dueling .score :is(b,span){display:none}body.dueling #combo{transform-origin:100% 50%;color:#fff;text-shadow:0 1px 4px #15112a}
 }
@@ -218,7 +221,7 @@ body.dueling .score #best{display:none}body.dueling .score{top:calc(84px + var(-
 @media (max-width:760px) and (orientation:portrait){ /* a tall, narrow screen: picture and name in one row and the bars below at full width, or they would be too short to read. The hint sits above the buttons, so nothing covers the boss's face */
   #duel{--g:3px;--out:51px;--f:28px;--h:12px}#duel :is(.mine,.foe){top:calc(8px + var(--st));column-gap:6px}#duel :is(.mine,.foe) b{font-size:clamp(11px,3vw,15px);padding:0 1px}
   #duel :is(.mine,.foe) img{grid-row:1/2;box-shadow:0 0 0 2px var(--e)}#duel :is(.mine,.foe) .bar{grid-column:1/-1}#duel .life{margin-top:7px}
-  #duTip{top:auto;bottom:calc(var(--above,108px + var(--sb)) + 10px)}
+  :is(#duTip,#duLine){top:auto;bottom:calc(var(--above,108px + var(--sb)) + 10px)}
   body.dueling .tools{right:calc(6px + var(--sr));top:calc(8px + var(--st))}#btnPause{width:41px;height:41px}body.dueling #btnStance{margin-top:8px}
   body.dueling .score{top:calc(72px + var(--st))}body.dueling .score :is(b,span){display:none}body.dueling #combo{color:#fff;text-shadow:0 1px 4px #15112a}
 }
@@ -330,13 +333,14 @@ body.quiet #mTry::before{content:"";position:fixed;inset:0;background:#15112a;an
 #learnKeys{display:flex;gap:8px}#learnKeys span{display:flex;align-items:center;gap:8px;padding:6px 12px 6px 8px;border-radius:12px;background:#56627a;font-weight:700;font-size:14px;opacity:.55}#learnKeys span:last-child{background:#7a5a00}#learnKeys span:not(:has(kbd)){padding-left:12px}
 #learnKeys kbd{display:grid;place-items:center;min-width:26px;height:26px;padding:0 6px;border-radius:7px;background:#fff;color:var(--ink);font:800 13px/1 ui-rounded,system-ui,sans-serif}#learnKeys span.on{opacity:1;transform:scale(1.08)}#learnKeys span.on:first-child{background:#aab8d0;color:var(--ink)}#learnKeys span.on:last-child{background:#ffd21a;color:var(--ink)}
 @media (max-width:339px){#duel{--f:0px}#duel img{display:none}#duel :is(.mine,.foe){column-gap:0}} /* too narrow: the name needs the room */
-body.learning #duel :is(.mine,.foe,#duTip){display:none} /* only the boss and the card */
+body.learning #duel :is(.mine,.foe,#duTip,#duLine){display:none} /* only the boss and the card */
 @media (max-aspect-ratio:1/1){#menu #mLearn{margin:auto auto 0;max-width:560px;gap:8px}body.learning #menu{padding:12px 12px calc(12px + var(--sb))}}
 @media (max-width:360px) and (max-aspect-ratio:1/1){#menu #mLearn{gap:5px;padding:10px 12px}#mLearn h2{font-size:18px}#learnMain{font-size:14px;line-height:1.35}#learnMore{font-size:13px;line-height:1.3}#mLearn header .btn{min-height:34px}#mLearn .row .btn{min-height:40px}#learnKeys span{padding-block:2px}}
 @media (max-height:420px){#menu #mLearn{max-width:300px;gap:6px;padding:10px 14px 12px}#mLearn h2{font-size:18px}#learnMain{font-size:14px;line-height:1.35}#learnMore{font-size:13px;line-height:1.35}#mLearn .btn{min-height:38px}#learnKeys span{padding-block:3px}}
 
 #menu #mLost{max-width:400px;padding-top:calc(clamp(44px,12vmin,110px) + 112px)}#mLost .btn{min-height:54px;transition:opacity .25s}#mLost .btn:disabled{opacity:0}body.at-menu #duEnd span{display:none} /* under the big word of #duEnd */
 #menu #mEnd{max-width:460px;display:grid;gap:18px}#mEnd[hidden]{display:none!important}
+.tale{color:#cfcdf3;font-size:17px;font-style:italic;font-weight:600;line-height:1.4;text-align:center;text-wrap:balance}.tale:empty{display:none}#endLine{margin-top:6px}#lostLine{margin-bottom:16px}
 #mEnd h2{font-size:clamp(28px,7vmin,44px);font-weight:900;letter-spacing:-.02em;text-align:center;text-wrap:balance}
 .endBody{display:grid;grid-template-columns:auto 1fr;gap:26px;align-items:center}
 .rank.big{position:static;width:136px;height:136px;border-radius:34px;font-size:98px;animation:stamp .45s cubic-bezier(.2,1.6,.4,1) .15s backwards}
@@ -497,6 +501,7 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
   <div class="foe"><img id="duFace" alt="" draggable="false"><b data-t="duName"></b><div class="bar life"><i id="duLag"></i><i id="duHp"></i><u></u></div><div class="bar poise"><i id="duPost"></i></div></div>
   <div class="mine"><img id="duMe" alt="" draggable="false"><b id="duMyName"></b><div class="bar life"><i id="duMy"></i></div><div class="bar wind"><i id="duSt"></i></div></div>
   <p id="duTip" role="status"></p>
+  <p id="duLine" role="status"></p>
   <div id="duEnd" hidden></div>
 </div>
 
@@ -547,7 +552,7 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
     <div id="bosses"></div>
   </section>
   <section id="mEnd" hidden>
-    <h2 id="endTitle"></h2>
+    <div><h2 id="endTitle"></h2><p class="tale" id="endLine"></p></div>
     <div class="endBody"><i class="rank big" id="endRank" role="img"></i><ul id="endList"></ul></div>
     <div id="endGift" hidden></div>
     <div class="row"><button class="btn main" id="endNext" data-t="endNext"></button><button class="btn main" id="endAgain" data-t="endAgain"></button><button class="btn" data-back data-t="endMap"></button></div>
@@ -560,6 +565,7 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
     <div class="row"><button class="btn" id="learnPrev" data-t="back"></button><button class="btn main" id="learnNext"></button></div>
   </section>
   <section id="mLost" hidden>
+    <p class="tale" id="lostLine"></p>
     <div class="row"><button class="btn main" id="lostAgain" data-t="lostAgain"></button><button class="btn" id="lostBack" data-back data-t="lostBack"></button></div>
   </section>
 </main>
@@ -1219,6 +1225,12 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 					guardian: ["Lôi Giáp Vệ Binh", ""],
 					swordsman: ["Nộ Hỏa Kiếm Khách", ""]
 				},
+				story: { wooden: {
+					enter: "Ngày nào cũng như ngày nào. Nó đứng đó lâu rồi.",
+					two: "Nó không muốn bạn thay đổi.",
+					beaten: "Gỗ nứt rồi. Mai thử đi đường khác nhé.",
+					lost: "Đứng dậy được là đã khác hôm qua."
+				} },
 				endWin: "Đã hạ {0}!",
 				endRank: "Hạng {0}",
 				endParry: "Parry",
@@ -1582,6 +1594,12 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 					guardian: ["Thunder-armored Guardian", ""],
 					swordsman: ["Fire Swordsman", ""]
 				},
+				story: { wooden: {
+					enter: "Every day the same. It has stood here a while.",
+					two: "It does not want you to change.",
+					beaten: "The wood cracked. Take another road tomorrow.",
+					lost: "Getting up already beats yesterday."
+				} },
 				endWin: "{0} is down!",
 				endRank: "Rank {0}",
 				endParry: "Parries",
@@ -2245,7 +2263,7 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 		}
 		return packMesh(P, N, I, A);
 	}
-	var smax$2, ease$1, ring$1, tube$1, torso$1, helm, FEATHERS, crest, pad, up$1, fore, shield$1, BEND, crack, half, SKIRT$1, round, broad, liner, inner, NETS$1, guardianData;
+	var smax$2, ease$1, ring$1, tube$1, torso$1, helm, FEATHERS, crest, pad, up$2, fore, shield$1, BEND, crack, half, SKIRT$1, round, broad, liner, inner, NETS$1, guardianData;
 	var init_body_bake$2 = __esmMin((() => {
 		init_num_bake();
 		init_mesh_bake();
@@ -2322,7 +2340,7 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 			d = Math.min(d, root(q - .335, z + .005) - .036, root(q - .215, z - .095) - .02, ell(x, y, z, 0, 0, .145, .075, .075, .045));
 			return Math.min(d, smax$2(ell(x, y, z, 0, 0, -.06, .3, .3, .25), z, .02));
 		};
-		up$1 = (x, y, z) => Math.min(tube$1(x, y, z, -.02, .43, .125, .11), tube$1(x, y, z, .37, .45, .128, .128));
+		up$2 = (x, y, z) => Math.min(tube$1(x, y, z, -.02, .43, .125, .11), tube$1(x, y, z, .37, .45, .128, .128));
 		fore = (x, y, z) => {
 			const d = Math.min(tube$1(x, y, z, .15, .52, .105, .135), tube$1(x, y, z, .14, .2, .122, .122), tube$1(x, y, z, .3, .35, .14, .143), tube$1(x, y, z, .46, .54, .15, .158));
 			let f = smax$2(smax$2(Math.abs(x) - .15, Math.abs(y) - .125, .07), Math.abs(z - .66) - .105, .07);
@@ -2442,7 +2460,7 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 				.02
 			],
 			up: [
-				up$1,
+				up$2,
 				[
 					-.16,
 					-.16,
@@ -2775,7 +2793,7 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 		]);
 		return S.done();
 	}
-	var smax$1, soft, tri, ring, tube, lapel, torso, chest, SKIRT, skirtR, knot, jaw, plate, coal, mask, scarf, collar, up, sleeve, fist, hilt, HAT, roof, pleat, bow, NETS, swordsmanData;
+	var smax$1, soft, tri, ring, tube, lapel, torso, chest, SKIRT, skirtR, knot, jaw, plate, coal, mask, scarf, collar, up$1, sleeve, fist, hilt, HAT, roof, pleat, bow, NETS, swordsmanData;
 	var init_body_bake$1 = __esmMin((() => {
 		init_num_bake();
 		init_mesh_bake();
@@ -2854,7 +2872,7 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 			const q = root(x, z + .01), a = Math.atan2(x, z + .01), R = lerp(.262, .21, clamp((y + .42) / .25, 0, 1));
 			return Math.max((Math.abs(q - R) - .016) * .9, -.44 - y, (y + .155 + .055 * tri(a * 2.1 + .15) + .028 * tri(a * 5.3) + .05 * clamp(1.5 - Math.abs(a), 0, 1)) * .7, (.52 - Math.abs(a) + .9 * (-.34 - y)) * .2);
 		};
-		up = (x, y, z) => {
+		up$1 = (x, y, z) => {
 			const a = Math.atan2(x, y), f = .007 * Math.sin(z * 34 + Math.sin(a * 2) * 1.6) * clamp((z - .12) * 5, 0, 1);
 			return smin(ell(x, y, z, 0, 0, 0, .158, .152, .152), tube(x, y, z, 0, .52, .143, .138), .05) - f;
 		};
@@ -3004,7 +3022,7 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 				.015
 			],
 			up: [
-				up,
+				up$1,
 				[
 					-.2,
 					-.2,
@@ -27841,7 +27859,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		game$6 = game$7;
 	}));
 	// src/bosses/wooden/hurt/fling.ts
-	var FL, held, y, want$1, w, goal, t$1, air, arms, fling;
+	var FL, held, y, want$1, w, goal, t$2, air, arms, fling;
 	var init_fling = __esmMin((() => {
 		init_base();
 		init_num_bake();
@@ -27876,7 +27894,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			stiff: 18,
 			rise: .65
 		};
-		held = 0, y = 0, want$1 = 0, w = 0, goal = null, t$1 = 0, air = 0;
+		held = 0, y = 0, want$1 = 0, w = 0, goal = null, t$2 = 0, air = 0;
 		arms = (a, k, c) => [0, 1].map((i) => {
 			const p = c * (i ? 14 : 17) + i * 2.4, s = i ? 1 : -1, j = i * 3;
 			return [
@@ -27892,7 +27910,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 				want$1 = spin;
 			},
 			reset() {
-				held = y = want$1 = w = t$1 = air = 0;
+				held = y = want$1 = w = t$2 = air = 0;
 				goal = null;
 			},
 			step(dt) {
@@ -27915,7 +27933,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 				}
 				const launched = !!bag.fly && bag.pos[2] < -.9;
 				air = launched ? air + dt : 0;
-				t$1 = up ? t$1 + dt : 0;
+				t$2 = up ? t$2 + dt : 0;
 				wrecked.flare = launched ? -.7 + .12 * Math.sin(air * 31) : lerp(wrecked.flare, up ? clamp(Math.abs(w) / 15, 0, 1) : 0, k(.08));
 				if (launched) {
 					const limp = Math.min(ease$2(air, .2, .7), clamp((-bag.pos[2] / (bag.fly.far || 1) - 2) / 8, 0, 1)), a = FL.blown.map((v, i) => lerp(v, FL.limp[i], limp)), [L, R] = arms(a, FL.flail, air);
@@ -27927,14 +27945,14 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 					};
 				}
 				if (!up) return null;
-				const [L, R] = arms(FL.whirl, .16, t$1);
+				const [L, R] = arms(FL.whirl, .16, t$2);
 				return {
 					turn: [
 						0,
 						-.1,
-						.16 * Math.sin(t$1 * 9)
+						.16 * Math.sin(t$2 * 9)
 					],
-					head: [-.35, .45 + .15 * Math.sin(t$1 * 12)],
+					head: [-.35, .45 + .15 * Math.sin(t$2 * 12)],
 					L,
 					R,
 					stiff: 16
@@ -28088,7 +28106,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		];
 	}));
 	// src/bosses/wooden/hurt/pierce.ts
-	var K, mesh, state$1, t, n$1, leak, tick$1, landed, free, pierce;
+	var K, mesh, state$1, t$1, n$1, leak, tick$1, landed, free, pierce;
 	var init_pierce = __esmMin((() => {
 		init_base();
 		init_math();
@@ -28112,7 +28130,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			BOUNCE: .22,
 			SINK: .66
 		};
-		mesh = null, state$1 = 0, t = 0, n$1 = 0, leak = 0, tick$1 = 0, landed = false;
+		mesh = null, state$1 = 0, t$1 = 0, n$1 = 0, leak = 0, tick$1 = 0, landed = false;
 		free = () => {
 			if (mesh) gl.deleteVertexArray(mesh.vao);
 			mesh = null;
@@ -28133,7 +28151,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 						mesh
 					};
 					state$1 = 1;
-					t = 0;
+					t$1 = 0;
 					n$1 = 0;
 					leak = 0;
 					duKick(2, -.9);
@@ -28156,13 +28174,13 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			slump() {
 				if (state$1 === 1) {
 					state$1 = 2;
-					t = 0;
+					t$1 = 0;
 					landed = false;
 				}
 			},
 			step(dt) {
 				if (!state$1) return null;
-				t += dt;
+				t$1 += dt;
 				const h = wrecked.hole;
 				h.glow *= Math.exp(-dt / .8);
 				if (leak > 0) {
@@ -28202,9 +28220,9 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 					}
 				}
 				if (state$1 === 1) {
-					const k = clamp(t / K.DIE, 0, 1);
-					wrecked.life = (1 - k) * (duHash(Math.floor(t * 28)) > .45 ? 1.5 : .15);
-					if (t < K.JOLT) return {
+					const k = clamp(t$1 / K.DIE, 0, 1);
+					wrecked.life = (1 - k) * (duHash(Math.floor(t$1 * 28)) > .45 ? 1.5 : .15);
+					if (t$1 < K.JOLT) return {
 						head: [-.15, 0],
 						L: [
 							-1.12,
@@ -28249,9 +28267,9 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 					};
 				}
 				wrecked.life = 0;
-				const fall = clamp((t - K.STILL) / (K.LAND - K.STILL), 0, 1), b = clamp((t - K.LAND) / K.BOUNCE, 0, 1);
+				const fall = clamp((t$1 - K.STILL) / (K.LAND - K.STILL), 0, 1), b = clamp((t$1 - K.LAND) / K.BOUNCE, 0, 1);
 				wrecked.sink = K.SINK * (fall * fall - (REDUCED ? 0 : .09 * Math.sin(Math.PI * b)));
-				if (!landed && t >= K.LAND) {
+				if (!landed && t$1 >= K.LAND) {
 					landed = true;
 					duKick(4, 1.1);
 					duKick(6, 6);
@@ -28260,7 +28278,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 					if (opts$3.shake) game$7.quake = Math.max(game$7.quake, .45);
 					if (live()) duPlay("fall", 1, 0, 1.05);
 				}
-				if (t < K.STILL) return {
+				if (t$1 < K.STILL) return {
 					head: [.7, .18],
 					turn: [
 						0,
@@ -28330,7 +28348,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			reset() {
 				free();
 				state$1 = 0;
-				t = 0;
+				t$1 = 0;
 				leak = 0;
 				tick$1 = 0;
 				wrecked.hole = null;
@@ -32689,6 +32707,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		wanted$1 = watch || !taught().includes(b.key);
 		only = watch;
 		match.boss = b;
+		match.greet = !watch;
 		match.live = false;
 		match.tally = createTally();
 		brought.ids = ids.length ? ids : ["boxing"];
@@ -32728,7 +32747,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			match.learn(false);
 		}
 		match.boss = null;
-		match.live = false;
+		match.live = match.greet = false;
 		brought.ids = null;
 		wear(opts$2.stance);
 		renderPads();
@@ -32761,6 +32780,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			tally: createTally(),
 			live: false,
 			lost: false,
+			greet: false,
 			ended(_e) {},
 			lose(_on) {},
 			teaching: false,
@@ -32806,7 +32826,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		/** From the beginning, same boss */
 		retryFight = () => whenFree(() => {
 			const b = match.boss;
-			if (b) startFight(b);
+			if (b && !startFight(b)) match.greet = false;
 		});
 		/** After losing: get up where you are, so the next try starts at once */
 		again = false;
@@ -32882,6 +32902,60 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			if (document.hidden) pause$1();
 		});
 		addEventListener("gamepaddisconnected", pause$1);
+	}));
+	// src/scenes/story.ts
+	var storyLine, AFTER_NAME, STAY, line, tip, box$2, when, up, t, hint, end, tell;
+	var init_story = __esmMin((() => {
+		init_base();
+		init_lang();
+		init_events();
+		init_target();
+		init_battle();
+		init_match();
+		/** Empty when this boss has no lines yet */
+		storyLine = (boss, when) => boss ? tr("story")[boss]?.[when] ?? "" : "";
+		AFTER_NAME = .8, STAY = 3.2;
+		line = $("#duLine"), tip = $("#duTip"), box$2 = $("#duel");
+		when = null, up = false, t = 0, hint = "";
+		end = () => {
+			when = null;
+			up = false;
+			line.classList.remove("on");
+			box$2.classList.remove("telling");
+		};
+		tell = (w, wait) => {
+			end();
+			if (storyLine(match.boss?.key, w)) {
+				when = w;
+				t = -wait;
+			}
+		};
+		battle.on("round-start", () => {
+			if (match.greet) tell("enter", AFTER_NAME);
+			else end();
+			match.greet = false;
+		}, PRIORITY.target + 1);
+		battle.on("phase-change", () => {
+			if (match.boss) tell("two", 0);
+		}, PRIORITY.target + 1);
+		for (const e of ["finish-ready", "lose"]) battle.on(e, end, PRIORITY.target + 1);
+		steps.push((_dt, raw) => {
+			if (when === null) return;
+			if (!match.boss) {
+				end();
+				return;
+			}
+			if (match.teaching || document.querySelector("dialog[open]")) return;
+			t += raw;
+			if (!up) {
+				if (t < 0) return;
+				up = true;
+				hint = tip.textContent;
+				line.textContent = storyLine(match.boss.key, when);
+				line.classList.add("on");
+				box$2.classList.add("telling");
+			} else if (t > STAY || tip.textContent && tip.textContent !== hint) end();
+		});
 	}));
 	// src/scenes/preview.ts
 	/** Returns null once it is on its way, or the name of a hint in LANG saying why not */
@@ -33428,6 +33502,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 	function results(e) {
 		const row = (k, v, extra = "") => el("li", "", el("span", "", tr(k)), el("b", "", v, ...extra ? [el("small", "", extra)] : [])), gift = e.first && e.boss.reward?.stance;
 		$("#endTitle").textContent = tr("endWin", bossName(e.boss.key));
+		$("#endLine").textContent = storyLine(e.boss.key, "beaten");
 		const r = $("#endRank");
 		r.textContent = e.rank;
 		r.className = "rank big r" + e.rank;
@@ -33447,6 +33522,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		for (const k of Object.keys(PAGES)) PAGES[k].hidden = k !== screen;
 		if (screen === "map") $("#bosses").replaceChildren(...ROSTER.map(card));
 		if (screen === "end" && ending) results(ending);
+		if (screen === "lost") $("#lostLine").textContent = storyLine(match.boss?.key, "lost");
 		if (screen === "learn") lesson();
 		if (screen === "profile") renderProfile();
 		if (screen === "skill" || screen === "prep") renderLoadout();
@@ -33507,6 +33583,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		init_preview();
 		init_photo();
 		init_match();
+		init_story();
 		init_catalog();
 		init_progress();
 		init_device();
@@ -34379,6 +34456,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 		init_straight();
 		init_settings();
 		init_match();
+		init_story();
 		init_preview();
 		init_loadout();
 		init_guide();

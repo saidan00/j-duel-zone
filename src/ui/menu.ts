@@ -13,6 +13,7 @@ import {game as shared,setRage} from '../scenes/game.ts';
 import {startPreview,stopPreview} from '../scenes/preview.ts';
 import {toggleSheet} from '../target/photo.ts';
 import {closeLesson,goHome,match,rematch,retryFight,startFight,whenFree} from '../scenes/match.ts';
+import {storyLine} from '../scenes/story.ts';
 import {ROSTER} from '../bosses/catalog.ts';
 import {beaten,stateOf} from '../bosses/progress.ts';
 import {device,how,label} from './device.ts';
@@ -56,7 +57,7 @@ function fight(b:BossCard,watch=false){
 /* ── The results ── */
 function results(e:Ending){
   const row=(k:string,v:string,extra='')=>el('li','',el('span','',tr(k)),el('b','',v,...extra?[el('small','',extra)]:[])),gift=e.first&&e.boss.reward?.stance;
-  $('#endTitle').textContent=tr('endWin',bossName(e.boss.key));const r=$('#endRank');r.textContent=e.rank;r.className='rank big r'+e.rank;r.setAttribute('aria-label',tr('endRank',e.rank));
+  $('#endTitle').textContent=tr('endWin',bossName(e.boss.key));$('#endLine').textContent=storyLine(e.boss.key,'beaten');const r=$('#endRank');r.textContent=e.rank;r.className='rank big r'+e.rank;r.setAttribute('aria-label',tr('endRank',e.rank));
   $('#endList').replaceChildren(row('endParry',e.parries+'/'+e.attacks,e.perfects?tr('endPerfect',e.perfects):''),row('endHealth',Math.round(e.health*100)+'%'),row('endTime',clock(e.time),e.bestTime?tr('endRecord'):''));
   $('#endGift').hidden=!gift;if(gift)$('#endGift').replaceChildren(icon((STANCES as Record<string,{icon:string}>)[gift]!.icon),el('span','',el('b','',tr('endGift',stanceName(gift))),el('small','',tr('endGiftNote'))));
   const next=ROSTER[ROSTER.indexOf(e.boss)+1],can=!!next&&stateOf(ROSTER,match.progress,next.key).state==='open';
@@ -69,7 +70,7 @@ const main=():HTMLElement|null=>screen==='home'?$('#goBoss'):screen==='profile'?
 function draw(){
   const held=box.contains(document.activeElement)?(document.activeElement as HTMLElement).dataset.boss:undefined;
   for(const k of Object.keys(PAGES) as Screen[])PAGES[k].hidden=k!==screen;
-  if(screen==='map')$('#bosses').replaceChildren(...ROSTER.map(card));if(screen==='end'&&ending)results(ending);if(screen==='learn')lesson();if(screen==='profile')renderProfile();if(screen==='skill'||screen==='prep')renderLoadout();
+  if(screen==='map')$('#bosses').replaceChildren(...ROSTER.map(card));if(screen==='end'&&ending)results(ending);if(screen==='lost')$('#lostLine').textContent=storyLine(match.boss?.key,'lost');if(screen==='learn')lesson();if(screen==='profile')renderProfile();if(screen==='skill'||screen==='prep')renderLoadout();
   if(screen==='prep'&&chosen){$('#prepT').textContent=bossName(chosen.key);if(PICTURE[chosen.key])$('#prepPic').replaceChildren(photo(chosen));$('#prepPic').hidden=!PICTURE[chosen.key];$('#prepGo').textContent=tr(wanted?'mLoading':'prepGo')}
   if(held)box.querySelector<HTMLElement>(`[data-boss="${held}"]`)?.focus();
 }
