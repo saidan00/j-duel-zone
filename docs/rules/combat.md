@@ -22,6 +22,7 @@ Every attack is `fast`, `heavy` or `grab`. A player's move is heavy when its `KI
 | The player hits | While the boss | Result |
 |---|---|---|
 | Any | is attacking | An ordinary hit. ★ **Nothing interrupts an attack,** on any boss (2027-01-02) |
+| Any | is raising its guard (`guard.deflect`, only boss 2) | ★ **Deflected:** no damage, both hands thrown back, the counterattack at once |
 | Heavy | is guarding | Opens the guard, posture rises |
 | Quick | is guarding | Bounces off; after `guard.patience` of them it counterattacks |
 
@@ -32,8 +33,9 @@ Every attack is `fast`, `heavy` or `grab`. A player's move is heavy when its `KI
 ## The player's numbers
 
 - **Health** (`my`).
-- **Stamina** (`st`). Guarding and dodging spend it, parries give some back at once. It comes back by itself (`regen.idle`, slower with the guard up), but not for `regen.pause` after a block or a dodge. At zero the player is exhausted: stunned for a moment, hurt more, less hype. This is the player's only "posture break".
+- **Stamina** (`st`). Guarding, dodging and ★ heavy punches (`punch.st`) spend it, parries give some back at once. It comes back by itself (`regen.idle`, slower with the guard up), but not for `regen.pause` after a block, a dodge or a heavy punch. At zero the player is exhausted: stunned for a moment, hurt more, less hype. This is the player's only "posture break".
   **Why the pause** (★ 2027-01-02): the bar used to be full again before the next attack. Measured with bots, blocking every blue and red attack won 93% of the fights and never ran out; now about half, exhausted three times a fight. Good players notice nothing, because parries pay.
+  **Why heavy punches cost stamina** (★ 2027-01-02): they come as fast as quick ones and hit harder, so hammering them was always the best play. Now it leaves nothing to guard and dodge with. Without enough stamina the punch does not come out and the bar shakes; it never exhausts the player by itself. While the boss's posture is broken they are free: that is the moment to let go.
 - **Hype** is the rage bar of a fight. It rises with parries, dodges and hits, falls after a quiet moment, and drops when the player is hit or exhausted. It drives the layers of the music and how hot the boss glows; it decides nothing else. When the boss's health is gone it jumps to full, which lights up the finishers.
 
 ## The rhythm of punches
@@ -52,7 +54,7 @@ Every attack is `fast`, `heavy` or `grab`. A player's move is heavy when its `KI
 - **Posture** fills with parries and hits, and drains when nothing happens. Full, it breaks: the boss is helpless for `stagger.time` and takes much more damage. Its bar runs out to show the time left.
 - **Two phases.** At `phase2At` it roars, gets faster and uses longer strings (`pool2`).
 - **Gradual teaching.** Boss 1 grabs only after some parries or as phase 2 opens (`grab`), chains a grab after a quick punch only in phase 2, and guards only twice, in phase 2 (`guard.at`). Breaking a guard is taught by boss 2, feints by boss 3.
-- **Boss 2 makes the player choose the attack.** It guards all through phase 1, after every one or two strings (`guard.every`): a heavy hit opens it for the longest rest of the fight, two quick ones bring a counterattack (`guard.counter`), and doing nothing brings a heavy one (`guard.over`). Its armor takes the edge off quick hits everywhere (`quick`).
+- **Boss 2 makes the player choose the attack.** It guards all through phase 1, after every one or two strings (`guard.every`). ★ **While the shield is still going up it deflects every punch** (2027-01-02), so hammering on blindly is punished and waiting a moment is rewarded; both rings of the drum are lit that long. After that a heavy hit opens it for the longest rest of the fight, two quick ones bring a counterattack (`guard.counter`), and doing nothing brings a heavy one (`guard.over`). Its armor takes the edge off quick hits everywhere (`quick`).
 - **Balance is open.** The interrupt went away and the beat came on 2027-01-02, both after the last measurement, so health and `par` of both bosses wait for the owner's play-test ([plan.md](../plan.md#boss-2-n5)).
 - At zero health it waits for a finisher. ★ A finisher is used only then, and every finisher works with every stance on every boss.
 

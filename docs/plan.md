@@ -28,9 +28,9 @@ Design: [docs/bosses/guardian/](bosses/guardian/README.md), ★ approved on 2027
 
 Phase 1 can be fought in the Test Lab (`src/bosses/guardian/`). Left to build:
 
-- [ ] N5.1b After the owner has played both bosses and agreed: measure with bots, set health, `par` and `TUNING.punch.beat`, turn `src/combat/bots.test.ts` on again. What quick hits are for on boss 2, now that nothing can be interrupted
+- [ ] N5.1b After the owner has played both bosses and agreed: measure with bots, set health, `par`, `TUNING.punch.beat`, `TUNING.punch.st` and `guard.deflect`, turn `src/combat/bots.test.ts` on again. What quick hits are for on boss 2, now that nothing can be interrupted
 - [ ] N5.3 Phase 2: the drum bursts, its move set, music. `phase2At` of its sheet is 0 until then
-- [ ] N5.4 Tutorial card: a quick punch bounces off, a heavy one opens the guard.
+- [ ] N5.4 Tutorial card: a quick punch bounces off, a heavy one opens the guard once its rings are out.
 - [ ] N5.5 Open it to players: avatar and picture for the boss map (★ the owner approves drawings), the arena measured on an integrated card, then move it from `src/lab/drafts.ts` to the catalog and `ROSTER`
 - [ ] N3.2b With it: element slots that open, the boss's element and what it fears, ★ Spirit Weaving and Lightning as its reward (change `reward` of boss 1 in `src/bosses/catalog.ts` too)
 

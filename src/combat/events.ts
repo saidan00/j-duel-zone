@@ -61,6 +61,8 @@ export interface CombatEvents {
   'guard-up': {};          // the boss guards
   'guard-down': {};        // the boss stops guarding by itself
   'guard-break': {};       // pushed open by a heavy hit
+  'deflect': {};           // a punch ran into the guard while it was going up: no damage, the counterattack follows at once
+  'winded': {};            // not enough stamina for a heavy punch, nothing happens
   'tired': {};             // stamina ran out while guarding
   'posture-break': {};
   'phase-change': { phase: number };

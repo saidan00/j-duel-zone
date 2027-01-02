@@ -22,7 +22,7 @@ function play(c){
       if(plan&&(b.wind+A[b.k].strike-D.bt)/1.1<=Math.max(.01,plan.at)){TG.press(plan.id);if(plan.id==='guard')rel=4;plan=null}}
     if(c.mash){if(R()<.13)TG.press(pick(R()<.5?'fast':'heavy'))}
     else if(D.state==='open'||D.state==='stag'){if((c.read||c.hit)&&R()<.13)TG.press(pick('heavy'))}
-    else if(c.read&&D.state==='guard'&&R()<.1)TG.press(pick('heavy'));
+    else if(c.read&&D.state==='guard'&&D.s.t>(TG.FOES[c.who].guard.deflect||0)&&R()<.1)TG.press(pick('heavy'));
   }
   const r={state:D.state,time:Math.round(time),my:Math.round(D.my),parries:D.parries,slips:D.slips,types,seen,gray:+gray.toFixed(2)};TG.release('guard');
   if(D.state==='finish'){TT.step(60);TG.unleash(0);let n=0;while(G.busy&&n++<2500)TT.step();r.round=D.round}

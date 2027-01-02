@@ -3,7 +3,7 @@
    Every attack is quick ('fast'), heavy or a grab, and each has a right answer:
      boss attacks   quick: parry, or guard at a small price. Heavy: only a perfect parry, a press a little off is just a guard, which costs a lot of stamina; a dodge does not help, it follows the player. Grab: only a dodge works. A dodge takes no posture and leaves the player open for a moment
      boss attacks   a punch never stops an attack that has begun
-     boss guards    heavy pushes the guard open; quick hits bounce off, and too many of them get a fast counterattack. A boss may attack by itself when nobody opened it in time
+     boss guards    a boss with guard.deflect throws back every punch while the guard is still going up. After that heavy pushes it open; quick hits bounce off, and too many of them get a fast counterattack. A boss may attack by itself when nobody opened it in time
    Not done yet: elements. That field is only carried along. */
 import { FOES } from './foes.ts';
 import type { AttackDef, AttackId, BeatDef, Foe } from './foes.ts';
@@ -32,6 +32,7 @@ export const TUNING = {
   stagger: { at: 100, time: 3, hype: 15 },
   punch: {
     dmg: 2.1, heavy: 1.25, mult: { stag: 2.3, open: 1.35, other: 0.42 }, // heavy: heavy hits hurt this much more
+    st: 10, // stamina of a heavy punch. Quick ones are free, and so is everything while the boss's posture is broken
     beat: { gap: 0.15, early: 0.08 }, // the player's rhythm: seconds from one punch to the next, the same for every kind. early: a press this long before the beat still counts. See stances/beat.ts
     post: 2.6, lightPost: 1.1, openPost: 1.5,
     hype: 0.5, stagHype: 1.6, cap: 70, stagCap: 99,
@@ -70,7 +71,7 @@ export type Action =
   | { type: 'guard'; down: boolean; offset?: number; busy?: boolean } // offset: scene time elapsed since the previous tick
   | { type: 'dodge'; offset?: number; busy?: boolean }
   | { type: 'player-hit'; hit: Hit; busy?: boolean } // hit.power: force, hit.type: quick or heavy
-  | { type: 'punch-pressed' }
+  | { type: 'punch-pressed'; kind?: AttackType }
   | { type: 'land' };
 
 export type Rng = () => number; // [0,1)
@@ -99,8 +100,10 @@ export const guarding = (s: DuelState): boolean => (s.guard || s.hold > 0) && !o
 export const attackOf = (s: DuelState, move: AttackId): AttackDef => s.foe.attacks[move];
 export const tellOf = (s: DuelState, move: AttackId): number => attackOf(s, move).tell ?? TUNING.tell;
 
-/** While down, exhausted, dodging, or awaiting the finishing blow you cannot punch */
-export const canPunch = (s: DuelState): boolean => !(s.status === 'lose' || s.stun > 0 || s.status === 'finish' || evading(s));
+/** What a punch costs in stamina right now */
+export const punchCost = (s: DuelState, kind?: AttackType): number => kind === 'heavy' && s.status !== 'stag' ? TUNING.punch.st : 0;
+/** While down, exhausted, dodging, or awaiting the finishing blow you cannot punch, and a heavy punch needs its stamina */
+export const canPunch = (s: DuelState, kind?: AttackType): boolean => !(s.status === 'lose' || s.stun > 0 || s.status === 'finish' || evading(s)) && s.st >= punchCost(s, kind);
 
 /** Press the finisher button. duel = null is training mode */
 export function finisherGate(rage: number, duel: DuelState | null): 'ok' | 'not-finish' | 'rage-low' {
@@ -287,8 +290,8 @@ export function beaten(state: DuelState): Step { const s: DuelState = { ...state
 function playerHit(s: DuelState, hit: Hit, rng: Rng, out: Out) {
   if (s.status === 'rage' || s.status === 'finish' || s.status === 'drop' || s.status === 'lose') return;
   const P = TUNING.punch, F = s.foe, G = F.guard, heavy = hit.type === 'heavy', open = s.status === 'open', stag = s.status === 'stag', hp0 = s.hp, post0 = s.post;
-  const shut = s.status === 'guard', bounced = shut && !heavy, pushed = shut && heavy;
-  s.hp -= P.dmg * hit.power * (heavy ? P.heavy : 1) * (bounced ? G.chip : (stag ? P.mult.stag : open ? P.mult.open : P.mult.other) * (heavy ? 1 : F.quick));
+  const shut = s.status === 'guard', deflected = shut && s.t < (G.deflect ?? 0), bounced = shut && (!heavy || deflected), pushed = shut && !bounced;
+  s.hp -= P.dmg * hit.power * (heavy ? P.heavy : 1) * (deflected ? 0 : bounced ? G.chip : (stag ? P.mult.stag : open ? P.mult.open : P.mult.other) * (heavy ? 1 : F.quick));
   s.post += bounced ? 0 : pushed ? G.breakPost : (heavy ? P.post : P.lightPost) * (open ? P.openPost : 1) * (stag ? 0 : 1);
   s.hype = Math.min(stag ? P.stagCap : P.cap, s.hype + (stag ? P.stagHype : P.hype)); // as in the trial version: above 70, a normal punch drops it back to 70
   const half = F.hp * F.phase2At, phase = half > 0 && s.phase === 1 && s.hp <= half, dead = !phase && s.hp <= 0;
@@ -302,6 +305,7 @@ function playerHit(s: DuelState, hit: Hit, rng: Rng, out: Out) {
     down(s, out);
   } else if (s.post >= TUNING.stagger.at && !stag) breakPosture(s, out);
   else if (pushed) { go(s, 'open'); s.wait = G.breakRest; out.push({ type: 'guard-break', data: {} }) }
+  else if (deflected) { out.push({ type: 'deflect', data: {} }); swingInto(s, [G.counter], rng, out) }
   else if (bounced && ++s.poked >= G.patience) swingInto(s, [G.counter], rng, out);
 }
 
@@ -364,7 +368,8 @@ export function reduce(state: DuelState, a: Action, rng: Rng): Step {
     case 'player-hit': if (!a.busy) playerHit(s, a.hit, rng, out); break;
     case 'punch-pressed':
       if (s.status === 'lose') { if (s.t > TUNING.loseRestartAfter) restart(s, out) }
-      else if (canPunch(s)) s.punched = s.clk;
+      else if (canPunch(s, a.kind)) { const cost = punchCost(s, a.kind); s.punched = s.clk; if (cost) { s.st -= cost; s.spent = s.clk } }
+      else if (canPunch(s)) out.push({ type: 'winded', data: {} });
       break;
     case 'land': // the opponent just touched down: after a finisher, move to the next round
       if (s.status === 'fin') s.round++;

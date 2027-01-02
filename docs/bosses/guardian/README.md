@@ -67,7 +67,8 @@ After every one or two strings it raises the shield. ★ Its rim covers the lowe
 
 | The player | What happens |
 |---|---|
-| Hits heavy | The shield swings open, its flank is exposed |
+| Hits while it is going up | ★ Deflected, heavy hits too, and it counters with a shield sweep at once. Both rings are lit for as long as this lasts |
+| Hits heavy after that | The shield swings open, its flank is exposed |
 | Hits quickly | Bounces off, one ring of the drum lights up. At two rings it counters with a shield sweep |
 | Does nothing | When the time is up it rams |
 
@@ -98,7 +99,7 @@ The shield cracks as health drops, so it needs no bar of its own. At zero it bre
 ★ **No attack can be interrupted** (2027-01-02, for every boss). The pictures `moves.webp` and `moves-phase-2.webp` still say so under the heavy attacks; their text is out of date, the poses are not.
 
 - A good player needs about 60 seconds. Its health is in `FOES.guardian`: the 520 first planned lasted a bot only 35 seconds. Measure again after the owner's play-test, see [plan.md](../../plan.md#boss-2-n5).
-- Choosing the right attack wins; only quick hits, or only heavy ones, should rarely win. Since nothing can be interrupted any more, no moment in this fight asks for a quick hit: heavy ones alone are enough. Open question for the balance.
+- Choosing the right attack wins; only quick hits, or only heavy ones, should rarely win. Heavy ones cost stamina, which is what speaks for quick hits now that nothing can be interrupted. Whether that is enough is open until the play-test.
 - One tutorial card before the fight: breaking a guard.
 - Gives the **Spirit Weaving** stance and the **Lightning** element; element slots open from here. Anyone who already got Spirit Weaving from boss 1 keeps it.
 

@@ -40,7 +40,8 @@ fighter({id:'guardian',progs:[bodyP,arenaP]},{
   cue:{clink:'guardiansnd:gong',opened:'guardiansnd:gongopen',down:'guardiansnd:gongburst'},song:SONG,
   hot:[[.45,.25,1],[.45,.25,1]],heat:()=>0, // the arena keeps its own colors
   step(dt,raw){const S=duel.state,whole=S==='finish'?shown():S!=='fin'||bag.move<0;if(whole&&!look.whole)mendShield();else if(!whole)breakShield(); // gone before any finisher, so it is never in the way of one. The next one drops in with a new shield
-    if(!shown()){lit-=raw;if(S==='guard')look.ringsTo=duel.s.poked;else if(lit<=0)look.ringsTo=0;else if(duel.s.poked)look.ringsTo=Math.max(look.ringsTo,duel.s.poked)}
+    if(!shown()){lit-=raw;if(S==='guard')look.ringsTo=duel.s.t<(FOES.guardian.guard.deflect??0)?2:duel.s.poked; // both rings lit: hit it now and it strikes back, when it goes up as well as after two quick hits
+    else if(lit<=0)look.ringsTo=0;else if(duel.s.poked)look.ringsTo=Math.max(look.ringsTo,duel.s.poked)}
     stepBody(dt,raw)},
   dress,undress,victim,
   target:{id:'guardian',foot:FOOT,pose:placeBody,draw:drawBody,arena:()=>drawArena(look.clock,look.two),sun:()=>arenaSun(look.two),looks,

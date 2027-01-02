@@ -7,7 +7,7 @@ const say=(ok,name,d)=>{if(!ok)bad=1;console.log((ok?'ok    ':'FAIL  ')+name,d??
 const hammer=(stance,type,fight)=>g.p.evaluate(([stance,type,fight])=>{
   TT.reset(1);TT.idle();TG.pickStance(stance);TT.step(60);if(fight!==TG.duel.on){TG.du.duToggle('duel');TT.idle()}TT.step(60);
   const id=Object.entries(TG.stance.moves).find(([,[k]])=>(TG.KINDS[k].type||'fast')===type)[0],at=[],was=[null,null];let t=0;
-  for(let f=0;f<150;f++){const t0=TG.game.time;if(fight)TG.duel.s={...TG.duel.s,status:'open',t:0,wait:9,hp:300,post:0,stun:0}; // the boss stays open, so nothing but the beat holds a punch back
+  for(let f=0;f<150;f++){const t0=TG.game.time;if(fight)TG.duel.s={...TG.duel.s,status:'open',t:0,wait:9,hp:300,post:0,stun:0,st:100}; // the boss stays open, the stamina full, so nothing but the beat holds a punch back
     TG.press(id);TT.step(1);t+=TG.game.time-t0;TG.hands.forEach((h,i)=>{if(h.cmd!==was[i]&&h.phase==='out')at.push(t);was[i]=h.cmd})}
   return at.slice(1).map((x,i)=>x-at[i]);
 },[stance,type,fight]);

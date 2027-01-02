@@ -1283,6 +1283,8 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 				duDodge: "NÉ!",
 				duDodgePerfect: "NÉ ĐẸP!",
 				duOpened: "PHÁ ĐỠ!",
+				duDeflect: "BỊ GẠT!",
+				duWaitGuard: "Chờ vòng sáng trên khiên tắt rồi hãy đánh nặng!",
 				duNoGuard: "Đòn này không đỡ được, hãy né nó!",
 				duNoDodge: "Đòn đỏ không né được, hãy đỡ nó!",
 				duEarly: "SỚM QUÁ!",
@@ -1446,7 +1448,7 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 					["Parry", "bấm Đỡ đúng lúc đòn chạm tới"],
 					["Đỡ", "giữ nút Đỡ, tốn thể lực"],
 					["Nhịp đấm", "từng cú một, bấm dồn dập không nhanh hơn"],
-					["Đấm nặng{0}", "mở thế đỡ của boss"],
+					["Đấm nặng{0}", "mở thế đỡ của boss, tốn thể lực"],
 					["Phá thế", "parry liên tiếp, rồi đánh mạnh tay"],
 					["Kết liễu", "boss hết máu thì bấm một finisher"],
 					["Hạng S", "parry nhiều, giữ máu, thắng nhanh"]
@@ -1644,6 +1646,8 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 				duDodge: "DODGED!",
 				duDodgePerfect: "SLIPPED IT!",
 				duOpened: "OPENED UP!",
+				duDeflect: "DEFLECTED!",
+				duWaitGuard: "Wait until the rings on the shield go out, then hit hard!",
 				duNoGuard: "You can’t block that one, dodge it!",
 				duNoDodge: "You can’t dodge a red one, guard it!",
 				duEarly: "TOO EARLY!",
@@ -1807,7 +1811,7 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 					["Parry", "press Guard just as the hit lands"],
 					["Guard", "hold the button, costs stamina"],
 					["Rhythm", "one punch at a time, mashing is no faster"],
-					["Heavy punch{0}", "opens its guard"],
+					["Heavy punch{0}", "opens its guard, costs stamina"],
 					["Posture break", "keep parrying, then hit hard"],
 					["Finish", "at zero health, press a finisher"],
 					["Rank S", "parry often, stay healthy, win fast"]
@@ -9590,6 +9594,7 @@ void main(){
 			guard: {
 				at: [2, 7],
 				every: [1, 2],
+				deflect: .3,
 				time: 1.7,
 				chip: .05,
 				patience: 2,
@@ -9935,8 +9940,8 @@ void main(){
 	function playerHit(s, hit, rng, out) {
 		if (s.status === "rage" || s.status === "finish" || s.status === "drop" || s.status === "lose") return;
 		const P = TUNING.punch, F = s.foe, G = F.guard, heavy = hit.type === "heavy", open = s.status === "open", stag = s.status === "stag", hp0 = s.hp, post0 = s.post;
-		const shut = s.status === "guard", bounced = shut && !heavy, pushed = shut && heavy;
-		s.hp -= P.dmg * hit.power * (heavy ? P.heavy : 1) * (bounced ? G.chip : (stag ? P.mult.stag : open ? P.mult.open : P.mult.other) * (heavy ? 1 : F.quick));
+		const shut = s.status === "guard", deflected = shut && s.t < (G.deflect ?? 0), bounced = shut && (!heavy || deflected), pushed = shut && !bounced;
+		s.hp -= P.dmg * hit.power * (heavy ? P.heavy : 1) * (deflected ? 0 : bounced ? G.chip : (stag ? P.mult.stag : open ? P.mult.open : P.mult.other) * (heavy ? 1 : F.quick));
 		s.post += bounced ? 0 : pushed ? G.breakPost : (heavy ? P.post : P.lightPost) * (open ? P.openPost : 1) * (stag ? 0 : 1);
 		s.hype = Math.min(stag ? P.stagCap : P.cap, s.hype + (stag ? P.stagHype : P.hype));
 		const half = F.hp * F.phase2At, phase = half > 0 && s.phase === 1 && s.hp <= half, dead = !phase && s.hp <= 0;
@@ -9977,6 +9982,12 @@ void main(){
 				type: "guard-break",
 				data: {}
 			});
+		} else if (deflected) {
+			out.push({
+				type: "deflect",
+				data: {}
+			});
+			swingInto(s, [G.counter], rng, out);
 		} else if (bounced && ++s.poked >= G.patience) swingInto(s, [G.counter], rng, out);
 	}
 	function tick$2(s, dt, raw, busy, rng, out) {
@@ -10102,7 +10113,17 @@ void main(){
 			case "punch-pressed":
 				if (s.status === "lose") {
 					if (s.t > TUNING.loseRestartAfter) restart(s, out);
-				} else if (canPunch(s)) s.punched = s.clk;
+				} else if (canPunch(s, a.kind)) {
+					const cost = punchCost(s, a.kind);
+					s.punched = s.clk;
+					if (cost) {
+						s.st -= cost;
+						s.spent = s.clk;
+					}
+				} else if (canPunch(s)) out.push({
+					type: "winded",
+					data: {}
+				});
 				break;
 			case "land":
 				if (s.status === "fin") s.round++;
@@ -10119,7 +10140,7 @@ void main(){
 			events: out
 		};
 	}
-	var TUNING, fresh$1, createDuel, speedOf, evading, offBalance, guarding, attackOf, tellOf, canPunch, clampRage, trainingRage, beatInfo, isGrab;
+	var TUNING, fresh$1, createDuel, speedOf, evading, offBalance, guarding, attackOf, tellOf, punchCost, canPunch, clampRage, trainingRage, beatInfo, isGrab;
 	var init_rules = __esmMin((() => {
 		init_foes();
 		/** What every fight shares. What one boss does is its sheet in foes.ts */
@@ -10198,6 +10219,7 @@ void main(){
 					open: 1.35,
 					other: .42
 				},
+				st: 10,
 				beat: {
 					gap: .15,
 					early: .08
@@ -10287,8 +10309,10 @@ void main(){
 		guarding = (s) => (s.guard || s.hold > 0) && !offBalance(s) && (s.press > s.punched && !s.spam || s.clk - s.punched >= TUNING.punchDrops);
 		attackOf = (s, move) => s.foe.attacks[move];
 		tellOf = (s, move) => attackOf(s, move).tell ?? TUNING.tell;
-		/** While down, exhausted, dodging, or awaiting the finishing blow you cannot punch */
-		canPunch = (s) => !(s.status === "lose" || s.stun > 0 || s.status === "finish" || evading(s));
+		/** What a punch costs in stamina right now */
+		punchCost = (s, kind) => kind === "heavy" && s.status !== "stag" ? TUNING.punch.st : 0;
+		/** While down, exhausted, dodging, or awaiting the finishing blow you cannot punch, and a heavy punch needs its stamina */
+		canPunch = (s, kind) => !(s.status === "lose" || s.stun > 0 || s.status === "finish" || evading(s)) && s.st >= punchCost(s, kind);
 		clampRage = (v) => Math.max(0, Math.min(TUNING.rageFull, v));
 		/** The rage bar rises when punching the bag; mult is the punch's K.rage */
 		trainingRage = (rage, combo, mult = 1) => clampRage(rage + (TUNING.combo.rage + Math.min(combo, TUNING.combo.cap) * TUNING.combo.perHit) * mult);
@@ -10491,8 +10515,8 @@ void main(){
 			return;
 		}
 		punch(() => {
-			const k = canThrow() && stance.moves[id]?.[0];
-			if (!k) return false;
+			const k = stance.moves[id]?.[0];
+			if (!k || !canThrow(k)) return false;
 			requestPunch(nextHand(o.hand, !!o.by), k);
 			return true;
 		});
@@ -10503,9 +10527,9 @@ void main(){
 	function punchAt(x, y) {
 		audioOn();
 		punch(() => {
-			if (!canThrow()) return false;
 			const c = project(target$1.body.pos), k = pxPerUnit(BR), lx = (x - c[0]) / k, ly = clamp((c[1] - y) / k, -1.05, 1.05), ang = Math.asin(clamp(lx / BR, -.95, .95));
 			const m = stance.aim(ang, ly);
+			if (!canThrow(m.kind)) return false;
 			requestPunch(nextHand(Math.abs(lx) > .12 ? lx < 0 ? 0 : 1 : void 0), m.kind, { aim: {
 				ang: m.ang,
 				y: ly
@@ -10605,7 +10629,7 @@ void main(){
 			if (target$1.training) dropPunch();
 			else stepPace(pace, game$7.time);
 		};
-		canThrow = () => !game$7.busy && !swap$1.to && !(target$1.stuck && target$1.stuck());
+		canThrow = (k) => !game$7.busy && !swap$1.to && !(target$1.stuck && target$1.stuck(KINDS[k].type || "fast"));
 	}));
 	// src/engine/fx.ts
 	function spawnFx(w, p, c, gp) {
@@ -28043,12 +28067,15 @@ void main(){
 		stiff(9);
 		duSet$1(duel.who.pose.open);
 	}
+	function duShort() {
+		duEl.box.classList.remove("short");
+		duEl.box.offsetWidth;
+		duEl.box.classList.add("short");
+	}
 	function duDodge$1({ side: s, ok }) {
 		const D = duel;
 		if (!ok) {
-			duEl.box.classList.remove("short");
-			duEl.box.offsetWidth;
-			duEl.box.classList.add("short");
+			duShort();
 			return;
 		}
 		D.leanTo = s * (REDUCED ? .45 : 1);
@@ -28124,6 +28151,46 @@ void main(){
 		duWord(tr("duOpened"), 0, .58, .8, "#fff");
 		buzz(2, 30);
 		if (live()) duPlay("opened", .45, 0, 1.5);
+	}
+	function duDeflect() {
+		handsOff();
+		duKnock(0, [
+			.34,
+			.16,
+			.34
+		]);
+		duKick$1(2, 3);
+		duSparks([
+			0,
+			.35,
+			.9
+		], 30, 4.2, [
+			.8,
+			.88,
+			1
+		]);
+		duFlash([
+			0,
+			.35,
+			.95
+		], {
+			k: 0,
+			r: 1.2,
+			life: .2,
+			a: .4,
+			c: [
+				.8,
+				.88,
+				1
+			]
+		});
+		game$7.stop = Math.max(game$7.stop, .08);
+		game$7.kv += 2;
+		if (opts$3.shake) game$7.quake = Math.max(game$7.quake, .3);
+		duWord(tr("duDeflect"), 0, .58, .85, "#cfdcff");
+		duTip(tr("duWaitGuard"), 2.4);
+		buzz(2, 40);
+		if (live()) duPlay("parry", .9, 0, .66);
 	}
 	function duClink(at, s) {
 		duSparks(at, 8, 2.2, [
@@ -28326,6 +28393,16 @@ void main(){
 		buzz(1, 20);
 		if (live()) duPlay("block", slam ? 1.1 : .8, s * .3, slam ? .82 : 1);
 	}
+	function handsOff() {
+		for (const h of hands) if (h.phase === "out" || h.phase === "hold") {
+			h.cmd ??= { K: KINDS.straight };
+			h.from = clonePose(h.pose);
+			h.phase = "back";
+			h.t = 0;
+			h.queue = null;
+		}
+		dropPunch();
+	}
 	function duTired() {
 		duKnock(0, [
 			.5,
@@ -28357,14 +28434,7 @@ void main(){
 		}
 		if (!REDUCED) D.cr = -s * (slam ? .1 : .06);
 		game$7.kv += slam ? 4 : 2.4;
-		for (const h of hands) if (h.phase === "out" || h.phase === "hold") {
-			h.cmd ??= { K: KINDS.straight };
-			h.from = clonePose(h.pose);
-			h.phase = "back";
-			h.t = 0;
-			h.queue = null;
-		}
-		dropPunch();
+		handsOff();
 		duEl.box.classList.remove("ouch");
 		duEl.box.offsetWidth;
 		duEl.box.classList.add("ouch");
@@ -28701,6 +28771,8 @@ void main(){
 		on$1("dodge", duDodge$1);
 		on$1("guard-up", duShield);
 		on$1("guard-break", duOpened);
+		on$1("deflect", duDeflect);
+		on$1("winded", duShort);
 		on$1("tired", duTired);
 		on$1("posture-break", duBreak);
 		on$1("phase-change", duPhase);
@@ -30851,9 +30923,12 @@ void main(){
 		again$1 = (was) => {
 			if (was.status === "lose" && duel.state !== "lose") game$7.slow = 1;
 		};
-		duStuck = () => {
-			const no = !canPunch(duel.s);
-			again$1(act({ type: "punch-pressed" }));
+		duStuck = (kind) => {
+			const no = !canPunch(duel.s, kind);
+			again$1(act({
+				type: "punch-pressed",
+				kind
+			}));
 			return no;
 		};
 		demo = lessonPlayer({

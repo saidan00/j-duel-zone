@@ -41,7 +41,7 @@ export const narrow=()=>view.aR<.8,CLOSE:Pose[]=[{L:[-.44,-.22,.52],R:[.50,.10,.
 export function setPose(o:Pose){const two=look.twoTo>.5;bones.set({...narrow()?CLOSE[+two]:two?REST2:{},...o});look.openTo=o.open?1:0;const q=o.shield||(narrow()?[-.12,.06]:REST.slice(14));rig.to[14]=q[0]!;rig.to[15]=q[1]!}
 /** Every frame, whatever it is doing. The pose itself moves with spring(), on its own clock */
 export function stepBody(dt:number,raw:number){const k=(s:number)=>1-Math.exp(-dt*s);look.clock+=dt;look.two+=clamp(look.twoTo-look.two,-dt*2.2,dt*2.2);look.storm=lerp(look.storm,1+.25*look.two,k(4));
-  look.open+=clamp(look.openTo-look.open,-dt*7,dt*7);look.rings=lerp(look.rings,look.ringsTo,1-Math.exp(-raw*(look.ringsTo>look.rings?26:5)));pieces.t+=dt}
+  look.open+=clamp(look.openTo-look.open,-dt*7,dt*7);look.rings=lerp(look.rings,look.ringsTo,1-Math.exp(-raw*(look.ringsTo>look.rings?26:D.state==='guard'?16:5)));pieces.t+=dt}
 export const spring=bones.spring;
 export function resetBody(){rig.x=[...REST];rig.v.fill(0);rig.pad.fill(0);rig.padV.fill(0);look.two=look.twoTo=look.open=look.rings=look.ringsTo=0;look.storm=1;look.whole=true;setPose({});for(let i=0;i<16;i++)rig.x[i]=rig.to[i]!}
 

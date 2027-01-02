@@ -21,6 +21,7 @@ export interface Foe {
   guard: {
     at: readonly number[];              // in phase 2 it guards once it has made this many attacks, one guard for each number
     every?: readonly [number, number];  // in phase 1 it guards after this many combos, at least and at most. Left out: never
+    deflect?: number;                   // seconds from raising the guard in which every punch, heavy ones too, is deflected and answered with the counterattack. Left out: never
     time: number; chip: number; patience: number; // chip: part of a quick hit that gets through. patience: quick hits it takes before the counterattack
     counter: BeatDef;                   // that counterattack
     over?: BeatDef;                     // the attack it makes when nobody opened its guard in time. Left out: it just lowers it
@@ -68,7 +69,7 @@ const guardian: Foe = {
   grab: { after: 2, from: 3 }, repeat: 0.7,
   speed: { phase2: 1.1, round: 0.06, rounds: 5 },
   quick: 0.45,
-  guard: { at: [2, 7], every: [1, 2], time: 1.7, chip: 0.05, patience: 2, counter: ['sweep', 0.42], over: ['ram', 0.66], breakRest: 1.15, breakPost: 12 },
+  guard: { at: [2, 7], every: [1, 2], deflect: 0.3, time: 1.7, chip: 0.05, patience: 2, counter: ['sweep', 0.42], over: ['ram', 0.66], breakRest: 1.15, breakPost: 12 },
 };
 
 export const FOES = { wooden, guardian } satisfies Record<string, Foe>;

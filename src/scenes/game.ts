@@ -12,7 +12,7 @@ import {TUNING,finisherGate,trainingRage} from '../combat/rules.ts';
 import {battle} from './battle.ts';
 import {createPace,pressPunch,stepPace} from '../stances/beat.ts';
 import {nextHand,requestPunch,throwPunch} from '../stances/hands.ts';
-import {nextStance,stance,swap} from '../stances/stance.ts';
+import {KINDS,nextStance,stance,swap} from '../stances/stance.ts';
 import {FX,audioOn,chainSound,fin,flashPad,hitSound,koSlamSound,koSound,pickFinisher,spawnFx,startFinisher,toast} from '../late.ts';
 import {KO_HIT} from '../target/ko-sound.bake.ts';
 export const game={hits:0,combo:0,best:store.get('best',0),last:-9,rage:0,keep:0,heat:0,time:0,stop:0,slow:1,shake:0,quake:0,kz:0,kv:0,kzTo:0,wave:0,flash:0,lean:0,script:[],busy:false,rot:.1,spin:0};
@@ -76,17 +76,17 @@ function koEnd(d=0,y=.12){ // d: delayed by how many seconds; y: where across th
 /* In a fight the punches keep a beat (stances/beat.ts), the bag takes them as fast as they come */
 const pace=createPace(),punch=go=>{if(target.training)go();else pressPunch(pace,game.time,go)};
 export const dropPunch=()=>{pace.kept=null},stepPunch=()=>{if(target.training)dropPunch();else stepPace(pace,game.time)};
-const canThrow=()=>!game.busy&&!swap.to&&!(target.stuck&&target.stuck());
+const canThrow=k=>!game.busy&&!swap.to&&!(target.stuck&&target.stuck(KINDS[k].type||'fast'));
 /* Every device ends here: id is an action of ui/actions.ts. o.at: when it was really pressed (performance.now(), only the controller needs it), o.hand: this hand must punch, o.by: the on-screen button for several moves that chose this one, its hands change at random */
 export function press(id,o={}){
   const a=ACT[id];audioOn();flashPad(o.by||id);if(a.guard||a.dodge)dropPunch();if(a.guard){if(target.guard)target.guard(true,o.at);return}if(a.dodge){if(target.dodge)target.dodge(o.at);return}if(a.sys){nextStance();return}
   if(a.fin!=null){if(!fin.cur)unleash(a.fin);else if(fin.t>.2&&fin.cur.skip)fin.cur.skip();return} // press again to skip the cutscene
-  punch(()=>{const k=canThrow()&&stance.moves[id]?.[0];if(!k)return false;requestPunch(nextHand(o.hand,!!o.by),k);return true});
+  punch(()=>{const k=stance.moves[id]?.[0];if(!k||!canThrow(k))return false;requestPunch(nextHand(o.hand,!!o.by),k);return true});
 }
 export function release(id){if(ACT[id].guard&&target.guard)target.guard(false)}
 export function punchAt(x,y){ // a tap right on the target: punch that spot. The middle takes turns, the sides use the hand on that side
-  audioOn();punch(()=>{if(!canThrow())return false;
+  audioOn();punch(()=>{
   const c=project(target.body.pos),k=pxPerUnit(BR),lx=(x-c[0])/k,ly=clamp((c[1]-y)/k,-1.05,1.05),ang=Math.asin(clamp(lx/BR,-.95,.95));
-  const m=stance.aim(ang,ly);requestPunch(nextHand(Math.abs(lx)>.12?(lx<0?L:Rt):undefined),m.kind,{aim:{ang:m.ang,y:ly}});return true});
+  const m=stance.aim(ang,ly);if(!canThrow(m.kind))return false;requestPunch(nextHand(Math.abs(lx)>.12?(lx<0?L:Rt):undefined),m.kind,{aim:{ang:m.ang,y:ly}});return true});
 }
 

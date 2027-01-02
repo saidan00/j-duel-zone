@@ -293,8 +293,23 @@ test('boss 2 raises its shield after every one or two combos, already in phase 1
   assert.deepEqual([up({ due: 0 }, () => 0).due, up({ due: 0 }, () => 0.99).due], [...GS.every!]);
   assert.equal(createDuel(FOES.guardian).due, GS.every![1]); // not before the first attacks were seen
 });
+test('a punch that lands while the shield is going up is deflected, quick or heavy, and the sweep follows at once', () => {
+  for (const type of ['fast', 'heavy'] as const) {
+    const g = shielded({ status: 'guard', wait: GS.time, t: GS.deflect! - 0.01 }), r = hitBoss(g, 1, type);
+    assert.deepEqual([r.state.status, r.state.seq[0].move, r.state.hp, r.state.post], ['atk', 'sweep', g.hp, g.post]);
+    assert.ok(types(r.events).includes('deflect')); assert.equal(resolved(r.events)!.result, 'blocked');
+  }
+  assert.equal(hitBoss(duel({ status: 'guard', phase: 2, hp: 200, wait: 1.5 }), 1, 'heavy').state.status, 'open'); // boss 1 has no deflect
+});
+test('a heavy punch costs stamina, a quick one does not, and with the posture broken nothing does', () => {
+  const C = TUNING.punch.st, press = (o: Partial<DuelState>, kind: 'fast' | 'heavy') => run(duel({ clk: 4, ...o }), { type: 'punch-pressed', kind });
+  const a = press({ st: 50 }, 'heavy').state; assert.deepEqual([a.st, a.spent, a.punched], [50 - C, 4, 4]);
+  assert.equal(press({ st: 50 }, 'fast').state.st, 50); assert.equal(press({ st: 50, status: 'stag' }, 'heavy').state.st, 50);
+  const low = press({ st: C - 1 }, 'heavy'); assert.deepEqual([low.state.st, low.state.punched, types(low.events)], [C - 1, -9, ['winded']]);
+  assert.equal(canPunch(duel({ st: C - 1 }), 'heavy'), false); assert.equal(canPunch(duel({ st: C - 1 }), 'fast'), true);
+});
 test('the shield: a heavy hit opens it, quick hits bounce off until it sweeps, doing nothing gets a ram', () => {
-  const g = shielded({ status: 'guard', wait: GS.time });
+  const g = shielded({ status: 'guard', wait: GS.time, t: GS.deflect });
   const open = hitBoss(g, 1, 'heavy');
   assert.deepEqual([open.state.status, open.state.wait, types(open.events).includes('guard-break')], ['open', GS.breakRest, true]);
   let r = hitBoss(g); assert.deepEqual([r.state.status, r.state.poked], ['guard', 1]);

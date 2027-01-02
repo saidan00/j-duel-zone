@@ -79,8 +79,8 @@ export interface Target {
   sun?(): { from: number[]; c: number[]; air: number[]; k: number; skin?: number };
   /** How much the background heats up, 0 to 1 */
   heat(): number;
-  /** The player currently cannot punch (exhausted, down, awaiting the finishing blow). May handle that press itself, for example press to rematch */
-  stuck?(): boolean;
+  /** The player currently cannot punch (exhausted, down, awaiting the finishing blow, no stamina for a heavy one). kind: the punch that was pressed; if it can be thrown, this call also pays for it. May handle that press itself, for example press to rematch */
+  stuck?(kind?: 'fast' | 'heavy'): boolean;
   guard?(on: boolean, at?: number): void;
   /** The player leans out of the way. at: when it was really pressed, like guard */
   dodge?(at?: number): void;

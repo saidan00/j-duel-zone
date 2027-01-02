@@ -50,7 +50,7 @@ export function duGuard(on:boolean,at=performance.now()){ // at: when the button
   again(act({type:'guard',down:true,offset,busy:!!(game.busy||swap.to)},was=>{if(D.press===was.press||was.status==='lose')return;duGuardUp()}));
 }
 function duDodge(at=performance.now()){if(duel.on)act({type:'dodge',offset:clamp((at-prev)/1000,0,.05)*duel.rate,busy:!!(game.busy||swap.to)})}
-const duStuck=()=>{const no=!canPunch(duel.s);again(act({type:'punch-pressed'}));return no}; // while down, out of stamina, or waiting for the finishing blow you cannot punch
+const duStuck=(kind?:'fast'|'heavy')=>{const no=!canPunch(duel.s,kind);again(act({type:'punch-pressed',kind}));return no}; // while down, out of stamina, or waiting for the finishing blow you cannot punch
 
 /* ── Tutorial cards ── */
 const demo=lessonPlayer({commit,play(events){emitAll(battle,events);battle.flush()},slow(k){game.slow=k},fresh:duFresh,

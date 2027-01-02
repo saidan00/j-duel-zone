@@ -72,8 +72,9 @@ function duSwing({move:k,type,side:s}:Beat){ // start the swing: remember where 
 function duOpen(){stiff(9);duSet(duel.who.pose.open)}
 
 /* ── The player dodges ── */
+function duShort(){duEl.box.classList.remove('short');void duEl.box.offsetWidth;duEl.box.classList.add('short')} // not enough stamina: its bar shakes
 function duDodge({side:s,ok}:{side:Side;ok:boolean}){
-  const D=duel;if(!ok){duEl.box.classList.remove('short');void duEl.box.offsetWidth;duEl.box.classList.add('short');return} // not enough stamina: its bar shakes
+  const D=duel;if(!ok){duShort();return}
   D.leanTo=s*(REDUCED?.45:1);D.leanT=TUNING.dodge.evade+.04;buzz(1,12);if(live())duPlay('dash',.8,s*.4);
 }
 function duDodged({type,perfect}:BossHit){
@@ -88,6 +89,10 @@ function duShield(){stiff(17);duSet(duel.who.pose.shield);if(live())duPlay('rais
 function duOpened(){ // pushed open
   stiff(13);duSet(duel.who.pose.opened);duKick(2,-3);duSparks([0,.35,.8],26,3.4,[1,.72,.35]);duFlash([0,.35,.9],{k:0,r:1.1,life:.22,a:.3,c:[1,.80,.42]});
   game.stop=Math.max(game.stop,.07);if(opts.shake)game.quake=Math.max(game.quake,.25);duWord(tr('duOpened'),0,.58,.8,'#fff');buzz(2,30);if(live())duPlay('opened',.45,0,1.5);
+}
+function duDeflect(){ // it threw the punch back while the guard was going up; its counterattack is already on the way
+  handsOff();duKnock(0,[.34,.16,.34]);duKick(2,3);duSparks([0,.35,.9],30,4.2,[.8,.88,1]);duFlash([0,.35,.95],{k:0,r:1.2,life:.20,a:.4,c:[.8,.88,1]});
+  game.stop=Math.max(game.stop,.08);game.kv+=2;if(opts.shake)game.quake=Math.max(game.quake,.3);duWord(tr('duDeflect'),0,.58,.85,'#cfdcff');duTip(tr('duWaitGuard'),2.4);buzz(2,40);if(live())duPlay('parry',.9,0,.66);
 }
 export function duClink(at:readonly number[],s:number){duSparks(at,8,2.2,[.8,.88,1],s);duFlash(at,{k:2,r:.26,life:.08,c:[.8,.88,1]});if(live())duPlay('clink',.7,s*.3,1.45)} // a quick hit bounces off
 
@@ -112,11 +117,12 @@ function duBlock({move,side:s,missed}:BossHit){
   const slam=big(move),at=[s*DU_AT[0],DU_AT[1],DU_AT[2]+.05];duKnock(slam?0:s,[.05,-.12,.20]);duFlash(at,{k:2,r:.34,life:.10,c:[1,.62,.30]});duSparks(at,9,1.7,[1,.7,.4],s);
   game.stop=Math.max(game.stop,.03);if(opts.shake)game.quake=Math.max(game.quake,slam?.4:.2);game.kv+=slam?1.6:.8;duKick(2,-1);buzz(1,20);if(live())duPlay('block',slam?1.1:.8,s*.3,slam?.82:1);
 }
+function handsOff(){for(const h of hands as unknown as Hand[])if(h.phase==='out'||h.phase==='hold'){h.cmd??={K:(KINDS as Record<string,Move>).straight};h.from=clonePose(h.pose);h.phase='back';h.t=0;h.queue=null}dropPunch()} // hit or deflected while punching: both hands come back
 function duTired(){duKnock(0,[.5,-.35,.3]);duWord(tr('duTired'),0,.2,.85,'#cfcdf3');if(live())duPlay('hurt',.8,0,.8)}
 function duHurt({move,side:s,type,through,chased}:BossHit){
   const D=duel,slam=big(move);D.grayTo=0;D.grayK=2.2;if(type==='grab'){duKnock(0,[.5,-.4,.3]);game.kzTo=0;game.kv-=6}if(through||chased)duTip(tr(through?'duNoGuard':'duNoDodge'),2.4);if(chased)D.leanT=0; // grabbed: yanked forward. Caught while dodging: thrown back to the middle
   game.stop=Math.max(game.stop,.06);if(opts.shake){quake(slam?.95:.6,slam?14:8);game.lean=clamp(game.lean-s*.9,-1,1)}if(!REDUCED)D.cr=-s*(slam?.10:.06);game.kv+=slam?4:2.4;
-  for(const h of hands as unknown as Hand[])if(h.phase==='out'||h.phase==='hold'){h.cmd??={K:(KINDS as Record<string,Move>).straight};h.from=clonePose(h.pose);h.phase='back';h.t=0;h.queue=null}dropPunch(); // hit while punching, so the punch is interrupted
+  handsOff();
   duEl.box.classList.remove('ouch');void duEl.box.offsetWidth;duEl.box.classList.add('ouch');buzz(3,90);if(live()){duPlay('hurt',slam?1.15:.9,s*.2,slam?.85:1);duDuck(.45,.3)}
 }
 function duLose(){duHandsBack();duSlow(.25,1);stiff(7);duSet(duel.who.pose.lost);duSongStop();if(live())duPlay('fall',1);duEl.end.hidden=false;duEl.end.innerHTML='';const a=document.createElement('b'),c=document.createElement('span');a.textContent=tr('duLose');c.textContent=tr('duAgain');duEl.end.append(a,c);duTip('')}
@@ -139,7 +145,7 @@ export function duStand(){ // the finisher is about to play: stand straight so i
 const on=<K extends keyof CombatEvents>(type:K,fn:(e:CombatEvents[K])=>void)=>battle.on(type,e=>{if(duel.on)fn(e)},PRIORITY.target);
 on('beat-start',duBeat);on('tell',duTell);on('swing',duSwing);on('combo-end',duOpen);
 on('hit-resolved',e=>{if(e.by==='boss')({parried:duParry,blocked:duBlock,hit:duHurt,dodged:duDodged})[e.result as 'parried'|'blocked'|'hit'|'dodged'](e as BossHit)});
-on('dodge',duDodge);on('guard-up',duShield);on('guard-break',duOpened);
+on('dodge',duDodge);on('guard-up',duShield);on('guard-break',duOpened);on('deflect',duDeflect);on('winded',duShort);
 on('tired',duTired);on('posture-break',duBreak);on('phase-change',duPhase);on('roar',duRoar);on('finish-ready',duFinish);on('lose',duLose);
 on('round-start',()=>{duFresh();setRage(0)});
 

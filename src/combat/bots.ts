@@ -40,7 +40,7 @@ export function play(bot: Bot, seed: number, foe: Foe = FOES.wooden, secs = 240)
       if (h.result === 'hit') flying = []; // being hit stops the punch
     }
   };
-  const throwIt = (type: 'fast' | 'heavy') => { const k = type === 'heavy' ? HEAVY : FAST; act({ type: 'punch-pressed' }); flying.push({ at: time + k.out, type }); ready = time + k.gap };
+  const throwIt = (want: 'fast' | 'heavy') => { const type = canPunch(s, want) ? want : 'fast', k = type === 'heavy' ? HEAVY : FAST; act({ type: 'punch-pressed', kind: type }); flying.push({ at: time + k.out, type }); ready = time + k.gap };
   act({ type: 'land' });
   while (time < secs && s.status !== 'finish' && s.status !== 'lose') {
     time += dt; act({ type: 'tick', dt, raw: dt });
@@ -63,7 +63,7 @@ export function play(bot: Bot, seed: number, foe: Foe = FOES.wooden, secs = 240)
     else if (bot.punch === 'quick') throwIt('fast');
     else if (bot.punch === 'heavy') throwIt('heavy');
     else if (open) throwIt(bot.punch === 'onlyquick' ? 'fast' : 'heavy');
-    else if (bot.punch !== 'open' && s.status === 'guard' && s.t > 0.25) throwIt(bot.punch === 'onlyquick' ? 'fast' : 'heavy');
+    else if (bot.punch !== 'open' && s.status === 'guard' && s.t > Math.max(0.25, foe.guard.deflect ?? 0)) throwIt(bot.punch === 'onlyquick' ? 'fast' : 'heavy');
   }
   return { win: s.status === 'finish', time, health: Math.max(0, s.my) / TUNING.my, results, events };
 }
