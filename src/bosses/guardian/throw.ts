@@ -25,18 +25,17 @@ const soft=(p:number)=>p*p*(3-2*p),KEYS:(View&{t:number;go(p:number):number})[]=
   {t:CAUGHT,at:[.22,.15,3.70],look:[.12,.30,0],roll:0,go:p=>1-(1-p)**3}, // yanked forward
   {t:LIFTED,...HELD,go:soft},
   {t:SWUNG,...REDUCED?HELD:{at:[-1.55,1.45,1.90],look:[.10,.75,.05],roll:-.42},go:soft},
-  {t:LANDED,at:[.90,-1.95,7.40],look:[0,-.10,0],roll:.50-2*Math.PI,go:REDUCED?soft:p=>p*(1.45-.45*p)}, // head over heels: the roll goes once around
-  {t:RISE,at:[.90,-1.95,7.40],look:[0,-.10,0],roll:.50-2*Math.PI,go:soft},
-  {t:UP,at:[.30,-.35,5.90],look:[-.12,-.05,0],roll:-2*Math.PI,go:soft},
-  {t:BACK,at:[.28,-.20,5.75],look:[-.08,-.03,0],roll:-2*Math.PI,go:soft},
-  {t:END,...HOME,roll:-2*Math.PI,go:soft},
+  {t:LANDED,at:[.90,-1.95,7.40],look:[0,-.10,0],roll:.50,go:REDUCED?soft:p=>p*(1.45-.45*p)}, // the view only tilts, from one side to the other, and never turns over
+  {t:RISE,at:[.90,-1.95,7.40],look:[0,-.10,0],roll:.50,go:soft},
+  {t:UP,at:[.30,-.35,5.90],look:[-.12,-.05,0],roll:0,go:soft},
+  {t:BACK,at:[.28,-.20,5.75],look:[-.08,-.03,0],roll:0,go:soft},
+  {t:END,...HOME,go:soft},
 ];
 function eyes(u:number):View{
   const i=clamp(KEYS.findIndex(k=>k.t>u),0,KEYS.length-1)||(u<=0?1:KEYS.length-1),a=KEYS[i-1]!,b=KEYS[i]!,p=clamp((u-a.t)/(b.t-a.t),0,1),e=b.go(p),at=mix3(a.at,b.at,e);
   if(b.t===LANDED)at[1]!+=(REDUCED?.3:1.1)*4*e*(1-e); // a throw is an arc
   if(!REDUCED){if(b.t===RISE)at[1]!+=.16*Math.exp(-5*p)*Math.abs(Math.sin(p*9));if(b.t===END)at[1]!+=.055*Math.abs(Math.sin((u-BACK)*Math.PI*4.3))*(1-p)} // bounces once, then runs
-  const r=REDUCED||!opts.shake?0:lerp(a.roll,b.roll,b.t===LANDED?soft(p):e);
-  return{at,look:mix3(a.look,b.look,e),roll:r-2*Math.PI*Math.round(r/(2*Math.PI))}}
+  return{at,look:mix3(a.look,b.look,e),roll:REDUCED||!opts.shake?0:lerp(a.roll,b.roll,b.t===LANDED?p*p:e)}} // in flight it keeps the tilt of the swing at first, as on the sheet
 
 /* Its body at the same moments. L is the hand that holds, until it lets go */
 const caught:Pose={root:[0,-.08,.70],turn:[.05,.20,0],head:[-.18,-.05],R:[.90,.30,.60],open:'L'};

@@ -92,7 +92,7 @@ The shield cracks as health drops, so it needs no bar of its own. At zero it bre
 - ★ **In the grab the palms face each other,** in both phases.
 - ★ **A grab that is not dodged, only in this phase:** its right hand lifts the player up and throws them far away, all seen from the player's own eyes. Four steps: caught, lifted, swung back, thrown.
 - ★ **After the throw it does not follow.** It stays on its spot and beckons "come here" with its right hand, palm toward itself, fingers curling in. The player gets up and runs back to it. So the boss never leaves the middle of the drum on the floor, the background stays the same, and finishers keep their aim.
-- Around the throw: the color comes back as soon as the player is caught, because gray means "dodge now" and it is too late for that. It does not attack before the player is back. With reduced motion there is no swing and no turning over.
+- Around the throw: the color comes back as soon as the player is caught, because gray means "dodge now" and it is too late for that. It does not attack before the player is back. ★ **In flight the view only tilts,** from one side to the other, and never goes around (2027-01-02: a full turn was tried and turned down). With reduced motion there is no swing and no tilt.
 
 **Finish:** the armor bursts apart, the halves with it, and the storm inside gets out as violet lightning (`storm.ts`). These two moments, the drum bursting and the end, are the only ones with lightning: nothing has to be read then. In phase 2 the halves stay on the forearms during a finisher, with the arms wide enough to leave the chest free.
 
