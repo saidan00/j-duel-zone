@@ -39,8 +39,7 @@ const shield=(x:number,y:number,z:number)=>{const q=Math.hypot(x,y);let d=smax(s
   d=smin(d,ell(x,y,z,0,0,.128,.075,.075,.035),.01);return Math.min(d,cap(x,y,z,[-.50,.0,-.045],[.50,.0,-.045],.035,.035),cap(x,y,z,[0,-.48,-.03],[0,.48,-.03],.030,.030))};
 // Phase 2: the drum bursts along this line, and each half bends round the outside of a fist
 export const BEND=.50,edge=(y:number)=>{const t=(v:number)=>Math.abs(v-Math.floor(v)-.5)*2;return -.055+.085*t(y*2.3+.2)+.040*t(y*6.1)};
-const half=(s:number)=>(x:number,y:number,z:number)=>{const u=Math.atan2(x,z+BEND)*BEND,w=Math.hypot(x,z+BEND)-BEND;let d=Math.max(shield(u,y,w),(edge(y)-u)*s*.8)*.9;
-  for(const k of[-.20,.20])d=Math.min(d,smax(smax(Math.abs(y-k)-.045,Math.abs(w+.16)-.13,.01),Math.abs(u-s*.02)-.19,.01));return d}; // two clamps hold it on the arm
+const half=(s:number)=>(x:number,y:number,z:number)=>{const u=Math.atan2(x,z+BEND)*BEND,w=Math.hypot(x,z+BEND)-BEND;return Math.max(shield(u,y,w),(edge(y)-u)*s*.8)*.9};
 const split=(x:number,y:number,z:number)=>Math.min(Math.max(shield(x-.06,y,z),(edge(y)-x+.06)*.8),Math.max(shield(x+.06,y,z),(x+.06-edge(y))*.8));
 export const PANEL=(a:number,t:number)=>{const A=Math.abs(a),f=lerp(.50,.36,t),w=(Math.PI-2*f)/3;if(A<f)return[0,A/f,(f-A)];if(A>Math.PI-f)return[4,(Math.PI-A)/f,A-Math.PI+f];const k=Math.floor((A-f)/w),r=(A-f)-k*w;return[1+k,Math.abs(r/w-.5)*2,Math.min(r,w-r)]};
 const SK=1.56;
