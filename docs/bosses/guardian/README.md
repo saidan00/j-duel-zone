@@ -35,9 +35,11 @@ Hit sound: low and ringing, a full boom on the shield. Hits dent it and throw sp
 
 ## Attacks
 
-![Phases and wind-ups](moves.webp)
+![Phase 1: wind-up and strike of every attack, and the shield guard](moves.webp)
 
-*The sketch is older than the two blueprints: its shoulders are too big, and in phase 2 only the fists flash instead of the fist and its half of the drum. Where they differ, the blueprints are right.*
+![Phase 2: wind-up and strike of every attack, the throw, "come here", the drum guard, how it starts and ends](moves-phase-2.webp)
+
+*★ Both sheets approved on 2027-01-02. They are drawn from the blueprint shapes with the camera of the game, so the poses in `source/moves.ts` are a start for the real ones.*
 
 | Attack | Type | Phase | Answer |
 |---|---|---|---|
@@ -72,7 +74,11 @@ The shield cracks as health drops, so it needs no bar of its own.
 - **The fists are held upright,** thumb side up and knuckles one above another (asked for by the project owner), not flat as in phase 1.
 - Cracks also run across the back, through the bronze sun. The core grows, the middle of each pauldron lights up, the waist flares.
 - It strikes with both hands. Quick hits in a string come **evenly, like a drum beat**, so a player who finds the rhythm can parry them all; the heavy hit at the end comes later than the beat.
-- It guards less, only crossing its arms once or twice.
+- It guards less, only once or twice. ★ **It punches its fists together and the halves slam shut into one drum** in front of its chest. To close, each half slides a little along the forearm. The fists are hidden once it is shut, so show them meeting on the way. The blueprint still says it crosses its arms: that line is out of date.
+- ★ **In the grab the palms face each other,** in both phases.
+- ★ **A grab that is not dodged, only in this phase:** its right hand lifts the player up and throws them far away, all seen from the player's own eyes. Four steps: caught, lifted, swung back, thrown.
+- ★ **After the throw it does not follow.** It stays on its spot and beckons "come here" with its right hand, palm toward itself, fingers curling in. The player gets up and runs back to it. So the boss never leaves the middle of the drum on the floor, the background stays the same, and finishers keep their aim.
+- Around the throw: the color comes back as soon as the player is caught, because gray means "dodge now" and it is too late for that. It does not attack before the player is back. With reduced motion there is no swing and no turning over.
 
 **Finish:** the armor bursts apart and the storm inside gets out. By then the shield is already broken, so it is never in the way of a finisher.
 
@@ -89,7 +95,8 @@ The shield cracks as health drops, so it needs no bar of its own.
 - **Dark body on a dark arena.** Light its outline.
 - **The violet light on the halves must not mix with the tell.** While an attack is announced, the broken edge and the cracks of that half take the color of the tell too, so the whole hand is one color.
 - **Halves near the head.** They are wide: in twin hammers and the grab, turn them outward so they cover neither the eyes nor the pauldrons.
-- **Twin hammers hides the eyes in the sketch.** Keep the fists apart, beside the head.
+- **Twin hammers can hide the eyes.** Keep the fists apart, beside the head.
+- **Open hands.** The grab, the throw and "come here" need an open hand and one with curled fingers; `source/body.bake.ts` draws both (`claw`, `curl`), the game has only fists so far. In phase 1 the shield hangs on the forearm during the grab.
 - **Height.** It is 3.87 tall on the blueprint and boss 1 is about 4.8. In the game the skirt is longer (`SKIRT` in `src/bosses/guardian/body.bake.ts`). ★ The whole body is only slightly enlarged (`SIZE` in `body.ts` beside it), so that its hem touches the floor boss 1 stands on. Any larger and it looks nearer than boss 1, any smaller and its head looks too little beside it.
 - **Distance.** ★ It stands where boss 1 stands. Its chest is deeper, so the body steps back (`BACK` in `body.ts`) until both chests are equally far from the player. The shield still reaches closer than the fists of boss 1.
 - **Upright phones.** Standing, the shield and the halves come closer (`CLOSE` in `body.ts`), but with arms wide or up they are cut off at the edge. Give every attack its own pose for narrow screens.
@@ -98,4 +105,4 @@ The shield cracks as health drops, so it needs no bar of its own.
 
 ## Drawing it again
 
-`node docs/bosses/guardian/source/draw.mjs` redraws all the pictures from `source/` (needs Chrome); add `blueprint`, `blueprint-phase-2` or `moves` for only one. `node tests/looks.mjs guardian --docs` takes the pictures of the body in the game (`model.webp`, `model-phase-2.webp`) again.
+`node docs/bosses/guardian/source/draw.mjs` redraws all the pictures from `source/` (needs Chrome); add `blueprint`, `blueprint-phase-2`, `moves` or `moves-phase-2` for only one, and a folder to put a draft there. `figure.ts` draws the body for all four, `moves.ts` holds the pose of every attack. `node tests/looks.mjs guardian --docs` takes the pictures of the body in the game (`model.webp`, `model-phase-2.webp`) again.

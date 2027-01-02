@@ -34,6 +34,10 @@ const tube=(x:number,y:number,z:number,a:number,b:number,r1:number,r2:number)=>s
 const up=(x:number,y:number,z:number)=>Math.min(tube(x,y,z,-.02,.43,.125,.110),tube(x,y,z,.37,.45,.128,.128));
 const fore=(x:number,y:number,z:number)=>{let d=tube(x,y,z,.15,.52,.105,.135);d=Math.min(d,tube(x,y,z,.14,.20,.122,.122),tube(x,y,z,.30,.35,.140,.143),tube(x,y,z,.46,.54,.150,.158));
   let f=smax(smax(Math.abs(x)-.150,Math.abs(y)-.125,.07),Math.abs(z-.66)-.105,.07);for(let i=0;i<4;i++){const a=-.114+i*.076;f=smin(f,cap(x,y,z,[a,.085,.745],[a,-.060,.790],.047,.043),.014)}f=smin(f,cap(x,y,z,[-.145,-.01,.63],[-.05,-.125,.775],.050,.043),.018);return Math.min(d,f)};
+// An open hand on the same forearm, for the grab; with curl the fingers beckon. The palm faces down (-y), the thumb is where the one of the fist is
+const open=(curl:boolean)=>(x:number,y:number,z:number)=>{let d=tube(x,y,z,.15,.52,.105,.135);d=Math.min(d,tube(x,y,z,.14,.20,.122,.122),tube(x,y,z,.30,.35,.140,.143),tube(x,y,z,.46,.54,.150,.158));
+  let f=smax(smax(Math.abs(x)-.150,Math.abs(y)-.070,.06),Math.abs(z-.65)-.115,.06);const finger=(a:number[],b:number[],c:number[],r:number)=>{f=smin(f,Math.min(cap(x,y,z,a,b,r,r*.94),cap(x,y,z,b,c,r*.94,r*.66)),.022)};
+  for(let i=0;i<4;i++){const u=-.114+i*.076,l=i===0||i===3?-.03:0;if(curl)finger([u,.005,.74],[u*1.25,-.035,.90+l],[u*1.30,-.185,.875+l],.046);else finger([u,.005,.74],[u*1.75,.015,.93+l],[u*2.15,-.075,1.07+l],.046)}finger([-.12,-.02,.60],[-.25,-.035,.72],[-.285,-.095,.84],.050);return Math.min(d,f)};
 const shield=(x:number,y:number,z:number)=>{const q=Math.hypot(x,y);let d=smax(smax(q-.60,z-.055-.075*(1-q*q*2.6),.02),-.035-z,.02);
   d=smax(d,-smax(q-.50,z+.005,.02),.01);d=Math.min(d,Math.hypot(q-.600,z)-.042);d=Math.min(d,smax(Math.abs(q-.50)-.018,Math.abs(z+.05)-.05,.01)); // drum wall behind the face
   d=smin(d,ell(x,y,z,0,0,.128,.075,.075,.035),.01);return Math.min(d,cap(x,y,z,[-.50,.0,-.045],[.50,.0,-.045],.035,.035),cap(x,y,z,[0,-.48,-.03],[0,.48,-.03],.030,.030))};
@@ -51,5 +55,5 @@ export const PARTS:Record<string,()=>ReturnType<typeof netData>>={
   halfL:()=>netData(half(-1),[-.56,-.67,-.52],[.24,.67,.19],.0125),halfR:()=>netData(half(1),[-.24,-.67,-.52],[.56,.67,.19],.0125),split:()=>netData(split,[-.73,-.67,-.14],[.73,.67,.19],.0125),
   torso:()=>netData(torso,[-.72,-.24,-.54],[.72,.80,.56],.0115),helm:()=>netData(helm,[-.42,-.48,-.50],[.42,.48,.42],.0095),crest:()=>netData(crest,[-.60,.22,-.36],[.60,.92,.14],.0115),
   pad:()=>netData(pad,[-.40,-.40,-.34],[.40,.40,.22],.014),up:()=>netData(up,[-.16,-.16,-.06],[.16,.16,.50],.013),fore:()=>netData(fore,[-.23,-.21,.10],[.23,.17,.86],.0115),
-  shield:()=>netData(shield,[-.67,-.67,-.14],[.67,.67,.19],.0125),skirt:()=>netData(skirt,[-.92,-1.62,-.78],[.92,.04,.78],.0125),liner:()=>netData(liner,[-.75,-1.6,-.64],[.75,.05,.64],.05),inner:()=>netData(inner,[-.32,-.52,-.28],[.32,.90,.28],.025),
+  claw:()=>netData(open(false),[-.40,-.22,.10],[.36,.17,1.16],.0115),curl:()=>netData(open(true),[-.40,-.27,.10],[.36,.17,1.06],.0115),shield:()=>netData(shield,[-.67,-.67,-.14],[.67,.67,.19],.0125),skirt:()=>netData(skirt,[-.92,-1.62,-.78],[.92,.04,.78],.0125),liner:()=>netData(liner,[-.75,-1.6,-.64],[.75,.05,.64],.05),inner:()=>netData(inner,[-.32,-.52,-.28],[.32,.90,.28],.025),
   core:()=>netData((x,y,z)=>cap(x,y,z,[0,0,0],[0,0,1],.066,.066),[-.1,-.1,-.1],[.1,.1,1.1],.02),ball:()=>netData((x,y,z)=>ell(x,y,z,0,0,0,.080,.080,.080),[-.12,-.12,-.12],[.12,.12,.12],.018)};
