@@ -75,9 +75,9 @@ Closed armor outside, nothing but a storm inside. It hides behind its shield, an
 | When | Vietnamese | English |
 |---|---|---|
 | Enters | Bạn bảo mình ổn. Nó thì không. | You said you were fine. It is not. |
-| Phase 2, the shield bursts | Nén nữa là vỡ. | Hold it in, and it bursts. |
+| Phase 2, the shield bursts | Còn kìm nén nữa là nó sẽ vỡ. | Hold it in, and it bursts. |
 | Beaten | Sấm tan rồi. Thở đi. | The thunder is gone. Breathe. |
-| You lose | Nặng quá thì đặt xuống đã. Nó vẫn chờ. | Too heavy? Put it down. It will wait. |
+| You lose | Nặng quá thì đặt xuống. Nó vẫn chờ bạn. | Too heavy? Put it down. It will wait. |
 
 ### 3. Fire Swordsman (Nộ Hỏa Kiếm Khách): anger (cơn giận)
 
@@ -88,7 +88,7 @@ Fast, hot, hard to read. In phase 2 it changes from Fire to Lightning: under the
 | Enters | Nó đến trước khi bạn kịp nghĩ. | It is here before you can think. |
 | Phase 2, Fire turns to Lightning | Dưới cơn giận còn có thứ khác. | There is something under the anger. |
 | Beaten | Ngọn lửa vẫn cháy. Hãy học cách điều khiển nó. | The flame still burns. Learn to control it. |
-| You lose | Chậm lại một nhịp. Nó chỉ nhanh thôi. | Slow down a beat. Fast is all it is. |
+| You lose | Chậm một chút cũng chẳng sao. Đừng để nó cuốn đi. | Slow down a beat. Fast is all it is. |
 
 ### End of chapter 1
 
