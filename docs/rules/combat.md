@@ -59,7 +59,7 @@ Every attack is `fast`, `heavy` or `grab`. A player's move is heavy when its `KI
 
 ### How hard the bosses are
 
-**The table has boss 2 without its phase 2.** With it (2027-01-02, 300 to 400 fights each): right answers 100% in 54 s, the same with bad timing 19%, quick punches only 16%, never opens a guard 74%, hammering all the time 78%, only mashing, blocking or dodging 0%. So only bad timing suffers: its strings are longer, more hits come between two openings. No single attack is the reason, taking any one of them out, or the throw, changes nothing.
+**The table has boss 2 without its phase 2.** With it (2027-01-02, 300 to 400 fights each): right answers 100% in 54 s, the same with bad timing 19%, quick punches only 16%, never opens a guard 74%, hammering all the time 78%, only mashing, blocking or dodging 0%. So only bad timing suffers: its strings are longer, more hits come between two openings. No single attack is the reason, taking any one of them out, or the throw, changes nothing. ★ The owner keeps it this hard (2027-01-03).
 
 ★ **The owner played both and called the difficulty right** (2027-01-02); health and damage stay. Measured that day with the rules alone, 200 fights each, after the interrupt went away and the beat and the price of heavy punches came:
 

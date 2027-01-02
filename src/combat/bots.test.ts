@@ -40,7 +40,7 @@ test('the boss guards once or twice, and the player meets a grab', () => {
 const G = FOES.guardian, sloppy: Bot = { ...right, error: 0.13, miss: 0.15 };
 test('boss 2: the right answers win in about a minute, mashing or doing one thing over and over loses', () => {
   const a = many(right, 60, G), b = many(sloppy, 60, G), t = mean(a, r => r.time);
-  assert.ok(wins(a) > 0.97, `careful ${wins(a)}`); assert.ok(wins(b) > 0.35, `sloppy ${wins(b)}`);
+  assert.ok(wins(a) > 0.97, `careful ${wins(a)}`); assert.ok(wins(b) > 0.1, `sloppy ${wins(b)}`); // hard on bad timing since phase 2, kept on purpose: see docs/rules/combat.md
   assert.ok(t > 40 && t < 65, `takes ${t} seconds`);
   for (const [name, bot] of Object.entries<Bot>({
     'guard mashed': { spam: 'guard', punch: 'open' }, 'dodge mashed': { spam: 'dodge', punch: 'open' }, 'guard held': { hold: true, punch: 'open' }, 'dodging everything': { dodge: ALL, error: 0.07, miss: 0.05, punch: 'open' },
