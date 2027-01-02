@@ -4,7 +4,7 @@ import {$,clamp,lerp} from '../core/base.ts';
 import {dot,m4m} from '../core/math.ts';
 import {glc} from './webgl.ts';
 export const fxc=$('#fx'),fx=fxc.getContext('2d');
-export const view={W:1,H:1,dpr:1,q:1,inset:0,side:0,sideTo:0,insetTo:0,tan:.37,aR:1,k:1,cam:[0,0,5],roll:0,pitch:0,axes:null,VP:null,handVP:null,sway:null as null|{x:number;y:number;roll:number;yaw:number;lag:number}}; // sway {x,y,roll,yaw,lag}: the player steps aside. The target's camera() has already added x, y and roll to cam and roll; updateView() turns the camera by yaw and keeps the hands with the body. null: standing still. pitch: how many radians the head is bowed; axes: the camera's three axes (right, up, back)
+export const view={W:1,H:1,dpr:1,q:1,inset:0,side:0,sideTo:0,insetTo:0,cover:0,tan:.37,aR:1,k:1,cam:[0,0,5],roll:0,pitch:0,axes:null,VP:null,handVP:null,sway:null as null|{x:number;y:number;roll:number;yaw:number;lag:number}}; // cover: how much of the bottom a panel or the touch buttons hide, in pixels. inset: how far the picture makes room for it. sway {x,y,roll,yaw,lag}: the player steps aside. The target's camera() has already added x, y and roll to cam and roll; updateView() turns the camera by yaw and keeps the hands with the body. null: standing still. pitch: how many radians the head is bowed; axes: the camera's three axes (right, up, back)
 export function resize(){
   view.W=innerWidth;view.H=innerHeight;view.dpr=Math.min(devicePixelRatio||1,2);
   glc.width=Math.round(view.W*view.dpr*view.q);glc.height=Math.round(view.H*view.dpr*view.q);
@@ -12,13 +12,13 @@ export function resize(){
   measureInset();
 }
 export function measureInset(){
-  const portrait=view.H>view.W;let i=0;
+  const portrait=view.H>view.W;let i=0,pads=0;
   if(document.body.classList.contains('learning'))i=portrait?$('#mLearn').offsetHeight+24:0;
   else if(document.body.classList.contains('at-menu'))i=0; // the buttons are hidden, see homeCam()
   else if(document.body.classList.contains('sheet-open')&&innerWidth<=640&&portrait)i=$('#sheet').offsetHeight;
-  else if(document.body.dataset.input==='touch'&&portrait)i=view.H-($('#pads').getBoundingClientRect().top)+2;
+  else if(document.body.dataset.input==='touch'&&portrait)pads=view.H-($('#pads').getBoundingClientRect().top)+2; // see-through, so the picture stays where it is with keys
   const w=!portrait&&document.body.classList.contains('learning')?$('#mLearn').getBoundingClientRect().right:0;view.sideTo=w/view.W; // the tutorial panel takes the left side: move the boss to the middle of what is left
-  view.insetTo=clamp(i,0,view.H*.55);
+  view.insetTo=clamp(i,0,view.H*.55);view.cover=clamp(i+pads,0,view.H*.55);
 }
 export function updateView(dt){
   view.inset=lerp(view.inset,view.insetTo,1-Math.exp(-dt*9));

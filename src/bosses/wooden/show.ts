@@ -173,4 +173,4 @@ const duSeen:Record<string,number|string>={};let duLagV=1;
 export function duHud(){const D=duel,set=(k:keyof typeof duEl,v:number)=>{v=Math.round(clamp(v,0,1)*400)/400;if(duSeen[k]!==v){duSeen[k]=v;duEl[k].style.transform=`scaleX(${v})`}};
   const hp=D.hp/TUNING.hp;duLagV=hp>duLagV?hp:duLagV+(hp-duLagV)*(1-Math.exp(-D.raw*3.5));set('hp',hp);set('lag',duLagV);set('post',D.state==='stag'?1-D.t/D.wait:D.post/100);set('my',D.my/TUNING.my);set('st',D.st/100); // broken: the bar runs out with the time left until the boss recovers
   const c=(D.post>70||D.state==='stag'?'near ':'')+(D.my<30?'low ':'')+(D.st<35?'tired ':'')+(D.phase>1?'two ':'');if(duSeen.c!==c){duSeen.c=c;for(const k of['near','low','tired','two'])duEl.box.classList.toggle(k,c.includes(k+' '))}
-  const y=Math.round(view.insetTo);if(duSeen.y!==y){duSeen.y=y;duEl.box.style.setProperty('--above',y?`calc(${y}px + var(--lift,0px))`:null)}} // the hint sits above the touch buttons
+  const y=Math.round(view.cover);if(duSeen.y!==y){duSeen.y=y;duEl.box.style.setProperty('--above',y?`calc(${y}px + var(--lift,0px))`:null)}} // the hint sits above the touch buttons

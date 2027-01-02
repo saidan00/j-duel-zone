@@ -86,7 +86,7 @@ svg{fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-l
 #pads.full .ult span{filter:none;opacity:1}
 #pads.full .ult::after{display:none}
 /* Touch: one button for quick moves and one for heavy ones (KIND_BTN in ui/input.ts). A stance with .four keeps its four, along the sweep of the thumb: quick pair low, heavy pair high.
-   The box stays two rows high and the top button sticks out of it: measureInset() goes by the box, so the boss keeps its size. --lift moves the hint of an upright phone above that button. --r, --b: from the right and bottom edge, --d: size, all in button widths */
+   The box stays two rows high and the top button sticks out of it: measureInset() goes by the box, and the hint of a fight sits above it. --lift moves the hint of an upright phone above that button. --r, --b: from the right and bottom edge, --d: size, all in button widths */
 .pad.kind{display:none}
 body[data-input=touch]:not([data-pad]){--lift:calc(var(--pad)*1.13)}
 body[data-input=touch]:not([data-pad]) .right{display:block;position:relative;flex:none;width:calc(var(--pad)*2.6);height:calc(var(--pad)*2 + 8px)}

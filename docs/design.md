@@ -145,6 +145,7 @@ Order of work. ★ Nothing goes into the game before the owner has approved the 
 - ★ **No clutter of buttons.** In training on a tall screen, one corner button fans out into the others. A fight has only the pause button; the Guide is read before playing, not during.
 - ★ **Two fighters face each other** at the top, as in a fighting game: the player on the left, the boss on the right, each with picture, name and bars. Equal room is left on both sides, the pause button stands alone in the top right corner: a rounded square with an outlined picture like the other icons.
 - ★ **A phone is played with two thumbs,** upright and sideways alike: two attack buttons, blue and red, a picture and no words, guard and dodge too, all along the sweep of each thumb. Blue and red on a button mean an attack; guard is steel.
+- ★ **The boss stands in the same place with touch as with keys.** Touch buttons lie over the picture and never push it up, or its crest runs into the health bars.
 - ★ **Touch buttons are see-through,** so they do not hide the fight: half-clear fill, solid picture and rim, full color while pressed.
 - **Put a setting where it is used.** Fighting choices in Skills, things of the bag in training, the rest in Settings.
 - **Consistent corners:** rounded cards, round avatars, heavy lettering, ink `#1b1730`, paper `#f6f5ff`, red `#cf1f2b` for the main action only.

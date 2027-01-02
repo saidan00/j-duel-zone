@@ -97,7 +97,7 @@ svg{fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-l
 #pads.full .ult span{filter:none;opacity:1}
 #pads.full .ult::after{display:none}
 /* Touch: one button for quick moves and one for heavy ones (KIND_BTN in ui/input.ts). A stance with .four keeps its four, along the sweep of the thumb: quick pair low, heavy pair high.
-   The box stays two rows high and the top button sticks out of it: measureInset() goes by the box, so the boss keeps its size. --lift moves the hint of an upright phone above that button. --r, --b: from the right and bottom edge, --d: size, all in button widths */
+   The box stays two rows high and the top button sticks out of it: measureInset() goes by the box, and the hint of a fight sits above it. --lift moves the hint of an upright phone above that button. --r, --b: from the right and bottom edge, --d: size, all in button widths */
 .pad.kind{display:none}
 body[data-input=touch]:not([data-pad]){--lift:calc(var(--pad)*1.13)}
 body[data-input=touch]:not([data-pad]) .right{display:block;position:relative;flex:none;width:calc(var(--pad)*2.6);height:calc(var(--pad)*2 + 8px)}
@@ -7437,14 +7437,15 @@ void main(){ vec2 c=vec2(gl_VertexID&1,gl_VertexID>>1); vC=c; vQ=vec2(mix(-uX.x,
 	}
 	function measureInset() {
 		const portrait = view.H > view.W;
-		let i = 0;
+		let i = 0, pads = 0;
 		if (document.body.classList.contains("learning")) i = portrait ? $("#mLearn").offsetHeight + 24 : 0;
 		else if (document.body.classList.contains("at-menu")) i = 0;
 		else if (document.body.classList.contains("sheet-open") && innerWidth <= 640 && portrait) i = $("#sheet").offsetHeight;
-		else if (document.body.dataset.input === "touch" && portrait) i = view.H - $("#pads").getBoundingClientRect().top + 2;
+		else if (document.body.dataset.input === "touch" && portrait) pads = view.H - $("#pads").getBoundingClientRect().top + 2;
 		const w = !portrait && document.body.classList.contains("learning") ? $("#mLearn").getBoundingClientRect().right : 0;
 		view.sideTo = w / view.W;
 		view.insetTo = clamp(i, 0, view.H * .55);
+		view.cover = clamp(i + pads, 0, view.H * .55);
 	}
 	function updateView(dt) {
 		view.inset = lerp(view.inset, view.insetTo, 1 - Math.exp(-dt * 9));
@@ -7535,6 +7536,7 @@ void main(){ vec2 c=vec2(gl_VertexID&1,gl_VertexID>>1); vC=c; vQ=vec2(mix(-uX.x,
 			side: 0,
 			sideTo: 0,
 			insetTo: 0,
+			cover: 0,
 			tan: .37,
 			aR: 1,
 			k: 1,
@@ -29129,7 +29131,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 				"two"
 			]) duEl.box.classList.toggle(k, c.includes(k + " "));
 		}
-		const y = Math.round(view.insetTo);
+		const y = Math.round(view.cover);
 		if (duSeen.y !== y) {
 			duSeen.y = y;
 			duEl.box.style.setProperty("--above", y ? `calc(${y}px + var(--lift,0px))` : null);

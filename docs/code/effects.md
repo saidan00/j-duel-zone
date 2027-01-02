@@ -183,7 +183,7 @@ World units: the bag hangs at the origin, radius `BR` .42, height `BH` 2.5, fron
 - For kicks use the shared springs, not `cam()`: `game.kzTo` (target push, negative = toward the bag), `game.kv` (impulse), `game.quake`, `quake(v,px)` (also shakes the HUD), `game.flash`. All but the flash are ignored when `opts.shake` is off.
 - If the camera moves, hands must be placed relative to it (`pmCam` + `pmPoseAt`), or they drift out of view.
 
-A background with parallax or a horizon must use the live camera: pass `view.axes`, `view.tan*view.aR`, `view.tan/view.k` and `1-view.k` (`osEye`, `spSky`). `view.k` and `view.inset` shift the image up when touch buttons cover the bottom. What each finisher does with the camera is in [finishers.md](../skills/finishers.md).
+A background with parallax or a horizon must use the live camera: pass `view.axes`, `view.tan*view.aR`, `view.tan/view.k` and `1-view.k` (`osEye`, `spSky`). `view.k` and `view.inset` shift the image up when a panel covers the bottom (the tutorial card, Settings on an upright phone); touch buttons never do. What each finisher does with the camera is in [finishers.md](../skills/finishers.md).
 
 ## Pitfalls
 
