@@ -1,7 +1,7 @@
 /* ───── Fight rules ─────
    Pure: no drawing, no sound, no clock reads. reduce(state, action, rng) returns the new state and the events.
    Every attack is quick ('fast'), heavy or a grab, and each has a right answer:
-     boss attacks   quick: parry, or guard at a small price. Heavy: only a perfect parry, a press a little off is just a guard, which costs a lot of stamina. Grab: only a dodge works. A dodge works on everything but takes no posture, and leaves the player open for a moment
+     boss attacks   quick: parry, or guard at a small price. Heavy: only a perfect parry, a press a little off is just a guard, which costs a lot of stamina; a dodge does not help, it follows the player. Grab: only a dodge works. A dodge takes no posture and leaves the player open for a moment
      boss winds up  a quick hit late in a heavy wind-up interrupts it
      boss guards    heavy pushes the guard open; quick hits bounce off, and too many of them get a fast counterattack
    Not done yet: elements. That field is only carried along. */
@@ -58,7 +58,7 @@ export const TUNING = {
   phase2At: 0.5,
   rage: { roarAt: 0.95, end: 2 },
   decay: { hypeAfter: 2.5, hype: 4, postAfter: 2, post: 3.5 },
-  regen: { idle: 30, guard: 7 },
+  regen: { idle: 25, guard: 7, pause: 0.8 }, // stamina per second. pause: none comes back for this long after a block or a dodge, or the bar would always be full again before the next attack
   finishHype: 100, rageFull: 100,
   loseRestartAfter: 0.5,
   combo: { window: 1.4, rage: 3.2, perHit: 0.09, cap: 20 }, // training mode
@@ -77,6 +77,7 @@ export interface DuelState {
   parries: number;
   punched: number; // clk when the player last threw a punch
   dodge: number;  // clk when the last dodge began
+  spent: number;  // clk when stamina was last spent
   made: number;   // attacks made in this phase
   grabs: number; guards: number; // made in this round
   poked: number;  // quick hits that bounced off the guard it is holding now
@@ -95,7 +96,7 @@ export interface Step { state: DuelState; events: CombatEvent[] }
 
 const fresh = () => ({
   status: 'drop' as Status, t: 0, phase: 1, hp: TUNING.hp, post: 0, my: TUNING.my, st: TUNING.stMax, hype: 0,
-  seq: [] as readonly SeqBeat[], hit: null, press: -9, used: -9, stun: 0, punched: -9, dodge: -9, made: 0, grabs: 0, guards: 0, poked: 0,
+  seq: [] as readonly SeqBeat[], hit: null, press: -9, used: -9, stun: 0, punched: -9, dodge: -9, spent: -9, made: 0, grabs: 0, guards: 0, poked: 0,
 });
 
 export const createDuel = (): DuelState => ({
@@ -210,7 +211,7 @@ function lose(s: DuelState, out: Out) {
 }
 
 /** The boss's attack has landed, becomes HitResolved. at: where the fist touches the player's hand */
-function bossHit(move: AttackId, side: Side, r: Pick<HitResolved, 'result' | 'damage' | 'posture' | 'kill' | 'perfect' | 'missed' | 'through'>): CombatEvent {
+function bossHit(move: AttackId, side: Side, r: Pick<HitResolved, 'result' | 'damage' | 'posture' | 'kill' | 'perfect' | 'missed' | 'through' | 'chased'>): CombatEvent {
   return {
     type: 'hit-resolved',
     data: { move, by: 'boss', type: TUNING.attacks[move].type, at: [side * 0.15, -0.03, 2.66], dir: [0, 0, 1], power: 1, effect: 'blunt', side, ...r },
@@ -232,7 +233,7 @@ function parry(s: DuelState, move: AttackId, side: Side, perfect: boolean, out: 
 
 function block(s: DuelState, move: AttackId, side: Side, out: Out, missed?: 'early' | 'late') {
   const K = TUNING.attacks[move], chip = K.dmg * TUNING.block.chip[K.type];
-  s.st -= K.st; s.my -= chip;
+  s.st -= K.st; s.spent = s.clk; s.my -= chip;
   out.push(bossHit(move, side, { result: 'blocked', damage: chip, posture: 0, kill: s.my <= 0, ...missed ? { missed } : {} }));
   if (s.st <= 0) {
     s.st = 0; s.stun = TUNING.block.stun; s.guard = false; s.hold = 0; s.hype *= TUNING.block.tiredHype;
@@ -250,31 +251,32 @@ function dodged(s: DuelState, move: AttackId, side: Side, perfect: boolean, out:
   next(s, grab ? perfect ? D.perfectGrabRest : D.grabRest : perfect ? D.perfectRest : D.rest, out);
 }
 
-/** through: the player tried to guard or parry, but nothing except a dodge stops this attack */
-function hurt(s: DuelState, move: AttackId, side: Side, out: Out, through = false) {
+/** wrong: the player did something, but it is no answer to this attack. 'through': guarded a grab, 'chased': dodged a heavy attack */
+function hurt(s: DuelState, move: AttackId, side: Side, out: Out, wrong?: 'through' | 'chased' | false) {
   const dmg = TUNING.attacks[move].dmg * (s.stun > 0 ? TUNING.hurt.stunned : 1), post = Math.max(0, s.post - TUNING.hurt.post);
   const posture = post - s.post;
   s.my -= dmg; s.hype *= TUNING.hurt.hype; s.quiet = 0; s.post = post;
-  out.push(bossHit(move, side, { result: 'hit', damage: dmg, posture, kill: s.my <= 0, ...through ? { through } : {} }));
+  out.push(bossHit(move, side, { result: 'hit', damage: dmg, posture, kill: s.my <= 0, ...wrong ? { [wrong]: true } : {} }));
   if (s.my <= 0) lose(s, out); else next(s, TUNING.rest.hurt, out);
 }
 
 /** Contact: dodge, parry, guard or get hit. over: the grace period for a late press has passed */
 function resolve(s: DuelState, over: boolean, out: Out) {
   const { move, side, at } = s.hit!, d = at - s.press, D = TUNING.dodge, away = at - s.dodge; // positive d, away: pressed early
-  if (away <= D.evade && away >= -TUNING.late) { s.hit = null; dodged(s, move, side, Math.abs(away - D.perfectAt) <= D.perfect, out); return }
+  const heavy = TUNING.attacks[move].type === 'heavy', leaned = away <= D.evade && away >= -TUNING.late;
+  if (leaned && !heavy) { s.hit = null; dodged(s, move, side, Math.abs(away - D.perfectAt) <= D.perfect, out); return }
   if (TUNING.attacks[move].type === 'grab') { // the hands come around any guard
-    if (over) { s.hit = null; hurt(s, move, side, out, s.guard || s.hold > 0 || d <= TUNING.early) }
+    if (over) { s.hit = null; hurt(s, move, side, out, (s.guard || s.hold > 0 || d <= TUNING.early) && 'through') }
     return;
   }
   if (!s.spam && s.press !== s.used && d <= TUNING.early && d >= -TUNING.late) {
     s.used = s.press; s.hit = null;
-    const heavy = TUNING.attacks[move].type === 'heavy', off = d - TUNING.perfectAt, perfect = Math.abs(off) <= (heavy ? TUNING.perfectHeavy : TUNING.perfect);
+    const off = d - TUNING.perfectAt, perfect = Math.abs(off) <= (heavy ? TUNING.perfectHeavy : TUNING.perfect);
     if (perfect || !heavy) parry(s, move, side, perfect, out); else block(s, move, side, out, off > 0 ? 'early' : 'late');
     return;
   }
   if (guarding(s)) { s.hit = null; block(s, move, side, out); return }
-  if (over) { s.hit = null; hurt(s, move, side, out) }
+  if (over) { s.hit = null; hurt(s, move, side, out, leaned && 'chased') }
 }
 
 function stepAttack(s: DuelState, dt: number, out: Out) {
@@ -344,7 +346,7 @@ function tick(s: DuelState, dt: number, raw: number, busy: boolean, rng: Rng, ou
   s.quiet += dt;
   if (s.quiet > D.hypeAfter && s.status !== 'finish' && s.status !== 'stag') s.hype = Math.max(0, s.hype - D.hype * dt);
   if (s.quiet > D.postAfter && s.status !== 'stag') s.post = Math.max(0, s.post - D.post * dt);
-  if (!offBalance(s)) s.st = Math.min(TUNING.stMax, s.st + (s.guard || s.hold > 0 ? TUNING.regen.guard : TUNING.regen.idle) * dt);
+  if (!offBalance(s) && s.clk - s.spent >= TUNING.regen.pause) s.st = Math.min(TUNING.stMax, s.st + (s.guard || s.hold > 0 ? TUNING.regen.guard : TUNING.regen.idle) * dt);
 }
 
 export function reduce(state: DuelState, a: Action, rng: Rng): Step {
@@ -367,7 +369,7 @@ export function reduce(state: DuelState, a: Action, rng: Rng): Step {
       if (a.busy || s.stun > 0 || offBalance(s) || s.status === 'lose' || s.status === 'drop' || s.status === 'finish' || s.status === 'fin') break;
       if (s.st < TUNING.dodge.st) { out.push({ type: 'dodge', data: { side: s.side, ok: false } }); break }
       const b = s.status === 'atk' ? s.seq[s.bi] : null, side = (b ? -b.side : s.side) as Side; // away from the fist
-      s.st -= TUNING.dodge.st; s.dodge = s.clk + (a.offset ?? 0); s.hold = 0;
+      s.st -= TUNING.dodge.st; s.spent = s.clk; s.dodge = s.clk + (a.offset ?? 0); s.hold = 0;
       out.push({ type: 'dodge', data: { side, ok: true } });
       if (s.hit) resolve(s, false, out);
       break;

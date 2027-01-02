@@ -22,9 +22,10 @@ test('doing one thing over and over loses', () => {
     'punches mashed': { punch: 'mash' }, 'quick punches mashed': { punch: 'quick' }, 'guard held, punches mashed': { hold: true, punch: 'mash' }, 'dodge and punches mashed': { spam: 'dodge', punch: 'mash' },
   })) assert.ok(wins(many(bot)) < 0.15, `${name} wins ${wins(many(bot))}`);
 });
-test('dodging everything is safe but slower than parrying; never dodging costs health', () => {
-  const good = many(right), dodges = many({ dodge: ALL, error: 0.07, miss: 0.05, punch: 'open' }), never = many({ ...right, parry: ALL, dodge: [] });
-  assert.ok(mean(dodges, r => r.time) > 1.15 * mean(good, r => r.time), `${mean(dodges, r => r.time)} against ${mean(good, r => r.time)}`);
+test('dodging everything loses, a heavy attack follows; dodging the rest is safe but slower than parrying; never dodging costs health', () => {
+  assert.ok(wins(many({ dodge: ALL, error: 0.07, miss: 0.05, punch: 'open' })) < 0.15);
+  const good = many(right), dodges = many({ parry: ['heavy'], dodge: ['fast', 'grab'], error: 0.07, miss: 0.05, punch: 'open' }), never = many({ ...right, parry: ALL, dodge: [] });
+  assert.ok(mean(dodges, r => r.time) > 1.08 * mean(good, r => r.time), `${mean(dodges, r => r.time)} against ${mean(good, r => r.time)}`);
   assert.ok(mean(never, r => r.health) < mean(good, r => r.health) - 0.1, `${mean(never, r => r.health)} against ${mean(good, r => r.health)}`);
 });
 test('the boss guards once or twice, and the player meets a grab', () => {

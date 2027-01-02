@@ -87,7 +87,7 @@ Player and boss follow the same rules, so learning once covers both sides.
 | You **guard** against a **quick** attack | Lose almost nothing |
 | You **guard** against a **heavy** attack | Costs a lot of stamina, easy to get guard broken |
 | You **parry** | Beats a quick attack if timed right, a **heavy** one only if timed perfectly (otherwise it is just a guard). Cannot parry a **grab** |
-| You **dodge** | The only answer to a **grab**. Can dodge other attacks too, but gains no posture on the boss |
+| You **dodge** | The only answer to a **grab**. Also works on a **quick** attack, but gains no posture on the boss. A **heavy** attack cannot be dodged: it follows the player |
 
 **Tell colors:** quick attacks flash **blue**, heavy attacks flash **red**, and the boss's fists or weapon glow the same color from the wind-up. Grabs flash **yellow** with an exclamation mark. These three colors are reserved for attack types on every boss. Elements are shown only through body color, arena, sparks on hit and icons, never through a flash: the only things that flash are the three kinds of attacks, blue, red and yellow. An element may have any color as long as it does not flash, so that Water and Fire are not confused with quick and heavy. Heavy attacks also flash bigger and have a lower warning sound, so they stay readable even if you cannot tell the colors apart.
 
@@ -100,12 +100,14 @@ The goal is that every tell has one right answer, and no button can be mashed to
 | Boss attack | Best answer | If you only parry | If you only dodge |
 |---|---|---|---|
 | Quick, blue | Parry | Win | Escape, but in a string you eat the next hit |
-| Heavy, red | Perfect parry, or interrupt with a quick attack | Win only with perfect timing, otherwise lose a lot of stamina | Escape, gain nothing more |
+| Heavy, red | Perfect parry, or interrupt with a quick attack | Win only with perfect timing, otherwise lose a lot of stamina | Get hit: the fist follows you |
 | Grab, yellow | Dodge | Get hit and your guard breaks | Win |
 
 - **Grab:** spreads both arms wide then snatches, a pose very different from the other two. Warns longer (about 0.4 seconds instead of 0.27) because the player has to change buttons.
 - **Slightly dimmed gray screen:** from the moment the boss spreads its arms, the scene loses some color and darkens a little, while the yellow tell and the two glowing yellow fists keep their color and so stand out sharply. A successful dodge brings color back at once, a perfect dodge brings it back more strongly; if you get hit, color returns slowly. Only the grab grays the screen, so seeing gray means you must dodge. The gray is moderate, the boss and health bars stay clearly visible. Done right in the background, boss and hand shaders, with no extra full-screen overlay pass, so slow machines do not get slower.
 - **Dodge:** the body slips to the side and evades attacks for about the first 0.3 seconds. Right at the moment of contact is a **perfect dodge**: slow motion, and the boss stumbles, exposed for longer than usual.
+- **A heavy attack cannot be dodged** (decided by the project owner on 2027-01-02). Red and yellow are opposites: red has to be guarded or parried, yellow has to be dodged, blue takes both. Without this, dodging everything won every fight. The fist goes to where the player leans, and a short line says "You can't dodge a red one, guard it!".
+- **Stamina comes back slower** (same day): 25 a second instead of 30, and none for 0.8 seconds after a block or a dodge. Before, the bar was always full again between two attacks. Measured with bots, blocking every blue and red attack won 93% of the fights without ever running out; with these numbers about half, winded three times a fight. Playing well is unchanged, because parries give stamina.
 - **Cost of dodging:** uses a little stamina, and during about the last 0.15 seconds of the motion you cannot block yet. So dodging the first hit of a quick string gets you hit by the next.
 - **A failed block or parry against a grab** shows a short line "Can't block that, dodge!", so the player knows they pressed the wrong button, not that their timing was off. The full explanation is in the pre-fight tutorial.
 - **Gradual teaching:** boss 1 only grabs after the player has parried a few times, or at the start of phase 2. It raises its guard only once or twice, in phase 2; guard break is taught properly by boss 2. Only phase 2 chains a grab after a quick punch. Boss 3 uses feints between the three colors.
@@ -157,10 +159,10 @@ Every rule worth knowing is taught with illustrated cards **before the fight**, 
 
 | Before | Card | Illustration | Content |
 |---|---|---|---|
-| Boss 1 | Three tell colors | Three boss wind-ups side by side: blue, red, yellow | Blue is quick, red is heavy: parry. Yellow is grab: dodge |
+| Boss 1 | Three tell colors | Three boss wind-ups side by side: blue, red, yellow | Blue is quick, red is heavy: guard. Yellow is grab: dodge |
 | Boss 1 | Timing the parry | The boss punches, the tell flashes, a timeline points at the exact press moment, sparks fly | Press guard right at contact. Red needs perfect timing, a little off only blocks it and costs a lot of stamina |
 | Boss 1 | Grab | The scene turns gray, the boss spreads its glowing yellow arms; on one side blocking gets caught, on the other dodging escapes | Blocking and parrying both fail, only dodging works. If you see a gray screen, dodge |
-| Boss 1 | Cost of dodging | A string of two quick hits: dodge the first then eat the second, next to it parrying both | Dodging costs stamina, and at the end of the motion you cannot block right away. Parry strings |
+| Boss 1 | When not to dodge | A red attack that follows the dodge; then a string of two quick hits: dodge the first then eat the second, next to it parrying both | Red cannot be dodged. Dodging costs stamina, and at the end of the motion you cannot block right away. Parry strings |
 | Boss 1 | Posture break and finishing | The posture bar fills, the armor cracks, then the finisher | Parrying fills the posture bar. When the boss runs out of health, unleash a finisher |
 | Boss 2 | Guard break | A quick punch is deflected, a heavy attack shatters the guard | Quick beats heavy, heavy beats guard, guard beats quick |
 | Boss 3 | Feints, element change | The boss changes its tell midway; the boss's body changes element color, your hands switch stance | Watch the last tell color. When the boss changes element, switch stance |

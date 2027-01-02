@@ -15,7 +15,7 @@ import {TUNING} from '../../combat/rules.ts';
 import {battle} from '../../scenes/battle.ts';
 import {game,quake,setRage} from '../../scenes/game.ts';
 import {DU_REST,DU_STAND,duFist,duHash,duKick,duQuadP,duRig,duSet} from './body.ts';
-import {DU_AT,DU_HEFT,DU_HOT,DU_TELL,duel} from './state.ts';
+import {DU_AT,DU_HEFT,DU_HOT,DU_TELL,SLIDE,duel} from './state.ts';
 import {FACE} from '../faces.ts';
 import {duHandsBack,duKnock,duRaise} from './guard.ts';
 import {FX} from '../../engine/fx.ts';
@@ -117,8 +117,8 @@ function duBlock({move,side:s,missed}:BossHit){
   game.stop=Math.max(game.stop,.03);if(opts.shake)game.quake=Math.max(game.quake,move==='slam'?.4:.2);game.kv+=move==='slam'?1.6:.8;duKick(2,-1);buzz(1,20);if(live())duPlay('block',move==='slam'?1.1:.8,s*.3,move==='slam'?.82:1);
 }
 function duTired(){duKnock(0,[.5,-.35,.3]);duWord(tr('duTired'),0,.2,.85,'#cfcdf3');if(live())duPlay('hurt',.8,0,.8)}
-function duHurt({move,side:s,type,through}:BossHit){
-  const D=duel;D.grayTo=0;D.grayK=2.2;if(type==='grab'){duKnock(0,[.5,-.4,.3]);game.kzTo=0;game.kv-=6}if(through)duTip(tr('duNoGuard'),2.4); // grabbed: yanked forward
+function duHurt({move,side:s,type,through,chased}:BossHit){
+  const D=duel;D.grayTo=0;D.grayK=2.2;if(type==='grab'){duKnock(0,[.5,-.4,.3]);game.kzTo=0;game.kv-=6}if(through||chased)duTip(tr(through?'duNoGuard':'duNoDodge'),2.4);if(chased)D.leanT=0; // grabbed: yanked forward. Caught while dodging: thrown back to the middle
   game.stop=Math.max(game.stop,.06);if(opts.shake){quake(move==='slam'?.95:.6,move==='slam'?14:8);game.lean=clamp(game.lean-s*.9,-1,1)}if(!REDUCED)D.cr=-s*(move==='slam'?.10:.06);game.kv+=move==='slam'?4:2.4;
   for(const h of hands as unknown as Hand[])if(h.phase==='out'||h.phase==='hold'){h.cmd??={K:(KINDS as Record<string,Move>).straight};h.from=clonePose(h.pose);h.phase='back';h.t=0;h.queue=null} // hit while punching, so the punch is interrupted
   duEl.box.classList.remove('ouch');void duEl.box.offsetWidth;duEl.box.classList.add('ouch');buzz(3,90);if(live()){duPlay('hurt',move==='slam'?1.15:.9,s*.2,move==='slam'?.85:1);duDuck(.45,.3)}
@@ -150,7 +150,6 @@ on('round-start',()=>{duFresh();setRage(0)});
 /* ── Drawing ── */
 export const duHeat=()=>duel.state==='finish'?1:Math.max(duel.phase>1&&duel.core>.5?.72:0,Math.pow(duel.hype/100,1.6)*.6);
 /* A dodge moves the player, never the boss: the camera steps aside and dips, the head tilts, and the eyes stay on the boss, so it is seen from the side while the background swings the other way */
-const SLIDE=1.05; // how far, in scene units: enough for a fist to pass beside the face
 function duSway(){
   const D=duel,x=D.lean*SLIDE,far=Math.abs(x);if(!D.lean&&!D.trail)return;
   const off=Math.min(far*.35,view.tan*view.aR*5*.14),y=-.13*D.lean*D.lean,roll=opts.shake?-.11*D.lean:0; // off: how far the boss ends up from the middle, little on a narrow screen

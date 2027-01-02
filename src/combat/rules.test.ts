@@ -66,7 +66,7 @@ test('no press: the hit lands only after late runs out', () => {
 test('holding guard from earlier is a guard: costs stamina and a little health', () => {
   const r = tick(pending({ guard: true, press: 5, used: -9, hit: null, bt: 0.62 }), 0.02);
   assert.equal(resolved(r.events)!.result, 'blocked');
-  assert.equal(r.state.st, 94 + TUNING.regen.guard * 0.02);
+  assert.equal(r.state.st, 94);
   assert.equal(r.state.my, 100 - 9 * 0.06);
 });
 test('guarding a heavy attack costs far more than guarding a quick one', () => {
@@ -148,9 +148,17 @@ test('posture break by a punch while an attack is pending: s.hit remains as in t
 test('speed, decay when quiet, stamina recovery', () => {
   assert.equal(speedOf(duel({ phase: 2, round: 9 })), 1.14 * 1.3);
   const q = tick(duel({ quiet: 3, hype: 10, post: 10, st: 50, wait: 99 }), 0.5).state;
-  assert.deepEqual([q.hype, q.post, q.st], [8, 8.25, 65]);
+  assert.deepEqual([q.hype, q.post, q.st], [8, 8.25, 50 + TUNING.regen.idle / 2]);
   const g = tick(duel({ quiet: 0, hype: 10, guard: true, st: 99, wait: 99 }), 0.5).state;
   assert.deepEqual([g.hype, g.st], [10, 100]);
+});
+test('stamina waits a moment after a block or a dodge before it comes back', () => {
+  const P = TUNING.regen.pause, blocked = guardAt(pending({ press: 9.9, used: 9 }), 10).state, dodge = dodgeAt(duel({ clk: 10 }), 10).state;
+  for (const s of [blocked, dodge]) {
+    const o = { ...s, guard: false, hold: 0, status: 'idle' as const, wait: 99, hit: null };
+    assert.equal(tick(o, P - 0.01).state.st, s.st);
+    assert.ok(tick(o, P + 0.01).state.st > s.st);
+  }
 });
 test('defeat: a press after .5 seconds starts a rematch', () => {
   const lost = tick(pending({ my: 5 }), TUNING.late + 0.001).state;
@@ -192,6 +200,12 @@ test('dodge: inside and outside both edges, perfect around the contact', () => {
   assert.equal(at(D.perfectAt + D.perfect + 1e-6), 'dodged');
   assert.equal(at(-TUNING.late + 1e-6), 'dodged!');
   assert.equal(at(-TUNING.late - 1e-6), undefined);
+});
+test('a heavy attack cannot be dodged: it follows the player, a grab and a quick one do not', () => {
+  const end = (move: AttackId, early = 0.02) => resolved(tick(dodgeAt(pending({}, move), 10 - early).state, TUNING.late + 0.001).events);
+  for (const move of ['hook', 'slam'] as AttackId[]) for (const early of [TUNING.dodge.evade - 0.01, 0.02]) assert.deepEqual([end(move, early)!.result, end(move, early)!.chased], ['hit', true]);
+  assert.equal(resolved(tick(pending({}, 'slam'), TUNING.late + 0.001).events)!.chased, undefined); // did nothing at all
+  for (const move of ['jab', 'grab'] as AttackId[]) assert.equal(resolved(dodgeAt(pending({}, move), 9.98).events)!.result, 'dodged');
 });
 test('dodging costs stamina, takes no posture, and needs enough stamina', () => {
   const a = dodgeAt(pending({ post: 10 }), 9.8);

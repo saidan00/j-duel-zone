@@ -26,10 +26,10 @@ Pick a boss on the map. The color of the glint tells you the attack:
 | Glint | Attack | Answer |
 |---|---|---|
 | Blue | Quick | Press guard as it lands to **parry**, or hold guard to block |
-| Red | Heavy | Parry with perfect timing: a little early or late only blocks it. Blocking costs a lot of stamina. A quick punch during the wind-up stops it |
+| Red | Heavy | Parry with perfect timing: a little early or late only blocks it. Blocking costs a lot of stamina, and a dodge does not help: the fist follows you. A quick punch during the wind-up stops it |
 | Yellow, the screen turns gray | Grab | Guard does not help: **dodge** |
 
-Dodging works on every attack, but costs stamina and leaves you unable to guard for a moment. Later in the fight the boss raises its own guard: heavy punches push it open, quick ones bounce off. On the buttons a blue dot marks quick moves, a red dot heavy ones. Cards with moving pictures explain all this before your first fight; open them again with the book button on the boss map, or from the book button at the top right during a fight.
+Dodging works on blue and yellow, but costs stamina and leaves you unable to guard for a moment. Stamina starts to come back 0.8 seconds after the last block or dodge; parries give some at once. Later in the fight the boss raises its own guard: heavy punches push it open, quick ones bounce off. On the buttons a blue dot marks quick moves, a red dot heavy ones. Cards with moving pictures explain all this before your first fight; open them again with the book button on the boss map, or from the Guide on the opening screen.
 
 Parries fill the boss's posture bar until it breaks. When its health is gone, unleash a finisher. If you go down, choose between trying again and going back to the map.
 

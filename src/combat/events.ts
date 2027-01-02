@@ -36,6 +36,7 @@ export interface HitResolved extends Hit {
   perfect?: boolean; // perfect parry or dodge
   missed?: 'early' | 'late'; // blocked only because the press was a little off: a heavy attack needs a perfect parry
   through?: boolean; // the player guarded or tried to parry, but only a dodge stops this attack
+  chased?: boolean; // the player dodged, but a heavy attack follows
 }
 
 /** late: how many extra seconds the K.O text is delayed; mute: the attack plays its own explosion sound; pierce: the target stays whole, only run through */
