@@ -101,18 +101,19 @@ Order of work. ★ Nothing goes into the game before the owner has approved the 
 
 1. **Blueprint,** a flat technical sheet.
 2. **Wind-ups,** one picture for every attack, and the guard.
-3. **The body in the game,** then the blueprint is corrected to match it.
+3. **The body in the game,** with a sheet of pictures of it, then the blueprint is corrected to match it.
 4. **Avatar and menu picture,** made last, from the finished body.
 
 | Picture | Rules |
 |---|---|
 | **Blueprint** | ★ 2D, never a 3D render. Front, back, its left, its right, all at one scale with shared height lines. Close-ups of the head or weapon, numbered notes, color swatches, height in game units, status. Background `#123a75`, lines `#eaf2ff`, second text `#a9c8ff` |
 | **Wind-ups** | Same angle and size in every cell, tells in their real colors, face visible |
+| **Body in the game** | `model.webp`, and `model-phase-2.webp`: real pictures of the 3D body, four sides and every test pose. `node tests/looks.mjs <scene id> --docs` |
 | **Avatar** | Flat vector drawing, 512 x 512, dark outline `#0d0b1a` of even width, 3 or 4 flat tones per material, light from the upper left, blue-violet rays behind. Face large, horns or crest inside the circle. Same parts, colors and overlaps as the game; the eyes may be larger. Must be recognized at 40 pixels in a circle |
 | **Menu picture** | 480 x 300, taken from the real fight, without the player's hands. Whole crest, face and both fists in the picture |
 
 - Keep the source beside the picture, so anyone can draw it again with one command.
-- **When the body changes, every picture changes:** blueprint, wind-ups, avatar, menu picture.
+- **When the body changes, every picture changes:** blueprint, wind-ups, pictures of the body, avatar, menu picture.
 
 ### Committing pictures
 

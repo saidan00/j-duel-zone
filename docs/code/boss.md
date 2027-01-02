@@ -8,7 +8,8 @@
 |---|---|
 | `src/combat/score.ts`, `src/bosses/progress.ts` | Pure, unit tested: rank of a fight; what is beaten, unlocked and rewarded |
 | `src/bosses/wooden/` | The duel: `state.ts` (`duel`), `duel.ts` (feeds the rules, per-frame step), `show.ts` (everything seen and heard), `lesson.ts` (the clips of the tutorial cards), `guard.ts` (player's guarding hands), `body.ts` (pose and paint), `body.bake.ts` and `head.bake.ts` (shapes), `sound.ts`; the shader paints by position, so a shape and its paint move together, and the head is one mesh whose crevice shading also carries the part (`part * 2 + shading`); `hurt/` is what finishers do to it |
-| `src/bosses/shared/` | For every boss: `crush.ts` (armor squeezed out of shape), `hole.ts` (run through), `recoil.ts` (jolts, pure math) |
+| `src/bosses/guardian/` | Boss 2, **body only, no fight yet**: `body.bake.ts` (shapes), `paint.ts` (shader), `body.ts` (pose, blocks, `look`), `guardian.ts` (scene and target). Listed in `src/lab/drafts.ts`, not in the catalog |
+| `src/bosses/shared/` | For every boss: `rig.ts` (skeleton), `crush.ts` (armor squeezed out of shape), `hole.ts` (run through), `recoil.ts` (jolts, pure math) |
 | `src/combat/` | Pure rules, typed event queue and element table, with unit tests. `rules.ts` runs the duel; `bots.ts` plays it in the tests only; `elements.ts` is **not wired in yet** |
 
 ## The contract of a target
@@ -82,6 +83,7 @@ A `pierce` kill has `late` .52, puts the text low so the hole stays visible, and
 
 | File | For |
 |---|---|
+| [src/bosses/shared/rig.ts](../../src/bosses/shared/rig.ts) | `makeRig(bones)`: the skeleton of a body of rigid blocks with two arms. A pose is 14 numbers on springs, more can be added behind them; it places elbows, fists and shoulder armor, and throws the pieces when the body comes apart |
 | [src/bosses/shared/crush.ts](../../src/bosses/shared/crush.ts) | vertex shader code for a body of rigid blocks: with the finisher's `crush()` numbers the chest caves in and buckles, winds around the hit (`uSw`), and head and hips tip as solid pieces |
 | [src/bosses/shared/hole.ts](../../src/bosses/shared/hole.ts) | fragment shader code that cuts a hole through a torso, burns its rim and shades its splintered wall; `holeMesh(sdf, hole)` builds the wall from the torso's distance function. `holeWall` guesses where the skins are from the wooden boss's shape: give another torso its own numbers |
 | [src/bosses/shared/recoil.ts](../../src/bosses/shared/recoil.ts) | pure math: a hit (point, direction, push) becomes velocity for the pose springs, with a cap, and a pain level that fades in half a second |
@@ -89,8 +91,8 @@ A `pierce` kill has `late` .52, puts the text low so the hole stays visible, and
 ## Adding a boss
 
 1. Add a line to `src/bosses/catalog.ts`: `demo: packed({ id: 'demo' }, () => import('./demo/demo.ts'))`. The id is also the id of the boss's scene. Until the package is loaded, `goTo('demo')` fetches it and returns `'duLoading'`, the message to show.
-2. Create the entry file from the template below. It calls `addScene` with the same id, which replaces that placeholder.
-3. Body: a shape that swings like the bag spreads `pendulum`; otherwise implement `body`, `surface`, `take`, `hold`, `shatter`, `leave`, `renew` and `pose` from `Target` (`src/target/target.ts`, every member is documented there). If finishers are only allowed once it is beaten (`noFinisher`), also write `beaten()`, so the Test Lab can skip the fight.
+2. Create the entry file from the template below. It calls `addScene` with the same id, which replaces that placeholder. **While it cannot fight yet,** put the line of step 1 in `src/lab/drafts.ts` instead: players download everything in the catalog.
+3. Body: blocks with two arms build on `makeRig`, `src/bosses/guardian/body.ts` is the shortest example. Give the target `looks` (rows of named buttons: phase, side, pose) and look at the pictures of `node tests/looks.mjs <scene id>`, upright too. A shape that swings like the bag spreads `pendulum`; otherwise implement `body`, `surface`, `take`, `hold`, `shatter`, `leave`, `renew` and `pose` from `Target` (`src/target/target.ts`, every member is documented there). If finishers are only allowed once it is beaten (`noFinisher`), also write `beaten()`, so the Test Lab can skip the fight.
 4. Fight: rules and numbers go into `src/combat/` as pure functions with unit tests, like `reduce` and `TUNING` in `rules.ts`. The boss file feeds actions in and passes the events on; a `show.ts` beside it does everything seen and heard. `src/bosses/wooden/` is the full example: guard, parry, dodge, posture, phases, tutorial cards.
 5. React by the `effect` tag of the hit, never by the name of the attack. Use only `strike` events; finishers work without any change.
 6. Put every shader program in `progs` of an object and let `ready()` of the scene return a message until `isReady(thatObject)`, as `duel.ts` does.

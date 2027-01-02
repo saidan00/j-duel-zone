@@ -1,6 +1,6 @@
 # Boss 2: Thunder-armored Guardian (Lôi Giáp Vệ Binh)
 
-**Status:** the whole design was approved by the project owner on 2027-01-02, with a blueprint for each phase. Not in code yet; building it starts when the owner says so.
+**Status:** the whole design was approved by the project owner on 2027-01-02, with a blueprint for each phase. The body of both phases is built (`src/bosses/guardian/`) and can be looked at in the Test Lab (`npm run lab`, rows Phase, Side and Pose); it does not fight yet, and players cannot reach it.
 
 **Idea:** its shield is a Đông Sơn bronze drum. Hit it quickly and the drum booms and throws you off; hit it hard and the shield swings open. Boss 1 teaches how to answer an attack, this one teaches **which attack to use**.
 
@@ -10,12 +10,16 @@
 
 ![Blueprint: front, back, left and right](blueprint.webp)
 
+![The body in the game, phase 1: four sides and five test poses](model.webp)
+
+*The body in the game. The poses are for checking the joints, they are not attacks.*
+
 - **A hollow suit of armor with only a storm inside.** Violet light shows in every gap: visor, core, waist, elbows, and the vents on its back.
 - Big and slow next to boss 1, with a feather crest in place of horns.
 - **Shield in its right hand**, on the left of the screen. The left hand punches.
 - **Drum pauldrons are small caps** on top of the shoulders, tilted up, outward and a little forward. They must never cover the upper arm.
 - The back carries a bronze sun, two rows of thunder vents and a neck guard. The inside of the shield is a bronze cross to hold it by.
-- **Six Lac birds fly around the shield**, heads counterclockwise and backs to the rim, as on the Ngọc Lũ drum: long tapering beak, round eye, crest close behind the head with a thin gap, a body that bends only as much as the ring it flies on, two short combed wings across the body, straight fan tail. No legs: the project owner had them taken out. One drawing serves every picture, and the game should use it too: [lac-bird.svg](source/lac-bird.svg). References: [drawing of the drum face](https://commons.wikimedia.org/wiki/File:Trống_đồng_Đông_Sơn.svg), [one bird](https://commons.wikimedia.org/wiki/File:Chim_Trong_Dong.PNG).
+- **Six Lac birds fly around the shield**, heads counterclockwise and backs to the rim, as on the Ngọc Lũ drum: long tapering beak, round eye, crest close behind the head with a thin gap, a body that bends only as much as the ring it flies on, two short combed wings across the body, straight fan tail. No legs: the project owner had them taken out. One drawing serves every picture and the game: [lac-bird.svg](../../../src/data/lac-bird.svg). References: [drawing of the drum face](https://commons.wikimedia.org/wiki/File:Trống_đồng_Đông_Sơn.svg), [one bird](https://commons.wikimedia.org/wiki/File:Chim_Trong_Dong.PNG).
 
 | Color | Used for |
 |---|---|
@@ -60,8 +64,10 @@ The shield cracks as health drops, so it needs no bar of its own.
 
 ![Blueprint of phase 2: front, back, left and right](blueprint-phase-2.webp)
 
+![The body in the game, phase 2: four sides and five test poses](model-phase-2.webp)
+
 - The drum bursts in two and **the halves lock onto both fists** as gauntlets. The sky turns violet, the core brightens, thunder leaks from cracks in the chest, helmet and skirt, and the drums speed up.
-- **Each half bends round the outside of a fist and is part of the arm armor:** no clamps or straps are shown (decided by the project owner). It is a little smaller than it was on the shield. The broken edge glows and faces inward. Seen from the front **the half covers the outer part of the fist** (asked for by the project owner).
+- **Each half bends round the outside of a fist and is part of the arm armor:** no clamps or straps are shown (decided by the project owner). **It is as big as it was on the shield**, 1.28 tall (asked for by the project owner on 2027-01-02; it was 84% before), and **its middle sits on the middle of the fist** (also asked for by the project owner). In the guard pose they cover most of the pauldrons from the front; the owner has accepted that. The broken edge glows and faces inward. Seen from the front **the half covers the outer part of the fist** (asked for by the project owner).
 - **Before a hit the fist and its half flash together** in the color of the attack (decided by the project owner): one hand for a one-handed attack, both for twin hammers and the grab.
 - **The fists are held upright,** thumb side up and knuckles one above another (asked for by the project owner), not flat as in phase 1.
 - Cracks also run across the back, through the bronze sun. The core grows, the middle of each pauldron lights up, the waist flares.
@@ -84,10 +90,11 @@ The shield cracks as health drops, so it needs no bar of its own.
 - **The violet light on the halves must not mix with the tell.** While an attack is announced, the broken edge and the cracks of that half take the color of the tell too, so the whole hand is one color.
 - **Halves near the head.** They are wide: in twin hammers and the grab, turn them outward so they cover neither the eyes nor the pauldrons.
 - **Twin hammers hides the eyes in the sketch.** Keep the fists apart, beside the head.
-- **Height.** It is 3.87 tall on the blueprint and boss 1 is about 4.8, because of its long skirt. Lengthen the skirt or enlarge the whole body.
+- **Height.** It is 3.87 tall on the blueprint and boss 1 is about 4.8. In the game the whole body is enlarged (`SIZE` in `src/bosses/guardian/body.ts`) and the skirt is longer (`SKIRT` in `body.bake.ts` beside it).
+- **Upright phones.** Standing, the shield and the halves come closer (`CLOSE` in `body.ts`), but with arms wide or up they are cut off at the edge. Give every attack its own pose for narrow screens.
 - The pauldrons turn with the arms, as on boss 1. Check every wind-up for overlap.
-- The shapes in `source/body.bake.ts` were made for drawing: same axes and mesh helpers as the game, but too many triangles for it.
+- The shapes in `source/body.bake.ts` are only for drawing. The game has its own, with far fewer triangles; change both when a shape changes.
 
 ## Drawing it again
 
-`node docs/bosses/guardian/source/draw.mjs` redraws all the pictures from `source/` (needs Chrome).
+`node docs/bosses/guardian/source/draw.mjs` redraws all the pictures from `source/` (needs Chrome); add `blueprint`, `blueprint-phase-2` or `moves` for only one. `node tests/looks.mjs guardian --docs` takes the pictures of the body in the game (`model.webp`, `model-phase-2.webp`) again.

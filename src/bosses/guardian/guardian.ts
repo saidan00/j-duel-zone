@@ -1,0 +1,39 @@
+/* ───── Boss 2, the Thunder-armored Guardian ─────
+   Only the body so far: it stands there, sways, and flinches when hit. No attacks, no health, no sound, so it is not in the catalog and no build for players contains it; the Test Lab opens it (src/lab/drafts.ts).
+   Design: docs/bosses/guardian/README.md */
+import {clamp} from '../../core/base.ts';
+import {hurry,isReady} from '../../engine/webgl.ts';
+import {pendulum,weigh} from '../../target/bag.ts';
+import {steps} from '../../target/target.ts';
+import {addScene} from '../../scenes/scene.ts';
+import {game as shared} from '../../scenes/game.ts';
+import {bodyP,drawBody,kick,look,placeBody,resetBody,rig,setPose,stepBody} from './body.ts';
+import type {Target} from '../../target/target.ts';
+import type {Pose} from './body.ts';
+const game=shared as unknown as {busy:boolean};
+const self={id:'guardian',progs:[bodyP]};
+/* Poses to look at the joints in, far apart on purpose: shoulder armor, elbows and drum must not sink into anything in any of them. They are not attacks */
+const POSES:Record<string,Pose|null>={
+  'Stand':null,
+  'Shield up':{root:[0,-.05,-.06],turn:[0,.10,0],head:[.10,0],L:[-.20,.12,.66],R:[.50,-.06,.44],shield:[.02,.04]},
+  'Arm up':{root:[0,.04,-.14],turn:[.14,-.18,0],head:[-.06,-.10],L:[-.68,-.16,.46],R:[.74,1.02,.16]},
+  'Arm back':{root:[.03,-.03,-.10],turn:[.42,0,.04],head:[.04,-.34],L:[-.62,-.02,.56],R:[.98,.16,-.06]},
+  'Arms wide':{root:[0,.04,-.16],turn:[0,-.14,0],head:[-.12,0],L:[-1.14,.44,.26],R:[1.14,.44,.26],shield:[-.95,.10]},
+  'Arms up':{root:[0,.05,-.20],turn:[0,-.20,0],head:[-.08,0],L:[-.66,1.02,.20],R:[.66,1.02,.20],shield:[-.45,.40]},
+};
+let on=false,pose='Stand',yaw=0;
+const target:Target={...pendulum,id:'guardian',training:false,pose:placeBody,draw:drawBody,heat:()=>0,
+  resolve(hit){return{...weigh(hit),result:'hit',damage:0,posture:0,kill:!!hit.final}},
+  react({side:s=0,power:p}){look.white=Math.max(look.white,.25);kick(2,-1.1*p);kick(3,s*.7*p);kick(4,-.9*p,s*.4*p);kick(6,-1.2*p,-s*1.1*p)}, // heavy: it gives way less than boss 1
+  looks:{
+    Phase:{'1':()=>{look.twoTo=0},'2':()=>{look.twoTo=1}},
+    Side:{Front:()=>{yaw=0},'Its left':()=>{yaw=-Math.PI/2},Back:()=>{yaw=Math.PI},'Its right':()=>{yaw=Math.PI/2}},
+    Pose:Object.fromEntries(Object.keys(POSES).map(k=>[k,()=>{pose=k}])),
+  }};
+addScene({id:'guardian',target:()=>target,dark:1,ready(){if(isReady(self))return null;hurry(self);return'duLoading'},enter(){on=true;pose='Stand';yaw=0;resetBody()},exit(){on=false}});
+steps.push((dt,raw)=>{if(!on||document.querySelector('dialog[open]'))return;
+  const t=look.clock,b=Math.sin(t*1.9),p=POSES[pose];
+  if(game.busy)setPose({turn:[0,0,0],head:[.20,0]}); // a finisher is playing, or it is dropping in
+  else if(p){rig.w=9;setPose({...p,turn:[p.turn![0]!+yaw,p.turn![1]!,p.turn![2]!]})}
+  else{rig.w=7;const s=Math.sin(t*.8),two=look.twoTo>.5;setPose({root:[s*.05,b*.014,0],turn:[s*.06+yaw,.05+b*.010,-s*.02],head:[.04,-s*.06]});rig.to[9]+=b*.014;rig.to[12]-=b*(two?-.014:.014)} // slow and heavy
+  stepBody(clamp(dt,0,.05),raw)});

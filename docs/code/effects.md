@@ -121,7 +121,8 @@ Particles: compute position from `fin.t` and an index hash (`osHash`) instead of
 | 4 | 3D noise `SP.tex` | Call `spTarget()` first; it creates and binds it |
 | 5 | Half-resolution scene (`SP.map`, `OSK.map` or `AQF.map`) | Rebound each frame |
 | 6, 7 | Frame copy; forest image or dragon spine table | Rebound before use |
-| 8 to 15 | Free (WebGL2 guarantees at least 16) | |
+| 8 | Lac bird on the Guardian's drum (`birdOn`) | Bound each time its body is drawn |
+| 9 to 15 | Free (WebGL2 guarantees at least 16) | |
 
 ### Accessibility
 

@@ -3,3 +3,4 @@ declare module 'virtual:bake'{
   export const makeWorker: () => Worker;
   export const marks:Record<string,string>;
 }
+declare module '*.svg?raw'{ const text:string; export default text }

@@ -88,6 +88,8 @@ export interface Target {
   noFinisher?(): string | null;
   /** Skip the fight: wait for the finishing blow right now. Every boss needs it, the Test Lab (src/lab/) is built on it */
   beaten?(): void;
+  /** Ways to look at the body in the Test Lab: rows of buttons, by name. The first of each row is how it starts */
+  looks?: Record<string, Record<string, () => void>>;
 }
 
 export let target: Target;

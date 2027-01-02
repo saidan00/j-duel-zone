@@ -1,4 +1,4 @@
-import {PARTS} from './body.bake.ts';import LAC from './lac-bird.svg?raw';import {bend} from './bend.mjs';
+import {PARTS} from './body.bake.ts';import LAC from '../../../../src/data/lac-bird.svg?raw';import {bend} from './bend.mjs';
 type V=number[];const add=(a:V,b:V)=>a.map((v,i)=>v+b[i]),sub=(a:V,b:V)=>a.map((v,i)=>v-b[i]),mul=(a:V,k:number)=>a.map(v=>v*k),dot=(a:V,b:V)=>a.reduce((s,v,i)=>s+v*b[i],0),len=(a:V)=>Math.sqrt(dot(a,a)),norm=(a:V)=>mul(a,1/len(a)),cross=(a:V,b:V)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const mat=(x:V,y:V,z:V,p:V)=>new Float32Array([...x,0,...y,0,...z,0,...p,1]),mm=(a:ArrayLike<number>,b:ArrayLike<number>)=>{const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++)for(let k=0;k<4;k++)o[c*4+r]+=a[k*4+r]*b[c*4+k];return o};
 const frame=(z:V,up:V)=>{z=norm(z);const x=norm(cross(up,z));return[x,cross(z,x),z]};
@@ -104,7 +104,7 @@ const L1=.56,L2=.66;for(const s of[-1,1]){const Sh=[s*.60,.50,-.01],F=SECOND?[s*
   const E=add(Sh,add(mul(z,L1*c),mul(po,L1*Math.sqrt(1-c*c)))),U=frame(sub(E,Sh),[0,1,.01]),W=frame(sub(F,E),norm(sub(Y,mul(po,.45))));
   items.push(['up',mat(mul(U[0],s),U[1],U[2],Sh)],['fore',SECOND?mat(mul(W[1],-1),mul(W[0],s),W[2],E):mat(mul(W[0],s),W[1],W[2],E)],['core',mat(U[0],U[1],mul(U[2],L1),Sh)],['core',mat(W[0],W[1],mul(W[2],.5),E)],['ball',mat(X,Y,Z,E)]);
   const D=frame([s*.60,.64,.48],Y),pk=.66;items.push(['pad',mat(mul(D[0],s*pk),mul(D[1],pk),mul(D[2],pk),[s*.620,.655,.0])]);
-  if(SECOND){const Q=frame([s*.42,.04,1],Y),k=.84;items.push([s<0?'halfL':'halfR',mat(mul(Q[0],k),mul(Q[1],k),mul(Q[2],k),add(F,[s*.045,0,.225]))])}
+  if(SECOND){const Q=frame([s*.42,.04,1],Y);items.push([s<0?'halfL':'halfR',mat(Q[0],Q[1],Q[2],add(F,[s*.045,0,.225]))])} // as big as on the shield, its middle on the middle of the fist
   else if(s<0){const Q=frame([-.30,.06,1],Y);items.push(['shield',mat(Q[0],Q[1],Q[2],add(F,[-.07,-.02,.26]))])}}
 gl.getExtension('EXT_color_buffer_float');
 /* Orthographic view: px per unit k, screen centre (cx,cy) in units */
@@ -140,8 +140,8 @@ note(2,[.72,.74,.03],VIEWS[2].x+118,Yp(1.02),'Drum pauldron');note(2,[.3,-.25,0]
 note(3,[-.9,-1.0,-.10],VIEWS[3].x+96,Yp(-1.24),'Skirt, 8 plates')}
 s=s.replace(/<path[^>]*\/><circle[^>]*\/><text[^>]*><\/text>/g,'');
 /* lower strip: face of the shield, colors, notes */
-const y0=1232,sc=document.createElement('canvas');place(sc,70,y0-14,308,292);plate(sc,0,(SECOND?210:226)*DPR,0,0,[[SECOND?'split':'shield',mat(X,Y,Z,[0,0,0])]]);
-T(396,y0+28,SECOND?'THE DRUM BURSTS IN TWO':'BRONZE DRUM SHIELD',26,'start','class="b"');(SECOND?['Broken edges glow. Each half bends round','a fist and is part of the arm armor.','It covers the outer part of the fist.','Before a hit, fist and half flash together.','No shield any more: it guards by','crossing its arms, once or twice.']:['Seen head on, 1.28 across','Star of 12 points, 6 Lac birds, comb ring','The two engraved rings light up when','it is hit with the shield raised']).forEach((t,i)=>T(396,y0+66+i*31,t,21));
+const y0=1232,sc=document.createElement('canvas');place(sc,SECOND?60:70,y0-14,SECOND?328:308,292);plate(sc,0,226*DPR,0,0,[[SECOND?'split':'shield',mat(X,Y,Z,[0,0,0])]]);
+T(396,y0+28,SECOND?'THE DRUM BURSTS IN TWO':'BRONZE DRUM SHIELD',26,'start','class="b"');(SECOND?['Same size as the shield: 1.28 tall.','Each half bends round the outer part','of a fist, as part of the arm armor.','Before a hit, fist and half flash together.','No shield any more: it guards by','crossing its arms, once or twice.']:['Seen head on, 1.28 across','Star of 12 points, 6 Lac birds, comb ring','The two engraved rings light up when','it is hit with the shield raised']).forEach((t,i)=>T(396,y0+66+i*31,t,21));
 if(!SECOND){s+=`<svg x="396" y="${y0+168}" width="248" height="107" viewBox="0 0 300 130"><g transform="rotate(180 150 65)">${['ink','cut'].map((id,i)=>`<path fill="${i?'#123a75':'#e6b05c'}" d="${bend(LAC.match(new RegExp('id="'+id+'"[^>]* d="([^"]+)"'))![1],31.9*300/30.6)}"/>`).join('')}</g></svg>`;T(650,y0+226,'Lac bird',21,'start','class="q"')}
 T(900,y0+28,'COLORS AND MATERIALS','26','start','class="b"');
 ([['#323856','Blue-black steel: body, helmet'],['#485176','Lighter steel: chest, jaw'],['#ba7e34','Bronze: shoulders, fists, belt'],['#e6b05c','Bright bronze: edges, crest'],['#68441a','Dark bronze: grooves, mid plate'],['#469288','Patina: engraved lines'],['#8c68ff',SECOND?'Thunder: cracks, joints':'Thunder: eyes, core, joints'],...(SECOND?[['#e8dcff','Thunder, brightest: eyes, core']]:[])]as[string,string][]).forEach(([c,t],i)=>{const x=900+Math.floor(i/4)*352,y=y0+52+(i%4)*48;s+=`<rect x="${x}" y="${y}" width="36" height="36" rx="4" fill="${c}" stroke="#e8f1ff" stroke-width="1.5"/>`;T(x+50,y+26,t,21)});

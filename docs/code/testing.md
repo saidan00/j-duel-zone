@@ -28,7 +28,8 @@ Run `npm install` once. The browser tests need an installed Chrome. They ask for
 |---|---|
 | `npm run check` | Names, `late.ts` count, import rules, then `tsc`. Seconds |
 | `npm run lab` | Opens the **Test Lab** in the browser (dev server, http://localhost:5182/?lab): play any finisher on any boss or the bag without fighting, slow down, stop, go frame by frame. See `src/lab/` in [core.md](core.md#files) |
-| `node tests/lab.mjs` | Plays every finisher on every boss and the bag in the Test Lab, about a minute and a half. Add ids for only some, `--save` for pictures in `tests/.out` |
+| `node tests/lab.mjs` | Plays every finisher on every boss and the bag in the Test Lab, about a minute and a half. Finisher ids for only some of them, `--who=guardian` for one opponent (scene id), `--look=2` to press one of its `looks` first (phase 2), `--save` for pictures in `tests/.out` |
+| `node tests/looks.mjs <scene id>` | Pictures of a boss's body from every row of its `looks`, half a minute, in `tests/.out`. `--portrait` for a phone, `--one="Phase=2,Side=Back"` for one large picture, `--docs` to save the sheets in the boss's design folder |
 | `npm run test:unit` | Unit tests of `src/combat/`, `src/bosses/progress.ts`, `src/core/save.ts`, `src/cloud/merge.ts`, `src/stances/` and `src/ui/pad-map.ts` |
 | `node tests/cloud-sql.mjs` | Runs `supabase/*.sql` in a local Postgres (PGlite, no network), syncs two devices through it, and proves that every rule taken away is noticed. About 11 seconds. Run it after touching `supabase/` or `src/cloud/` |
 | `npm run test:all` | All 15 picture scenarios in three parallel groups, about a minute |
