@@ -9885,7 +9885,7 @@ void main(){
 		hits.gain.value = 1.5;
 		hits.connect(half);
 	}
-	function burst(type, f0, f1, q, vol, a, d, pan = 0, delay = 0) {
+	function burst$1(type, f0, f1, q, vol, a, d, pan = 0, delay = 0) {
 		const t = ac.currentTime + delay, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), p = ac.createStereoPanner ? ac.createStereoPanner() : ac.createGain();
 		s.buffer = noise;
 		s.loop = true;
@@ -9980,7 +9980,7 @@ void main(){
 		chainSound(1);
 	}
 	function whoosh(tone, s, p) {
-		if (live()) burst("bandpass", 650 * tone, 4300 * tone, 1.8, .3 + .08 * p, .05, .05, s * .4);
+		if (live()) burst$1("bandpass", 650 * tone, 4300 * tone, 1.8, .3 + .08 * p, .05, .05, s * .4);
 	}
 	function landSound() {
 		chainSound(1);
@@ -9988,7 +9988,7 @@ void main(){
 	}
 	function chainSound(v) {
 		if (!live()) return;
-		for (let i = 0, n = 3 + Math.round(v * 4); i < n; i++) burst("bandpass", rnd(3200, 6800), rnd(2800, 5200), 16, .55 * v, .001, rnd(.04, .12), rnd(-.3, .3), i * rnd(.018, .045));
+		for (let i = 0, n = 3 + Math.round(v * 4); i < n; i++) burst$1("bandpass", rnd(3200, 6800), rnd(2800, 5200), 16, .55 * v, .001, rnd(.04, .12), rnd(-.3, .3), i * rnd(.018, .045));
 	}
 	function flareSound() {
 		if (!live()) return;
@@ -10080,9 +10080,9 @@ void main(){
 			o.stop(t + a + d + .05);
 		};
 		windSound = () => {
-			if (live()) burst("bandpass", 220, 760, 1.4, .3, .2, .06, .3);
+			if (live()) burst$1("bandpass", 220, 760, 1.4, .3, .2, .06, .3);
 		}, strikeSound = () => {
-			if (live()) burst("bandpass", 900, 3600, 1, .7, .02, .06, .2);
+			if (live()) burst$1("bandpass", 900, 3600, 1, .7, .02, .06, .2);
 		};
 	}));
 	// src/finishers/punch/voice.ts
@@ -10693,14 +10693,14 @@ void main(){
 		spCue = (fn) => {
 			if (live()) SP.cues.push(cueSound(fn));
 		}, spStereo = (f0, f1, v, a, d, at = 0) => {
-			burst("bandpass", f0, f1, .7, v, a, d, -.85, at);
-			burst("bandpass", f0 * 1.13, f1 * .9, .7, v, a, d, .85, at);
+			burst$1("bandpass", f0, f1, .7, v, a, d, -.85, at);
+			burst$1("bandpass", f0 * 1.13, f1 * .9, .7, v, a, d, .85, at);
 		};
 		SP_EV = [
 			[0, () => spCue(() => {
 				tone("sine", 170, 38, .003, 1.5, .2);
-				burst("highpass", 8200, 2200, .8, 1.2, .001, .07);
-				burst("lowpass", 7e3, 110, .8, 1.7, .003, .22);
+				burst$1("highpass", 8200, 2200, .8, 1.2, .001, .07);
+				burst$1("lowpass", 7e3, 110, .8, 1.7, .003, .22);
 			})],
 			[SP.OFF - SPL.LEAD, () => {
 				const c = spLaunch();
@@ -10730,9 +10730,9 @@ void main(){
 				game$6.stop = 0;
 				if (live()) {
 					tone("sine", 92, 17, .005, 1.7, 1.9);
-					burst("highpass", 7600, 1600, .8, .9, .001, .1);
-					burst("lowpass", 5600, 80, .7, 1.6, .012, 1.9);
-					for (let i = 0; i < 7; i++) burst("lowpass", 1700, 220, .8, .42, .004, .17, rnd(-.7, .7), .16 + i * .08);
+					burst$1("highpass", 7600, 1600, .8, .9, .001, .1);
+					burst$1("lowpass", 5600, 80, .7, 1.6, .012, 1.9);
+					for (let i = 0; i < 7; i++) burst$1("lowpass", 1700, 220, .8, .42, .004, .17, rnd(-.7, .7), .16 + i * .08);
 					spStereo(900, 110, .95, .1, 1.1, SP.WAVE - .1);
 				}
 				vibrate([
@@ -10846,15 +10846,15 @@ void main(){
 		draw$2(fistMesh);
 	}
 	function cutSound() {
-		if (live()) burst("bandpass", 500, 4200, 1, .55, .03, .12);
+		if (live()) burst$1("bandpass", 500, 4200, 1, .55, .03, .12);
 	}
 	function fistSound() {
 		if (!live()) return;
 		const B = CUT_B;
-		burst("lowpass", 900, 120, .7, 1, .002, .25);
+		burst$1("lowpass", 900, 120, .7, 1, .002, .25);
 		tone("sawtooth", 48, 150, B * .82, .3, .05);
-		burst("lowpass", 160, 3800, 1.1, .95, B * .86, .05);
-		burst("bandpass", 700, 5200, 1.4, .35, B * .88, .04);
+		burst$1("lowpass", 160, 3800, 1.1, .95, B * .86, .05);
+		burst$1("bandpass", 700, 5200, 1.4, .35, B * .88, .04);
 	}
 	var CUT_A, CUT_B, CUT_LIB, CUT_FS, FIST_VS, FIST_FS, cutP, fistP, fistMesh, LINE, LINE_LEN, cut;
 	var init_punch = __esmMin((() => {
@@ -11198,19 +11198,19 @@ void main(){
 		tone("sawtooth", 52, 430, T, .26, .08);
 		tone("sine", 170, 1500, T, .16, .08);
 		tone("triangle", 340, 2900, T, .08, .06);
-		burst("bandpass", 260, 3800, 1.6, .8, T, .08);
-		burst("lowpass", 240, 700, .8, .55, .25, T);
-		for (let i = 0; i < 14; i++) burst("highpass", rnd(2600, 5200), rnd(1800, 3e3), 1.2, rnd(.12, .28), .001, rnd(.015, .05), rnd(-.6, .6), .12 + KI_CH * .85 * Math.pow(i / 14, .7) + rnd(0, .05));
+		burst$1("bandpass", 260, 3800, 1.6, .8, T, .08);
+		burst$1("lowpass", 240, 700, .8, .55, .25, T);
+		for (let i = 0; i < 14; i++) burst$1("highpass", rnd(2600, 5200), rnd(1800, 3e3), 1.2, rnd(.12, .28), .001, rnd(.015, .05), rnd(-.6, .6), .12 + KI_CH * .85 * Math.pow(i / 14, .7) + rnd(0, .05));
 	}
 	function kiFire() {
 		kiShout(KI_CH - .01, 1.4);
 		tone("sine", 150, 34, .004, 1.1, .95);
 		tone("sawtooth", 620, 66, .006, .22, .88);
-		burst("lowpass", 7e3, 300, .7, 1.3, .004, .95);
-		burst("bandpass", 2600, 500, 1.2, .6, .01, .8);
-		burst("bandpass", 700, 1500, .6, 1.1, KI_FIRE * .92, .1);
-		burst("lowpass", 150, 420, .8, 1.2, KI_FIRE * .8, .2);
-		for (let i = 0; i < 9; i++) burst("highpass", 3400, 2200, 1, .32, .001, .04, rnd(-.6, .6), i * .085);
+		burst$1("lowpass", 7e3, 300, .7, 1.3, .004, .95);
+		burst$1("bandpass", 2600, 500, 1.2, .6, .01, .8);
+		burst$1("bandpass", 700, 1500, .6, 1.1, KI_FIRE * .92, .1);
+		burst$1("lowpass", 150, 420, .8, 1.2, KI_FIRE * .8, .2);
+		for (let i = 0; i < 9; i++) burst$1("highpass", 3400, 2200, 1, .32, .001, .04, rnd(-.6, .6), i * .085);
 	}
 	var KI_CH, KI_FIRE, KI_OUT, KI_WORDS, KI_FS, KI_FING, KI_CLAW, kiPush, KI_PUSH, kiMesh, kiHand, kiP, beam, KI_HIT, KI_SLANT, beamBall, KI_VOICE, kiVoice, beamAt;
 	var init_kame = __esmMin((() => {
@@ -11659,7 +11659,7 @@ void main(){
 				});
 				game$6.slow = .9;
 				game$6.kzTo = -.1;
-				if (live()) burst("bandpass", 300, 1600, 1.2, .6, RUSH * .9, .1);
+				if (live()) burst$1("bandpass", 300, 1600, 1.2, .6, RUSH * .9, .1);
 			},
 			skip() {
 				fin.t = Math.max(fin.t, RUSH);
@@ -11911,11 +11911,11 @@ void main(){
 		tone("sawtooth", 300, 44, .006, .24, .9);
 		tone("sine", 1760, 1480, .004, .16, .7);
 		tone("sine", 2637, 2200, .004, .09, .6);
-		burst("highpass", 5200, 2600, .9, .75, .001, .06);
-		burst("lowpass", 7600, 220, .7, 1.35, .004, 1.15);
-		burst("bandpass", 1500, 260, .9, .7, .02, 1);
-		burst("lowpass", 120, 480, .8, 1.25, HP.HOLD * .85, .25);
-		for (let i = 0; i < 8; i++) burst("highpass", 3600, 2200, 1, .26, .001, .04, rnd(-.7, .7), .06 + i * .085);
+		burst$1("highpass", 5200, 2600, .9, .75, .001, .06);
+		burst$1("lowpass", 7600, 220, .7, 1.35, .004, 1.15);
+		burst$1("bandpass", 1500, 260, .9, .7, .02, 1);
+		burst$1("lowpass", 120, 480, .8, 1.25, HP.HOLD * .85, .25);
+		for (let i = 0; i < 8; i++) burst$1("highpass", 3600, 2200, 1, .26, .001, .04, rnd(-.7, .7), .06 + i * .085);
 	}
 	function hpKanji(s, x, y, size, at, fill, edge, j = .03) {
 		const e = fin.t - at;
@@ -12168,7 +12168,7 @@ void main(){
 			[0, () => hpCue(() => {
 				tone("sine", 46, 62, 2.7, .3, .1);
 				tone("triangle", 92, 124, 2.7, .07, .1);
-				burst("lowpass", 160, 420, .8, .3, 2.4, .3);
+				burst$1("lowpass", 160, 420, .8, .3, 2.4, .3);
 				if (HP.voice) {
 					const s = ac.createBufferSource(), g = ac.createGain();
 					s.buffer = HP.voice;
@@ -12181,18 +12181,18 @@ void main(){
 			[HP.A, () => hpCue(() => {
 				tone("sine", 1500, 240, .02, .16, .42);
 				tone("sine", 760, 180, .03, .2, .5);
-				burst("bandpass", 4200, 420, 1.6, .42, .16, .3, -.5);
+				burst$1("bandpass", 4200, 420, 1.6, .42, .16, .3, -.5);
 			})],
 			[HP.B, () => hpCue(() => {
 				tone("sawtooth", 110, 520, .04, .11, .4);
-				burst("bandpass", 500, 3600, 1.4, .46, .03, .42, .5);
-				for (let i = 0; i < 8; i++) burst("highpass", rnd(3e3, 5200), 2400, 1.2, rnd(.1, .24), .001, rnd(.015, .04), rnd(.2, .7), i * .055);
+				burst$1("bandpass", 500, 3600, 1.4, .46, .03, .42, .5);
+				for (let i = 0; i < 8; i++) burst$1("highpass", rnd(3e3, 5200), 2400, 1.2, rnd(.1, .24), .001, rnd(.015, .04), rnd(.2, .7), i * .055);
 			})],
 			[HP.JOIN, () => hpCue(() => {
 				tone("sawtooth", 70, 560, .56, .15, .06);
 				tone("sawtooth", 73, 590, .56, .15, .06);
 				tone("sine", 300, 1900, .56, .1, .05);
-				burst("bandpass", 400, 4200, 1.4, .55, .54, .08);
+				burst$1("bandpass", 400, 4200, 1.4, .55, .54, .08);
 			})],
 			[HP.PU, () => {
 				game$6.flash = 1;
@@ -12200,14 +12200,14 @@ void main(){
 				if (opts$3.shake) game$6.quake = Math.max(game$6.quake, .42);
 				hpCue(() => {
 					tone("sine", 170, 38, .004, .7, .6);
-					burst("lowpass", 2600, 180, .8, .7, .004, .5);
+					burst$1("lowpass", 2600, 180, .8, .7, .004, .5);
 					tone("sine", 2093, 2110, .05, .07, .8);
 					tone("sine", 3136, 3150, .05, .04, .8);
 				});
 			}],
 			[HP.GO - .32, () => hpCue(() => {
 				tone("sine", 900, 4200, .24, .1, .04);
-				burst("highpass", 2400, 7e3, 1, .22, .24, .03);
+				burst$1("highpass", 2400, 7e3, 1, .22, .24, .03);
 			})]
 		];
 		addFinisher({
@@ -12426,15 +12426,15 @@ void main(){
 		if (opts$3.shake) game$6.quake = Math.max(game$6.quake, .6 * v);
 		bcCue(() => {
 			tone("sine", 118, 34, .004, .8 * v, .34 + .2 * v);
-			burst("lowpass", 1500, 120, .8, .75 * v, .004, .26);
+			burst$1("lowpass", 1500, 120, .8, .75 * v, .004, .26);
 		});
 	}
 	function bcBoom() {
 		tone("sine", 130, 26, .004, 1.2, 1.1);
 		tone("sawtooth", 260, 40, .006, .22, .7);
-		burst("lowpass", 6800, 200, .7, 1.3, .004, 1);
-		burst("bandpass", 900, 240, .8, .75, .02, .9);
-		for (let i = 0; i < 9; i++) burst("highpass", rnd(2600, 4600), 2e3, 1, .26, .001, .04, rnd(-.7, .7), .08 + i * .07);
+		burst$1("lowpass", 6800, 200, .7, 1.3, .004, 1);
+		burst$1("bandpass", 900, 240, .8, .75, .02, .9);
+		for (let i = 0; i < 9; i++) burst$1("highpass", rnd(2600, 4600), 2e3, 1, .26, .001, .04, rnd(-.7, .7), .08 + i * .07);
 	}
 	function bcArm() {
 		const t = fin.t, hh = view.tan * 2.05, hw = hh * view.aR, r = t - BC.HIT, e = ease$1(t, BC.HIT, BC.TOP), a = .42 * Math.sin(r * 10) * ease$1(r, 0, .2), y = lerp(-.66, .34, e), f = norm([
@@ -12555,27 +12555,27 @@ void main(){
 		};
 		BC_EV = [
 			[0, () => bcCue(() => {
-				burst("lowpass", 180, 900, .8, .55, .33, .1);
+				burst$1("lowpass", 180, 900, .8, .55, .33, .1);
 				tone("sawtooth", 48, 120, .36, .14, .06);
-				for (let i = 0; i < 9; i++) burst("highpass", rnd(2400, 4800), 2e3, 1.2, rnd(.08, .2), .001, rnd(.012, .04), rnd(-.5, .5), .07 + i * .037);
+				for (let i = 0; i < 9; i++) burst$1("highpass", rnd(2400, 4800), 2e3, 1.2, rnd(.08, .2), .001, rnd(.012, .04), rnd(-.5, .5), .07 + i * .037);
 			})],
 			[.17, () => {
 				game$6.flash = Math.max(game$6.flash, .35);
 				bcCue(() => {
-					burst("bandpass", 420, 2600, .9, .95, .05, .26);
-					burst("lowpass", 2200, 240, .7, .8, .004, .34);
+					burst$1("bandpass", 420, 2600, .9, .95, .05, .26);
+					burst$1("lowpass", 2200, 240, .7, .8, .004, .34);
 					tone("sine", 150, 52, .004, .5, .3);
 				});
 			}],
 			[BC.UP, () => {
 				game$6.slow = 1;
 				game$6.kzTo = -.24;
-				bcCue(() => burst("bandpass", 340, 3400, 1.1, .9, .11, .06, .2));
+				bcCue(() => burst$1("bandpass", 340, 3400, 1.1, .9, .11, .06, .2));
 			}],
 			[BC.HIT + .02, () => bcCue(() => {
 				const T = BC.TOP - BC.HIT;
-				for (let i = 0; i < 6; i++) burst("bandpass", rnd(520, 760), rnd(1700, 2600), 1.3, .52 + .05 * i, .1, .14, i % 2 ? .65 : -.65, i * T / 6);
-				burst("lowpass", 260, 1500, .8, 1, T * .9, .12);
+				for (let i = 0; i < 6; i++) burst$1("bandpass", rnd(520, 760), rnd(1700, 2600), 1.3, .52 + .05 * i, .1, .14, i % 2 ? .65 : -.65, i * T / 6);
+				burst$1("lowpass", 260, 1500, .8, 1, T * .9, .12);
 				tone("sawtooth", 58, 176, T, .15, .07);
 				tone("triangle", 116, 700, T, .1, .06);
 			})],
@@ -12931,15 +12931,15 @@ void main(){
 	}
 	function tsBoom() {
 		koSound(0);
-		burst("highpass", 7600, 1800, .8, 1.1, .001, .09);
-		burst("bandpass", 2800, 420, .9, .9, .002, .2);
+		burst$1("highpass", 7600, 1800, .8, 1.1, .001, .09);
+		burst$1("bandpass", 2800, 420, .9, .9, .002, .2);
 		tone("sawtooth", 420, 60, .003, .18, .16);
 		tsZap(10, .45, .4);
 	}
 	function tsPull() {
 		const T = TS.END - TS.PULL;
-		burst("bandpass", 380, 980, 1.3, .62, T * .7, T * .35);
-		burst("highpass", 4600, 3200, .6, .11, .4, T + 1.7);
+		burst$1("bandpass", 380, 980, 1.3, .62, T * .7, T * .35);
+		burst$1("highpass", 4600, 3200, .6, .11, .4, T + 1.7);
 		tsZap(12, .24, T);
 	}
 	var grip, TS, TS_FS, tsP, TS_SKIN, tsHand, tsCue, tsZap, TS_EV;
@@ -13060,7 +13060,7 @@ void main(){
 			if (live()) TS.cues.push(cueSound(fn));
 		};
 		tsZap = (n, v, span) => {
-			for (let i = 0; i < n; i++) burst("highpass", rnd(3200, 6400), rnd(1800, 2600), 1.4, v * rnd(.5, 1), .001, rnd(.012, .05), rnd(-.7, .7), i / n * span * rnd(.8, 1.2));
+			for (let i = 0; i < n; i++) burst$1("highpass", rnd(3200, 6400), rnd(1800, 2600), 1.4, v * rnd(.5, 1), .001, rnd(.012, .05), rnd(-.7, .7), i / n * span * rnd(.8, 1.2));
 		};
 		TS_EV = [
 			[.02, () => tsCue(() => {
@@ -13091,13 +13091,13 @@ void main(){
 				]);
 				tone("sawtooth", 50, 104, TS.GO - .12, .1, .06);
 				tone("sine", 62, 96, TS.GO - .12, .26, .06);
-				burst("lowpass", 150, 620, .8, .34, TS.GO - .25, .12);
+				burst$1("lowpass", 150, 620, .8, .34, TS.GO - .25, .12);
 			})],
 			[.28, () => {
 				game$6.flash = Math.max(game$6.flash, .35);
 				tsCue(() => {
 					tsZap(12, .42, .55);
-					burst("bandpass", 900, 5200, 1.2, .45, .03, .18);
+					burst$1("bandpass", 900, 5200, 1.2, .45, .03, .18);
 					tone("sine", 140, 52, .004, .42, .26);
 				});
 			}],
@@ -13113,7 +13113,7 @@ void main(){
 			}],
 			[TS.COCK, () => {
 				game$6.kzTo = .2;
-				tsCue(() => burst("bandpass", 2400, 420, 1.3, .42, .12, .1, .4));
+				tsCue(() => burst$1("bandpass", 2400, 420, 1.3, .42, .12, .1, .4));
 			}],
 			[TS.GO, () => {
 				game$6.slow = 1;
@@ -13148,7 +13148,7 @@ void main(){
 						1e-4,
 						.82
 					]);
-					burst("bandpass", 700, 5600, 1, 1, .1, .05, .2);
+					burst$1("bandpass", 700, 5600, 1, 1, .1, .05, .2);
 				});
 			}],
 			[TS.SURGE, () => {
@@ -13156,8 +13156,8 @@ void main(){
 				game$6.stop = Math.max(game$6.stop, .04);
 				if (opts$3.shake) game$6.quake = Math.max(game$6.quake, .7);
 				tsCue(() => {
-					burst("highpass", 7200, 2200, .8, 1.1, .001, .1);
-					burst("lowpass", 4200, 130, .8, 1.6, .003, .55);
+					burst$1("highpass", 7200, 2200, .8, 1.1, .001, .1);
+					burst$1("lowpass", 4200, 130, .8, 1.6, .003, .55);
 					tone("sine", 104, 30, .004, 1.3, .5);
 					tsZap(9, .45, .28);
 				});
@@ -14022,7 +14022,7 @@ void main(){
 		if (opts$3.shake) game$6.quake = Math.max(game$6.quake, .06 + .16 * k);
 		const pan = clamp(w[0] * 1.6, -.8, .8), gap = (PM.at[i + 1] || 9) - t;
 		if (gap > .045 || i % 2 === 0) pmSlap(lerp(.25, .33, k) * (call ? 1.35 : 1) * (h.tip ? 1.05 : 1), lerp(.94, h.tip ? 1.12 : 1.18, k), pan, h.tip ? "poke" : "slap");
-		if (gap > .075 && live()) burst("bandpass", h.tip ? 2600 : 900, h.tip ? 7200 : 4600, h.tip ? 2 : 1.5, .22, h.tip ? .018 : .03, h.tip ? .022 : .04, h.s * .4);
+		if (gap > .075 && live()) burst$1("bandpass", h.tip ? 2600 : 900, h.tip ? 7200 : 4600, h.tip ? 2 : 1.5, .22, h.tip ? .018 : .03, h.tip ? .022 : .04, h.s * .4);
 		if (call) {
 			PM.wave = t;
 			game$6.flash = Math.max(game$6.flash, .42);
@@ -14703,8 +14703,8 @@ void main(){ float d=abs(vS.x),k=vS.y; vec3 c=mix(vec3(.04,.90,.27),vec3(.68,1.,
 				game$6.kzTo = -.08;
 				pmCue(() => {
 					const T = PM.LAST - PM.FIRST + .1;
-					burst("lowpass", 130, 1300, .8, .5, T, .16);
-					burst("bandpass", 420, 2900, 1, .3, T, .12);
+					burst$1("lowpass", 130, 1300, .8, .5, T, .16);
+					burst$1("bandpass", 420, 2900, 1, .3, T, .12);
 					tone("sine", 46, 92, T, .24, .12);
 				});
 			}],
@@ -14712,15 +14712,15 @@ void main(){ float d=abs(vS.x),k=vS.y; vec3 c=mix(vec3(.04,.90,.27),vec3(.68,1.,
 				game$6.kzTo = .16;
 				pmCue(() => {
 					const T = PM.GO - PM.LAST - .2;
-					burst("bandpass", 260, 4200, 1.1, .85, T, .03);
-					burst("lowpass", 140, 900, .8, .7, T, .03);
+					burst$1("bandpass", 260, 4200, 1.1, .85, T, .03);
+					burst$1("lowpass", 140, 900, .8, .7, T, .03);
 					tone("sine", 54, 150, T, .4, .03);
 				});
 			}],
 			[PM.GO, () => {
 				game$6.slow = 1;
 				game$6.kzTo = -.4;
-				pmCue(() => burst("bandpass", 520, 5400, 1, 1.1, .07, .05, .2));
+				pmCue(() => burst$1("bandpass", 520, 5400, 1, 1.1, .07, .05, .2));
 			}]
 		];
 		PM_BRUSH = [
@@ -16343,9 +16343,9 @@ void main(){ float d=abs(vS.x),k=vS.y; vec3 c=mix(vec3(.04,.90,.27),vec3(.68,1.,
 					pmSlap(1.05, .74, 0);
 					if (live()) {
 						tone("sine", 124, 24, .004, 1.4, 1.05);
-						burst("highpass", 7e3, 1800, .8, 1, .001, .08);
-						burst("lowpass", 6400, 120, .8, 1.6, .004, .85);
-						burst("bandpass", 900, 220, .7, .9, .03, .7);
+						burst$1("highpass", 7e3, 1800, .8, 1, .001, .08);
+						burst$1("lowpass", 6400, 120, .8, 1.6, .004, .85);
+						burst$1("bandpass", 900, 220, .7, .9, .03, .7);
 					}
 					vibrate([
 						140,
@@ -16365,11 +16365,11 @@ void main(){ float d=abs(vS.x),k=vS.y; vec3 c=mix(vec3(.04,.90,.27),vec3(.68,1.,
 						game$6.kzTo = .1;
 						if (live()) {
 							chainSound(1);
-							burst("highpass", 5200, 2400, 1.2, .5, .001, .05);
-							burst("bandpass", 3400, 260, 1.1, 1, .05, .8);
-							burst("lowpass", 900, 110, .8, .8, .04, .8);
-							burst("lowpass", 420, 190, .8, .75, .5, .45);
-							burst("bandpass", 620, 300, .9, .4, .62, .3);
+							burst$1("highpass", 5200, 2400, 1.2, .5, .001, .05);
+							burst$1("bandpass", 3400, 260, 1.1, 1, .05, .8);
+							burst$1("lowpass", 900, 110, .8, .8, .04, .8);
+							burst$1("lowpass", 420, 190, .8, .75, .5, .45);
+							burst$1("bandpass", 620, 300, .9, .4, .62, .3);
 						}
 					}
 					const u = Math.min(1, (t - PM.OFF) / (PM.BOOM - PM.OFF));
@@ -16418,8 +16418,8 @@ void main(){ float d=abs(vS.x),k=vS.y; vec3 c=mix(vec3(.04,.90,.27),vec3(.68,1.,
 						}
 						if (live()) {
 							tone("sine", 96, 22, .006, 1.3, 1.5);
-							burst("lowpass", 5200, 140, .7, 1.3, .01, 1.5);
-							for (let i = 0; i < 6; i++) burst("lowpass", 1500, 240, .8, .42, .004, .16, rnd(-.6, .6), .14 + i * .075);
+							burst$1("lowpass", 5200, 140, .7, 1.3, .01, 1.5);
+							for (let i = 0; i < 6; i++) burst$1("lowpass", 1500, 240, .8, .42, .004, .16, rnd(-.6, .6), .14 + i * .075);
 						}
 					}
 				}
@@ -25681,7 +25681,7 @@ void main(){float d=abs(vS),w=fwidth(vS)*1.2;vec3 c=mix(uC[1],uC[0],smoothstep(.
 				h.t = 0;
 				h.queue = h.smear = null;
 			}
-			if (live()) burst("bandpass", 1500, 420, 1.1, .3, .03, .12);
+			if (live()) burst$1("bandpass", 1500, 420, 1.1, .3, .03, .12);
 		}
 		swap$1.to = id;
 		syncStance();
@@ -26043,28 +26043,6 @@ void main(){float d=abs(vS),w=fwidth(vS)*1.2;vec3 c=mix(uC[1],uC[0],smoothstep(.
 			configurable: true
 		});
 	}));
-	// src/bosses/shared/crush.ts
-	var CRUSH_VS;
-	var init_crush$1 = __esmMin((() => {
-		init_webgl();
-		CRUSH_VS = `uniform vec4 uCr[4]; uniform float uSw;
-${CRUSH}
-vec3 armor(vec3 p,vec3 n){
-  vec3 C=uCr[0].xyz,F=uCr[1].xyz,H=normalize(vec3(F.x,0,F.z)),X=cross(vec3(0,1,0),H); float D=uCr[0].w,R=uCr[1].w,W=uCr[2].w,sd=uCr[3].w;
-  vec3 d=p-C; float z=dot(d,F),x=dot(d,X),s=d.y,l=length(vec2(x,s)),q=l/R,a=atan(x,s),m=smoothstep(-.55,-.25,z),g=exp(-q*q*.95),out_=smoothstep(-.10,.45,-dot(n,F));
-  float lip=exp(-(q-1.3)*(q-1.3)*6.)*out_; // plates at the rim of the crater are shoved out
-  vec3 r=p+m*(F*D*g*mix(.30,1.,1.-smoothstep(.10,.75,z))-F*D*.30*lip+(X*x+vec3(0,s,0))*D*.40*exp(-q*q*.7));
-  float w=smoothstep(.20,.65,q)*exp(-max(q-1.15,0.)*2.2)*m*out_,c=fold(a*7./6.2831853+.16*sin(a*3.+sd)+.06*sin(q*5.+sd*2.)); // radial buckles: the swirl below winds them into a drain
-  r+=n*W*w*(.028-.085*c); K=clamp(W*w*c*1.15+g*m*out_*D*1.3,0.,1.);
-  float e=(l-uCr[2].y)/.13; r+=n*uCr[2].z*m*(exp(-e*e)-.5*exp(-(e+1.8)*(e+1.8))); // shock wave running outward
-  if(uSw!=0.){ vec3 v=r-C,o=v-F*dot(v,F); float t=uSw*exp(-q*q*.95)*m*(1.-smoothstep(.50,.85,abs(p.x)))*smoothstep(-.70,-.25,p.y),co=cos(t),si=sin(t); r+=o*(co-1.)+cross(F,o)*si; }
-  float k=clamp(-s-.75,0.,2.2),tw=uCr[3].x*k,co=cos(tw),si=sin(tw); r.xz=vec2(co*r.x+si*r.z,-si*r.x+co*r.z); r-=H*uCr[3].y*k*k*.45; // the armor skirt wrings and whips
-  float th=uCr[2].x,an=th*smoothstep(0.,.85,abs(s))*(s>0.?1.:-.45),ca=cos(an),sa=sin(an),u=dot(r,H),y=r.y-C.y; // beyond .85 from the hit the turn is the same everywhere: head and hips move as solid pieces
-  return r+H*(u*ca-y*sa-u+th*.25*exp(-s*s*1.3))+vec3(0,u*sa+y*ca-y,0);
-}
-vec3 deform(vec3 p,vec3 n){ return armor(p,n); }
-`;
-	}));
 	// src/bosses/shared/hole.ts
 	/** The wall of the hole: a tube whose every line runs from the front skin to the back skin. sdf: the torso's distance function, marched along the axis from both ends */
 	function holeMesh(sdf, { p, d, r }) {
@@ -26138,6 +26116,268 @@ vec3 holeWall(vec3 q,vec3 n,float a){ // the inside of the hole: splintered wood
 }
 `;
 		holeR = (a) => 1 + .1 * Math.sin(a * 3 + 1) + .07 * Math.sin(a * 7 + 2.6) + .045 * Math.sin(a * 13 + .4);
+	}));
+	// src/bosses/shared/crush.ts
+	var CRUSH_VS;
+	var init_crush$1 = __esmMin((() => {
+		init_webgl();
+		CRUSH_VS = `uniform vec4 uCr[4]; uniform float uSw;
+${CRUSH}
+vec3 armor(vec3 p,vec3 n){
+  vec3 C=uCr[0].xyz,F=uCr[1].xyz,H=normalize(vec3(F.x,0,F.z)),X=cross(vec3(0,1,0),H); float D=uCr[0].w,R=uCr[1].w,W=uCr[2].w,sd=uCr[3].w;
+  vec3 d=p-C; float z=dot(d,F),x=dot(d,X),s=d.y,l=length(vec2(x,s)),q=l/R,a=atan(x,s),m=smoothstep(-.55,-.25,z),g=exp(-q*q*.95),out_=smoothstep(-.10,.45,-dot(n,F));
+  float lip=exp(-(q-1.3)*(q-1.3)*6.)*out_; // plates at the rim of the crater are shoved out
+  vec3 r=p+m*(F*D*g*mix(.30,1.,1.-smoothstep(.10,.75,z))-F*D*.30*lip+(X*x+vec3(0,s,0))*D*.40*exp(-q*q*.7));
+  float w=smoothstep(.20,.65,q)*exp(-max(q-1.15,0.)*2.2)*m*out_,c=fold(a*7./6.2831853+.16*sin(a*3.+sd)+.06*sin(q*5.+sd*2.)); // radial buckles: the swirl below winds them into a drain
+  r+=n*W*w*(.028-.085*c); K=clamp(W*w*c*1.15+g*m*out_*D*1.3,0.,1.);
+  float e=(l-uCr[2].y)/.13; r+=n*uCr[2].z*m*(exp(-e*e)-.5*exp(-(e+1.8)*(e+1.8))); // shock wave running outward
+  if(uSw!=0.){ vec3 v=r-C,o=v-F*dot(v,F); float t=uSw*exp(-q*q*.95)*m*(1.-smoothstep(.50,.85,abs(p.x)))*smoothstep(-.70,-.25,p.y),co=cos(t),si=sin(t); r+=o*(co-1.)+cross(F,o)*si; }
+  float k=clamp(-s-.75,0.,2.2),tw=uCr[3].x*k,co=cos(tw),si=sin(tw); r.xz=vec2(co*r.x+si*r.z,-si*r.x+co*r.z); r-=H*uCr[3].y*k*k*.45; // the armor skirt wrings and whips
+  float th=uCr[2].x,an=th*smoothstep(0.,.85,abs(s))*(s>0.?1.:-.45),ca=cos(an),sa=sin(an),u=dot(r,H),y=r.y-C.y; // beyond .85 from the hit the turn is the same everywhere: head and hips move as solid pieces
+  return r+H*(u*ca-y*sa-u+th*.25*exp(-s*s*1.3))+vec3(0,u*sa+y*ca-y,0);
+}
+vec3 deform(vec3 p,vec3 n){ return armor(p,n); }
+`;
+	}));
+	// src/bosses/shared/rig.ts
+	function makeRig(B) {
+		const n = B.rest.length, [A1, A2] = B.arm, pad = B.pad;
+		const rig = {
+			x: [...B.rest],
+			v: new Array(n).fill(0),
+			to: [...B.rest],
+			w: B.w,
+			pad: [
+				0,
+				0,
+				0,
+				0,
+				0,
+				0
+			],
+			padV: [
+				0,
+				0,
+				0,
+				0,
+				0,
+				0
+			]
+		};
+		/** Any part not mentioned goes back to the guard pose; the numbers from 14 on are left alone */
+		const set = (o) => {
+			const r = rig.to, g = B.rest;
+			[
+				o.root || g.slice(0, 3),
+				o.turn || g.slice(3, 6),
+				o.head || g.slice(6, 8),
+				o.L || g.slice(8, 11),
+				o.R || g.slice(11, 14)
+			].flat().forEach((v, i) => r[i] = v);
+		};
+		function spring(dt, skip = -1) {
+			for (let m = Math.max(1, Math.ceil(dt * 240)), h = dt / m; m--;) for (let i = 0; i < n; i++) {
+				if (skip >= 0 && i >= 8 && i < 14 && (skip === 2 || (i > 10 ? 1 : 0) === skip)) continue;
+				const w = rig.w;
+				rig.v[i] += ((rig.to[i] - rig.x[i]) * w * w - rig.v[i] * w * 1.5) * h;
+				rig.x[i] += rig.v[i] * h;
+			}
+			pads(dt);
+		}
+		const kick = (i, ...v) => v.forEach((k, j) => rig.v[i + j] += k);
+		/** Put the torso in the scene. rise: how much higher than the pose says, spin: turned around the vertical axis, drawn only */
+		function place(rise, spin) {
+			const x = rig.x, M = m3m(rotAxis([
+				0,
+				1,
+				0
+			], x[3]), m3m(rotAxis([
+				1,
+				0,
+				0
+			], x[4]), rotAxis([
+				0,
+				0,
+				1
+			], x[5])));
+			const y = (bag.move > 0 ? -bag.lift : bag.lift + bag.y * .5) + rise;
+			bag.T = M;
+			bag.M = spin ? m3m(M, rotAxis([
+				0,
+				1,
+				0
+			], spin)) : M;
+			bag.pos = add(add([
+				x[0],
+				x[1] + y,
+				x[2]
+			], B.hip), m3v(M, mul(B.hip, -1)));
+			bag.top = add(bag.pos, m3v(M, [
+				0,
+				HALF,
+				0
+			]));
+		}
+		/** The arm bends in two segments. S shoulder, E elbow, po: where the elbow points, k: how much the arm is stretched */
+		function elbow(i, F) {
+			const s = i ? 1 : -1, S = B.shoulder(s), d = sub(F, S), l = Math.max(len(d), .34), full = (A1 + A2) * .995, k = Math.max(1, l / full), a = A1 * k, b = A2 * k;
+			const z = norm(d), cs = clamp((a * a + l * l - b * b) / (2 * a * l), -1, 1);
+			let po = B.elbow(s);
+			po = norm(sub(po, mul(z, dot(po, z))));
+			return {
+				s,
+				S,
+				E: add(S, add(mul(z, a * cs), mul(po, a * Math.sqrt(1 - cs * cs)))),
+				po,
+				k
+			};
+		}
+		const fist = (i) => rig.x.slice(8 + i * 3, 11 + i * 3);
+		const upper = (i, F) => {
+			const { S, E } = elbow(i, F);
+			return norm(sub(E, S));
+		}, restArm = [0, 1].map((i) => upper(i, B.rest.slice(8 + i * 3, 11 + i * 3)));
+		function pads(dt) {
+			const to = [0, 1].flatMap((i) => {
+				const A = upper(i, fist(i)), X = cross(restArm[i], A), l = len(X), f = lerp(pad.follow, pad.back, clamp((restArm[i][2] - A[2]) * 2.5, 0, 1));
+				return l < 1e-4 ? [
+					0,
+					0,
+					0
+				] : mul(X, Math.min(pad.max, Math.atan2(l, dot(restArm[i], A)) * f) / l);
+			}), { w, damp } = pad, { pad: p, padV: v } = rig;
+			for (let m = Math.max(1, Math.ceil(dt * 240)), h = dt / m; m--;) for (let j = 0; j < 6; j++) {
+				v[j] += ((to[j] - p[j]) * w * w - v[j] * w * damp) * h;
+				p[j] += v[j] * h;
+			}
+		}
+		/** How far that shoulder armor is turned right now, 3x3 */
+		const padTurn = (i) => {
+			const P = rig.pad.slice(i * 3, i * 3 + 3), q = len(P);
+			return rotAxis(q < 1e-4 ? [
+				0,
+				0,
+				1
+			] : mul(P, 1 / q), q);
+		};
+		return {
+			rig,
+			set,
+			spring,
+			kick,
+			place,
+			elbow,
+			fist,
+			padTurn
+		};
+	}
+	/** parts: the blocks as they stand, K: the body's matrix at that moment, at: where it was hit, in the torso's frame */
+	function burst(parts, K, at) {
+		const k = len(K.slice(0, 3)), hit = [
+			at[0],
+			clamp(at[1], -.6, .9),
+			at[2]
+		];
+		return parts.map(([part, m, arm], i) => {
+			const c = [
+				m[12],
+				m[13],
+				m[14]
+			], d = norm(add(sub(c, mul(hit, .7)), [
+				(hash(i) - .5) * .8,
+				.35 + hash(i + 9) * .5,
+				-.25
+			]));
+			return {
+				part,
+				m,
+				arm,
+				c,
+				v: mul(d, k * (2.6 + 2.6 * hash(i + 20))),
+				ax: norm([
+					hash(i + 3) - .5,
+					hash(i + 5) - .5,
+					hash(i + 7) - .5
+				]),
+				w: 5 + 9 * hash(i + 13),
+				k
+			};
+		});
+	}
+	/** Where that piece is t seconds later, in the scene */
+	function thrown(q, K, t) {
+		const R = rotAxis(q.ax, q.w * t), r = (i) => [
+			q.m[i],
+			q.m[i + 1],
+			q.m[i + 2]
+		], g = (v) => m3v([
+			K[0],
+			K[1],
+			K[2],
+			K[4],
+			K[5],
+			K[6],
+			K[8],
+			K[9],
+			K[10]
+		], v);
+		return mat(g(m3v(R, r(0))), g(m3v(R, r(4))), g(m3v(R, r(8))), add(add([
+			K[12],
+			K[13],
+			K[14]
+		], g(q.c)), add(mul(q.v, t), [
+			0,
+			-4.9 * t * t * q.k,
+			0
+		])));
+	}
+	var frame, hash, ONE, BODY_VS;
+	var init_rig = __esmMin((() => {
+		init_base();
+		init_math();
+		init_webgl();
+		init_bag();
+		init_crush$1();
+		/** A frame that looks along z, as close to up as it can */
+		frame = (z, up) => {
+			z = norm(z);
+			const x = norm(cross(up, z));
+			return [
+				x,
+				cross(z, x),
+				z
+			];
+		};
+		hash = (i) => {
+			const v = Math.sin(i * 127.1 + 11.7) * 43758.5453;
+			return v - Math.floor(v);
+		};
+		ONE = mat([
+			1,
+			0,
+			0
+		], [
+			0,
+			1,
+			0
+		], [
+			0,
+			0,
+			1
+		], [
+			0,
+			0,
+			0
+		]);
+		BODY_VS = `#version 300 es
+precision highp float;
+in vec3 aP,aN; in float aA; uniform mat4 uVP,uB,uL; out vec3 vW,vN,vL,vQ; out float vA,vK; // vQ: position in the torso's frame, before squeezing
+${CRUSH_VS}
+void main(){
+  vec3 p=(uL*vec4(aP,1)).xyz,n=mat3(uL)*aN; vL=aP; vQ=p; vA=aA; vK=0.;
+  if(uCr[1].w>0.){ n=normalize(n); vec3 t=cross(vec3(0,1,0),n); t=dot(t,t)<1e-4?vec3(1,0,0):normalize(t); vec3 b=cross(n,t),o=deform(p,n); vK=K; n=cross(deform(p+t*.012,n)-o,deform(p+b*.012,n)-o); p=o; }
+  vec4 w=uB*vec4(p,1); vW=w.xyz; vN=mat3(uB)*n; gl_Position=uVP*w;
+}`;
 	}));
 	// src/bosses/wooden/hurt/crush.ts
 	/** Called while drawing. F: the finisher playing */
@@ -26295,118 +26535,10 @@ vec3 holeWall(vec3 q,vec3 n,float a){ // the inside of the hole: splintered wood
 		wrecked = fresh();
 	}));
 	// src/bosses/wooden/body.ts
-	function duSet(o) {
-		const r = duRig.to;
-		[
-			o.root || [
-				0,
-				0,
-				0
-			],
-			o.turn || [
-				0,
-				.06,
-				0
-			],
-			o.head || [.05, 0],
-			o.L || DU_REST.slice(8, 11),
-			o.R || DU_REST.slice(11, 14)
-		].flat().forEach((v, i) => r[i] = v);
-	}
-	function duSpring(dt, skip = -1) {
-		for (let n = Math.max(1, Math.ceil(dt * 240)), h = dt / n; n--;) for (let i = 0; i < 14; i++) {
-			if (skip >= 0 && i >= 8 && (skip === 2 || (i > 10 ? 1 : 0) === skip)) continue;
-			const w = duRig.w;
-			duRig.v[i] += ((duRig.to[i] - duRig.x[i]) * w * w - duRig.v[i] * w * 1.5) * h;
-			duRig.x[i] += duRig.v[i] * h;
-		}
-		duPads(dt);
-	}
-	function duPoseBag() {
-		const x = duRig.x, M = m3m(rotAxis([
-			0,
-			1,
-			0
-		], x[3]), m3m(rotAxis([
-			1,
-			0,
-			0
-		], x[4]), rotAxis([
-			0,
-			0,
-			1
-		], x[5])));
-		const y = (bag.move > 0 ? -bag.lift : bag.lift + bag.y * .5) + wrecked.rise - wrecked.sink;
-		bag.T = M;
-		bag.M = wrecked.spin ? m3m(M, rotAxis([
-			0,
-			1,
-			0
-		], wrecked.spin)) : M;
-		bag.pos = add(add([
-			x[0],
-			x[1] + y,
-			x[2]
-		], DU_HIP), m3v(M, mul(DU_HIP, -1)));
-		bag.top = add(bag.pos, m3v(M, [
-			0,
-			HALF,
-			0
-		]));
-	}
-	function duElbow(i, F) {
-		const s = i ? 1 : -1, S = duSh(s), d = sub(F, S), l = Math.max(len(d), .34), full = (DU_L1 + DU_L2) * .995, k = Math.max(1, l / full), a = DU_L1 * k, b = DU_L2 * k;
-		const z = norm(d), cs = clamp((a * a + l * l - b * b) / (2 * a * l), -1, 1);
-		let po = [
-			s * .8,
-			-.75,
-			-.25
-		];
-		po = norm(sub(po, mul(z, dot(po, z))));
-		return {
-			s,
-			S,
-			E: add(S, add(mul(z, a * cs), mul(po, a * Math.sqrt(1 - cs * cs)))),
-			po,
-			k
-		};
-	}
-	function duPads(dt) {
-		const to = [0, 1].flatMap((i) => {
-			const A = duUpper(i, duRig.x.slice(8 + i * 3, 11 + i * 3)), X = cross(duRestArm[i], A), l = len(X), f = lerp(DU_PAD.follow, DU_PAD.back, clamp((duRestArm[i][2] - A[2]) * 2.5, 0, 1));
-			return l < 1e-4 ? [
-				0,
-				0,
-				0
-			] : mul(X, Math.min(DU_PAD.max, Math.atan2(l, dot(duRestArm[i], A)) * f) / l);
-		}), { w, damp } = DU_PAD, { pad, padV } = duRig;
-		for (let n = Math.max(1, Math.ceil(dt * 240)), h = dt / n; n--;) for (let j = 0; j < 6; j++) {
-			padV[j] += ((to[j] - pad[j]) * w * w - padV[j] * w * damp) * h;
-			pad[j] += padV[j] * h;
-		}
-	}
 	function duParts() {
-		const x = duRig.x;
-		duRig.M;
-		const out = [[
+		const x = duRig.x, out = [[
 			"torso",
-			mat([
-				1,
-				0,
-				0
-			], [
-				0,
-				1,
-				0
-			], [
-				0,
-				0,
-				1
-			], [
-				0,
-				0,
-				0
-			]),
+			ONE,
 			0
 		]];
 		out.push([
@@ -26459,15 +26591,11 @@ vec3 holeWall(vec3 q,vec3 n,float a){ // the inside of the hole: splintered wood
 			]);
 		}
 		for (const i of [0, 1]) {
-			const F = [
-				x[8 + i * 3],
-				x[9 + i * 3],
-				x[10 + i * 3]
-			], { s, S, E, po, k } = duElbow(i, F), U = duFrame(sub(E, S), [
+			const F = bones.fist(i), { s, S, E, po, k } = bones.elbow(i, F), U = frame(sub(E, S), [
 				0,
 				1,
 				.01
-			]), W = duFrame(sub(F, E), norm(sub([
+			]), W = frame(sub(F, E), norm(sub([
 				0,
 				1,
 				0
@@ -26481,11 +26609,7 @@ vec3 holeWall(vec3 q,vec3 n,float a){ // the inside of the hole: splintered wood
 				m(W, E, k),
 				i + 1
 			]);
-			const P = duRig.pad.slice(i * 3, i * 3 + 3), q = len(P), R = rotAxis(q < 1e-4 ? [
-				0,
-				0,
-				1
-			] : mul(P, 1 / q), q);
+			const R = bones.padTurn(i);
 			out.push([
 				"pad",
 				mat(mul(R.slice(0, 3), s), R.slice(3, 6), R.slice(6, 9), add(S, [
@@ -26497,38 +26621,6 @@ vec3 holeWall(vec3 q,vec3 n,float a){ // the inside of the hole: splintered wood
 			]);
 		}
 		return out;
-	}
-	function duBurst() {
-		const k = len(ko.M.slice(0, 3)), hit = [
-			ko.hit[0],
-			clamp(ko.hit[1], -.6, .9),
-			ko.hit[2]
-		];
-		duDebris = duParts().map(([part, m, arm], i) => {
-			const c = [
-				m[12],
-				m[13],
-				m[14]
-			], d = norm(add(sub(c, mul(hit, .7)), [
-				(duHash(i) - .5) * .8,
-				.35 + duHash(i + 9) * .5,
-				-.25
-			]));
-			return {
-				part,
-				m,
-				arm,
-				c,
-				v: mul(d, k * (2.6 + 2.6 * duHash(i + 20))),
-				ax: norm([
-					duHash(i + 3) - .5,
-					duHash(i + 5) - .5,
-					duHash(i + 7) - .5
-				]),
-				w: 5 + 9 * duHash(i + 13),
-				k
-			};
-		});
 	}
 	function duDraw(F) {
 		const u = duP.u, B = mat(bag.M.slice(0, 3), bag.M.slice(3, 6), bag.M.slice(6, 9), bag.pos);
@@ -26567,34 +26659,8 @@ vec3 holeWall(vec3 q,vec3 n,float a){ // the inside of the hole: splintered wood
 		};
 		gl.uniformMatrix4fv(u.uB, false, ko.on ? ONE : B);
 		if (ko.on) {
-			if (!duDebris) duBurst();
-			const t = ko.t;
-			for (const q of duDebris) {
-				const R = rotAxis(q.ax, q.w * t), K = ko.M, r = (i) => [
-					q.m[i],
-					q.m[i + 1],
-					q.m[i + 2]
-				], g = (v) => m3v([
-					K[0],
-					K[1],
-					K[2],
-					K[4],
-					K[5],
-					K[6],
-					K[8],
-					K[9],
-					K[10]
-				], v), p = add(add([
-					K[12],
-					K[13],
-					K[14]
-				], g(q.c)), add(mul(q.v, t), [
-					0,
-					-4.9 * t * t * q.k,
-					0
-				]));
-				put(q.part, mat(g(m3v(R, r(0))), g(m3v(R, r(4))), g(m3v(R, r(8))), p), q.arm);
-			}
+			duDebris ??= burst(duParts(), ko.M, ko.hit);
+			for (const q of duDebris) put(q.part, thrown(q, ko.M, ko.t), q.arm);
 		} else {
 			duDebris = null;
 			if (bag.move > 0 && bag.lift > 3.5) return;
@@ -26606,9 +26672,8 @@ vec3 holeWall(vec3 q,vec3 n,float a){ // the inside of the hole: splintered wood
 			}
 		}
 	}
-	var DU_PARTS, duMesh, DU_VS, DU_FS, DU_Q_FS, duP, duQuadP, DU_REST, duRig, DU_HIP, duSh, DU_STAND, duKick, DU_L1, DU_L2, duFrame, DU_PAD, duUpper, duRestArm, duFist, duDebris, duHash, ONE, NO_SQUEEZE, NO_HOLE, NO_LIGHT;
+	var DU_PARTS, duMesh, DU_FS, DU_Q_FS, duP, duQuadP, DU_REST, bones, duRig, duSet, duSpring, duKick, DU_STAND, duPoseBag, duFist, duDebris, duHash, NO_SQUEEZE, NO_HOLE, NO_LIGHT;
 	var init_body = __esmMin((() => {
-		init_base();
 		init_bake();
 		init_math();
 		init_webgl();
@@ -26616,8 +26681,8 @@ vec3 holeWall(vec3 q,vec3 n,float a){ // the inside of the hole: splintered wood
 		init_bag();
 		init_state$1();
 		init_finisher();
-		init_crush$1();
 		init_hole();
+		init_rig();
 		init_crush();
 		init_state();
 		DU_PARTS = [
@@ -26632,15 +26697,6 @@ vec3 holeWall(vec3 q,vec3 n,float a){ // the inside of the hole: splintered wood
 		for (const k of DU_PARTS) later("duel", () => {
 			duMesh[k] = keptMesh("duel", [k]);
 		});
-		DU_VS = `#version 300 es
-precision highp float;
-in vec3 aP,aN; in float aA; uniform mat4 uVP,uB,uL; out vec3 vW,vN,vL,vQ; out float vA,vK; // vQ: position in the torso's frame, before squeezing
-${CRUSH_VS}
-void main(){
-  vec3 p=(uL*vec4(aP,1)).xyz,n=mat3(uL)*aN; vL=aP; vQ=p; vA=aA; vK=0.;
-  if(uCr[1].w>0.){ n=normalize(n); vec3 t=cross(vec3(0,1,0),n); t=dot(t,t)<1e-4?vec3(1,0,0):normalize(t); vec3 b=cross(n,t),o=deform(p,n); vK=K; n=cross(deform(p+t*.012,n)-o,deform(p+b*.012,n)-o); p=o; }
-  vec4 w=uB*vec4(p,1); vW=w.xyz; vN=mat3(uB)*n; gl_Position=uVP*w;
-}`;
 		DU_FS = LIGHT + NOISE + HOLE_FS + `
 in vec3 vW,vN,vL,vQ; in float vA,vK; uniform vec3 uCam,uHot,uFist,uLampC; uniform int uPart; uniform vec4 uK,uLamp,uLit; // uK: how big the core and eyes glow, white flash on hit, cracks, heated fists; uLamp: the finisher's lamp
 const vec3 INK=vec3(.030,.030,.082),INK2=vec3(.046,.050,.138),RED=vec3(.42,.012,.020),GOLD=vec3(.80,.44,.12);
@@ -26692,7 +26748,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
   else if(uS.x<1.5){ float R=.96*(1.-pow(k,3.)),t=.008+.050*k; a=smoothstep(t,0.,abs(l-R)-.004)*k; w=smoothstep(t*.5,0.,abs(l-R)); }
   else { a=exp(-l*l*5.)*k*k; w=exp(-l*l*12.); }
   a*=uS.w*smoothstep(1.,.86,l); o=vec4(mix(uC,vec3(1.),w)*a,a*.55); }`;
-		duP = program(DU_VS, DU_FS), duQuadP = program(STAR_VS, DU_Q_FS);
+		duP = program(BODY_VS, DU_FS), duQuadP = program(STAR_VS, DU_Q_FS);
 		DU_REST = [
 			0,
 			0,
@@ -26709,53 +26765,34 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 			.56,
 			.54
 		];
-		duRig = {
-			x: [...DU_REST],
-			v: new Array(14).fill(0),
-			to: [...DU_REST],
+		bones = makeRig({
+			rest: DU_REST,
 			w: 11,
-			M: [
-				1,
+			hip: [
 				0,
-				0,
-				0,
-				1,
-				0,
-				0,
-				0,
-				1
-			],
-			pos: [
-				0,
-				0,
+				-.9,
 				0
 			],
-			pad: [
-				0,
-				0,
-				0,
-				0,
-				0,
-				0
+			shoulder: (s) => [
+				s * .56,
+				.63,
+				-.02
 			],
-			padV: [
-				0,
-				0,
-				0,
-				0,
-				0,
-				0
-			]
-		};
-		DU_HIP = [
-			0,
-			-.9,
-			0
-		], duSh = (s) => [
-			s * .56,
-			.63,
-			-.02
-		];
+			arm: [.66, .92],
+			elbow: (s) => [
+				s * .8,
+				-.75,
+				-.25
+			],
+			pad: {
+				follow: .72,
+				back: .25,
+				max: 1.45,
+				w: 20,
+				damp: 1.05
+			}
+		});
+		duRig = bones.rig, duSet = bones.set, duSpring = bones.spring, duKick = bones.kick;
 		DU_STAND = {
 			turn: [
 				0,
@@ -26774,50 +26811,11 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 				.2
 			]
 		};
-		duKick = (i, ...v) => v.forEach((k, j) => duRig.v[i + j] += k);
-		DU_L1 = .66, DU_L2 = .92;
-		duFrame = (z, up) => {
-			z = norm(z);
-			const x = norm(cross(up, z));
-			return [
-				x,
-				cross(z, x),
-				z
-			];
-		};
-		DU_PAD = {
-			follow: .72,
-			back: .25,
-			max: 1.45,
-			w: 20,
-			damp: 1.05
-		}, duUpper = (i, F) => {
-			const { S, E } = duElbow(i, F);
-			return norm(sub(E, S));
-		}, duRestArm = [0, 1].map((i) => duUpper(i, DU_REST.slice(8 + i * 3, 11 + i * 3)));
-		duFist = (i) => add(bag.pos, m3v(bag.M, duRig.x.slice(8 + i * 3, 11 + i * 3)));
+		duPoseBag = () => bones.place(wrecked.rise - wrecked.sink, wrecked.spin);
+		duFist = (i) => add(bag.pos, m3v(bag.M, bones.fist(i)));
 		duDebris = null;
-		duHash = (i) => {
-			const v = Math.sin(i * 127.1 + 11.7) * 43758.5453;
-			return v - Math.floor(v);
-		};
-		ONE = mat([
-			1,
-			0,
-			0
-		], [
-			0,
-			1,
-			0
-		], [
-			0,
-			0,
-			1
-		], [
-			0,
-			0,
-			0
-		]), NO_SQUEEZE = /* @__PURE__ */ new Float32Array(16), NO_HOLE = /* @__PURE__ */ new Float32Array(8), NO_LIGHT = [
+		duHash = hash;
+		NO_SQUEEZE = /* @__PURE__ */ new Float32Array(16), NO_HOLE = /* @__PURE__ */ new Float32Array(8), NO_LIGHT = [
 			0,
 			0,
 			0,

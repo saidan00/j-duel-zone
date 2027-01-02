@@ -1,35 +1,22 @@
 /* ───── Trial fight: the opponent's body ─────
-   A wooden armored fighter assembled from rigid blocks, with no skinned skeleton: each joint is a matrix, each block a mesh built from a distance function.
-   The torso sits exactly in the bag's coordinate frame (bag.pos, bag.M), so however fists and finishers aim at the bag, they aim at it the same way, with no need to fix each move.
-   Axes: x screen right, y up, z toward the player. s: -1 the arm on the left of the screen, 1 on the right */
-import {clamp,lerp} from '../../core/base.ts';
+   A wooden armored fighter assembled from rigid blocks. The skeleton (springs, arms, shoulder armor, coming apart) is shared by all bosses: ../shared/rig.ts, which also explains the axes and the numbers of a pose */
 import {later} from '../../engine/bake.ts';
-import {add,cross,dot,len,m3m,m3tv,m3v,mat,mul,norm,rotAxis,sub} from '../../core/math.ts';
-import {HALF,LIGHT,NOISE,STAR_VS,draw,gl,keptMesh,program} from '../../engine/webgl.ts';
+import {add,m3m,m3tv,m3v,mat,mul,norm,rotAxis,sub} from '../../core/math.ts';
+import {LIGHT,NOISE,STAR_VS,draw,gl,keptMesh,program} from '../../engine/webgl.ts';
 import {view} from '../../engine/view.ts';
 import {bag,ko} from '../../target/bag.ts';
 import {duel} from './state.ts';
 import {fin} from '../../finishers/finisher.ts';
-import {CRUSH_VS} from '../shared/crush.ts';
 import {HOLE_FS} from '../shared/hole.ts';
+import {BODY_VS,ONE,burst,frame,hash,makeRig,thrown} from '../shared/rig.ts';
 import {squeezeOf} from './hurt/crush.ts';
 import {wrecked} from './hurt/state.ts';
 import type {DrawHooks,Mesh,Program} from '../../target/types.ts';
-export interface Pose14 { root?:number[]; turn?:number[]; head?:number[]; L?:number[]; R?:number[] }
-interface Shard { part:string; m:Float32Array; arm:number; c:number[]; v:number[]; ax:number[]; w:number; k:number }
+import type {Part,Pose14,Shard} from '../shared/rig.ts';
+export type {Pose14};
 
 const DU_PARTS=['torso','head','pad','up','fore','skirt','gorget'],duMesh={} as Record<string,Mesh>;for(const k of DU_PARTS)later('duel',()=>{duMesh[k]=keptMesh('duel',[k])});
 
-/* uB: the torso in the scene, uL: this block in the torso's frame. Squeezing happens between the two, so it runs across all blocks */
-const DU_VS=`#version 300 es
-precision highp float;
-in vec3 aP,aN; in float aA; uniform mat4 uVP,uB,uL; out vec3 vW,vN,vL,vQ; out float vA,vK; // vQ: position in the torso's frame, before squeezing
-${CRUSH_VS}
-void main(){
-  vec3 p=(uL*vec4(aP,1)).xyz,n=mat3(uL)*aN; vL=aP; vQ=p; vA=aA; vK=0.;
-  if(uCr[1].w>0.){ n=normalize(n); vec3 t=cross(vec3(0,1,0),n); t=dot(t,t)<1e-4?vec3(1,0,0):normalize(t); vec3 b=cross(n,t),o=deform(p,n); vK=K; n=cross(deform(p+t*.012,n)-o,deform(p+b*.012,n)-o); p=o; }
-  vec4 w=uB*vec4(p,1); vW=w.xyz; vN=mat3(uB)*n; gl_Position=uVP*w;
-}`;
 const DU_FS=LIGHT+NOISE+HOLE_FS+`
 in vec3 vW,vN,vL,vQ; in float vA,vK; uniform vec3 uCam,uHot,uFist,uLampC; uniform int uPart; uniform vec4 uK,uLamp,uLit; // uK: how big the core and eyes glow, white flash on hit, cracks, heated fists; uLamp: the finisher's lamp
 const vec3 INK=vec3(.030,.030,.082),INK2=vec3(.046,.050,.138),RED=vec3(.42,.012,.020),GOLD=vec3(.80,.44,.12);
@@ -82,64 +69,34 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
   else if(uS.x<1.5){ float R=.96*(1.-pow(k,3.)),t=.008+.050*k; a=smoothstep(t,0.,abs(l-R)-.004)*k; w=smoothstep(t*.5,0.,abs(l-R)); }
   else { a=exp(-l*l*5.)*k*k; w=exp(-l*l*12.); }
   a*=uS.w*smoothstep(1.,.86,l); o=vec4(mix(uC,vec3(1.),w)*a,a*.55); }`;
-export const duP=program(DU_VS,DU_FS),duQuadP=program(STAR_VS,DU_Q_FS);
+export const duP=program(BODY_VS,DU_FS),duQuadP=program(STAR_VS,DU_Q_FS);
 
-/* ── Pose ──
-   14 numbers: root (x,y,z), rotation (turn, bow, lean), head (bow, look around), left and right fist in the torso frame. Each number is a spring chasing its target, so changing stance is always smooth and weighty;
-   only while throwing an attack does the fist follow a preset path so that it lands on time */
+/* ── Pose ── while throwing an attack the fist follows a preset path instead of its spring, so that it lands on time */
 export const DU_REST=[0,0,0, 0,.06,0, .05,0, -.27,.50,.60, .27,.56,.54];
-export const duRig={x:[...DU_REST],v:new Array(14).fill(0),to:[...DU_REST],w:11,M:[1,0,0,0,1,0,0,0,1],pos:[0,0,0],pad:[0,0,0,0,0,0],padV:[0,0,0,0,0,0]}; // pad: how each shoulder armor is turned, left then right, as axis times angle
-const DU_HIP=[0,-.90,0],duSh=(s:number)=>[s*.56,.63,-.02];
+const bones=makeRig({rest:DU_REST,w:11,hip:[0,-.90,0],shoulder:s=>[s*.56,.63,-.02],arm:[.66,.92],elbow:s=>[s*.80,-.75,-.25],pad:{follow:.72,back:.25,max:1.45,w:20,damp:1.05}});
+export const duRig=bones.rig,duSet=bones.set,duSpring=bones.spring,duKick=bones.kick;
 export const DU_STAND:Pose14={turn:[0,0,0],head:[.35,0],L:[-.56,-.30,.20],R:[.56,-.30,.20]}; // while a finisher plays
-export function duSet(o:Pose14){ // o: {root, turn, head, L, R}: any part not mentioned returns to the guard pose
-  const r=duRig.to;[o.root||[0,0,0],o.turn||[0,.06,0],o.head||[.05,0],o.L||DU_REST.slice(8,11),o.R||DU_REST.slice(11,14)].flat().forEach((v,i)=>r[i]=v)}
-export function duSpring(dt:number,skip=-1){ // skip: the fist that is running its own path (0 left, 1 right, 2 both)
-  for(let n=Math.max(1,Math.ceil(dt*240)),h=dt/n;n--;)for(let i=0;i<14;i++){if(skip>=0&&i>=8&&(skip===2||(i>10?1:0)===skip))continue;
-    const w=duRig.w;duRig.v[i]+=((duRig.to[i]-duRig.x[i])*w*w-duRig.v[i]*w*1.5)*h;duRig.x[i]+=duRig.v[i]*h}
-  duPads(dt)}
-export const duKick=(i:number,...v:number[])=>v.forEach((k,j)=>duRig.v[i+j]+=k);
-export function duPoseBag(){ // called in poseBag() when no finisher is placing the bag itself
-  const x=duRig.x,M=m3m(rotAxis([0,1,0],x[3]),m3m(rotAxis([1,0,0],x[4]),rotAxis([0,0,1],x[5])));
-  const y=(bag.move>0?-bag.lift:bag.lift+bag.y*.5)+wrecked.rise-wrecked.sink; // when run through it slumps down; a new opponent drops from above
-  bag.T=M;bag.M=wrecked.spin?m3m(M,rotAxis([0,1,0],wrecked.spin)):M;bag.pos=add(add([x[0],x[1]+y,x[2]],DU_HIP),m3v(M,mul(DU_HIP,-1)));bag.top=add(bag.pos,m3v(M,[0,HALF,0]));
-}
-/* Matrix of each block in the torso frame. The arm bends in two segments, elbow pointing out and down */
-const DU_L1=.66,DU_L2=.92;
-const duFrame=(z:number[],up:number[])=>{z=norm(z);const x=norm(cross(up,z));return[x,cross(z,x),z]};
-function duElbow(i:number,F:number[]){ // S shoulder, E elbow, po: where the elbow points, k: how much the arm is stretched
-  const s=i?1:-1,S=duSh(s),d=sub(F,S),l=Math.max(len(d),.34),full=(DU_L1+DU_L2)*.995,k=Math.max(1,l/full),a=DU_L1*k,b=DU_L2*k; // when out of reach the arm stretches a little, too fast for the eye to notice
-  const z=norm(d),cs=clamp((a*a+l*l-b*b)/(2*a*l),-1,1);let po=[s*.80,-.75,-.25];po=norm(sub(po,mul(z,dot(po,z))));
-  return{s,S,E:add(S,add(mul(z,a*cs),mul(po,a*Math.sqrt(1-cs*cs)))),po,k};
-}
-/* The shoulder armor is tied to the upper arm: it turns the way the arm has turned from the guard pose, a little less, and being heavy it arrives late and swings past.
-   back: follows less when the arm is pulled behind, or the open side of the armor would face the player */
-const DU_PAD={follow:.72,back:.25,max:1.45,w:20,damp:1.05},duUpper=(i:number,F:number[])=>{const{S,E}=duElbow(i,F);return norm(sub(E,S))},duRestArm=[0,1].map(i=>duUpper(i,DU_REST.slice(8+i*3,11+i*3)));
-function duPads(dt:number){
-  const to=[0,1].flatMap(i=>{const A=duUpper(i,duRig.x.slice(8+i*3,11+i*3)),X=cross(duRestArm[i],A),l=len(X),f=lerp(DU_PAD.follow,DU_PAD.back,clamp((duRestArm[i][2]-A[2])*2.5,0,1));return l<1e-4?[0,0,0]:mul(X,Math.min(DU_PAD.max,Math.atan2(l,dot(duRestArm[i],A))*f)/l)}),{w,damp}=DU_PAD,{pad,padV}=duRig;
-  for(let n=Math.max(1,Math.ceil(dt*240)),h=dt/n;n--;)for(let j=0;j<6;j++){padV[j]+=((to[j]-pad[j])*w*w-padV[j]*w*damp)*h;pad[j]+=padV[j]*h}
-}
+export const duPoseBag=()=>bones.place(wrecked.rise-wrecked.sink,wrecked.spin); // called in poseBag() when no finisher is placing the bag itself; when run through it slumps down
+/* Matrix of each block in the torso frame */
 function duParts(){
-  const x=duRig.x,T=duRig.M,out:[string,Float32Array,number][]=[['torso',mat([1,0,0],[0,1,0],[0,0,1],[0,0,0]),0]];out.push(['gorget',out[0]![1],0]);
+  const x=duRig.x,out:Part[]=[['torso',ONE,0]];out.push(['gorget',out[0]![1],0]);
   const H=m3m(rotAxis([0,1,0],x[7]),rotAxis([1,0,0],x[6]));out.push(['head',mat(H.slice(0,3),H.slice(3,6),H.slice(6,9),[0,1.10,.03]),0]);
   const un=(v:number[])=>fin.cur||bag.fly?v:m3tv(bag.M,v);{const X=un([1,0,0]),Y=un([0,1,0]),Z=un([0,0,1]);const f=1+.35*wrecked.flare;out.push(['skirt',mat(mul(X,f),mul(Y,1-.10*wrecked.flare),mul(Z,f),[0,-.62,0]),0])} // the armor skirt hangs straight even when the body leans
-  for(const i of[0,1]){const F=[x[8+i*3],x[9+i*3],x[10+i*3]],{s,S,E,po,k}=duElbow(i,F),U=duFrame(sub(E,S),[0,1,.01]),W=duFrame(sub(F,E),norm(sub([0,1,0],mul(po,.55)))),m=(f:number[][],p:number[],kz:number)=>mat(mul(f[0],s),f[1],mul(f[2],kz),p);
+  for(const i of[0,1]){const F=bones.fist(i),{s,S,E,po,k}=bones.elbow(i,F),U=frame(sub(E,S),[0,1,.01]),W=frame(sub(F,E),norm(sub([0,1,0],mul(po,.55)))),m=(f:number[][],p:number[],kz:number)=>mat(mul(f[0],s),f[1],mul(f[2],kz),p);
     out.push(['up',m(U,S,k),i+1],['fore',m(W,E,k),i+1]);
-    const P=duRig.pad.slice(i*3,i*3+3),q=len(P),R=rotAxis(q<1e-4?[0,0,1]:mul(P,1/q),q);out.push(['pad',mat(mul(R.slice(0,3),s),R.slice(3,6),R.slice(6,9),add(S,[s*.03,.06,0])),i+1])}
+    const R=bones.padTurn(i);out.push(['pad',mat(mul(R.slice(0,3),s),R.slice(3,6),R.slice(6,9),add(S,[s*.03,.06,0])),i+1])}
   return out;
 }
-export const duFist=(i:number)=>add(bag.pos,m3v(bag.M,duRig.x.slice(8+i*3,11+i*3))); // where the fist is in the scene
-/* Armor pieces flying off on the finishing blow: snapshot each block, then fly it along a throw path, storing nothing per frame */
-let duDebris:Shard[]|null=null;export const duHash=(i:number)=>{const v=Math.sin(i*127.1+11.7)*43758.5453;return v-Math.floor(v)};
-function duBurst(){const k=len(ko.M!.slice(0,3)),hit=[ko.hit[0],clamp(ko.hit[1],-.6,.9),ko.hit[2]];duDebris=duParts().map(([part,m,arm],i)=>{const c=[m[12],m[13],m[14]],d=norm(add(sub(c,mul(hit,.7)),[(duHash(i)-.5)*.8,.35+duHash(i+9)*.5,-.25]));
-  return{part,m,arm,c,v:mul(d,k*(2.6+2.6*duHash(i+20))),ax:norm([duHash(i+3)-.5,duHash(i+5)-.5,duHash(i+7)-.5]),w:5+9*duHash(i+13),k}})}
-const ONE=mat([1,0,0],[0,1,0],[0,0,1],[0,0,0]),NO_SQUEEZE=new Float32Array(16),NO_HOLE=new Float32Array(8),NO_LIGHT=[0,0,0,0];
+export const duFist=(i:number)=>add(bag.pos,m3v(bag.M,bones.fist(i))); // where the fist is in the scene
+/* Armor pieces flying off on the finishing blow */
+let duDebris:Shard[]|null=null;export const duHash=hash;
+const NO_SQUEEZE=new Float32Array(16),NO_HOLE=new Float32Array(8),NO_LIGHT=[0,0,0,0];
 export function duDraw(F:DrawHooks){
   const u=(duP as unknown as Program).u,B=mat(bag.M.slice(0,3),bag.M.slice(3,6),bag.M.slice(6,9),bag.pos);gl.useProgram(duP.p);gl.uniformMatrix4fv(u.uVP,false,view.VP);gl.uniform3fv(u.uCam,view.cam);
   const q=ko.on?null:squeezeOf(F),h=ko.on?null:wrecked.hole;gl.uniform4fv(u.uCr,q?q.v:NO_SQUEEZE);gl.uniform1f(u.uSw,q?q.swirl:0);gl.uniform4fv(u.uHo,h?[...h.p,h.r,...h.d,h.glow]:NO_HOLE);gl.uniform3fv(u.uHot,duel.hot);
   gl.uniform4fv(u.uLit,F.lit?F.lit():NO_LIGHT);const l=F.lamp&&F.lamp();gl.uniform4fv(u.uLamp,l?l.at:[0,0,0,0]);gl.uniform3fv(u.uLampC,l?l.c:[0,0,0]);
   const put=(part:string,m:Float32Array,arm:number)=>{gl.uniform1i(u.uPart,DU_PARTS.indexOf(part));if(arm)gl.uniform3fv(u.uFist,duel.glow[arm-1]);gl.uniform4f(u.uK,duel.core*wrecked.life,duel.white,duel.crack*wrecked.life,arm?duel.fist[arm-1]:0);gl.uniformMatrix4fv(u.uL,false,m);draw(duMesh[part])};
   gl.uniformMatrix4fv(u.uB,false,ko.on?ONE:B);
-  if(ko.on){if(!duDebris)duBurst();const t=ko.t;for(const q of duDebris!){const R=rotAxis(q.ax,q.w*t),K=ko.M!,r=(i:number)=>[q.m[i],q.m[i+1],q.m[i+2]],g=(v:number[])=>m3v([K[0],K[1],K[2],K[4],K[5],K[6],K[8],K[9],K[10]],v),p=add(add([K[12],K[13],K[14]],g(q.c)),add(mul(q.v,t),[0,-4.9*t*t*q.k,0]));
-      put(q.part,mat(g(m3v(R,r(0))),g(m3v(R,r(4))),g(m3v(R,r(8))),p),q.arm)}}
+  if(ko.on){duDebris??=burst(duParts(),ko.M!,ko.hit);for(const q of duDebris)put(q.part,thrown(q,ko.M!,ko.t),q.arm)}
   else{duDebris=null;if(bag.move>0&&bag.lift>3.5)return;for(const[part,m,arm]of duParts())put(part,m,arm);if(h&&h.mesh){gl.uniform1i(u.uPart,7);gl.uniformMatrix4fv(u.uL,false,ONE);draw(h.mesh)}}
 }
