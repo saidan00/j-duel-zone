@@ -407,6 +407,8 @@ h3{font-size:15px;font-weight:800;margin-bottom:6px}
 .gtips{display:grid;gap:8px}
 .gtips li{position:relative;padding-left:16px}
 .gtips li::before{content:"";position:absolute;left:2px;top:8px;width:6px;height:6px;border-radius:3px;background:var(--red)}
+.gboss b{color:var(--ink)}.gboss li::before{background:#8f8ac0}.gboss .fast::before,.gboss .heavy::before,.gboss .grab::before{left:0;top:6px;width:10px;height:10px;border-radius:5px;background:#2f7bf0}.gboss .heavy::before{background:#e8352a}.gboss .grab::before{background:#f2b800} /* the three colors of the boss's attacks; the other dots stay neutral, red would mean a heavy attack */
+.gboss+.btn{margin-top:20px}
 .gtable{width:100%;border-collapse:collapse}
 .gtable th,.gtable td{height:40px;padding:4px 0;text-align:left;font-weight:600}
 .gtable th[scope=col]{height:26px;font-size:13px;color:var(--ink-2)}
@@ -1412,7 +1414,30 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 					["Đấm tiếp", "Sau K.O, bao mới tự thả xuống."]
 				],
 				guideBoss: "Duel: đấu với boss",
-				guideBossText: "Boss loé sáng trước mỗi đòn: xanh là đòn nhanh, đỏ là đòn nặng, vàng là đòn vồ. Bấm Đỡ đúng lúc chạm để parry, giữ để đỡ nhưng tốn sức. Đòn đỏ phải canh thật chuẩn mới parry được, lệch nhịp thì chỉ đỡ được, và không né được. Đòn vồ không đỡ được, hãy né nó. Đấm nhanh{0} chặn được đòn đỏ boss đang lấy đà, đấm nặng{1} mở được thế đỡ của boss. Parry liên tiếp thì boss vỡ thế, đánh được mạnh tay. Boss hết máu thì bấm một nút finisher. Parry nhiều, mất ít máu và thắng nhanh thì hạng cao, từ C lên S.",
+				guideBossList: [
+					[
+						"Đòn xanh",
+						"đỡ, parry hay né đều được",
+						"fast"
+					],
+					[
+						"Đòn đỏ",
+						"đỡ hoặc parry chuẩn, đừng né",
+						"heavy"
+					],
+					[
+						"Đòn vàng",
+						"chỉ né được, không đỡ được",
+						"grab"
+					],
+					["Parry", "bấm Đỡ đúng lúc đòn chạm tới"],
+					["Đỡ", "giữ nút Đỡ, tốn thể lực"],
+					["Đấm nhanh{0}", "cắt đà đòn đỏ"],
+					["Đấm nặng{1}", "mở thế đỡ của boss"],
+					["Phá thế", "parry liên tiếp, rồi đánh mạnh tay"],
+					["Kết liễu", "boss hết máu thì bấm một finisher"],
+					["Hạng S", "parry nhiều, giữ máu, thắng nhanh"]
+				],
 				guideTips: "Mẹo nhỏ",
 				guideTipList: [
 					"Với Spirit Weaving, vết cháy, vết cắt trên bao cộng dồn cho tới khi bao nổ.",
@@ -1752,7 +1777,30 @@ body.cut .score,body.cut .tools,body.cut #pads{opacity:0}
 					["Go again", "After the K.O., a new bag drops in by itself."]
 				],
 				guideBoss: "Duel: fight a boss",
-				guideBossText: "A boss glints before every attack: blue is quick, red is heavy, yellow is a grab. Press Guard as it lands to parry, or hold to block at the cost of stamina. Red needs perfect timing: a little off only blocks it, and you cannot dodge it. A grab cannot be blocked: dodge it. A quick punch{0} stops a red attack during its wind-up, a heavy one{1} opens the boss’s guard. Keep parrying and its posture breaks, leaving it wide open. When its health is gone, press a finisher. Parry often, stay healthy and win fast for a better rank, from C up to S.",
+				guideBossList: [
+					[
+						"Blue attack",
+						"guard, parry or dodge it",
+						"fast"
+					],
+					[
+						"Red attack",
+						"guard or perfect parry, no dodge",
+						"heavy"
+					],
+					[
+						"Yellow attack",
+						"only a dodge works",
+						"grab"
+					],
+					["Parry", "press Guard just as the hit lands"],
+					["Guard", "hold the button, costs stamina"],
+					["Quick punch{0}", "interrupts red"],
+					["Heavy punch{1}", "opens its guard"],
+					["Posture break", "keep parrying, then hit hard"],
+					["Finish", "at zero health, press a finisher"],
+					["Rank S", "parry often, stay healthy, win fast"]
+				],
 				guideTips: "Tips",
 				guideTipList: [
 					"In Spirit Weaving, burns and cuts build up on the bag until it bursts.",
@@ -32026,7 +32074,7 @@ void main(){ float c=cos(uS.z),s=sin(uS.z),l=length(vP),a=0.,w=0.; vec2 p=mat2(c
 					el("p", "", tr("guideIntro")),
 					el("ol", "gsteps", ...tr("guideSteps").map(([a, b]) => el("li", "", el("b", "", a), el("span", "", b)))),
 					el("h3", "", tr("guideBoss")),
-					el("p", "", tr("guideBossText", ...thumbPads() ? [tr("byQuick"), tr("byHeavy")] : ["", ""])),
+					el("ul", "gtips gboss", ...tr("guideBossList").map(([a, b, type]) => el("li", type || "", el("b", "", a.replace(/\{(\d)\}/, (_, i) => thumbPads() ? tr(i === "0" ? "byQuick" : "byHeavy") : "")), ": " + b))),
 					learn(),
 					el("h3", "", tr("guideTips")),
 					el("ul", "gtips", ...tr("guideTipList").map((t) => el("li", "", t)))

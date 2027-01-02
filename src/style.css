@@ -396,6 +396,8 @@ h3{font-size:15px;font-weight:800;margin-bottom:6px}
 .gtips{display:grid;gap:8px}
 .gtips li{position:relative;padding-left:16px}
 .gtips li::before{content:"";position:absolute;left:2px;top:8px;width:6px;height:6px;border-radius:3px;background:var(--red)}
+.gboss b{color:var(--ink)}.gboss li::before{background:#8f8ac0}.gboss .fast::before,.gboss .heavy::before,.gboss .grab::before{left:0;top:6px;width:10px;height:10px;border-radius:5px;background:#2f7bf0}.gboss .heavy::before{background:#e8352a}.gboss .grab::before{background:#f2b800} /* the three colors of the boss's attacks; the other dots stay neutral, red would mean a heavy attack */
+.gboss+.btn{margin-top:20px}
 .gtable{width:100%;border-collapse:collapse}
 .gtable th,.gtable td{height:40px;padding:4px 0;text-align:left;font-weight:600}
 .gtable th[scope=col]{height:26px;font-size:13px;color:var(--ink-2)}
